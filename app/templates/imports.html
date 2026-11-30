@@ -3,10 +3,10 @@
 {% block heading %}Import{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection", "My Stash") }}{% endblock %}
 {% block content %}
-<p class="muted" style="margin-top:0;font-size:14px">Upload a CSV export of your whole collection. Nothing changes until you've reviewed it and pressed Apply. The file is compared with what's already here, so importing again only adds the differences. Matches you fix by hand are remembered for next time.</p>
+<p class="muted" style="margin-top:0;font-size:14px">Upload a CSV of your collection. You'll check the matches before anything changes. Importing again only adds what's new.</p>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 <form method="post" action="/imports" enctype="multipart/form-data" data-heavy="Reading your CSV file…" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-  <input type="file" name="file" accept=".csv,text/csv" required style="flex:1 1 220px;min-width:0">
+  <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file" style="flex:1 1 220px;min-width:0">
   <button>Upload and match</button>
 </form>
 

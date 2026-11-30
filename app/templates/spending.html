@@ -52,7 +52,7 @@
 {% endfor %}
 
 <div class="sp-month"><strong>Spent before we started tracking</strong>{% if before %}<span>{{ before.cost | money(before.currency) }}</span>{% endif %}</div>
-<form method="post" action="/spending/before" class="panel" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center">
+<form method="post" action="/spending/before" class="panel sp-before">
   <input name="cost" value="{{ '%.2f' % before.cost if before else '' }}" placeholder="Total {{ currency_symbol() }}" inputmode="decimal" aria-label="Spent before we started tracking">
   <input name="purchased_on" type="date" value="{{ before.purchased_on or '' if before else '' }}" aria-label="Up to which date">
   <button class="quiet">Save</button>

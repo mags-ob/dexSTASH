@@ -1,6 +1,6 @@
-    :root { --bg:#f5f5f7; --surface:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:rgba(0,0,0,.08); --accent:#399494; --accent-soft:#e3f0f0;
-            --on:#1d1d1f; --ink:#328282; --tint:#e0edd2; --danger:#d62d20; --danger-soft:#fdecea; --danger-text:#d62d20;
-            --bar:#ececf0; --ok:#1a8f3c; --radius:16px; --tabbar:56px; --own:#6ba02e; --own-on:#1d1d1f;
+    :root { --bg:#f5f5f7; --surface:#fff; --fg:#1d1d1f; --muted:#5c5c61; --line:rgba(0,0,0,.08); --accent:#399494; --accent-soft:#e3f0f0;
+            --on:#1d1d1f; --ink:#286868; --tint:#e0edd2; --danger:#d62d20; --danger-soft:#fdecea; --danger-text:#d62d20;
+            --bar:#ececf0; --ok:#147333; --radius:16px; --tabbar:56px; --own:#6ba02e; --own-on:#1d1d1f;
             --lang-en:#2f63c9; --lang-ja:#c93246; --lang-zh:#a87400;
             /* The theme's five roles (app/themes.py roles()), each with its own text colour. */
             --c-dark:#1f4747; --on-dark:#fff; --c-second:#557f24; --on-second:#fff; --c-light:#e7f2f2; --c-chip:#d7eaea;
@@ -10,8 +10,8 @@
             --shadow:0 1px 2px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.06);
             --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
             --ease:cubic-bezier(.2,.8,.2,1); }
-    :root[data-mode=dark] { --bg:#111113; --surface:#1c1c1f; --fg:#f2f2f4; --muted:#9a9aa1; --line:rgba(255,255,255,.08); --accent:#399494; --accent-soft:#23393b;
-              --on:#1d1d1f; --ink:#399494; --tint:#344424; --danger:#ff5a4e; --danger-soft:#3a1f1d; --danger-text:#ff8a80;
+    :root[data-mode=dark] { --bg:#111113; --surface:#1c1c1f; --fg:#f2f2f4; --muted:#ababb2; --line:rgba(255,255,255,.08); --accent:#399494; --accent-soft:#23393b;
+              --on:#1d1d1f; --ink:#83cfcf; --tint:#344424; --danger:#ff5a4e; --danger-soft:#3a1f1d; --danger-text:#ff8a80;
               --bar:#2a2a2e; --ok:#4cc46f; --own:#73ac31; --own-on:#1d1d1f;
               --lang-en:#6e9bf0; --lang-ja:#f06a7c; --lang-zh:#e3b23c;
               --c-dark:#1a3d3d; --c-light:#23393b; --c-chip:#254244; --surface-2:#3a3a40; --pic:#a98bf5; --chase:#f06595;
@@ -162,7 +162,13 @@
     /* Cards · Chases · Spending */
     .seg { display:flex; background:var(--bar); border-radius:12px; padding:4px; gap:4px; margin:0 0 12px; }
     .seg a { flex:1; text-align:center; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; color:var(--muted); text-decoration:none; white-space:nowrap; }
-    .mode-form button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 0; border:0; border-radius:8px; background:none; font:inherit; font-size:14px; font-weight:500; color:var(--muted); }
+    .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }  /* for screen readers only */
+    /* Light or Dark: real radio buttons, drawn as a switch; picking one saves it. */
+    .mode-form fieldset { border:0; min-width:0; }
+    .mode-form label { position:relative; flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 0; border-radius:8px; font-size:14px; font-weight:500; color:var(--muted); cursor:pointer; }
+    .mode-form label input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+    .mode-form label:has(input:checked) { background:var(--surface-2); color:var(--fg); box-shadow:0 0 0 1px var(--line), 0 1px 2px rgba(0,0,0,.06); }
+    .mode-form label:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
 
     main { padding:16px; padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right));
            max-width:960px; margin:0 auto; }
@@ -221,13 +227,14 @@
     .set-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .set-sort { display:flex; gap:4px; flex-wrap:nowrap; }
     .set-sort .chip { min-height:32px; padding:4px 10px; font-size:13px; white-space:nowrap; }
+    @media (max-width:359px) { .set-top { flex-direction:column; align-items:stretch; } }  /* small phones: the sort switch gets its own row */
     /* Card page Tags line: automatic tags plain, yours solid in the theme colour. */
     .cv-tags, .ptags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0 4px; }
     .ptags { justify-content:center; }
     .cv-tags .chip, .ptags .chip { min-height:30px; padding:3px 4px 3px 10px; font-size:13px; gap:2px; flex-direction:row; align-items:center; }
-    .cv-tags .tagc a, .ptags .tagc a { color:inherit; text-decoration:none; }
+    .cv-tags .tagc a, .ptags .tagc a { color:inherit; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px; }
     .cv-tags .tagc form, .ptags .tagc form { margin:0; display:inline; }
-    .cv-tags .tagc button, .ptags .tagc button { all:unset; cursor:pointer; width:22px; height:22px; display:inline-grid; place-items:center; border-radius:50%; font-size:11px; opacity:.7; }
+    .cv-tags .tagc button, .ptags .tagc button { all:unset; cursor:pointer; width:24px; height:24px; display:inline-grid; place-items:center; border-radius:50%; font-size:11px; opacity:.7; }
     .cv-tags .tagc button:hover, .ptags .tagc button:hover { opacity:1; }
     /* + Tag / + word: a chip you type into; Enter or tapping away adds, Esc cancels. */
     .tag-type { display:inline-flex; margin:0; }
@@ -822,6 +829,7 @@
     .vchart .area { fill:var(--accent); opacity:.12; } .vchart .band { fill:var(--accent); opacity:.18; } .vchart .line { fill:none; stroke:var(--accent); stroke-width:2; vector-effect:non-scaling-stroke; }
     .vchart .dot { fill:var(--accent); opacity:0; } .vchart .dot:hover, .vchart .dot:focus { opacity:1; }
     .rchips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+    .rchips .chip { min-height:32px; min-width:44px; justify-content:center; }  /* big enough to tap */
 
     /* ---- Theme roles and shared pieces ---------------------------------------------------------------- */
     .ic { flex:none; vertical-align:-4px; }

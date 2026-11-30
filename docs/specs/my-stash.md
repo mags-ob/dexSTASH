@@ -95,6 +95,7 @@ binders and sharing have their own specs.
 - A line's quantity is always at least one; a line with none is deleted.
 - An import only touches the stash when it's applied.
 - Damaged copies count at nothing in the stash's worth (see [prices](prices.md)).
+- On phones under 360 px wide, Spending's amount, date and Save each take a row (#124).
 
 ## Interfaces
 

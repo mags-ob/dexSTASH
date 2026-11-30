@@ -112,3 +112,21 @@ with the change applied in the browser, so colours and spacing are the real ones
 | PR2 | `data-sources.png` | each About is two short sentences and a link to the README |
 | P9 | `activity-log.png` | "uvicorn.error" shows as "Web server" |
 | E1 (#123) | `find-more-on-scroll.png` | at the end of a capped search, scrolling down checks the next 96 by itself, with "Checking more cards…" while it works and "Try again" if it fails |
+
+### Built (30 Nov 2026)
+
+Go given 30 Nov 2026 (load-on-scroll instead of Look further, her choice 26 Nov). Differences from the mockups:
+
+- U1: accent text is worked out per theme in `themes.ink_on_tint` (5:1 on the strongest tint in light, 6:1 in dark),
+  which gives #286868 and #83cfcf for the default theme (the mockups used #256b6b and #7fd0d0). It applies to all
+  accent text, not only chips, since links on the tinted page background also missed 4.5:1. Light mode's green
+  (`--ok`) is darker (#147333) for the same reason.
+- SH4: a shared card opened on its own shows "‹ Back to the binder" instead of the pop-up's ‹ ✕ › buttons, which
+  need the binder around them.
+- PR2: the README is kept short, so the rest of each About moved to a new guide, `docs/data-sources.md`, linked
+  from the README's Guides.
+- M5: the sheet's search box says "Search Pokémon by name or number" (the count came from the list).
+- The automatic check (axe-core 4.10, WCAG 2.2 AA) at 320 px, light and dark, on Home, Find, My Stash, sets,
+  binders, Value, Spending, a set, a card, Add by hand, Scan, Import, Account, Data sources, Activity log,
+  Chases, a Pokémon page and a shared binder and card: no problems left (before: 57 contrast, 4 target-size
+  and 2 label problems, and no title or language on a shared card opened on its own).

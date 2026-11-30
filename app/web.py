@@ -556,10 +556,9 @@ def _scanner_state() -> dict:
 
 SCANNER_OFF = ("Scanner is off. Photos wait here and are read once it's running again "
                "(on the server: sudo docker compose --profile scanner up -d).")
-SCANNING_OFF = ("Reading photos is turned off on this server. Your photos are kept here, and they're read if scanning "
-                "is turned on (an admin can turn it on under Account › Data sources › Scanning).")
-SCANNING_OFF_ENV = ("Reading photos is turned off on this server. Your photos are kept here, and they're read if scanning "
-                    "is turned on (DEXSTASH_SCANNER in .env).")
+SCANNING_OFF = "Reading photos is off. Your photos are kept and read once an admin turns scanning on in Data sources."
+SCANNING_OFF_ENV = ("Reading photos is off. Your photos are kept and read once scanning is turned on "
+                    "(DEXSTASH_SCANNER in .env).")
 INSIDE_OFF = "The photo reader isn't running. It starts again by itself; photos wait here until then."
 
 
@@ -577,6 +576,8 @@ def _scan_problem() -> str | None:
 templates.env.globals["scanner_off"] = lambda: not _scanner_state()["on"]
 templates.env.globals["got_waiting"] = celebrate.waiting  # A chased card just added (_got.html)
 templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan tab or buttons when off
+# Data sources' About boxes stay short and link here for the rest.
+templates.env.globals["guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md"
 # A picture looked up once for a card that has none (scanner container; here when running inline).
 picture_lookups = card_pictures.LookupWorker(
     api_for=lambda lang: api_for(lang),
@@ -1398,10 +1399,10 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "message": message, "error": error, "min_password": auth.MIN_PASSWORD, "session_days": SESSION_DAYS,
         "owner": owner, "backups": backup.list_backups(BACKUPS) if owner else [], "backup_labels": backup.LABELS,
         "theme_setting": themes.user_setting(conn, user["id"]), "theme_shared": themes.shared_settings(conn),
-        "species_choices": _species_choices(), "theme_saved": request.query_params.get("theme") == "saved",
+        "theme_saved": request.query_params.get("theme") == "saved",
         "theme_name": themes.species_name(names, themes.user_setting(conn, user["id"])["species_id"]),
         "sprites_ready": themes.counts(conn)["normal"] > 0,
-        "species_swatches": _species_swatches(), "owned_species": sorted(themes.owned_species(conn, names)),
+        "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
     }
 

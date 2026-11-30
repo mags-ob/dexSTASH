@@ -38,7 +38,7 @@
   {{ open_sheet("follow-sheet", icon("plus", 18) ~ " Follow") }}</div>
 {# + Follow opens the same Pokémon sheet as the theme, with Follow instead of Save. #}
 <form method="post" action="/pokemon/follow">
-  {{ pokemon_sheet("follow-sheet", "Follow", species_choices, sprites_ready, None, species_swatches, owned_species, "Follow", field="dex", artists=True) }}
+  {{ pokemon_sheet("follow-sheet", "Follow", sprites_ready, None, owned_species, "Follow", field="dex", artists=True) }}
 </form>
 {% if groups %}
 <div class="cgrid mon-grid" id="mon-grid">

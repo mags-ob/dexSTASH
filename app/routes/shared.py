@@ -224,7 +224,9 @@ def public_binder_card(request: Request, token: str, card_id: str, printing: str
     card = conn.execute("SELECT c.*, s.name AS set_name, s.language FROM cards c JOIN sets s ON s.set_id = c.set_id WHERE c.id = ?",
                         (card_id,)).fetchone()
     links = _links(card, card["language"], card["pricing_json"], extras.get(conn, card_id), card_id)
-    return _public(request, "_public_card.html", {
+    # The binder fetches just the card for its pop-up; a card opened in its own tab gets the whole page.
+    part = request.headers.get("X-Card-Part") == "1"
+    return _public(request, "_public_card.html" if part else "public_card.html", {
         "token": token, "r": row, "card": card, "pics": card_pictures.large(_public_pictures(token, card_id)), "links": links,
         "tcgdex_links": _tcgdex_links(card, card["language"], catalog.tcgdex_set_id(card_id), catalog.tcgdex_set_id(card["set_id"])),
         "updated": prices.last_updated(conn)})

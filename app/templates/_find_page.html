@@ -15,5 +15,6 @@
   {%- endif %}
   {% endcall %}
 {% endfor %}
-{% if token and next < total %}<div class="find-more" data-more hx-get="/search/more?t={{ token }}&amp;offset={{ next }}" hx-trigger="revealed" hx-swap="outerHTML" aria-hidden="true"><span class="spin"></span></div>{% endif %}
+{% if token and next < total %}<div class="find-more" data-more hx-get="/search/more?t={{ token }}&amp;offset={{ next }}" hx-trigger="revealed" hx-swap="outerHTML" aria-hidden="true"><span class="spin"></span></div>
+{%- elif token and further %}{% include "_find_deeper.html" %}{% endif %}
 {% if more %}<span id="find-count" hx-swap-oob="true">{% if next < total %}{{ next }} of {% endif %}{{ total }}</span>{% endif %}

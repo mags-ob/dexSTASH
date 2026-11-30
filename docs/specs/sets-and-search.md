@@ -108,6 +108,7 @@ it on a page that says what it is, what you have of it and what it's worth.
 
 ## Rules and limits
 
+- A set with no logo shows its code once. On phones under 360 px wide, a set page's sort switch takes its own row (#124).
 - Searches and page loads come before background work.
 - Japanese, Chinese and Korean text never goes into a search on another site; links out use the English name
   or the number.

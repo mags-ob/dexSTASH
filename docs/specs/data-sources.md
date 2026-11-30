@@ -84,6 +84,8 @@ each site's terms. A new source, or a new use of an old one, starts here.
       show on Japanese and Chinese cards, and how old a set must be to count as vintage.
     - **Activity log**: the last hours of both containers' logs, with Copy last hour.
 16. Running now lists the jobs that are running or waiting, and those a restart stopped.
+17. Each part's About is two short sentences with a link to [docs/data-sources.md](../data-sources.md), which has
+    the rest (#124). The Activity log shows Uvicorn's "uvicorn.error" lines as "Web server".
 
 ## Rules and limits
 

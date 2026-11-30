@@ -15,6 +15,14 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **TCG Pocket cards no longer show up on Pokémon pages**, and a Pokémon page says when TCGdex couldn't be reached instead of "No English cards found" (#121, #123).
 - **Shared binder pages load faster** and no longer ask for sprites that aren't downloaded (#123).
 - **"Add to a Pokémon set" saves every tick together**, and a card id with `#` or `?` in it returns to the right page after an error (#123).
+- **Find checks more cards as you scroll** when a filtered search stopped at 96, up to four steps, and says "Checking more cards…" while it works (#123).
+- **Text is easier to read**: grey labels, tabs and teal text on tinted chips pass the 4.5:1 contrast minimum in light and dark, and every theme works out its own readable teal (#124).
+- **Small things are easier to tap**: chart range chips, the ✕ on tags and tag links are at least 24 px (#124).
+- **Screen readers and keyboards**: the import file box has a label, the binder pages scroller shows its focus ring, Light and Dark are real radio buttons, and card pictures don't repeat the name shown under them (#124).
+- **Small phones**: Spending's date box and a set page's sort switch get their own rows, titles fit ("Value", "Add by hand"), and a set with no logo shows its code once (#124).
+- **Shared binders follow the visitor's light or dark setting**, their buttons pass contrast, and a shared card opened in its own tab looks right (#124).
+- **Shorter words** on Value, Import, the scanning-off notice and Data sources' About boxes, which link to a new [Data sources guide](docs/data-sources.md); the Activity log says "Web server" instead of "uvicorn.error" (#124).
+- **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
 ## 1.0.0

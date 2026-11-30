@@ -108,6 +108,14 @@ def account_mode(mode: str = Form("dark"), user=Depends(current_user)):
     return RedirectResponse("/account?theme=saved#theme", status_code=303)
 
 
+@router.get("/account/pokemon-choices")
+def pokemon_choices(user=Depends(current_user)):
+    """Every Pokémon's number, name and colours for the Pokémon sheet, fetched when it first opens
+    (about 23 KB, too much to send with every page that has the sheet)."""
+    return JSONResponse({"all": web._species_choices(), "sw": web._species_swatches()},
+                        headers={"Cache-Control": "private, max-age=3600"})
+
+
 @router.get("/themes/palette/{species_id}")
 def theme_palette(species_id: int, user=Depends(current_user)):
     """A Pokémon's colours, for the live preview in Account > Theme."""

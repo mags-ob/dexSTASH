@@ -257,7 +257,7 @@ def test_movers_read_the_source_the_price_comes_from(client):
     assert row["since"] and not m["down"]
     assert m["thin"]  # most history starts inside the range
     page = client.get("/value?range=3m").text
-    assert "Normal &middot; CardTrader" in page and "moves fill in day by day" in page
+    assert "Normal &middot; CardTrader" in page and "fills in each night" in page
 
 
 def test_movers_leave_out_estimates_and_cardmarket(client):

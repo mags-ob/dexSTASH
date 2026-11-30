@@ -1,11 +1,15 @@
 {# A shared binder's card, enlarged. Only whitelisted details; no condition, notes, paid or photos. #}
 {% set shown = en_name(r.name, r.card_id if ':' in r.card_id else r.language, r.twin_name) %}
 <div style="padding:12px">
+  {% if whole %}
+  <p style="margin:0 0 8px"><a href="/b/{{ token }}">&lsaquo; Back to the binder</a></p>
+  {% else %}
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px">
     <button type="button" class="quiet" data-prev aria-label="Previous card">&lsaquo;</button>
     <button type="button" class="quiet" data-close aria-label="Close">{{ icon("x", 14) }}</button>
     <button type="button" class="quiet" data-next aria-label="Next card">&rsaquo;</button>
   </div>
+  {% endif %}
   <div style="max-width:420px;margin:0 auto">
     {% if pics %}<img src="{{ pics[0][0] | replace('/low.webp', '/high.webp') }}" data-pics="{{ pics[1:] | tojson | forceescape }}" alt="{{ r.name }}" style="width:100%;border-radius:12px;display:block" data-fail="next">{% endif %}
     <div class="muted"{% if pics %} hidden{% endif %} style="padding:40px;text-align:center;border:1px dashed var(--line);border-radius:12px">{{ r.name }}</div>

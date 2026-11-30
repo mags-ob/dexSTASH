@@ -270,7 +270,7 @@ def test_workflows_run_only_when_asked():
 # --- Item 4: docs for strangers -------------------------------------------------------------------------------
 
 DOCS = ["README.md", "docs/deploy.md", ".github/CONTRIBUTING.md", ".github/SECURITY.md", "CHANGELOG.md", "NOTICE.md", "docs/architecture.md",
-        "docs/configuration.md", "docs/updating.md", "docs/backups.md", "docs/scanning.md"]
+        "docs/configuration.md", "docs/updating.md", "docs/backups.md", "docs/scanning.md", "docs/data-sources.md"]
 
 
 def test_every_link_and_picture_in_the_docs_is_there():

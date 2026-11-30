@@ -4,10 +4,14 @@
   const pick = sheet.querySelector("[data-ps-pick]"), now = sheet.querySelector("[data-ps-now]"), go = sheet.querySelector("[data-ps-go]");
   const GENS = [0, 151, 251, 386, 493, 649, 721, 809, 905, 1025], mine = new Set(data.mine);
   const pad = n => "#" + String(n).padStart(3, "0");
-  const names = Object.fromEntries(data.all);
-  let gen = "all", drawn = false;
-  if (data.sel) now.textContent = `${pad(data.sel)} ${names[data.sel] || ""}`;
+  // Every Pokémon's name and colours come when the sheet first opens, not with the page.
+  let names = {}, gen = "all", drawn = false, loading = null;
+  const load = () => loading ||= fetch("/account/pokemon-choices", {credentials: "same-origin"})
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { data.all = d.all; data.sw = d.sw; names = Object.fromEntries(d.all); })
+    .catch(() => { loading = null; none.textContent = "Couldn't load the Pokémon. Close this and try again."; none.hidden = false; });
   function draw() {  // once, the first time the sheet opens
+    if (!data.all) return;
     drawn = true;
     grid.innerHTML = data.all.map(([id, name]) => {
       const strip = (data.sw[id] || []).map(c => `<i style="background:${c}"></i>`).join("");
@@ -29,7 +33,10 @@
     });
     none.hidden = shown > 0;
   }
-  sheet.addEventListener("ds-open", () => { if (!drawn) { draw(); filter(); } grid.querySelector("[aria-selected=true]")?.scrollIntoView({block: "center"}); });
+  sheet.addEventListener("ds-open", async () => {
+    if (!drawn) { await load(); draw(); if (!drawn) return; filter(); }
+    grid.querySelector("[aria-selected=true]")?.scrollIntoView({block: "center"});
+  });
   q.addEventListener("input", filter);
   sheet.querySelector("[data-sbox-x]").addEventListener("click", () => setTimeout(filter));
   sheet.querySelectorAll("[data-ps-gen]").forEach(c => c.addEventListener("click", () => {
@@ -65,7 +72,7 @@
       const a = isArtist();
       sheet.querySelectorAll("[data-ps-fixed]").forEach(x => x.hidden = a);
       sheet.querySelectorAll("[data-ps-artist]").forEach(x => x.hidden = !a);
-      now.textContent = a ? (aq.value.trim() || "Nothing yet") : (pick.value ? `${pad(pick.value)} ${names[pick.value]}` : "Nothing yet");
+      now.textContent = a ? (aq.value.trim() || "Nothing yet") : (pick.value ? `${pad(pick.value)} ${names[pick.value] || ""}` : "Nothing yet");
       go.disabled = a ? !aq.value.trim() : !pick.value;
       if (a) aq.focus();
     };
