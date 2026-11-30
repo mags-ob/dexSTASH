@@ -207,6 +207,17 @@ def test_more_than_50_photos_in_one_upload_is_refused(client):
     assert not main.conn.execute("SELECT 1 FROM scans WHERE batch_id = ?", (batch_id,)).fetchone()
 
 
+def test_a_batch_takes_more_than_50_photos_sent_one_at_a_time(client):
+    """The cap is per upload, not per batch: a whole binder sent photo by photo all goes in."""
+    _setup_with_set(client)
+    batch_id = _trade(client)
+    for n in range(scans.MAX_PHOTOS + 10):
+        r = client.post(f"/scans/{batch_id}/photos", files=[("photos", (f"p{n}.jpg", JPEG, "image/jpeg"))])
+        assert r.status_code == 200
+    count = main.conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ?", (batch_id,)).fetchone()[0]
+    assert count == scans.MAX_PHOTOS + 10
+
+
 def test_the_card_extras_redirect_escapes_the_card_id(client):
     _setup_with_set(client)
     r = client.post("/cards/t1-1/extras", data={"manual_price": "lots", "variant": "normal"}, follow_redirects=False)

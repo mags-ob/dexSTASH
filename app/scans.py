@@ -22,7 +22,7 @@ log = logging.getLogger("dexstash.scan")
 GUESSES = 5  # guesses kept per photo, best first
 
 MAX_BYTES = 20_000_000
-MAX_PHOTOS = 50  # photos in one upload; the phone sends one at a time, the plain form a handful
+MAX_PHOTOS = 50  # photos in one request, not in a batch: the app sends each photo on its own, so batches have no limit
 MAX_SIDE = 1600       # photos are shrunk to this; plenty for the small print at the bottom
 PICTURE = ("picture_waiting", "picture_searching", "picture_ready")  # in the Picture search queue
 PENDING = ("waiting", "reading", "ready", "nomatch", "failed") + PICTURE

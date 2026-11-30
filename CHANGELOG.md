@@ -11,7 +11,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
 - **A price typed for a scanned card shows on its tile and in the batch or trade total straight away**, and a Chinese card on a scan shows its CardTrader price before you add it (#123).
 - **A backup is made before Clear collection and before an import that removes cards**, and only an admin can remove cards with an import (#123).
-- **Wrong current passwords on Account count towards the sign-in lockout**, and an upload takes at most 50 photos (#123).
+- **Wrong current passwords on Account count towards the sign-in lockout**, and one request takes at most 50 photos; batches stay unlimited (#123).
 - **TCG Pocket cards no longer show up on Pokémon pages**, and a Pokémon page says when TCGdex couldn't be reached instead of "No English cards found" (#121, #123).
 - **Shared binder pages load faster** and no longer ask for sprites that aren't downloaded (#123).
 - **"Add to a Pokémon set" saves every tick together**, and a card id with `#` or `?` in it returns to the right page after an error (#123).

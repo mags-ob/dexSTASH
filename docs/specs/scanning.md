@@ -77,7 +77,7 @@ for a person to check and add them, all on the household's own server with no cl
     so the price shows before Add. A price for the whole card (CardTrader's) goes on the printing the scan
     shows when nobody has or chases the card yet. A price typed for a scanned card shows on its tile and in the
     batch or trade total at once. Tile prices take turns with other requests to TCGdex and stop for a minute
-    after three failed lookups in a row. An upload takes at most 50 photos (#123). Links to a TCGplayer or
+    after three failed lookups in a row. One request takes at most 50 photos; the app sends each photo on its own, so a batch has no limit (#123). Links to a TCGplayer or
     PriceCharting search are offered; a link found there can be saved on the card.
 18. Add puts every matched photo not yet added into the stash, logged as scanned. Photos still being read or
     with no match stay in the batch.

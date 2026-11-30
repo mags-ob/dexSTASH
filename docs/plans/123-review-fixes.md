@@ -51,7 +51,7 @@
   say a backup is made first. Only admins see and can use "Remove".
 - **P4.** A wrong current password on Account counts towards the same lockout as a wrong sign-in, for that user and
   address.
-- **P5.** More than 50 photos in one upload is refused with a plain message.
+- **P5.** One request carrying more than 50 photos is refused with a plain message. The app sends each photo in its own request, so a batch (a whole binder, 1,000+ photos) has no limit; a test covers that.
 - **M2.** The card extras redirect escapes the card id.
 - **SC1.** "Add to a Pokémon set" saves once at the end: the helpers it calls take `commit=False`.
 
