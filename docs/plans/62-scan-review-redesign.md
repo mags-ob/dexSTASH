@@ -120,6 +120,33 @@ At 320 px, light and dark, made on the real screens with demo data
 - A 500-photo batch renders under a time limit, with every tile.
 - The full suite and ruff before push.
 
+## Technical review (1 Dec)
+
+Checked against the scan code, routes and worker. Gaps the build must cover:
+
+1. **Duplicates move with their sibling.** A tile's group depends on another tile, but the changes feed only
+   re-renders rows whose `rev` changed. Saving, removing or rematching one duplicate bumps the `rev` of every
+   other scan in the batch matched to the old or new card, so they move too.
+2. **Counts stay cheap.** `counts()` runs on every 3 s poll and loads every open scan with its details. Group
+   counts become SQL `COUNT`s (duplicates by `GROUP BY` the matched card), so a 1000-photo batch polls quickly.
+3. **Photos load lazily.** The raw photo `<img>` on reading, no-match and failed tiles has no `loading="lazy"`
+   (only `card_picture` does). Add it, or a 1000-photo batch fetches every photo on open.
+4. **✕ after sending needs the scan id.** The upload answers with tile HTML, not the id. The camera keeps each
+   shot's `client_id`; ✕ calls a remove-by-`client_id` route for the batch (moves it to Deleted scans). A shot
+   still in the queue is dropped from it; one mid-upload is removed as soon as the upload lands.
+5. **Enhanced Search and Read again go back to the batch.** Today the picture-search route redirects with
+   `open=...&change=1`, which reopens the card view. It returns to the batch instead (no `open`). Both already
+   clear the snapshot (`undo_json`), so Cancel can't undo them.
+6. **Batch value prices added cards too.** Added scans clear `guesses_json` but keep card, printing and
+   condition, so the value prices from those, through `resolve` like `_trade_totals`, not from the guesses.
+7. **Save & next and "5 of 15"** follow group order (`next_open()`), not photo order.
+8. **Set for all out cleanly:** the `/set-all` route, its tests and its line in `tests/routes.txt` go.
+9. **Trades:** groups sit inside each side; the side filter (`data-side`) works within groups as today.
+10. **Set suggestions** come from the local sets table only (no outside request), matched on name and code.
+11. **After PR #130:** it changes `TilePrices` and the upload limit in the same files; merge main in first.
+
+Worker order is already oldest first, so "read in the order taken" needs no change.
+
 ## Open questions
 
 Asked on the issues; answers go here.
@@ -130,3 +157,5 @@ Asked on the issues; answers go here.
 - 1 Dec: no "read X at a time" setting; camera shows sent, not read; ✕ on any shot removes it from the batch.
 - 1 Dec: no Keep both button or note on Possible duplicates; group headings have no description.
 - 1 Dec: added Possible duplicates, Not there buttons, set suggestions and one results list (see Design).
+- Open: does the same card in a different printing (e.g. holo and reverse holo) count as a duplicate?
+  Suggest: no, only the same card and printing.
