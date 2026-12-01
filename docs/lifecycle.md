@@ -92,7 +92,9 @@ Write down:
 - Change the code, add unit tests (one per acceptance criterion where
   practical), and update the spec in the same change.
 - When asked, open a draft pull request that says `Closes #<issue>`. Keep
-  commits and the pull request short: what changed; the why is on the issue.
+  commits and the pull request short and readable: a few bullets on what
+  changed; the why is on the issue and detail in the plan file (see
+  "Issues, comments and pull requests are for people" in `AGENTS.md`).
 
 **If the plan turns out wrong:** stop, update the issue's Plan section (and
 the wireframe and plan file if they change), and get a new go before changing

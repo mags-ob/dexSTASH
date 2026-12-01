@@ -23,7 +23,8 @@ Turn the approved plan into tested code in a draft pull request.
    the pull request.
 6. **Run the tests and lint** and fix failures.
 7. **Draft the pull request** with `Closes #<issue>`, only when asked. Say
-   what changed; list anything outside the plan.
+   what changed in a few short bullets; list anything outside the plan. No
+   file-by-file walkthroughs or long test output.
 
 ## May write to
 

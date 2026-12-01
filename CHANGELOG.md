@@ -2,6 +2,11 @@
 
 Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features raises the minor version and a release with only fixes raises the patch version (before 1.0, each round raised the minor version). On start, a new version backs up the database before changing it; an older version won't start on a database a newer one has changed (see [Updating](docs/updating.md)).
 
+## Unreleased
+
+### Changed
+- **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
+
 ## 1.0.0
 
 The first public release: Find searches every language with one tile per art, arts match by the illustration, trade scans, and editing arts on the grid. Database step 20.

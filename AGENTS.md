@@ -77,7 +77,7 @@ needs a go before its code; keep the same branch and pull request.
 Validation reports problems; it does not quietly fix them. Comment what
 failed, then send a code fix back to Build, or the plan back to Define.
 
-## Issues and comments are for people
+## Issues, comments and pull requests are for people
 
 Write issues and issue comments short, in plain words, easy to skim: a few
 lines per section, about a minute to read the whole issue. The definition,
@@ -93,7 +93,14 @@ kept as the record of design context
 the issue says, update the issue and get a new go.
 
 Comments say what happened, what's next and who needs to act. Logs and test
-output go in the pull request or the plan file, not on the issue.
+output go in the plan file, not on the issue or the pull request.
+
+Pull requests follow the same rule. The description says what changed in a
+few short bullets, for someone who has read the issue. Leave out
+file-by-file walkthroughs, long test output and anything already in the
+issue; detail goes in the plan file. Tests run fit on one line. Keep the
+checklist, one short line per item, ticked only when fully done; otherwise
+write "Partly", "Not done" or "N/A" and a few words why.
 
 ## Concepts, product and specs
 

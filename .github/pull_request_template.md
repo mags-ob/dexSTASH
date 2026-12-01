@@ -1,22 +1,17 @@
 Closes #<!-- issue number -->
 
 ## What changed
-<!-- Short. The why is on the issue. -->
+<!-- A few short bullets, for someone who has read the issue. No file-by-file walkthrough. -->
 
 ## Outside the plan
-<!-- List anything not in the issue's Plan, or write "None". -->
+<!-- Anything not in the issue's Plan, or "None". -->
 
 Host:
 <!-- Only if someone running dexSTASH must act (a database step, a new setting). Otherwise delete this line. -->
 
-## Tests run
-<!-- Name the ones you ran and the result. See docs/lifecycle.md#tests. -->
-- Unit:
-- Regression (bug fixes):
-- Integration:
-- Other:
+Tests run: <!-- one line: which ran and the result, e.g. "full suite and ruff pass". Detail goes in the plan file. -->
 
-## Checklist (advisory; mark N/A with a reason)
+## Checklist
 - [ ] `tools/scan.sh --branch` is clean
 - [ ] Tests pass and lint is clean; each acceptance criterion is covered
 - [ ] Code review
