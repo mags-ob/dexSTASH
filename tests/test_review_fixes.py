@@ -456,3 +456,27 @@ def test_a_card_with_no_rarity_kept_is_asked_when_finding_by_rarity():
     api = API()
     found = search.find_cards(api, "pikachu", rarity="Rare")
     assert api.asked == ["x-1"] and len(found) == 2
+
+
+def test_an_import_that_lowers_quantities_makes_a_backup_first(client, monkeypatch, tmp_path):
+    from app import importer
+    from test_app import FakeImportAPI, _csv, _row
+    monkeypatch.setattr(web, "BACKUPS", tmp_path / "backups")
+    monkeypatch.setattr(web, "api", FakeImportAPI())
+    monkeypatch.setattr(web.matcher, "start", lambda b, wait=False: importer.Matcher.start(web.matcher, b, wait=True))
+    _setup_with_set(client)
+    client.post("/cards/t1-1/adjust", data={"variant": "normal", "condition": "NM", "delta": 3})
+
+    def import_with(qty, lower):
+        client.post("/imports", files={"file": ("export.csv", _csv(_row("Test Set", "Bulbasaur", "001/002", qty=qty)),
+                                                "text/csv")})
+        batch = main.conn.execute("SELECT MAX(id) FROM import_batches").fetchone()[0]
+        return client.get(f"/imports/{batch}").text, client.post(f"/imports/{batch}/apply", data={"lower": lower})
+
+    page, _ = import_with("5", "1")  # only adds: no backup
+    assert "add cards. A backup is made first." not in page and backup.list_backups(web.BACKUPS) == []
+    page, _ = import_with("2", "")  # would lower, but lowering is unticked: no backup
+    assert "add cards. A backup is made first." in page and backup.list_backups(web.BACKUPS) == []
+    import_with("2", "1")
+    assert [b["kind"] for b in backup.list_backups(web.BACKUPS)] == ["import"]
+    assert main.conn.execute("SELECT quantity FROM inventory WHERE card_id = 't1-1' AND variant = 'normal'").fetchone()[0] == 2

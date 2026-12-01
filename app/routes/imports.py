@@ -136,7 +136,8 @@ def import_apply(request: Request, batch_id: int, lower: str = Form(""), remove_
             binder_id, _ = _binder_choice(user, to_binder, new_binder)
         except ValueError as e:
             raise HTTPException(400, str(e))
-    if remove_missing:  # a copy first, so cards removed by mistake can be got back from Backups
+    # A copy first when the import takes cards out (removed, or lowered to the file's), so they can be got back
+    if remove_missing or (lower and importer.review(conn, user["collection_id"], batch_id)["changes"]["fewer"]):
         backup.make(conn, web.BACKUPS, "import")
     try:
         done = importer.apply(conn, user["collection_id"], batch_id, user["id"], lower=bool(lower),

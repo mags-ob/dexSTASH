@@ -147,11 +147,11 @@ Fixed from the reviews:
 - The Pokémon picker clears its load error after a later load, and draws once when opened twice quickly.
 
 Left, for the maintainer to decide:
-- `prices.scanned_printing` reads `scan_matches` without an index on `card_id`; an index needs a database step.
+- `prices.scanned_printing` reads `scan_matches` without an index on `card_id`; an index needs a database step (decided 1 Dec: goes with #120).
 - A shared binder's grid still reads each card's extra pictures (`card_pictures.more`) one card at a time.
 - The 96-lookup limit is per language and spelling; `deeper` is capped at 4.
 - The 50-photo cap applies once the upload has arrived; the reverse proxy's body limit is what stops a huge one.
-- "Lower quantities" on import removes copies without a backup (a possible follow-up issue).
+- "Lower quantities" on import removes copies without a backup (decided 1 Dec: fixed here, see below).
 
 ## Added 1 Dec 2026: G1, TCGdex's GraphQL refuses rarity
 
@@ -172,3 +172,13 @@ stored set then asked TCGdex card by card, about 100 requests a set, and TCGdex 
 - Tests (`tests/test_review_fixes.py`): a stored set refreshes in two requests and keeps its rarities, and the
   next set goes straight to the request that works; Find's catalog keeps its rarities; a card with no rarity is
   asked when finding by rarity. `tests/conftest.py` clears the remembered fields before each test.
+
+## Added 1 Dec 2026: M1 also covers "Lower quantities"
+
+The maintainer's choice, 1 Dec 2026: an import with "Lower quantities to the file's" ticked makes a "Before an import"
+backup first when it would lower any quantity (`importer.review`'s `fewer` list), as removing missing cards does. An
+import that only adds makes none. The tick's note says "A backup is made first." when the file lowers something.
+Test: `test_an_import_that_lowers_quantities_makes_a_backup_first`.
+
+Left for #120 (the maintainer's choice): an index on `scan_matches (card_id)` for `prices.scanned_printing`, in #120's
+database step, so one step covers both.
