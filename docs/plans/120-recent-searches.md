@@ -32,6 +32,8 @@ searches, item 10 Recently viewed, item 13 artists).
 - Recently viewed per login: database step 21 adds `user_id` to `card_views` (key becomes user and card).
   Existing views are copied to every login, so nobody starts with an empty list. `recent.record` and
   `recent.latest` take the login. The pull request says so at the top and has a `Host:` line.
+- The same step 21 also adds an index on `scan_matches(card_id)` (agreed 1 Dec 2026, from the #123 review),
+  so scan price lookups (`prices.scanned_printing`) stay fast on big batches. One database step instead of two.
 - Spelling: `spelling.best` and `spelling.suggest` already take any list of names. Find passes set names
   (English names too for Japanese and Chinese sets) and artist names (`tcgdex.artist_names()`, the illustrator list already
   kept in app_meta) besides Pokémon names, and says which kind each suggestion is. Set matching in Find also accepts a
@@ -42,7 +44,7 @@ searches, item 10 Recently viewed, item 13 artists).
 
 One per acceptance criterion: kept per login; not kept when nothing found; fixed search kept; filters kept;
 duplicates move to front; ✕ removes one; Clear all; set page adds a Set tile; Recently viewed per login and the
-database step copies old views; misspelt set and artist get "Did you mean"; set with a typo or words in another
+database step copies old views and adds the `scan_matches` index; misspelt set and artist get "Did you mean"; set with a typo or words in another
 order still matches. All without network.
 
 ## Mockups
