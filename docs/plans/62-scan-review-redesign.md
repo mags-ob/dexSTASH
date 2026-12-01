@@ -22,7 +22,7 @@ At 320 px, light and dark, made on the real screens with demo data
 
 1. [Batch screen](../specs/wireframes/scan-batch-review/1-batch.png): now and proposed.
 2. [A 300-photo batch](../specs/wireframes/scan-batch-review/2-big-batch.png): counts on each group, every tile shown.
-3. [Card view](../specs/wireframes/scan-batch-review/3-card-view.png): now, proposed, after tapping Search, after tapping a result.
+3. [Card view](../specs/wireframes/scan-batch-review/3-card-view.png): now, proposed, after tapping Search, typing a set, after tapping a result.
 4. [Camera](../specs/wireframes/scan-batch-review/4-camera.png): now and proposed (the camera is dark in both modes).
 
 ## Design
@@ -35,11 +35,15 @@ At 320 px, light and dark, made on the real screens with demo data
   (`_trade_totals`), so a regular batch and a trade agree (AC6).
 - **Groups**, each a heading with its count, in this order (AC7, AC8):
   1. **Needs attention**: no match, or the photo couldn't be read. Tile says what's wrong and "Tap to find it".
-  2. **Needs review**: matched, not saved yet. Unsure matches (Possible, Long shot) first, with the word on the
+  2. **Possible duplicates** (added 1 Dec): two or more photos in this batch matched to the same card, not
+     saved yet. Each tile says "Scanned twice?" and when it was taken. Under the group: "Two copies, or one card
+     scanned twice?" and **Keep both**, which moves them on to Needs review. Removing one (card view, Remove
+     from batch) moves the other on too.
+  3. **Needs review**: matched, not saved yet. Unsure matches (Possible, Long shot) first, with the word on the
      tile (AC2).
-  3. **Being read**: waiting or being read, in the order taken.
-  4. **Reviewed**: saved (✓). Folded by default.
-  5. Added and Deleted scans stay as today, folded at the bottom.
+  4. **Being read**: waiting or being read, in the order taken.
+  5. **Reviewed**: saved (✓). Folded by default.
+  6. Added and Deleted scans stay as today, folded at the bottom.
 - Saving a card moves its tile to Reviewed at once; Save & next opens the next one in Needs attention, then
   Needs review.
 - Big batches: each group shows all its tiles; folding a group is how you put it out of the way. No "Show N
@@ -55,19 +59,28 @@ At 320 px, light and dark, made on the real screens with demo data
 - Printing, condition, quantity and paid follow.
 - Tapping another match makes it the match at once (as today), and the view redraws with it on top.
 - Tapping **Search** highlights the tile, hides printing to paid, and opens the name, number and set boxes under
-  the row with their results, plus "Not there? Enhanced Search · Read again · By hand". Tapping a result makes
-  it the match ("Picked by you") and the view goes back to printing to paid. Cancel still undoes everything
-  since the view opened.
+  the row with their results. Tapping a result makes it the match ("Picked by you") and the view goes back to
+  printing to paid. Cancel still undoes everything since the view opened.
+- Results (added 1 Dec): one list, no "Name + Number / Name + Set / Set + Number" tabs. Every combination of
+  the filled boxes counts: cards matching all of them first, then two, then one.
+- Set box (added 1 Dec): typing shows a list of sets whose name or code matches ("base" gives Base Set, Base
+  Set 2, Expansion Pack...), each with its code, language and year. Picking one fills the box.
+- Not there? (added 1 Dec): three buttons, **Enhanced Search**, **Read again** and **Add by hand**.
+  Enhanced Search and Read again close the card view and go back to the batch, where the tile shows in Being
+  read until it's done (today the card view stays open).
 - A photo with no match opens on the search, as today.
 
 ### Camera (#63)
 
 - Each shot is sent the moment it's taken (the same send queue as today: kept on the phone until the server
   has it, sent again on a weak connection). No "Add to batch" step.
-- The strip shows this session's shots, each with a small mark: sending (spinner) or in the batch (✓).
-- ✕ on the newest shot takes it out of the batch (to Deleted scans, so Put back works). Older ones are removed
-  from the batch screen.
-- The line under the strip: "N in this batch · N sending". The right button becomes **Done**, which closes the
+- The strip shows this session's shots, each with a small mark: sending (spinner) or sent (an upload arrow).
+  Not a ✓, which would read as finished. The camera shows nothing about reading (decided 1 Dec).
+- ✕ on any shot in the strip takes it out of the batch (to Deleted scans, so Put back works); one still sending
+  is simply not sent (decided 1 Dec).
+- Photos are read one at a time, in the order taken, as today. No "read X at a time" setting (decided 1 Dec).
+- The line under the strip: "N in this batch · N sending" and "✕ removes it from the batch".
+- The right button becomes **Done**, which closes the
   camera; anything still sending carries on, with today's leave warning.
 - Closing with ✕ no longer asks "Discard N photos?": nothing is waiting to be discarded.
 - On a trade, the side switch works as today; each shot goes to the side it was taken for.
@@ -76,26 +89,32 @@ At 320 px, light and dark, made on the real screens with demo data
 
 - `app/templates/scan_batch.html`: value box, groups, camera strip and Done; count line and Set for all sheet out.
 - `app/templates/_scan_item.html`: group per tile (`data-section`), unsure word, "Couldn't read it".
-- `app/templates/_scan_details.html`: other matches row with Search tile under the links; Change match out.
+- `app/templates/_scan_details.html`: other matches row with Search tile under the links; Change match out;
+  Not there buttons; set suggestions under the Set box.
+- `app/templates/_scan_found.html` and the found route: one ranked list instead of tabs; a sets lookup for the
+  Set box (local sets table, no outside request).
 - `app/static/js/scan-batch.js`: place tiles by group, counts per group, send on snap, strip marks.
 - `app/static/css/scan-batch.css`, and `scan-details` CSS where the card view lives.
-- `app/scans.py`: `group_of(scan)`, `counts()` per group, `next_open()` in group order; `set_all` removed.
-- `app/routes/scans.py`: batch value for any batch; `/set-all` route removed; changes feed returns group counts.
+- `app/scans.py`: duplicates (same matched card twice, not saved, not kept), `group_of(scan)`, `counts()` per group, `next_open()` in group order; `set_all` removed.
+- `app/routes/scans.py`: Keep both route; Enhanced Search and Read again send back to the batch; batch value for any batch; `/set-all` route removed; changes feed returns group counts.
 - `docs/specs/scanning.md`: items 4 to 6, 15 to 18 and 24; `docs/concepts.md`: the group names and Batch value.
 
 ## Steps
 
 1. #63 first (camera only), so it can be tried on the NAS test copy early.
 2. Groups and counts on the batch screen, then Batch value, then the count line and Set for all out.
-3. Card view reorder.
-4. Spec, concepts, CHANGELOG.
+3. Possible duplicates and Keep both.
+4. Card view: reorder, Not there buttons, one results list, set suggestions.
+5. Spec, concepts, CHANGELOG.
 
 ## Tests
 
 - AC per issue: a test each in `tests/test_scan_review.py` (new, next to the other scan tests): groups and their
   order, unsure first, Save moves to Reviewed, counts in the changes feed, value total matches the trade sum,
   no count line or Set for all, card view shows other matches and the Search tile above the fold, a photo
-  sent from the camera is in the batch with no Add step, ✕ on the newest moves it to Deleted scans.
+  sent from the camera is in the batch with no Add step, ✕ on the newest moves it to Deleted scans, same card twice lands in Possible duplicates and Keep
+  both moves them on, results rank all-boxes matches first, "base" suggests Base Set, Enhanced Search sends back
+  to the batch.
 - A 500-photo batch renders under a time limit, with every tile.
 - The full suite and ruff before push.
 
@@ -105,3 +124,6 @@ Asked on the issues; answers go here.
 
 - 1 Dec: prices and links stay at the top, no section or heading of their own.
 - 1 Dec: no "Show N more" in big batches; the foldable groups are enough (question 4).
+- 1 Dec: #62 and #63 stay two issues, one branch and one PR.
+- 1 Dec: no "read X at a time" setting; camera shows sent, not read; ✕ on any shot removes it from the batch.
+- 1 Dec: added Possible duplicates, Not there buttons, set suggestions and one results list (see Design).
