@@ -2,35 +2,54 @@
 
 **Issue:** [#120](https://github.com/mags-ob/dexSTASH/issues/120). The issue decides; this file explains.
 
-Not planned yet. This file holds the context a plan will need. Nothing here is decided.
+Decided with the maintainer on 1 Dec 2026. Spec: [sets and search](../specs/sets-and-search.md) (item 8 saved
+searches, item 10 Recently viewed, item 13 artists).
 
-## Context
+## What changes
 
-- Part of the app: sets and search. Spec: [sets and search](../specs/sets-and-search.md) (item 10, Recently
-  viewed; item 8, saved searches).
-- The original note, word for word: "Similar to recently viewed cards including recently searched sets and
-  artists and only matches not incorrect spelling".
-- Recently viewed (#66) is the model: `app/recent.py` keeps the last 50 cards opened in `card_views`, shared by
-  everyone on the server, and an empty Find shows 9 of them as picture and name (`search.html`,
-  `recent.latest` in `app/routes/search.py`).
-- Saved searches (`app/saved_searches.py`) are kept per login in `user_prefs` and keep the words, language, set,
-  filters and sort (`KEEP`), shown as chips under the Find box. A recent search could reuse `clean_query` so it
-  remembers the same things.
-- What counts as a set or artist search today: typing a set name lists matching sets above the results
-  (`set_matches`); `by=` searches an artist, and a whole artist's name typed counts as one (spec item 13);
-  artist names that contain what was typed are offered above the results (`artist_hits`).
-- Spelling: when a name search finds fewer than 3 cards, Find offers "Did you mean" (`app/spelling.py`). The
-  note says misspelt searches shouldn't be kept; "found at least one card, set or artist" is one way to tell.
-- Related: #6 (search and card pages, parent), #27 (the three card searches made alike), #95 (Find with every
-  language). #117 (Find language buttons) was folded into #116.
+1. **Recent searches** on an empty Find, above Recently viewed: a 3×3 grid of tiles, newest first, per login.
+   Each tile has a small icon (words, set or artist), the search, a grey line for the language or filter, and a
+   ✕. "Clear all" on the right of the heading.
+2. A search is kept only when it found something: at least one card, a matching set, or an artist's cards. A typo
+   that finds nothing is never kept; tapping "Did you mean" runs the fixed search, and that one is kept.
+3. A recent search remembers what a saved search does (`saved_searches.KEEP`: words, language, set, rarity, kind,
+   owned, sort), plus `by` for an artist. The same search again moves to the front instead of showing twice.
+4. Opening a **set page** (`/sets/<id>`, or a set preview for a set not stored) adds a Set tile that opens that
+   set page again. Artist and Pokémon pages don't.
+5. **Recently viewed becomes per login** (it is shared by everyone today).
+6. **Forgiving sets and artists** (option B): "Did you mean" and the suggestions as you type also offer close
+   set names and artist names, not only Pokémon names. Set matching also takes words in any order and a small
+   typo ("Paledea Evolvd" finds Paldea Evolved). A set suggestion opens the set; an artist one searches the
+   artist. Trainer, item and stadium names are not covered (option C, a later issue if wanted).
 
-## Notes for planning
+## How
 
-- Keeping them in `user_prefs`, like saved searches, needs no new table, so no database step.
-- An empty Find would then have saved search chips, Recent searches and Recently viewed. The wireframe should
-  show how they sit together at phone width.
+- `app/recent_searches.py` (new): `record`, `latest`, `remove`, `clear`, kept in `user_prefs` under
+  `recent_searches` like saved searches, newest first, 9 shown, 30 kept. No new table.
+- `app/routes/search.py`: after the results are worked out, record the search when something was found; pass
+  `recent_searches` to the template on an empty Find. `POST /search/recent/remove` and `/search/recent/clear`.
+- `app/routes/sets.py` and the set preview: record a Set tile.
+- Recently viewed per login: database step 21 adds `user_id` to `card_views` (key becomes user and card).
+  Existing views are copied to every login, so nobody starts with an empty list. `recent.record` and
+  `recent.latest` take the login. The pull request says so at the top and has a `Host:` line.
+- Spelling: `spelling.best` and `spelling.suggest` already take any list of names. Find passes set names
+  (English names too for Japanese and Chinese sets) and artist names (`tcgdex.artist_names()`, the illustrator list already
+  kept in app_meta) besides Pokémon names, and says which kind each suggestion is. Set matching in Find also accepts a
+  close spelling (`spelling._score` ≥ 0.75 on the folded name) and any word order.
+- `search.html` and `app/static/css/search.css`: the Recent searches grid; Recently viewed moves under it.
 
-## Open questions
+## Tests
 
-See the issue's Questions. Also: is a set or artist page opened from a result a "search" here, or only what's
-typed in Find?
+One per acceptance criterion: kept per login; not kept when nothing found; fixed search kept; filters kept;
+duplicates move to front; ✕ removes one; Clear all; set page adds a Set tile; Recently viewed per login and the
+database step copies old views; misspelt set and artist get "Did you mean"; set with a typo or words in another
+order still matches. All without network.
+
+## Mockups
+
+320 px, light and dark, in [wireframes/recent-searches](../specs/wireframes/recent-searches/):
+`recent-3x3-*.png` (empty Find) and `spelling-sets-*.png` (a misspelt set).
+
+## Notes
+
+- #125 (tidy-up) rewrites Find's main function and isn't built yet; #120 goes first and #125 tidies after.
