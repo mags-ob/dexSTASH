@@ -73,7 +73,7 @@ At 320 px, light and dark, made on the real screens with demo data
 - `app/templates/scan_batch.html`: value box, groups, camera strip and Done; count line and Set for all sheet out.
 - `app/templates/_scan_item.html`: group per tile (`data-section`), unsure word, "Couldn't read it".
 - `app/templates/_scan_details.html`: other matches row with Search tile, Prices and links fold.
-- `app/static/js/scan-batch.js`: place tiles by group, counts per group, Show more, send on snap, strip marks.
+- `app/static/js/scan-batch.js`: place tiles by group, counts per group, send on snap, strip marks.
 - `app/static/css/scan-batch.css`, and `scan-details` CSS where the card view lives.
 - `app/scans.py`: `group_of(scan)`, `counts()` per group, `next_open()` in group order; `set_all` removed.
 - `app/routes/scans.py`: batch value for any batch; `/set-all` route removed; changes feed returns group counts.
