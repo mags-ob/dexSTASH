@@ -25,6 +25,9 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
+### Changed
+- **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
+
 ## 1.0.0
 
 The first public release: Find searches every language with one tile per art, arts match by the illustration, trade scans, and editing arts on the grid. Database step 20.
