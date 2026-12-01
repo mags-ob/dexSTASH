@@ -186,37 +186,18 @@ def art_detail(conn: sqlite3.Connection, collection_id: int, dex: int, card_id: 
         rows.append({"card_id": c["card_id"], "lang": c["lang"], "tag": chase.LANG_TAGS.get(c["lang"], c["lang"].upper()),
                      "group": lang_group(c["lang"]), "owned": bool(mine), "link": _link(conn, c), "name": c["name"],
                      "set_name": c["set_name"], "set_code": c["set_code"], "number": c["number"],
-                     "image": pics[0][0] if pics else None, "pics": pics,
+                     "image": pics[0][0] if pics else None, "pics": pics, "recolour": _recolour(c.get("rarity")),
                      "prints": [{"variant": v, "label": VARIANTS.get(v, v), "owned": v in mine} for v in variants]})
     cover = every.get(art["cover"]) or members[0]
-    return {"art": art, "cover": cover, "rows": rows, "cards": len(members),
+    return {"art": art, "cover": cover, "rows": rows, "recolours": any(r["recolour"] for r in rows), "cards": len(members),
             "printings": sum(len(r["prints"]) for r in rows), "langs": _langs(members, have), "anchor": art["cover"]}
 
 
-def art_languages(conn: sqlite3.Connection, collection_id: int, card_id: str) -> list[dict]:
-    """A card page's Languages: the language groups of the card's art on a Pokémon or artist you follow,
-    each owned or not, with the version a tap opens (the one you have, else English, else the earliest).
-    Empty when the card is in no followed art, or its art is in one language only."""
-    followed = {f["dex_id"] for f in chase.followed(conn, collection_id)} | \
-               {f["dex_id"] for f in chase.followed(conn, collection_id, artists=True)}
-    for r in conn.execute("""SELECT a.dex_id FROM art_cards ac JOIN arts a ON a.id = ac.art_id
-                             WHERE ac.card_id = ? ORDER BY a.dex_id < 0, a.dex_id""", (card_id,)):
-        if r["dex_id"] not in followed:
-            continue
-        every = cards(conn, r["dex_id"])
-        art = next((a for a in arts(conn, r["dex_id"]) if card_id in a["card_ids"]), None)
-        members = [every[c] for c in (art or {}).get("card_ids", []) if c in every]
-        if not members or card_id not in every:
-            continue
-        have = owned(conn, collection_id, r["dex_id"])
-        out = []
-        for g in _langs(members, have):
-            group = sorted((c for c in members if lang_group(c["lang"]) == g["key"]),
-                           key=lambda c: (c["card_id"] not in have, c["lang"] != "en", c["release_date"] or "9999", c["card_id"]))
-            here = lang_group(every[card_id]["lang"]) == g["key"]
-            out.append(dict(g, here=here, link=None if here else _link(conn, group[0])))
-        return out if len(out) > 1 else []
-    return []
+def _recolour(rarity: str | None) -> str | None:
+    """A rainbow or gold version's rarity name ("Rainbow Rare"), for its gold label in the art sheet, else None."""
+    if "secret" not in display.rarity_groups(rarity):
+        return None
+    return display.rarity(rarity)["label"].split(" · ", 1)[-1]
 
 
 def followed_list(conn: sqlite3.Connection, collection_id: int) -> list[dict]:
