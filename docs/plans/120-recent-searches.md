@@ -40,12 +40,29 @@ searches, item 10 Recently viewed, item 13 artists).
   close spelling (`spelling._score` ≥ 0.75 on the folded name) and any word order.
 - `search.html` and `app/static/css/search.css`: the Recent searches grid; Recently viewed moves under it.
 
+## Review fixes (1 Dec 2026)
+
+Found in the technical and architecture review, before the go:
+- **Language from the session.** Find remembers the language between searches without putting it in the
+  address, so a tile saves the language actually used, not only what was in the address.
+- **Fixing a scan or import match** goes through Find (`fix=`, `scan=`). Those searches aren't kept.
+- **Tag and artist searches** are kept too: `tag` and `by` join what a recent search remembers.
+- **Removing a login** deletes its Recent searches, Recently viewed and other settings (`user_prefs` rows are
+  left behind today). `card_views.user_id` has no foreign key, so removing a login is never blocked.
+- **No network while typing.** The suggestions as you type use the artist list already kept; they never ask
+  TCGdex for a fresh one.
+- **Close matches** ("Pikachu 999" finds nothing exact but offers close cards): not kept, as nothing matched.
+- **Fuzzy set matching** needs at least 4 letters, so short words like "Base" don't pull in many sets. Timing of
+  the suggestions with the full set and artist lists is measured in a test.
+- Database step 21 is the only step in flight: #130 adds none, so the numbering doesn't clash.
+
 ## Tests
 
 One per acceptance criterion: kept per login; not kept when nothing found; fixed search kept; filters kept;
 duplicates move to front; ✕ removes one; Clear all; set page adds a Set tile; Recently viewed per login and the
 database step copies old views and adds the `scan_matches` index; misspelt set and artist get "Did you mean"; set with a typo or words in another
-order still matches. All without network.
+order still matches. Plus: language from the session is kept; fix and scan searches aren't kept; removing a login removes its
+rows. All without network.
 
 ## Mockups
 
