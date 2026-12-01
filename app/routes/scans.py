@@ -467,6 +467,7 @@ class TilePrices:
                 conn.commit()
             except Exception as e:
                 log.info("tile price for %s: %s", our, e)
+                self._keep(our, {"our": our, "price_map": {}, "offered": ["normal"], "default": "normal"})  # not asked again at once
                 failed += 1
                 if failed >= self.FAILURES:
                     with self.lock:
@@ -486,7 +487,7 @@ class TilePrices:
 
 
 tile_prices = TilePrices()
-# A typed price shows on its tiles and in the totals at once (looked up when called, so a new tile_prices is used).
+# A typed price shows on its tiles and in the totals at once.
 extras.PRICE_CHANGED.append(lambda card_id: tile_prices.forget(card_id))
 
 

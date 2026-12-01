@@ -130,3 +130,25 @@ Go given 30 Nov 2026 (load-on-scroll instead of Look further, her choice 26 Nov)
   binders, Value, Spending, a set, a card, Add by hand, Scan, Import, Account, Data sources, Activity log,
   Chases, a Pokémon page and a shared binder and card: no problems left (before: 57 contrast, 4 target-size
   and 2 label problems, and no title or language on a shared card opened on its own).
+
+### Validate checks (1 Dec 2026, on the maintainer's Mac)
+
+Scan: no leaks in this branch's commits (the one gitleaks hit is a fake token in `tests/test_price_fixes.py`, already
+on main); private words not checked (no `rules/private-words.txt` on that Mac). ruff and pip-audit clean. Tests: all
+pass apart from two Linux-only tests that fail on main there too, and five skipped for `onnxruntime` on Python 3.14.
+
+Fixed from the reviews:
+- A failed tile price lookup is kept as "no price" for a while again, so it isn't asked on every poll.
+- Upgrade task 13 keeps the art joins of Pocket cards someone owns.
+- The entrypoint changes the owner of anything in the data folder that isn't PUID:PGID (one `find`), not only
+  the top folder.
+- A Find scroll step prices only the new cards; a shared binder's grid with no search or filter reuses the rows
+  already built.
+- The Pokémon picker clears its load error after a later load, and draws once when opened twice quickly.
+
+Left, for the maintainer to decide:
+- `prices.scanned_printing` reads `scan_matches` without an index on `card_id`; an index needs a database step.
+- A shared binder's grid still reads each card's extra pictures (`card_pictures.more`) one card at a time.
+- The 96-lookup limit is per language and spelling; `deeper` is capped at 4.
+- The 50-photo cap applies once the upload has arrived; the reverse proxy's body limit is what stops a huge one.
+- "Lower quantities" on import removes copies without a backup (a possible follow-up issue).

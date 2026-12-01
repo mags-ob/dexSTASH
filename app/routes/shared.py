@@ -166,7 +166,8 @@ def public_binder(request: Request, token: str, q: str = "", set: str = "", rari
     tag_options = collection.tag_choices(card_tags, [r["card_id"] for r in every])
     if tag and tag not in {value for value, _ in tag_options}:
         tag = ""
-    rows = _binder_rows(binder, q=q, set_id=set, rarity=rarity, language=language, price=price, tag=tag, sort=sort)
+    rows = list(every) if not any((q, set, rarity, language, price, tag)) and sort == "price_desc" else \
+        _binder_rows(binder, q=q, set_id=set, rarity=rarity, language=language, price=price, tag=tag, sort=sort)
     if printing:
         rows = [r for r in rows if r["variant"] == printing]
     pics = _public_pictures_for(token, [r["card_id"] for r in rows])

@@ -1,6 +1,8 @@
 """#123: fixes from the whole-app review (outside sites, scan prices, safety, speed), with #121 (TCG Pocket cards on
 Pokémon pages)."""
 import ast
+import os
+import subprocess
 import threading
 from pathlib import Path
 
@@ -127,6 +129,20 @@ def test_tile_prices_stop_after_a_few_failures(monkeypatch):
     assert len(tries) == tiles.FAILURES == 3 and not tiles.waiting
     assert tiles.get("en", "c-9", 1) is None and not tiles.waiting  # resting: nothing new is queued
 
+
+
+def test_a_failed_tile_price_isnt_asked_again_at_once(monkeypatch):
+    tiles = scan_routes.TilePrices()
+    tries = []
+
+    def failing(lang, card_id, quiet=True):
+        tries.append(card_id)
+        raise httpx.ConnectError("TCGdex is down")
+    monkeypatch.setattr(scan_routes, "_offer", failing)
+    our = scan_routes.catalog.local_id("en", "c-1")
+    tiles.waiting[our] = ("en", "c-1", 1)
+    tiles.run()
+    assert tiles.get("en", "c-1", 1)["price_map"] == {} and not tiles.waiting and tries == ["c-1"]
 
 def test_tile_prices_forget_old_entries(monkeypatch):
     tiles = scan_routes.TilePrices()
@@ -300,6 +316,18 @@ def test_the_upgrade_removes_pocket_cards_already_in_pokemon_sets(tmp_path):
     assert any(t.number == 13 and t.run is upgrades.no_pocket_again for t in upgrades.TASKS)
 
 
+
+def test_the_upgrade_keeps_art_joins_for_pocket_cards_someone_owns(tmp_path):
+    conn = db.connect(tmp_path / "old.db")
+    db.init(conn)
+    conn.execute("PRAGMA foreign_keys = OFF")  # only the rows this needs
+    conn.execute("INSERT INTO inventory (user_id, card_id) VALUES (1, 'A2-108')")
+    conn.execute("INSERT INTO art_fixes (dex_id, card_id, join_card_id, at) VALUES (437, 'A2-108', 'dp5-14', 'now')")
+    conn.execute("INSERT INTO art_fixes (dex_id, card_id, join_card_id, at) VALUES (437, 'A1-50', 'dp5-14', 'now')")
+    conn.commit()
+    upgrades.no_pocket_again(conn)
+    assert [r[0] for r in conn.execute("SELECT card_id FROM art_fixes")] == ["A2-108"]
+
 # --- SH2, SH5: shared binders -----------------------------------------------------------------------------------
 
 def test_shared_pictures_offer_the_sprite_only_when_it_is_there(client, monkeypatch):
@@ -319,11 +347,22 @@ def test_a_shared_binder_page_builds_the_binder_once(client, monkeypatch):
     monkeypatch.setattr(collection, "cards", lambda *a, **k: built.append(1) or real(*a, **k))
     assert "Bulbasaur" in v.get(f"/b/{token}").text
     assert len(built) == 1
+    assert "Bulbasaur" in v.get(f"/b/{token}?view=grid").text
+    assert len(built) == 2  # the grid too, unless a search or filter narrows it
 
 
 # --- P2, P7 -----------------------------------------------------------------------------------------------------
 
-def test_the_data_folder_changes_owner_only_when_it_must():
+@pytest.mark.skipif(not hasattr(os, "getuid"), reason="file owners are a Linux and macOS thing")
+def test_the_data_folder_changes_owner_only_when_it_must(tmp_path):
     entry = (ROOT / "deploy" / "entrypoint.sh").read_text()
-    assert 'stat -c %u:%g /srv/data' in entry and entry.index("stat -c") < entry.index("chown -R")
+    assert "chown -R" not in entry
+    line = next(x.strip() for x in entry.splitlines() if x.strip().startswith("find /srv/data"))
+    (tmp_path / "pictures").mkdir()
+    (tmp_path / "pictures" / "a.webp").write_bytes(b"x")
+    found = lambda uid, gid: subprocess.run(  # noqa: E731  the same test, listing instead of changing
+        line.split(" -exec")[0].replace("/srv/data", str(tmp_path)).replace('"$PUID"', str(uid)).replace('"$PGID"', str(gid)) + " -print",
+        shell=True, capture_output=True, text=True, check=True).stdout.split()
+    assert found(os.getuid(), os.getgid()) == []  # all yours: nothing to change, however many files
+    assert len(found(os.getuid() + 1, os.getgid())) == 3  # someone else's: the folder, the subfolder and the file
 

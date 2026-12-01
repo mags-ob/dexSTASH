@@ -130,14 +130,15 @@ def illustrations_again(conn: sqlite3.Connection) -> None:
 
 
 def no_pocket_again(conn: sqlite3.Connection) -> None:
-    """1.0.1 (#121): Pokémon sets kept TCG Pocket cards that TCGdex's Pokédex filter returned. They go again (a Pocket
+    """#121: Pokémon sets kept TCG Pocket cards that TCGdex's Pokédex filter returned. They go again (a Pocket
     card someone owns stays, as in task 1), and those Pokémon's arts are grouped again without them."""
     from . import catalog, chase
     from .tcgdex import card_set_id, is_pocket
     dexes = sorted({r[0] for r in conn.execute("SELECT dex_id, set_id FROM pokemon_cards") if is_pocket(r[1])})
     catalog.drop_pocket(conn)
+    owned = {r[0] for r in conn.execute("SELECT DISTINCT card_id FROM inventory")}
     pocket = [r[0] for r in conn.execute("SELECT DISTINCT card_id FROM art_fixes")
-              if is_pocket(card_set_id(r[0].split(":", 1)[-1]))]
+              if is_pocket(card_set_id(r[0].split(":", 1)[-1])) and r[0] not in owned]  # owned ones keep their joins
     conn.executemany("DELETE FROM art_fixes WHERE card_id = ? OR join_card_id = ?", [(c, c) for c in pocket])
     conn.commit()
     for dex in dexes:

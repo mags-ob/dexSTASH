@@ -251,14 +251,14 @@ def search_view(
         if lang == ALL and not sort:  # every language: newest sets first across them, not English then the rest
             results = sorted(results, key=lambda r: -set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0))
         results = find_arts.tiles(conn, results, owned_ids, _our_id)
-    # Load as you scroll: 24 now, priced; the rest 24 at a time as they come on screen.
-    _price_results(results[:search.PAGE] + hand, user)
     # A capped search checks the next cards when you scroll past the last tile (deeper=2, 3, 4).
     further = "/search?" + urlencode({**{k: v for k, v in request.query_params.items() if k not in ("deeper", "after")},
                                       "deeper": deeper + 1}) if capped and deeper < 4 else None
-    shown = _find_pages.get(user, request.query_params.get("after", "")) if deeper > 1 else None
-    if request.query_params.get("after"):
-        return _deeper_page(request, user, shown, results, error, further, lang, carry)
+    if request.query_params.get("after"):  # only the new cards are priced, in _deeper_page
+        return _deeper_page(request, user, _find_pages.get(user, request.query_params["after"]), results, error,
+                            further, lang, carry)
+    # Load as you scroll: 24 now, priced; the rest 24 at a time as they come on screen.
+    _price_results(results[:search.PAGE] + hand, user)
     token = _find_pages.keep(user, results, ("?" + urlencode(carry)) if carry else "", lang, further) \
         if len(results) > search.PAGE or further else None
     return templates.TemplateResponse(request, "search.html", {

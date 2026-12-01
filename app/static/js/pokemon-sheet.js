@@ -6,9 +6,10 @@
   const pad = n => "#" + String(n).padStart(3, "0");
   // Every Pokémon's name and colours come when the sheet first opens, not with the page.
   let names = {}, gen = "all", drawn = false, loading = null;
+  const noneText = none.textContent;
   const load = () => loading ||= fetch("/account/pokemon-choices", {credentials: "same-origin"})
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(d => { data.all = d.all; data.sw = d.sw; names = Object.fromEntries(d.all); })
+    .then(d => { data.all = d.all; data.sw = d.sw; names = Object.fromEntries(d.all); none.textContent = noneText; })
     .catch(() => { loading = null; none.textContent = "Couldn't load the Pokémon. Close this and try again."; none.hidden = false; });
   function draw() {  // once, the first time the sheet opens
     if (!data.all) return;
@@ -34,7 +35,7 @@
     none.hidden = shown > 0;
   }
   sheet.addEventListener("ds-open", async () => {
-    if (!drawn) { await load(); draw(); if (!drawn) return; filter(); }
+    if (!drawn) { await load(); if (drawn) return; draw(); if (!drawn) return; filter(); }
     grid.querySelector("[aria-selected=true]")?.scrollIntoView({block: "center"});
   });
   q.addEventListener("input", filter);
