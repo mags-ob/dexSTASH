@@ -37,7 +37,8 @@ At 320 px, light and dark, made on the real screens with demo data
   order (AC7, AC8):
   1. **Needs attention**: no match, or the photo couldn't be read. Tile says what's wrong and "Tap to find it".
   2. **Possible duplicates** (added 1 Dec): two or more photos in this batch matched to the same card, not
-     saved yet. Each tile says "Scanned twice?" and when it was taken. Nothing else under the group: no Keep
+     saved yet. Tiles look like any other: name, set · number, printing · condition · quantity; no "Scanned twice?" or
+     time taken (decided 1 Dec). Nothing else under the group: no Keep
      both button or note (decided 1 Dec). Saving one moves it to Reviewed; removing one moves the other on to
      Needs review.
   3. **Needs review**: matched, not saved yet. Unsure matches (Possible, Long shot) first, with the word on the
