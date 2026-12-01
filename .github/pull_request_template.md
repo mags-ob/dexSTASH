@@ -11,7 +11,7 @@ Host:
 
 Tests run: <!-- one line: which ran and the result, e.g. "full suite and ruff pass". Detail goes in the plan file. -->
 
-## Checklist (advisory; tick only what was fully done, otherwise "Partly", "Not done" or "N/A" and why)
+## Checklist
 - [ ] `tools/scan.sh --branch` is clean
 - [ ] Tests pass and lint is clean; each acceptance criterion is covered
 - [ ] Code review
