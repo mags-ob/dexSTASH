@@ -36,9 +36,9 @@ At 320 px, light and dark, made on the real screens with demo data
 - **Groups**, each a heading with its count, in this order (AC7, AC8):
   1. **Needs attention**: no match, or the photo couldn't be read. Tile says what's wrong and "Tap to find it".
   2. **Possible duplicates** (added 1 Dec): two or more photos in this batch matched to the same card, not
-     saved yet. Each tile says "Scanned twice?" and when it was taken. Under the group: "Two copies, or one card
-     scanned twice?" and **Keep both**, which moves them on to Needs review. Removing one (card view, Remove
-     from batch) moves the other on too.
+     saved yet. Each tile says "Scanned twice?" and when it was taken. Nothing else under the group: no Keep
+     both button or note (decided 1 Dec). Saving one moves it to Reviewed; removing one moves the other on to
+     Needs review.
   3. **Needs review**: matched, not saved yet. Unsure matches (Possible, Long shot) first, with the word on the
      tile (AC2).
   4. **Being read**: waiting or being read, in the order taken.
@@ -96,14 +96,14 @@ At 320 px, light and dark, made on the real screens with demo data
 - `app/static/js/scan-batch.js`: place tiles by group, counts per group, send on snap, strip marks.
 - `app/static/css/scan-batch.css`, and `scan-details` CSS where the card view lives.
 - `app/scans.py`: duplicates (same matched card twice, not saved, not kept), `group_of(scan)`, `counts()` per group, `next_open()` in group order; `set_all` removed.
-- `app/routes/scans.py`: Keep both route; Enhanced Search and Read again send back to the batch; batch value for any batch; `/set-all` route removed; changes feed returns group counts.
+- `app/routes/scans.py`: Enhanced Search and Read again send back to the batch; batch value for any batch; `/set-all` route removed; changes feed returns group counts.
 - `docs/specs/scanning.md`: items 4 to 6, 15 to 18 and 24; `docs/concepts.md`: the group names and Batch value.
 
 ## Steps
 
 1. #63 first (camera only), so it can be tried on the NAS test copy early.
 2. Groups and counts on the batch screen, then Batch value, then the count line and Set for all out.
-3. Possible duplicates and Keep both.
+3. Possible duplicates.
 4. Card view: reorder, Not there buttons, one results list, set suggestions.
 5. Spec, concepts, CHANGELOG.
 
@@ -112,8 +112,8 @@ At 320 px, light and dark, made on the real screens with demo data
 - AC per issue: a test each in `tests/test_scan_review.py` (new, next to the other scan tests): groups and their
   order, unsure first, Save moves to Reviewed, counts in the changes feed, value total matches the trade sum,
   no count line or Set for all, card view shows other matches and the Search tile above the fold, a photo
-  sent from the camera is in the batch with no Add step, ✕ on the newest moves it to Deleted scans, same card twice lands in Possible duplicates and Keep
-  both moves them on, results rank all-boxes matches first, "base" suggests Base Set, Enhanced Search sends back
+  sent from the camera is in the batch with no Add step, ✕ on the newest moves it to Deleted scans, same card twice lands in Possible duplicates and saving
+  or removing one moves them on, results rank all-boxes matches first, "base" suggests Base Set, Enhanced Search sends back
   to the batch.
 - A 500-photo batch renders under a time limit, with every tile.
 - The full suite and ruff before push.
@@ -126,4 +126,5 @@ Asked on the issues; answers go here.
 - 1 Dec: no "Show N more" in big batches; the foldable groups are enough (question 4).
 - 1 Dec: #62 and #63 stay two issues, one branch and one PR.
 - 1 Dec: no "read X at a time" setting; camera shows sent, not read; ✕ on any shot removes it from the batch.
+- 1 Dec: no Keep both button or note on Possible duplicates.
 - 1 Dec: added Possible duplicates, Not there buttons, set suggestions and one results list (see Design).
