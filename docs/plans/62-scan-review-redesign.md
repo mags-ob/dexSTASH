@@ -21,7 +21,7 @@ At 320 px, light and dark, made on the real screens with demo data
 ([folder](../specs/wireframes/scan-batch-review/)):
 
 1. [Batch screen](../specs/wireframes/scan-batch-review/1-batch.png): now and proposed.
-2. [A 300-photo batch](../specs/wireframes/scan-batch-review/2-big-batch.png): counts, Show more, Reviewed folded.
+2. [A 300-photo batch](../specs/wireframes/scan-batch-review/2-big-batch.png): counts on each group, every tile shown.
 3. [Card view](../specs/wireframes/scan-batch-review/3-card-view.png): now and proposed.
 4. [Camera](../specs/wireframes/scan-batch-review/4-camera.png): now and proposed (the camera is dark in both modes).
 
@@ -42,8 +42,8 @@ At 320 px, light and dark, made on the real screens with demo data
   5. Added and Deleted scans stay as today, folded at the bottom.
 - Saving a card moves its tile to Reviewed at once; Save & next opens the next one in Needs attention, then
   Needs review.
-- Big batches: each group draws its first 30 tiles and a "Show N more" button (proposed, question 4). Every
-  photo stays in the batch and Add still adds them all.
+- Big batches: each group shows all its tiles; folding a group is how you put it out of the way. No "Show N
+  more" (decided 1 Dec). Pictures load as they scroll into view, so a 1000-photo batch still opens quickly.
 - Add N to My Stash works as today: every matched card, asking first when some aren't reviewed.
 
 ### Card view (#62, AC1 and AC3)
@@ -92,9 +92,11 @@ At 320 px, light and dark, made on the real screens with demo data
   order, unsure first, Save moves to Reviewed, counts in the changes feed, value total matches the trade sum,
   no count line or Set for all, card view shows other matches and the Search tile above the fold, a photo
   sent from the camera is in the batch with no Add step, ✕ on the newest moves it to Deleted scans.
-- A 500-photo batch renders under a time limit and draws 30 tiles per group.
+- A 500-photo batch renders under a time limit, with every tile.
 - The full suite and ruff before push.
 
 ## Open questions
 
 Asked on the issues; answers go here.
+
+- 1 Dec: no "Show N more" in big batches; the foldable groups are enough (question 4).
