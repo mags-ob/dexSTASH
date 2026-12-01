@@ -22,7 +22,7 @@ At 320 px, light and dark, made on the real screens with demo data
 
 1. [Batch screen](../specs/wireframes/scan-batch-review/1-batch.png): now and proposed.
 2. [A 300-photo batch](../specs/wireframes/scan-batch-review/2-big-batch.png): counts on each group, every tile shown.
-3. [Card view](../specs/wireframes/scan-batch-review/3-card-view.png): now and proposed.
+3. [Card view](../specs/wireframes/scan-batch-review/3-card-view.png): now, proposed, after tapping Search, after tapping a result.
 4. [Camera](../specs/wireframes/scan-batch-review/4-camera.png): now and proposed (the camera is dark in both modes).
 
 ## Design
@@ -48,12 +48,16 @@ At 320 px, light and dark, made on the real screens with demo data
 
 ### Card view (#62, AC1 and AC3)
 
-- The photo beside the best match, its name, set, number and price stay at the top.
-- Straight under it: "Not this card? Other likely matches", a row of the other guesses and Enhanced Search
-  matches, ending in a **Search** tile that opens the name, set and number boxes. Change match goes.
+- The top stays as today: the photo beside the best match, its name, set, number and price, then the price
+  sources and the TCGplayer, PriceCharting, CardTrader and eBay links. No new heading or fold (decided 1 Dec).
+- Straight under the links: "Not this card? Other likely matches", a row of the other guesses and Enhanced
+  Search matches, ending in a **Search** tile. Change match goes.
 - Printing, condition, quantity and paid follow.
-- Price sources and the TCGplayer, PriceCharting, CardTrader and eBay links move into a **Prices and links**
-  fold, closed when the card view opens.
+- Tapping another match makes it the match at once (as today), and the view redraws with it on top.
+- Tapping **Search** highlights the tile, hides printing to paid, and opens the name, number and set boxes under
+  the row with their results, plus "Not there? Enhanced Search · Read again · By hand". Tapping a result makes
+  it the match ("Picked by you") and the view goes back to printing to paid. Cancel still undoes everything
+  since the view opened.
 - A photo with no match opens on the search, as today.
 
 ### Camera (#63)
@@ -72,7 +76,7 @@ At 320 px, light and dark, made on the real screens with demo data
 
 - `app/templates/scan_batch.html`: value box, groups, camera strip and Done; count line and Set for all sheet out.
 - `app/templates/_scan_item.html`: group per tile (`data-section`), unsure word, "Couldn't read it".
-- `app/templates/_scan_details.html`: other matches row with Search tile, Prices and links fold.
+- `app/templates/_scan_details.html`: other matches row with Search tile under the links; Change match out.
 - `app/static/js/scan-batch.js`: place tiles by group, counts per group, send on snap, strip marks.
 - `app/static/css/scan-batch.css`, and `scan-details` CSS where the card view lives.
 - `app/scans.py`: `group_of(scan)`, `counts()` per group, `next_open()` in group order; `set_all` removed.
@@ -99,4 +103,5 @@ At 320 px, light and dark, made on the real screens with demo data
 
 Asked on the issues; answers go here.
 
+- 1 Dec: prices and links stay at the top, no section or heading of their own.
 - 1 Dec: no "Show N more" in big batches; the foldable groups are enough (question 4).
