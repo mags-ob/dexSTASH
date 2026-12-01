@@ -30,8 +30,8 @@ At 320 px, light and dark, made on the real screens with demo data
 ### Batch screen (#62)
 
 - Top: the name, the started line and From · Binder stay. The count line and Set for all go (AC5).
-- **Batch value** box under From · Binder: the matched cards' prices times quantity, "N cards matched",
-  "N no price yet" and "prices still coming in" while tile prices load. Same sum as a trade side
+- **Batch value** box under From · Binder: the matched cards' prices times quantity, with "Cards matched: N"
+  and "No pricing: N" (no "prices still coming in" line, decided 1 Dec). Same sum as a trade side
   (`_trade_totals`), so a regular batch and a trade agree (AC6).
 - **Groups**, each a heading with its count and nothing else (no description line, decided 1 Dec), in this
   order (AC7, AC8):
