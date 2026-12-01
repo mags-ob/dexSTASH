@@ -47,14 +47,31 @@ Found in the technical and architecture review, before the go:
   address, so a tile saves the language actually used, not only what was in the address.
 - **Fixing a scan or import match** goes through Find (`fix=`, `scan=`). Those searches aren't kept.
 - **Tag and artist searches** are kept too: `tag` and `by` join what a recent search remembers.
-- **Removing a login** deletes its Recent searches, Recently viewed and other settings (`user_prefs` rows are
-  left behind today). `card_views.user_id` has no foreign key, so removing a login is never blocked.
+- `card_views.user_id` has no foreign key, so removing a login is never blocked.
 - **No network while typing.** The suggestions as you type use the artist list already kept; they never ask
   TCGdex for a fresh one.
 - **Close matches** ("Pikachu 999" finds nothing exact but offers close cards): not kept, as nothing matched.
-- **Fuzzy set matching** needs at least 4 letters, so short words like "Base" don't pull in many sets. Timing of
-  the suggestions with the full set and artist lists is measured in a test.
-- Database step 21 is the only step in flight: #130 adds none, so the numbering doesn't clash.
+- **Set typos and word order.** Find already reads a misspelt set name typed with other words (`smart`,
+  cutoff 0.85; "Paledea Evolvd" scores 0.92). Keep that cutoff, since a lower one turns plain words into set
+  names. Words in another order don't match today ("Evolved Paldea" scores 0.54), so both sides' words are
+  sorted before comparing. At least 4 letters.
+- **Which search is kept.** The search as Find read it, not as typed: the set it picked plus the other words
+  ("pikachu paledea evolvd" is kept as Pikachu in Paldea Evolved), and the language actually used.
+- **"Did you mean" with several close names** (a Pokémon, a set and an artist): an exact name first, then the
+  highest score; a Pokémon wins a tie. One suggestion, with its kind.
+- **The database step.** SQLite can't change a table's key in place, so step 21 builds a new `card_views` with
+  `user_id`, copies the old rows to every login, and swaps it in. Its index is made in step 21, not in
+  `schema.sql`, which runs before the steps and would fail on an older database. Keep-50 trimming is per login;
+  `tests/test_round11.py` changes to match.
+- **Removed accounts.** SQLite can give a removed account's id to the next account made, which would then see the
+  old recent searches and views. `auth.remove_user` deletes the login's `card_views` and `user_prefs` rows.
+- **More than one collection on a server:** copying the old shared views gives every login the same list, as
+  everyone already saw it before. Nothing new is shown.
+- **Overlap with #130.** #130 changes `routes/search.py` and `search.css` too, and holds
+  `prices.scanned_printing`, which the `scan_matches` index is for. Merge #130 first and update this branch from
+  main before building, or build first and #130 updates from main. The index is harmless either way.
+- Database step 21 is the only step in flight: #130 adds none.
+- Timing of the suggestions as you type, with the full set and artist lists, is measured in a test.
 
 ## Tests
 
