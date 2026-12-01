@@ -62,7 +62,7 @@ Found in the technical and architecture review, before the go:
 - **The database step.** SQLite can't change a table's key in place, so step 21 builds a new `card_views` with
   `user_id`, copies the old rows to every login, and swaps it in. Its index is made in step 21, not in
   `schema.sql`, which runs before the steps and would fail on an older database. Keep-50 trimming is per login;
-  `tests/test_round11.py` changes to match.
+  `tests/test_round11.py` changes to match. The step is also tested on the old-database test file.
 - **Removed accounts.** SQLite can give a removed account's id to the next account made, which would then see the
   old recent searches and views. `auth.remove_user` deletes the login's `card_views` and `user_prefs` rows.
 - **More than one collection on a server:** copying the old shared views gives every login the same list, as
