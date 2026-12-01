@@ -33,7 +33,8 @@ At 320 px, light and dark, made on the real screens with demo data
 - **Batch value** box under From · Binder: the matched cards' prices times quantity, "N cards matched",
   "N no price yet" and "prices still coming in" while tile prices load. Same sum as a trade side
   (`_trade_totals`), so a regular batch and a trade agree (AC6).
-- **Groups**, each a heading with its count, in this order (AC7, AC8):
+- **Groups**, each a heading with its count and nothing else (no description line, decided 1 Dec), in this
+  order (AC7, AC8):
   1. **Needs attention**: no match, or the photo couldn't be read. Tile says what's wrong and "Tap to find it".
   2. **Possible duplicates** (added 1 Dec): two or more photos in this batch matched to the same card, not
      saved yet. Each tile says "Scanned twice?" and when it was taken. Nothing else under the group: no Keep
@@ -126,5 +127,5 @@ Asked on the issues; answers go here.
 - 1 Dec: no "Show N more" in big batches; the foldable groups are enough (question 4).
 - 1 Dec: #62 and #63 stay two issues, one branch and one PR.
 - 1 Dec: no "read X at a time" setting; camera shows sent, not read; ✕ on any shot removes it from the batch.
-- 1 Dec: no Keep both button or note on Possible duplicates.
+- 1 Dec: no Keep both button or note on Possible duplicates; group headings have no description.
 - 1 Dec: added Possible duplicates, Not there buttons, set suggestions and one results list (see Design).
