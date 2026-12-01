@@ -47,7 +47,7 @@ At 320 px, light and dark, made on the real screens with demo data
   5. **Reviewed**: saved (✓). Folded by default.
   6. Added and Deleted scans stay as today, folded at the bottom.
 - Saving a card moves its tile to Reviewed at once; Save & next opens the next one in Needs attention, then
-  Needs review.
+  Possible duplicates, then Needs review. On a trade it stays on the same side first (decided 1 Dec).
 - Big batches: each group shows all its tiles; folding a group is how you put it out of the way. No "Show N
   more" (decided 1 Dec). Pictures load as they scroll into view, so a 1000-photo batch still opens quickly.
 - Add N to My Stash works as today: every matched card, asking first when some aren't reviewed.
@@ -139,9 +139,15 @@ Checked against the scan code, routes and worker. Gaps the build must cover:
    clear the snapshot (`undo_json`), so Cancel can't undo them.
 6. **Batch value prices added cards too.** Added scans clear `guesses_json` but keep card, printing and
    condition, so the value prices from those, through `resolve` like `_trade_totals`, not from the guesses.
-7. **Save & next and "5 of 15"** follow group order (`next_open()`), not photo order.
+   Chinese (and other) cards often have no price until they're in the stash and the price update has run
+   (CardTrader is only asked about stash cards; a match not yet added only gets TCGdex's price). They count
+   under "No pricing" until then, and the value reads stored prices, so it fills in after the price update.
+7. **Save & next and "5 of 15"** (`next_open()`, `position()`) today go by photo order only, so on a trade they
+   jump between sides. They go by side first (the side of the card you're on), then group order, then photo
+   order; "5 of 15" counts within that side. Fixed here (her ask, 1 Dec).
 8. **Set for all out cleanly:** the `/set-all` route, its tests and its line in `tests/routes.txt` go.
 9. **Trades:** groups sit inside each side; the side filter (`data-side`) works within groups as today.
+   Save & next stays on the side (item 7).
 10. **Set suggestions** come from the local sets table only (no outside request), matched on name and code.
 11. **After PR #130:** it changes `TilePrices` and the upload limit in the same files; merge main in first.
 
