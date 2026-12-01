@@ -152,3 +152,23 @@ Left, for the maintainer to decide:
 - The 96-lookup limit is per language and spelling; `deeper` is capped at 4.
 - The 50-photo cap applies once the upload has arrived; the reverse proxy's body limit is what stops a huge one.
 - "Lower quantities" on import removes copies without a backup (a possible follow-up issue).
+
+## Added 1 Dec 2026: G1, TCGdex's GraphQL refuses rarity
+
+Found while testing the pull request on the test copy. TCGdex's GraphQL now fails a whole set when rarity is asked
+for ("Cannot return null for non-nullable field Card.rarity" on every card, checked on Base Set from the
+maintainer's Mac); the same request without rarity works, and the card's REST page has its rarity. Refreshing a
+stored set then asked TCGdex card by card, about 100 requests a set, and TCGdex answered 503.
+
+- `tcgdex.graphql_set` asks for a set's cards; when the errors name `Card.<field>` (never id, localId or name), it
+  asks once more without those fields and leaves them out of every set request for a day (`REFUSED_FOR`).
+  `TCGdex.set_cards` and `card_index._fetch_set` both use it.
+- `catalog.cache_set`: a card that came without rarity keeps the rarity stored for it; only cards with none
+  stored (and kept cards, as before) are asked one by one.
+- Find's catalog: cards that came without a refused field are stored as "no details yet" (illustrator NULL), so
+  `store_set` keeps their earlier details and `fill_details` asks for new cards later in the background.
+- `search.find_cards`: a catalog card with no rarity kept is asked when searching by rarity, instead of being
+  treated as having none.
+- Tests (`tests/test_review_fixes.py`): a stored set refreshes in two requests and keeps its rarities, and the
+  next set goes straight to the request that works; Find's catalog keeps its rarities; a card with no rarity is
+  asked when finding by rarity. `tests/conftest.py` clears the remembered fields before each test.

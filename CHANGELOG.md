@@ -8,6 +8,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ### Fixed
 - **Find doesn't flood TCGdex.** A rarity or kind filter looks up at most 96 cards that aren't stored here, with the page's short wait, and a slow TCGdex can't hold the page for minutes. When TCGdex can't be reached, Find says so plainly, with the detail in the Activity log (#123).
+- **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
 - **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
 - **A price typed for a scanned card shows on its tile and in the batch or trade total straight away**, and a Chinese card on a scan shows its CardTrader price before you add it (#123).
 - **A backup is made before Clear collection and before an import that removes cards**, and only an admin can remove cards with an import (#123).

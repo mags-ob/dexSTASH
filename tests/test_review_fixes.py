@@ -366,3 +366,93 @@ def test_the_data_folder_changes_owner_only_when_it_must(tmp_path):
     assert found(os.getuid(), os.getgid()) == []  # all yours: nothing to change, however many files
     assert len(found(os.getuid() + 1, os.getgid())) == 3  # someone else's: the folder, the subfolder and the file
 
+
+
+# --- G1 (1 Dec 2026): TCGdex's GraphQL refuses rarity -----------------------------------------------------------
+
+class RarityRefused:
+    """TCGdex whose GraphQL fails a set when rarity is asked for (as on 1 Dec 2026) and answers without it; card
+    pages still have it. Counts GraphQL queries and card lookups."""
+
+    BRIEFS = [{"id": "t1-1", "localId": "1", "name": "Bulbasaur"}, {"id": "t1-2", "localId": "2", "name": "Ivysaur"},
+              {"id": "t1-TG01", "localId": "TG01", "name": "Venusaur"}]
+
+    def __init__(self, lang="en"):
+        self.queries, self.cards = [], []
+
+        def handle(request: httpx.Request):
+            if request.url.path.endswith("/graphql"):
+                query = request.read().decode()
+                self.queries.append(query)
+                if "rarity" in query:
+                    return httpx.Response(200, json={
+                        "data": {"set": {"cards": [None] * 3}},
+                        "errors": [{"message": "Cannot return null for non-nullable field Card.rarity.",
+                                    "path": ["set", "cards", i, "rarity"]} for i in range(3)]})
+                return httpx.Response(200, json={"data": {"set": {"cards": [
+                    {**b, "illustrator": "Ken Sugimori", "types": ["Grass"], "dexId": [1],
+                     "variants": {"normal": True, "holo": False}} for b in self.BRIEFS]}}})
+            card_id = request.url.path.rsplit("/", 1)[1]
+            self.cards.append(card_id)
+            return httpx.Response(200, json={"id": card_id, "rarity": "Rare", "variants": {"normal": True}})
+
+        self.api = tcgdex.TCGdex(lang, client=httpx.Client(transport=httpx.MockTransport(handle),
+                                                          base_url=f"https://api.tcgdex.net/v2/{lang}"))
+
+    def data(self):
+        return {"id": "t1", "name": "Test Set", "cardCount": {"official": 3, "total": 3}, "cards": self.BRIEFS}
+
+
+def test_a_stored_set_refreshes_in_two_requests_when_graphql_refuses_rarity(client):
+    from app import catalog
+    _setup_with_set(client)
+    main.conn.execute("UPDATE cards SET rarity = 'Uncommon' WHERE id IN ('t1-1', 't1-2')")
+    main.conn.execute("UPDATE cards SET rarity = NULL WHERE id = 't1-TG01'")
+    fake = RarityRefused()
+    catalog.cache_set(main.conn, fake.api, "t1", data=fake.data())
+    assert len(fake.queries) == 2 and "rarity" not in fake.queries[1]  # asked once more, without rarity
+    assert fake.cards == ["t1-TG01"]  # only the card with no rarity stored is asked on its own
+    rarity = dict(main.conn.execute("SELECT id, rarity FROM cards WHERE set_id = 't1'").fetchall())
+    assert rarity == {"t1-1": "Uncommon", "t1-2": "Uncommon", "t1-TG01": "Rare"}
+    # Remembered: the next set goes straight to the request that works.
+    catalog.cache_set(main.conn, fake.api, "t1", data=fake.data())
+    assert len(fake.queries) == 3 and "rarity" not in fake.queries[2]
+
+
+def test_finds_catalog_keeps_its_rarities_when_graphql_refuses_rarity(client, monkeypatch):
+    from app import card_index
+    from test_round15d import _index_on
+    _setup_with_set(client)
+    _index_on(monkeypatch)
+    main.conn.execute("INSERT INTO index_cards (lang, id, set_id, local_id, name, folded, rarity, illustrator, kind) "
+                      "VALUES ('en', 't1-1', 't1', '1', 'Bulbasaur', 'bulbasaur', 'Common', 'Ken Sugimori', 'pokemon')")
+    fake = RarityRefused()
+    cards = card_index._fetch_set(fake.api, "t1")
+    assert len(fake.queries) == 2 and [c["illustrator"] for c in cards] == [None] * 3  # kept as "no details yet"
+    card_index.store_set(main.conn, "en", "t1", cards, 3)
+    rows = {r[0]: (r[1], r[2]) for r in main.conn.execute("SELECT id, rarity, illustrator FROM index_cards "
+                                                           "WHERE set_id = 't1'")}
+    assert rows["t1-1"] == ("Common", "Ken Sugimori") and rows["t1-2"] == (None, None)  # t1-2 is asked later
+    assert card_index.fill_details(fake.api, main.conn) == 2 and sorted(fake.cards) == ["t1-2", "t1-TG01"]
+
+
+def test_a_card_with_no_rarity_kept_is_asked_when_finding_by_rarity():
+    briefs = [{"id": "x-1", "localId": "1", "name": "Pikachu", "rarity": None, "_kind": "pokemon"},
+              {"id": "x-2", "localId": "2", "name": "Pikachu", "rarity": "Rare", "_kind": "pokemon"}]
+
+    class API:
+        asked = []
+
+        def list_sets(self):
+            return [{"id": "x"}]
+
+        def search_cards(self, **kw):
+            return briefs
+
+        def get_card(self, card_id):
+            self.asked.append(card_id)
+            return {"id": card_id, "rarity": "Rare", "category": "Pokemon"}
+
+    api = API()
+    found = search.find_cards(api, "pikachu", rarity="Rare")
+    assert api.asked == ["x-1"] and len(found) == 2

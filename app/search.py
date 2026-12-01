@@ -143,9 +143,10 @@ def find_cards(api: TCGdex, q: str, set_id: str | None = None, rarity: str | Non
         briefs = briefs[:MAX_CHECKED]
         kept = []
         here = {c["id"]: stored(c["id"]) for c in briefs} if stored and not detail_check else {}
-        if not detail_check:  # The local catalog's briefs carry rarity and kind already
+        if not detail_check:  # The local catalog's briefs carry rarity and kind already (a card kept with no
+            # rarity yet, as when TCGdex's GraphQL left it out, is asked when the search is by rarity)
             here.update({c["id"]: {"rarity": c.get("rarity"), "_kind": c["_kind"]}
-                         for c in briefs if c.get("_kind") and not here.get(c["id"])})
+                         for c in briefs if c.get("_kind") and (c.get("rarity") or not rarity) and not here.get(c["id"])})
         ask = [c for c in briefs if not here.get(c["id"])]
         limit = MAX_DETAILS * max(1, deeper)  # earlier steps' cards come from the saved replies
         if len(ask) > limit:
