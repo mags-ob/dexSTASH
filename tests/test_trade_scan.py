@@ -234,7 +234,8 @@ def test_a_plain_batch_is_as_before(client, monkeypatch):
     _setup_with_set(client)
     plain = int(client.post("/scans", follow_redirects=False).headers["location"].split("?")[0].rsplit("/", 1)[1])
     page = client.get(f"/scans/{plain}").text
-    assert 'class="bt-sum"' in page and 'class="bt-from"' in page and "Set for all" in page
+    assert 'class="bt-from"' in page and "Batch value" in page  # #62: no count line or Set for all here either
+    assert 'class="bt-sum"' not in page and "Set for all" not in page
     assert "Finish trade" not in page and "Your cards" not in page and "Add 0 to My Stash" in page
 
 
@@ -262,7 +263,7 @@ def test_finishing_swaps_the_cards_and_notes_the_history(client, monkeypatch):
     history = client.get("/cards/t1-2").text
     assert "Added from a trade with Brock" in history
     assert "Traded to Brock" in client.get("/cards/t1-1").text
-    assert "Trade finished" in client.get(f"/scans/{batch_id}?finished=1").text
+    assert "Trade finished" not in client.get(f"/scans/{batch_id}?finished=1").text  # #62: no banners up top
 
 
 def test_their_cards_go_in_no_binder_unless_picked(client, monkeypatch):

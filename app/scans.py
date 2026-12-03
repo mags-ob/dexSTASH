@@ -405,29 +405,102 @@ def to_review(conn: sqlite3.Connection, batch_id: int) -> list[dict]:
 _UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked")
 
 
+# #62: the batch is grouped by review status, in this order. Possible duplicates are matched photos not saved yet
+# that share a card and printing with another such photo in the batch.
+GROUPS = ("attention", "dups", "review", "reading", "reviewed")
+GROUP_TITLES = {"attention": "Needs attention", "dups": "Possible duplicates", "review": "Needs review",
+                "reading": "Being read", "reviewed": "Reviewed"}
+READING = ("waiting", "reading", "picture_waiting", "picture_searching")
+
+
+def _first_guess(row) -> dict | None:
+    guesses = json.loads(row["guesses_json"]) if row["guesses_json"] else []
+    return guesses[0] if guesses else None
+
+
+def unsure(guess: dict | None) -> bool:
+    """A best guess worded Possible or Long shot: first in Needs review, with the word on the tile."""
+    return guess_word(guess) in (POSSIBLE, LONG_SHOT)
+
+
+def base_group(scan: dict) -> str | None:
+    """A grid photo's group, before duplicates are counted (they come from the whole batch: duplicates())."""
+    if scan["status"] in READING:
+        return "reading"
+    if scan["status"] not in OPEN:
+        return None
+    guesses = scan["guesses"] if "guesses" in scan else ([g] if (g := _first_guess(scan)) else [])
+    if not guesses:
+        return "attention"
+    return "reviewed" if scan["checked"] else "review"
+
+
+def duplicates(conn: sqlite3.Connection, batch: dict) -> set[int]:
+    """Possible duplicates: matched photos not saved yet with the same card (name, set, number) and printing
+    as another such photo in this batch. A card already in your stash, or a saved photo, isn't counted."""
+    seen: dict[tuple, list[int]] = {}
+    for r in conn.execute(f"SELECT id, guesses_json, variant, language, side FROM scans WHERE batch_id = ? "
+                          f"AND checked = 0 AND status IN ({','.join('?' * len(OPEN))})", (batch["id"], *OPEN)):
+        g = _first_guess(r)
+        if not g or not g.get("id"):
+            continue
+        key = (r["side"] or "", catalog.local_id(g.get("lang") or lang_of(dict(r), batch), g["id"]), r["variant"] or "")
+        seen.setdefault(key, []).append(r["id"])
+    return {i for ids in seen.values() if len(ids) > 1 for i in ids}
+
+
+def group_of(scan: dict, dups: set[int]) -> str | None:
+    group = base_group(scan)
+    return "dups" if group == "review" and scan["id"] in dups else group
+
+
+def tile_order(scan: dict) -> int:
+    """Within a group, unsure matches first, then the order taken (the page sorts by this, then by id)."""
+    return 0 if base_group(scan) == "review" and unsure(_first_guess(scan) if "guesses" not in scan
+                                                         else (scan["guesses"] or [None])[0]) else 1
+
+
+def ordered(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> list[tuple[int, str]]:
+    """The batch's grid photos as the page shows them: (id, group) by group, unsure first, then the order taken.
+    On a trade, side keeps to that side's photos."""
+    dups = duplicates(conn, batch)
+    rows = [dict(r) for r in conn.execute(f"SELECT id, status, guesses_json, checked, side FROM scans WHERE batch_id = ? "
+                                          f"AND status IN ({','.join('?' * len(PENDING))}) ORDER BY id",
+                                          (batch["id"], *PENDING))]
+    if side:
+        rows = [r for r in rows if side_of(r) == side]
+    out = [(r["id"], group_of(r, dups), tile_order(r)) for r in rows]
+    out.sort(key=lambda x: (GROUPS.index(x[1]), x[2], x[0]))
+    return [(i, g) for i, g, _ in out]
+
+
 def counts(conn: sqlite3.Connection, batch_id: int) -> dict:
-    """The summary line and the Add button: photos in the grid, how many are checked,
-    how many still need a match, and how many cards Add would add."""
-    ready = to_review(conn, batch_id)
+    """The Add button and its question: photos in the grid, how many cards Add would add, and which of them
+    haven't been saved (checked) yet. Straight from the database, as the page asks every few seconds (#62)."""
+    marks = ','.join('?' * len(OPEN))
     photos = conn.execute(f"SELECT COUNT(*) FROM scans WHERE batch_id = ? AND status IN ({','.join('?' * len(PENDING))})",
                           (batch_id, *PENDING)).fetchone()[0]
-    return {"photos": photos, "checked": sum(1 for s in ready if s["checked"]), "needs_match": needs_match(conn, batch_id),
-            "to_add": len(ready), "unchecked": [s["id"] for s in ready if not s["checked"]]}
+    ready = conn.execute(f"SELECT id, checked FROM scans WHERE batch_id = ? AND status IN ({marks}) "
+                         "AND guesses_json IS NOT NULL AND guesses_json NOT IN ('', '[]') ORDER BY id",
+                         (batch_id, *OPEN)).fetchall()
+    return {"photos": photos, "checked": sum(1 for r in ready if r["checked"]), "needs_match": photos - len(ready),
+            "to_add": len(ready), "unchecked": [r["id"] for r in ready if not r["checked"]]}
 
 
-def position(conn: sqlite3.Connection, scan: dict) -> tuple[int, int]:
-    """"3 of 7": where the photo sits in the grid."""
-    ids = [r[0] for r in conn.execute(
-        f"SELECT id FROM scans WHERE batch_id = ? AND status IN ({','.join('?' * len(PENDING))}) ORDER BY id",
-        (scan["batch_id"], *PENDING))]
+def position(conn: sqlite3.Connection, scan: dict, batch: dict | None = None) -> tuple[int, int]:
+    """"3 of 7": where the photo sits on the page: its side of a trade, by group, then the order taken."""
+    batch = batch or {"id": scan["batch_id"]}
+    ids = [i for i, _ in ordered(conn, batch, side_of(scan) if batch.get("trade_with") else None)]
     return (ids.index(scan["id"]) + 1 if scan["id"] in ids else 0), len(ids)
 
 
-def next_open(conn: sqlite3.Connection, scan: dict) -> int | None:
-    """Save & next: the next photo in grid order that can be looked at (photos being read are skipped)."""
-    row = conn.execute(f"SELECT id FROM scans WHERE batch_id = ? AND id > ? AND status IN ({','.join('?' * len(OPEN))}) "
-                       "ORDER BY id LIMIT 1", (scan["batch_id"], scan["id"], *OPEN)).fetchone()
-    return row[0] if row else None
+def next_open(conn: sqlite3.Connection, scan: dict, batch: dict | None = None) -> int | None:
+    """Save & next: the first photo still to look at on the same side of a trade, in the page's group order
+    (Needs attention, Possible duplicates, Needs review). Saved photos and ones being read are skipped, so after
+    a Save this is always the next one left to do."""
+    batch = batch or {"id": scan["batch_id"]}
+    page = ordered(conn, batch, side_of(scan) if batch.get("trade_with") else None)
+    return next((i for i, g in page if g in ("attention", "dups", "review") and i != scan["id"]), None)
 
 
 def snapshot(conn: sqlite3.Connection, scan: dict) -> None:
@@ -471,22 +544,6 @@ def save(conn: sqlite3.Connection, scan: dict, variant: str, condition: str, qua
                  (variant, condition, max(1, min(int(quantity), 99)), None if paid is None else round(paid, 2),
                   _paid_currency(scan, paid), int(bool(in_binder)), scan["id"]))
     conn.commit()
-
-
-def set_all(conn: sqlite3.Connection, batch_id: int, condition: str | None = None, paid: float | None = None) -> int:
-    """Set for all: the condition and/or price paid on every matched card not yet added.
-    Nothing is marked checked. Returns how many cards changed."""
-    if condition is not None and condition not in inventory.CONDITIONS:
-        raise ValueError("Unknown condition.")
-    ids = [s["id"] for s in to_review(conn, batch_id)]
-    sets = ([("condition", condition)] if condition is not None else []) + \
-           ([("paid", None if paid < 0 else round(paid, 2)), ("paid_currency", fx.setting())] if paid is not None else [])
-    if not ids or not sets:
-        return 0
-    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k, _ in sets)} WHERE id IN ({','.join('?' * len(ids))})",
-                 (*(v for _, v in sets), *ids))
-    conn.commit()
-    return len(ids)
 
 
 # --- trades -------------------------------------------------------------------

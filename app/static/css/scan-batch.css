@@ -18,3 +18,20 @@
   .cam-sides { margin:0; padding:3px; display:inline-flex; }
   .cam-sides button { border:0; background:none; color:var(--muted); padding:4px 12px; border-radius:8px; font:inherit; font-size:14px; min-height:32px; }
   .cam-sides button.on { background:var(--accent); color:var(--on); }
+  /* #62: the Batch value, and the photos grouped by review status. */
+  .bt-value { margin:10px 0 0; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .bt-value-h { font-size:13px; }
+  .bt-value-n { font-size:22px; }
+  .bt-value-sub { font-size:12px; text-align:right; line-height:1.4; }
+  .bgroup { margin-top:14px; }
+  .bgroup[hidden] { display:none; }
+  .bgroup > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:6px; padding:8px 2px;
+                      font-weight:600; font-size:15px; border-top:1px solid var(--line); }
+  .bgroup > summary::-webkit-details-marker { display:none; }
+  .bgroup > summary .n { font-size:13px; border-radius:999px; padding:0 8px; background:var(--bar); color:var(--fg); }
+  .bgroup > summary .chev { margin-left:auto; color:var(--muted); display:inline-flex; transition:transform .15s; }
+  .bgroup:not([open]) > summary .chev { transform:rotate(-90deg); }
+  .g-attention > summary .n, .g-dups > summary .n { background:color-mix(in srgb, #c27a00 18%, transparent); color:#a86200; }
+  :root[data-mode=dark] .g-attention > summary .n, :root[data-mode=dark] .g-dups > summary .n { color:#f0a83c; }
+  .g-reviewed > summary .n { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
+  .bt-word { font-size:11px; padding:0 4px; }

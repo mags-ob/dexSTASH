@@ -154,13 +154,13 @@ POST /scans/item/{scan_id}/cancel scan_cancel
 POST /scans/item/{scan_id}/line scan_line
 GET /scans/{batch_id}/review scan_review
 POST /scans/{batch_id}/from scan_batch_from
-POST /scans/{batch_id}/set-all scan_batch_set_all
 POST /scans/{batch_id}/review scan_review_add
 POST /scans/{batch_id}/add scan_review_add
 POST /scans/{batch_id}/finish scan_finish_trade
 GET /scans/{batch_id} scan_batch_view
 GET /scans/{batch_id}/changes scan_batch_changes
 POST /scans/{batch_id}/photos scan_upload
+POST /scans/{batch_id}/photos/remove scan_upload_remove
 POST /scans/{batch_id}/delete scan_batch_delete
 POST /scans-finished/clear scans_clear_finished
 GET /account/data/no-pictures data_no_pictures

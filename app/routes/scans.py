@@ -155,7 +155,7 @@ def scan_batch_origin_of(scan: dict) -> str | None:
 def scan_skip(request: Request, scan_id: int, back: str = Form(""), view: str = Form(""), user=Depends(current_user)):
     """Remove from batch: the photo moves to Deleted scans. From the card view, the next card opens."""
     scan = _scan_or_404(user, scan_id)
-    following = scans.next_open(conn, scan)
+    following = scans.next_open(conn, scan, _scan_batch_or_404(user, scan["batch_id"]))
     scans.skip(conn, scan)
     if view:
         return _open_next(request, user, scan, following)
@@ -506,6 +506,8 @@ def _tile(scan: dict, batch: dict) -> dict | None:
 
 templates.env.globals["scan_tile"] = lambda scan, batch: _tile(scan, batch)  # each tile on the batch page
 templates.env.globals["scan_side"] = scans.side_of
+templates.env.globals["scan_group"] = scans.base_group  # #62: the tile's group (the page moves duplicates)
+templates.env.globals["scan_order"] = scans.tile_order
 templates.env.globals["scan_owned"] = lambda scan, batch: sum(  # On a trade: copies of your card in the stash
     line["quantity"] for line in scans.owned_lines(conn, scan["collection_id"], scans.match_card_id(scan, batch)))
 
@@ -557,12 +559,12 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
         info["checking"] = scan_prices_running(batch)
         info["ct_checking"] = info["checking"] and bool(cardtrader.token()) and \
             not any(l["name"] == "CardTrader" for l in info["lines"])
-    at, total = scans.position(conn, scan)
+    at, total = scans.position(conn, scan, batch)
     ctx = {**_scan_item_context(user, scan, batch, message), "options": options, "current": current, "info": info,
            "applied": applied, "offer": offer, "offered": offered, "variant": variant,
            "condition": (scan["condition"] or "NM") if applied else "NM",
            "quantity": (scan["quantity"] or 1) if applied else 1, "paid": scan["paid"] if applied else None,
-           "at": at, "total": total, "next_id": scans.next_open(conn, scan),
+           "at": at, "total": total, "next_id": scans.next_open(conn, scan, batch),
            "binder_on": bool(batch.get("binder")) and not scans.is_trade(batch), "word_class": scans.LIKENESS_CLASS,
            "back": "batch", **_copy_context(user, scan, batch, applied),
            **_found_context(user, scan, batch, None, None, None)}
@@ -679,7 +681,7 @@ def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition
     except ValueError as e:
         raise HTTPException(400, str(e))
     if next:
-        return _open_next(request, user, scan, scans.next_open(conn, scan))
+        return _open_next(request, user, scan, scans.next_open(conn, scan, _scan_batch_or_404(user, scan["batch_id"])))
     return _closed(scan["batch_id"], scan_id, bool(request.headers.get("HX-Request")))
 
 
@@ -757,20 +759,6 @@ def scan_batch_from(request: Request, batch_id: int, came: str = Form("none"), p
     if request.headers.get("HX-Request"):
         return Response(status_code=204, headers={"HX-Refresh": "true"})
     return RedirectResponse(f"/scans/{batch['id']}", status_code=303)
-
-
-@router.post("/scans/{batch_id}/set-all")
-def scan_batch_set_all(request: Request, batch_id: int, condition: str = Form(""), paid: str = Form(""),
-                       user=Depends(current_user)):
-    """Set for all: condition and/or price paid on every matched card not yet added. Nothing is marked checked."""
-    _scan_batch_or_404(user, batch_id)
-    try:
-        scans.set_all(conn, batch_id, condition or None, _price(paid) if paid.strip() else None)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    if request.headers.get("HX-Request"):
-        return Response(status_code=204, headers={"HX-Trigger": "scan-changed"})
-    return RedirectResponse(f"/scans/{batch_id}", status_code=303)
 
 
 @router.post("/scans/{batch_id}/add")
@@ -945,6 +933,48 @@ def scan_prices_running(batch: dict) -> bool:
     return web.background.running(f"scan-prices:{batch['id']}")
 
 
+def _added_tile(scan: dict, batch: dict) -> dict | None:
+    """An added photo's price for the Batch value: its match list is cleared once added, so it's priced from the
+    card, printing and condition it was added as."""
+    if not scan.get("card_id"):
+        return None
+    lang, _, tcgdex_id = scan["card_id"].partition(":") if ":" in scan["card_id"] else ("en", "", scan["card_id"])
+    return _tile({**scan, "status": "ready", "guesses": [{"id": tcgdex_id, "lang": lang}]}, batch)
+
+
+def _batch_value(batch: dict) -> dict:
+    """#62 Batch value: every matched card in the batch, added ones too, at the price its tile shows times quantity;
+    how many cards that is, and how many have no price."""
+    value = {"total": 0.0, "cards": 0, "no_price": 0}
+    added = [scans._with_details(conn, dict(r)) for r in conn.execute(
+        "SELECT * FROM scans WHERE batch_id = ? AND status = 'added' AND card_id IS NOT NULL", (batch["id"],))]
+    for tile in [_tile(s, batch) for s in scans.to_review(conn, batch["id"])] + [_added_tile(s, batch) for s in added]:
+        if tile is None:
+            continue
+        value["cards"] += 1
+        if tile["known"] and tile["price"] is None:
+            value["no_price"] += 1
+        elif tile["price"] is not None:
+            value["total"] += tile["price"] * tile["quantity"]
+    value["total"] = round(value["total"], 2)
+    return value
+
+
+def _groups(batch: dict, items: list[dict], side: str | None) -> dict:
+    """The batch page's groups (#62): each group's photos in page order, and the counts (this side's on a trade)."""
+    dups = scans.duplicates(conn, batch)
+    groups = {key: [] for key in scans.GROUPS}
+    for s in items:
+        key = scans.group_of(s, dups)
+        if key:
+            groups[key].append(s)
+    for rows in groups.values():
+        rows.sort(key=lambda s: (scans.tile_order(s), s["id"]))
+    shown = (lambda s: scans.side_of(s) == side) if side else (lambda s: True)
+    return {"groups": groups, "group_keys": scans.GROUPS, "group_titles": scans.GROUP_TITLES, "dups": dups,
+            "group_counts": {key: sum(1 for s in rows if shown(s)) for key, rows in groups.items()}}
+
+
 def _batch_context(user, batch: dict, side: str = "mine") -> dict:
     trade = None
     if scans.is_trade(batch):
@@ -956,7 +986,7 @@ def _batch_context(user, batch: dict, side: str = "mine") -> dict:
                                                                                          scans.match_card_id(s, batch))))
                           for s in scans.trade_scans(conn, batch, "mine")]}
         trade["leaving"] = sum(min(s["quantity"] or 1, s["leaving"]["quantity"]) for s in trade["mine"] if s["leaving"])
-    return {"counts": scans.counts(conn, batch["id"]), "trade": trade,
+    return {"counts": scans.counts(conn, batch["id"]), "trade": trade, "value": None if trade else _batch_value(batch),
             "purchases": [p for p in spending.purchase_choices(conn, user["collection_id"]) if p["kind"] != spending.BEFORE],
             "binders": binders.all_for(conn, user["collection_id"])}
 
@@ -972,9 +1002,9 @@ def scan_batch_view(request: Request, batch_id: int, user=Depends(current_user))
         web.picture_worker.start()
     return templates.TemplateResponse(request, "scan_batch.html", {
         **_scan_item_context(user, None, batch), **_batch_context(user, batch, request.query_params.get("side", "mine")),
-        "items": items, "finished": request.query_params.get("finished"),
+        "items": items, **_groups(batch, items, (request.query_params.get("side") or "mine") if scans.is_trade(batch) else None),
         "problem": web.scan_worker.problem or _scan_problem(), "error": request.query_params.get("error"), "rev": scans.batch_rev(conn, batch_id),
-        "added": request.query_params.get("added"), "camera": request.query_params.get("camera"),
+        "camera": request.query_params.get("camera"),
     })
 
 
@@ -997,7 +1027,11 @@ def scan_batch_changes(request: Request, batch_id: int, since: int = 0, user=Dep
     trade_html = templates.get_template("_trade_sum.html").render(
         {"trade": _batch_context(user, batch, request.query_params.get("side", "mine"))["trade"], "batch": batch}) \
         if scans.is_trade(batch) else None
-    return {"rev": rev, "to_confirm": to_confirm, **counts, "trade_html": trade_html,
+    value = _batch_value(batch) if changed and not scans.is_trade(batch) else None  # prices and matches change a row's rev
+    value_html = templates.get_template("_batch_value.html").render({"value": value}) if value else None
+    return {"rev": rev, "to_confirm": to_confirm, **counts, "trade_html": trade_html, "value_html": value_html,
+            "no_price": value["no_price"] if value else None,
+            "dups": sorted(scans.duplicates(conn, batch)),
             "rows": [{"id": s["id"], "html": row.render(_scan_item_context(user, s, batch))} for s in changed]}
 
 

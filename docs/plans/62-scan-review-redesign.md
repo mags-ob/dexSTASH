@@ -129,8 +129,9 @@ Checked against the scan code, routes and worker. Gaps the build must cover:
    other scan in the batch matched to the old or new card, so they move too.
 2. **Counts stay cheap.** `counts()` runs on every 3 s poll and loads every open scan with its details. Group
    counts become SQL `COUNT`s (duplicates by `GROUP BY` the matched card), so a 1000-photo batch polls quickly.
-3. **Photos load lazily.** The raw photo `<img>` on reading, no-match and failed tiles has no `loading="lazy"`
-   (only `card_picture` does). Add it, or a 1000-photo batch fetches every photo on open.
+3. **Photos load lazily.** Not done: round 26 made the raw photo `<img>` load eagerly on purpose (a photo
+   redrawn while loading showed only its top), and a test keeps it so. Matched tiles use `card_picture`, which
+   is lazy, so in a big batch only tiles being read or without a match load their photo at once.
 4. **✕ after sending needs the scan id.** The upload answers with tile HTML, not the id. The camera keeps each
    shot's `client_id`; ✕ calls a remove-by-`client_id` route for the batch (moves it to Deleted scans). A shot
    still in the queue is dropped from it; one mid-upload is removed as soon as the upload lands.

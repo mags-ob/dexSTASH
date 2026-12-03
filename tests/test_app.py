@@ -1210,7 +1210,8 @@ def test_scan_batch_add(client, monkeypatch):
     scan = scans.get_scan(main.conn, owner, first)
     assert scan["status"] == "ready" and scan["guesses"][0]["id"] == "t1-2"
     page = client.get(f"/scans/{batch_id}").text
-    assert "2 photos &middot; 0 checked" in page and "Ivysaur" in page  # round 8: one batch screen
+    # #62: groups; both photos read as the same Ivysaur, so they're possible duplicates
+    assert 'Possible duplicates</span> <span class="n" data-n>2</span>' in page and "Ivysaur" in page
     assert f"/scans/item/{first}/details?open=1" in page and f"/scans/item/{first}/add" not in page  # no Add on the tiles
     assert "Add 2 to My Stash" in page and "Review Batch" not in page
 
@@ -1244,7 +1245,8 @@ def test_scan_no_match_then_find_it(client, monkeypatch):
     assert scans.get_scan(main.conn, owner, scan_id)["status"] == "nomatch"
     page = client.get(f"/scans/{batch_id}").text
     assert "No match yet" in page and f"/scans/item/{scan_id}/details" in page
-    assert "1 needs a match" in page and "Add 0 to My Stash" in page and "to your collection…\" disabled>Add 0" in page
+    assert 'Needs attention</span> <span class="n" data-n>1</span>' in page and "Add 0 to My Stash" in page \
+        and "to your collection…\" disabled>Add 0" in page
     assert client.get(f"/scans/{batch_id}/review", follow_redirects=False).headers["location"] == f"/scans/{batch_id}"
     details = client.get(f"/scans/item/{scan_id}/details", headers={"HX-Request": "true"}).text
     assert f"/scans/item/{scan_id}/found" in details and "Not there?" in details and "Enhanced" in details
@@ -1488,7 +1490,8 @@ def test_scan_batch_add_all_from_the_grid(client, monkeypatch):
     # The next Add from this batch goes to the same purchase.
     assert scans.get_batch(main.conn, owner, batch_id)["came"] == "add"
     page = client.get(f"/scans/{batch_id}?added=1").text
-    assert "Added to your cards" in page and "Added &middot; <span data-n>2</span>" in page and "Delete Batch" in page
+    assert "Added to your cards" not in page  # #62: no banners at the top of the batch screen
+    assert "Added &middot; <span data-n>2</span>" in page and "Delete Batch" in page
     assert "Add 0 to My Stash" in page
 
 
@@ -1512,7 +1515,8 @@ def test_card_view_cancel_puts_the_old_match_back_and_save_next_skips_reading(cl
     client.get(f"/scans/item/{first}/details?open=1", headers={"HX-Request": "true"})
     r = client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "NM", "quantity": 1, "next": "1"},
                     headers={"HX-Request": "true"})
-    assert r.status_code == 200 and "3 of 3" in r.text and "Save &amp; finish" in r.text
+    # #62: the page's order (Needs review, then Being read, then Reviewed), so the last card to do is first
+    assert r.status_code == 200 and "1 of 3" in r.text and "Save &amp; finish" in r.text
     assert scans.get_scan(main.conn, owner, first)["checked"] == 1
     r = client.post(f"/scans/item/{third}/save", data={"variant": "normal", "condition": "NM", "quantity": 1, "next": "1"},
                     headers={"HX-Request": "true"})
@@ -1523,7 +1527,7 @@ def test_card_view_cancel_puts_the_old_match_back_and_save_next_skips_reading(cl
     assert scans.get_scan(main.conn, owner, third)["checked"] == 0
 
 
-def test_set_for_all_and_add_leaves_unmatched_photos(client, monkeypatch):
+def test_add_leaves_unmatched_photos(client, monkeypatch):
     owner, batch_id, worker, _ = _scan_setup(client, monkeypatch)
     batch = scans.get_batch(main.conn, owner, batch_id)
     first, second, third = (scans.add_photo(main.conn, batch, owner, JPEG) for _ in range(3))
@@ -1532,9 +1536,9 @@ def test_set_for_all_and_add_leaves_unmatched_photos(client, monkeypatch):
     main.conn.commit()
     client.post(f"/scans/item/{third}/skip")  # a deleted scan keeps its photo while a photo still waits
     deleted_photo = scans.photo_path(scans.get_scan(main.conn, owner, third))
-    assert client.post(f"/scans/{batch_id}/set-all", data={"condition": "MP", "paid": "2"}).status_code == 200
-    rows = {r["id"]: (r["condition"], r["paid"], r["checked"]) for r in main.conn.execute("SELECT * FROM scans")}
-    assert rows[first] == ("MP", 2.0, 0) and rows[second][0] is None and rows[third][0] is None  # matched, not added only
+    # #62: Set for all is gone; each card is set on its own
+    assert client.post(f"/scans/{batch_id}/set-all", data={"condition": "MP"}).status_code in (404, 405)
+    client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "MP"})
     counts = scans.counts(main.conn, batch_id)
     assert (counts["photos"], counts["needs_match"], counts["to_add"]) == (2, 1, 1)
     r = client.post(f"/scans/{batch_id}/add", follow_redirects=False)
@@ -2203,7 +2207,7 @@ def test_picture_search_queue_finds_the_card_and_badges_other_languages(client, 
     assert pictures.search(main.conn, FakeEncoder(), photo, batch_lang="en")[0]["id"] == "t1-2"
 
     page = client.get(f"/scans/{batch_id}").text
-    assert "No match yet" in page and "1 needs a match" in page
+    assert "No match yet" in page and 'Needs attention</span> <span class="n" data-n>1</span>' in page
     details = client.get(f"/scans/item/{scan['id']}/details", headers={"HX-Request": "true"}).text
     assert "Very close" in details and "Enhanced Search</button>" in details and '"src": "picture"' in details
     assert "% alike" not in details

@@ -66,3 +66,207 @@ def test_the_strip_shows_sending_or_sent_never_read(client, monkeypatch):
     js = template_with_assets("scan_batch.html")
     draw = js[js.index("function drawShots()"):js.index("function drop(i)")]
     assert '"sent"' in draw and "spin" in draw and "ready" not in draw and "check" not in draw
+
+
+# --- #62: the batch screen -------------------------------------------------------------------------------------
+
+import json  # noqa: E402
+
+from app.routes import scans as scan_routes  # noqa: E402
+
+
+def _batch(client):
+    """A plain batch (no camera); gives back (owner, batch)."""
+    owner = _setup_with_set(client)
+    batch_id = int(client.post("/scans", follow_redirects=False).headers["location"].split("?")[0].rsplit("/", 1)[1])
+    return owner, scans.get_batch(main.conn, owner, batch_id)
+
+
+def _row(batch, status="ready", card=None, sure=True, checked=0, variant=None, side=None, quantity=1, by_hand=False):
+    """A photo in the batch, as the reader left it. Gives back its id."""
+    guesses = []
+    if card:
+        number = card.rsplit("-", 1)[1]
+        guesses = [{"id": card, "number": number, "name": {"1": "Bulbasaur", "2": "Ivysaur"}.get(number, "Venusaur"),
+                    "image": None, "set_id": "t1", "set_name": "Test Set", "score": 5, "name_score": 1, "sure": sure,
+                    "lang": "en", **({"by_hand": True} if by_hand else {})}]
+    scan_id = main.conn.execute(
+        "INSERT INTO scans (batch_id, collection_id, created_by, status, guesses_json, language, checked, variant, side, "
+        "quantity) VALUES (?, ?, ?, ?, ?, 'en', ?, ?, ?, ?)",
+        (batch["id"], batch["collection_id"], batch["collection_id"], status, json.dumps(guesses) if guesses else None,
+         checked, variant, side, quantity)).lastrowid
+    main.conn.commit()
+    return scan_id
+
+
+def _prices(monkeypatch, by_card):
+    """Tiles priced from by_card (card id -> price, None for no price), without looking anything up."""
+    def tile(scan, batch):
+        if not scans.matched(scan):
+            return None
+        price = by_card.get(scan["guesses"][0]["id"])
+        return {"known": True, "price": price, "variant": scan["variant"] or "normal", "label": "Normal",
+                "condition": "NM", "quantity": scan["quantity"] or 1}
+    monkeypatch.setattr(scan_routes, "_tile", tile)
+    monkeypatch.setitem(scan_routes.templates.env.globals, "scan_tile", tile)
+
+
+def _group_ids(page: str, key: str) -> list[int]:
+    import re
+    part = page[page.index(f'id="grid-{key}"'):]
+    part = part[:part.index("</details>")]
+    return [int(i) for i in re.findall(r'<div id="scan-(\d+)" class="bt', part)]
+
+
+def test_groups_in_order_with_unsure_first(client, monkeypatch):
+    """AC2, AC7: Needs attention, Needs review (unsure first, worded), Being read, Reviewed (folded)."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    sure = _row(batch, card="t1-1")
+    possible = _row(batch, card="t1-2", sure=False)
+    nomatch = _row(batch, status="nomatch")
+    failed = _row(batch, status="failed")
+    reading = _row(batch, status="waiting")
+    saved = _row(batch, card="t1-TG01", checked=1)
+    page = client.get(f"/scans/{batch['id']}").text
+    order = [page.index(f'id="group-{k}"') for k in ("attention", "dups", "review", "reading", "reviewed")]
+    assert order == sorted(order)
+    assert _group_ids(page, "attention") == [nomatch, failed] and "Couldn't read it" in page
+    assert _group_ids(page, "review") == [possible, sure]
+    assert 'class="tag maybe bt-word">Possible</span>' in page
+    assert _group_ids(page, "reading") == [reading] and _group_ids(page, "reviewed") == [saved]
+    assert 'id="group-reviewed">' in page and 'id="group-review" open' in page  # Reviewed starts folded
+    assert 'id="group-dups" open hidden' in page  # an empty group hides
+
+
+def test_saving_a_match_moves_it_to_reviewed(client, monkeypatch):
+    """AC7: Save in the card view moves the photo to Reviewed straight away (its tile says so)."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    scan_id = _row(batch, card="t1-1")
+    assert scans.base_group(scans.get_scan(main.conn, owner, scan_id)) == "review"
+    client.post(f"/scans/item/{scan_id}/save", data={"variant": "normal", "condition": "NM", "quantity": 1},
+                headers={"HX-Request": "true"})
+    changes = client.get(f"/scans/{batch['id']}/changes?since=0").json()
+    [row] = [r for r in changes["rows"] if r["id"] == scan_id]
+    assert 'data-section="reviewed"' in row["html"]
+
+
+def test_each_group_shows_its_count(client, monkeypatch):
+    """AC8: every group's count on the page; the page counts again from its tiles as they change."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    for _ in range(3):
+        _row(batch, status="nomatch")
+    page = client.get(f"/scans/{batch['id']}").text
+    assert 'Needs attention</span> <span class="n" data-n>3</span>' in page
+    js = template_with_assets("scan_batch.html")
+    assert 'box.querySelector("[data-n]").textContent = n' in js and "box.hidden = !n" in js
+
+
+def test_no_count_line_set_for_all_or_banners(client, monkeypatch):
+    """AC5: the count line and Set for all are gone; 2 Dec: no banners at the top of the batch screen."""
+    owner, batch = _batch(client)
+    page = client.get(f"/scans/{batch['id']}?added=1").text
+    assert 'class="bt-sum"' not in page and "Set for all" not in page and "all-sheet" not in page
+    assert "Added to your cards" not in page and "ok-banner" not in page
+    assert client.post(f"/scans/{batch['id']}/set-all", data={"condition": "MP"}).status_code in (404, 405)
+    assert not hasattr(scans, "set_all")
+
+
+def test_batch_value_counts_matched_and_added_cards(client, monkeypatch):
+    """AC6: the Batch value adds every matched card's price times quantity, added ones too, and counts no price."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {"t1-1": 1.5, "t1-2": 10.0, "t1-TG01": None})
+    _row(batch, card="t1-1", quantity=2)
+    _row(batch, card="t1-TG01")
+    _row(batch, status="nomatch")
+    added = _row(batch, card="t1-2")
+    main.conn.execute("UPDATE scans SET status = 'added', card_id = 't1-2', guesses_json = NULL WHERE id = ?", (added,))
+    main.conn.commit()
+    value = scan_routes._batch_value(batch)
+    assert value == {"total": 13.0, "cards": 3, "no_price": 1}
+    page = client.get(f"/scans/{batch['id']}").text
+    assert "Batch value" in page and "$13.00" in page and "Cards matched: 3" in page and "No pricing: 1" in page
+    # The changes feed sends it again when something changed, so it keeps up as scans are matched or removed.
+    changes = client.get(f"/scans/{batch['id']}/changes?since=0").json()
+    assert "$13.00" in changes["value_html"] and changes["no_price"] == 1
+
+
+def test_the_add_sheet_warns_about_cards_with_no_price(client, monkeypatch):
+    """2 Dec: Add asks first when cards still have no price, even if every card is checked."""
+    js = template_with_assets("scan_batch.html")
+    assert "if (!state.unchecked.length && !state.no_price) return;" in js
+    assert 'no price yet. ' in js
+
+
+# --- Possible duplicates ---------------------------------------------------------------------------------------
+
+def test_the_same_card_and_printing_twice_is_a_possible_duplicate(client, monkeypatch):
+    """AC9: two unsaved photos of the same card and printing; another printing or a saved photo isn't counted."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    a = _row(batch, card="t1-1")
+    b = _row(batch, card="t1-1")
+    holo = _row(batch, card="t1-1", variant="holo")
+    saved = _row(batch, card="t1-2", checked=1)
+    other = _row(batch, card="t1-2")
+    assert scans.duplicates(main.conn, batch) == {a, b}
+    page = client.get(f"/scans/{batch['id']}").text
+    assert _group_ids(page, "dups") == [a, b] and set(_group_ids(page, "review")) == {holo, other}
+    assert _group_ids(page, "reviewed") == [saved]
+    assert client.get(f"/scans/{batch['id']}/changes?since=0").json()["dups"] == [a, b]
+
+
+def test_saving_or_removing_one_duplicate_moves_the_other_on(client, monkeypatch):
+    """Saving one moves it to Reviewed and the other to Needs review: the feed's list changes, and the page moves
+    every matched tile by it (a tile's group depends on the other tile, whose own row didn't change)."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    a = _row(batch, card="t1-1")
+    b = _row(batch, card="t1-1")
+    client.post(f"/scans/item/{a}/save", data={"variant": "normal", "condition": "NM", "quantity": 1},
+                headers={"HX-Request": "true"})
+    # Saved with a printing: the other (no printing picked yet) isn't the same printing any more either way.
+    assert scans.duplicates(main.conn, batch) == set()
+    c = _row(batch, card="t1-2")
+    d = _row(batch, card="t1-2")
+    client.post(f"/scans/item/{c}/skip")
+    assert scans.duplicates(main.conn, batch) == set() and scans.base_group(scans.get_scan(main.conn, owner, d)) == "review"
+    js = template_with_assets("scan_batch.html")
+    assert 'for (const g of ["review", "dups"]) [...homes[g].children].forEach(place);' in js
+
+
+# --- Save & next ----------------------------------------------------------------------------------------------
+
+def test_save_and_next_follows_the_groups(client, monkeypatch):
+    """Save & next opens Needs attention first, then Possible duplicates, then Needs review; saved and reading skipped."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    review = _row(batch, card="t1-2")
+    dup1, dup2 = _row(batch, card="t1-1"), _row(batch, card="t1-1")
+    _row(batch, status="waiting")
+    attention = _row(batch, status="nomatch")
+    scan = scans.get_scan(main.conn, owner, review)
+    assert [i for i, _ in scans.ordered(main.conn, batch)][:4] == [attention, dup1, dup2, review]
+    assert scans.next_open(main.conn, scan, batch) == attention
+    assert scans.next_open(main.conn, scans.get_scan(main.conn, owner, attention), batch) == dup1
+    assert scans.position(main.conn, scans.get_scan(main.conn, owner, attention), batch) == (1, 5)
+
+
+def test_save_and_next_stays_on_the_trade_side(client, monkeypatch):
+    """AC13: on a trade, Save & next and "5 of 15" keep to the side of the card you're on."""
+    owner = _setup_with_set(client)
+    r = client.post("/scans/trade", data={"trading_with": "Brock"}, follow_redirects=False)
+    batch = scans.get_batch(main.conn, owner, int(r.headers["location"].split("?")[0].rsplit("/", 1)[1]))
+    _prices(monkeypatch, {})
+    mine1 = _row(batch, card="t1-1", side="mine")
+    theirs1 = _row(batch, card="t1-2", side="theirs")
+    mine2 = _row(batch, card="t1-TG01", side="mine")
+    theirs2 = _row(batch, status="nomatch", side="theirs")
+    scan = scans.get_scan(main.conn, owner, mine1)
+    assert scans.next_open(main.conn, scan, batch) == mine2
+    assert scans.position(main.conn, scans.get_scan(main.conn, owner, mine2), batch) == (2, 2)
+    assert scans.next_open(main.conn, scans.get_scan(main.conn, owner, theirs1), batch) == theirs2
+    view = client.get(f"/scans/item/{mine1}/details?open=1", headers={"HX-Request": "true"}).text
+    assert "1 of 2" in view

@@ -32,7 +32,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     htmx.ajax("GET", `/scans/item/${opening}/details?open=1${change}`, {target: panel, swap: "innerHTML"});
   }
 
-  // Sheets: From · Binder, Set for all.
+  // Sheets: From · Binder.
   // (A trade's side summary is drawn again as prices arrive, so its Compare button is found when tapped.)
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-open-sheet]");
@@ -51,39 +51,51 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     const box = from.querySelector("[data-new-binder]");
     box.hidden = from.querySelector("input[name=to_binder]:checked").value !== "new"; box.required = !box.hidden;
   }));
-  const all = document.getElementById("all-sheet");
-  all.addEventListener("htmx:afterRequest", e => { if (e.detail.successful) { all.close(); all.querySelector("form").reset(); } });
 
-  // Tiles never move: each sits in the grid in the order taken, or in Added / Deleted scans below.
+  // #62: tiles sit in their review group (Needs attention, Possible duplicates, Needs review, Being read,
+  // Reviewed), unsure ones first, then in the order taken; added and deleted ones in the folds below.
   const listEl = document.getElementById("scan-list");
-  const homes = {grid: document.getElementById("grid"), added: document.getElementById("rows-added"), deleted: document.getElementById("rows-deleted")};
+  const GROUPS = ["attention", "dups", "review", "reading", "reviewed"];
+  const homes = {added: document.getElementById("rows-added"), deleted: document.getElementById("rows-deleted")};
+  for (const g of GROUPS) homes[g] = document.getElementById(`grid-${g}`);
   const idOf = el => +el.id.split("-")[1];
+  const keyOf = el => [+(el.dataset.order || 1), idOf(el)];
+  const before = (a, b) => { const x = keyOf(a), y = keyOf(b); return x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]); };
+  let dups = new Set(PAGE.dups || []);
+  function sectionOf(el) {  // a matched tile not saved yet is a possible duplicate when the server says so
+    const s = el.dataset.section;
+    return (s === "review" || s === "dups") && dups.has(idOf(el)) ? "dups" : s;
+  }
   function place(el) {
     if (!el) return;
-    const home = homes[el.dataset.section];
+    const home = homes[sectionOf(el)];
     if (!home) { el.remove(); return; }
-    if (el.parentElement === home) return;
-    const after = [...home.children].find(c => idOf(c) > idOf(el));
+    if (el.parentElement === home && (!el.previousElementSibling || before(el.previousElementSibling, el))
+        && (!el.nextElementSibling || before(el, el.nextElementSibling))) return;
+    const after = [...home.children].find(c => c !== el && before(el, c));
     home.insertBefore(el, after || null);
   }
-  let state = {to_add: PAGE.toAdd, unchecked: PAGE.unchecked};
+  let state = {to_add: PAGE.toAdd, unchecked: PAGE.unchecked, no_price: PAGE.noPrice};
   const addAll = document.querySelector("[data-add-all]");
+  const shown = el => !PAGE.side || !el.dataset.side || el.dataset.side === (listEl.dataset.show || PAGE.side);
   function summary(c) {
     if (c && c.trade_html) document.getElementById("trade-sum").outerHTML = c.trade_html;
-    if (c && addAll) {  // a trade has no count line and no Add button
-      state = c;
-      document.querySelector("[data-sum]").textContent = `${c.photos} photo${c.photos !== 1 ? "s" : ""} · ${c.checked} checked`;
-      const needs = document.querySelector("[data-needs]");
-      needs.hidden = !c.needs_match;
-      needs.textContent = `· ${c.needs_match} need${c.needs_match === 1 ? "s" : ""} a match`;
+    if (c && c.value_html) document.getElementById("batch-value").outerHTML = c.value_html;
+    if (c && addAll) {  // a trade has no Add button
+      state = {...c, no_price: c.no_price ?? state.no_price};
       addAll.textContent = `Add ${c.to_add} to My Stash`;
       addAll.disabled = !c.to_add;
+    }
+    let total = 0;
+    for (const g of GROUPS) {  // each group's count, this side's on a trade; an empty group hides
+      const n = [...homes[g].children].filter(shown).length, box = document.getElementById(`group-${g}`);
+      box.hidden = !n; box.querySelector("[data-n]").textContent = n; total += n;
     }
     for (const key of ["added", "deleted"]) {
       const n = homes[key].children.length, fold = document.getElementById(`fold-${key}`);
       fold.hidden = !n; fold.querySelector("[data-n]").textContent = n;
     }
-    document.getElementById("scan-empty").hidden = homes.grid.children.length > 0;
+    document.getElementById("scan-empty").hidden = total > 0;
   }
 
   async function changes() {
@@ -99,7 +111,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
         // row as it is, so a picture still loading isn't thrown away and started again (it showed only its top).
         const kept = old ? [...old.querySelectorAll('img[src^="/scans/photo/"]')] : [];
         if (old) old.outerHTML = row.html;
-        else homes.grid.insertAdjacentHTML("beforeend", row.html);
+        else homes.reading.insertAdjacentHTML("beforeend", row.html);
         const el = document.getElementById(`scan-${row.id}`);
         for (const img of el.querySelectorAll('img[src^="/scans/photo/"]')) {
           const same = kept.find(k => k.getAttribute("src") === img.getAttribute("src") && !k.isConnected);
@@ -109,6 +121,10 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
         place(el);
       }
       listEl.dataset.rev = Math.max(+listEl.dataset.rev, data.rev);
+      if (data.dups) {  // duplicates depend on other tiles too, so every matched tile is looked at again
+        dups = new Set(data.dups);
+        for (const g of ["review", "dups"]) [...homes[g].children].forEach(place);
+      }
       summary(data);
       if (data.photos != null) { batchPhotos = data.photos; if (camOpen()) drawShots(); }
     } catch (e) { /* offline for a moment: try again next time */ }
@@ -123,11 +139,14 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   // Add N to My Stash: asks first when some cards haven't been checked.
   const unchecked = document.getElementById("unchecked-sheet");
   addAll?.addEventListener("click", e => {
-    if (!state.unchecked.length) return;
+    if (!state.unchecked.length && !state.no_price) return;
     e.preventDefault();
-    const n = state.unchecked.length;
-    unchecked.querySelector("[data-unchecked-text]").textContent =
-      `${n} of ${state.to_add} card${state.to_add !== 1 ? "s" : ""} ${n === 1 ? "hasn't" : "haven't"} been checked. They'll be added as they show now. Are they all good to add?`;
+    const n = state.unchecked.length, np = state.no_price || 0;
+    const prices = np ? `${np} card${np !== 1 ? "s have" : " has"} no price yet. ` : "";
+    unchecked.querySelector("[data-unchecked-text]").textContent = prices + (n
+      ? `${n} of ${state.to_add} card${state.to_add !== 1 ? "s" : ""} ${n === 1 ? "hasn't" : "haven't"} been checked. They'll be added as they show now. Are they all good to add?`
+      : "Add them anyway?");
+    unchecked.querySelector("[data-check-first]").hidden = !n;
     unchecked.querySelector("[data-unchecked-pics]").replaceChildren(...state.unchecked.map(id => {
       const pic = document.querySelector(`#scan-${id} .bt-pic`)?.cloneNode(true) || document.createElement("span");
       pic.querySelectorAll(".bt-name, .bt-price, .bt-ok").forEach(e => e.remove());
