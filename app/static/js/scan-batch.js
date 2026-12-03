@@ -110,6 +110,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
       }
       listEl.dataset.rev = Math.max(+listEl.dataset.rev, data.rev);
       summary(data);
+      if (data.photos != null) { batchPhotos = data.photos; if (camOpen()) drawShots(); }
     } catch (e) { /* offline for a moment: try again next time */ }
   }
   setInterval(changes, 3000);
@@ -169,7 +170,11 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   // see-through card ("Adding photos 3 of 8"). Leaving asks first; what's left goes up next time this batch opens.
   const BATCH = PAGE.batch;
   let total = 0, sent = 0, stuck = [], over = null;
+  // While the camera is open its strip shows each shot's sending; this card waits until it closes.
+  const camOpen = () => !document.getElementById("cam").hidden;
   function progress() {
+    if (camOpen()) return;
+    if (!pending && !stuck.length && !total) return;
     if (!over) over = dsOverlay("", "", {seeThrough: true});
     if (pending) {
       over.spinning(true);
@@ -194,25 +199,43 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     const o = over; over = null; total = sent = 0;
     setTimeout(() => { if (!pending && !over) o.hide(); }, 1500);
   }
-  function send(blob, rec, side) {  // rec: a photo kept on the phone from before; side: a trade's side
+  // shot: a camera shot in the strip, told when it's sent; one taken out (✕) before it went up is never sent.
+  function send(blob, rec, side, shot) {  // rec: a photo kept on the phone from before; side: a trade's side
     pending++; total++; show(); progress();
-    rec = rec || {id: dsPhotos.newId(), blob, side};
+    rec = rec || {id: shot?.id || dsPhotos.newId(), blob, side};
     const kept = rec.batch ? Promise.resolve() : dsPhotos.put(BATCH, rec.id, blob, rec.side).catch(() => {});  // private windows can't keep it
     queue = queue.then(async () => {
       await kept;
+      if (shot?.removed) {
+        dsPhotos.remove(rec.id).catch(() => {});
+        pending--; total--; show(); progress(); drawShots();
+        return;
+      }
+      if (shot) shot.uploading = true;
       try {
         const resp = await dsPhotos.upload(BATCH, rec);
         if (resp.headers.get("HX-Redirect")) { leaving = true; location = resp.headers.get("HX-Redirect"); return; }
         if (resp.ok || resp.status === 400) {  // in, or not a photo at all: either way it's done with
           dsPhotos.remove(rec.id).catch(() => {});
+          if (shot) { shot.state = "sent"; if (shot.removed && resp.ok) unsend(shot); }
           if (!resp.ok) status.innerHTML = await resp.text(); else changes();
         } else stuck.push(rec);
       } catch (e) {
         stuck.push(rec);
       } finally {
-        pending--; sent++; show(); progress();
+        if (shot) shot.uploading = false;
+        pending--; sent++; show(); progress(); drawShots();
       }
     });
+  }
+  // ✕ on a shot the batch already has: it moves to Deleted scans (Put back still works).
+  async function unsend(shot, tries = 0) {
+    const body = new FormData(); body.append("client_id", shot.id);
+    try {
+      const resp = await fetch(`/scans/${BATCH}/photos/remove`, {method: "POST", body, headers: {"HX-Request": "true"}});
+      if (resp.status === 404 && tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000);
+      else changes();
+    } catch (e) { if (tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000); }
   }
   // Leaving while photos are sending: the browser's own warning on close or reload, and our question on a tap.
   let leaving = false;
@@ -235,48 +258,61 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
 
   // --- the camera ---
   const cam = document.getElementById("cam"), video = cam.querySelector("video");
-  const shotsEl = cam.querySelector("[data-shots]"), addBtn = cam.querySelector("[data-add]");
+  const shotsEl = cam.querySelector("[data-shots]"), doneBtn = cam.querySelector("[data-done]");
   const torchBtn = cam.querySelector("[data-torch]"), offMsg = cam.querySelector("[data-cam-off]");
   const offBox = cam.querySelector("[data-cam-off-box]"), retryBtn = cam.querySelector("[data-cam-retry]");
-  const big = cam.querySelector("[data-big]"), ask = cam.querySelector("[data-ask]");
+  const big = cam.querySelector("[data-big]");
   let stream = null, shots = [], torch = false, bigIndex = -1;
-  // On a trade, the switch at the top says which side the photos go to. Photos taken before a switch
-  // go to the side they were taken for.
+  // On a trade, the switch at the top says which side the photos go to. Each shot goes to the side it was
+  // taken for.
   let camSide = PAGE.side;
   const sideNames = {};
   cam.querySelectorAll("[data-cam-side]").forEach(b => {
     sideNames[b.dataset.camSide] = b.textContent.trim();
     b.addEventListener("click", () => {
       if (b.dataset.camSide === camSide) return;
-      for (const s of shots) { send(s.blob, null, camSide); URL.revokeObjectURL(s.url); }
-      shots = [];
       camSide = b.dataset.camSide;
       cam.querySelectorAll("[data-cam-side]").forEach(x => x.classList.toggle("on", x === b));
-      drawShots();
     });
   });
-  if (camSide) drawShots();  // the Add button names the side
 
+  // The strip: this camera session's shots, each marked sending (a spinner) or sent (an upload arrow).
+  // Not a tick: sent isn't read. The batch screen shows the reading.
+  let batchPhotos = null;
   function drawShots() {
+    if (!shotsEl) return;
     shotsEl.replaceChildren(...shots.map((s, i) => {
       const box = document.createElement("div"); box.className = "cam-shot";
       const img = document.createElement("img"); img.src = s.url; img.alt = `Photo ${i + 1}`;
       img.addEventListener("click", () => { bigIndex = i; big.querySelector("img").src = s.url; big.hidden = false; });
       const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.innerHTML = PAGE.delIcon;
-      del.setAttribute("aria-label", `Delete photo ${i + 1}`);
+      del.setAttribute("aria-label", `Remove photo ${i + 1} from the batch`);
       del.addEventListener("click", () => drop(i));
-      box.append(img, del);
+      const mark = document.createElement("span");
+      mark.className = `cam-mark ${s.state}`;
+      mark.innerHTML = s.state === "sent" ? PAGE.sentIcon : '<span class="spin"></span>';
+      mark.setAttribute("aria-label", s.state === "sent" ? "Sent" : "Sending");
+      box.append(img, del, mark);
       return box;
     }));
     shotsEl.scrollLeft = shotsEl.scrollWidth;
-    cam.querySelector("[data-count]").textContent = shots.length;
+    const sending = shots.filter(s => s.state !== "sent").length;
+    const inBatch = (batchPhotos ?? 0) + sending;
+    cam.querySelector("[data-count]").textContent = batchPhotos == null ? shots.length : inBatch;
+    cam.querySelector("[data-sending]").textContent = sending ? ` · ${sending} sending` : "";
     cam.querySelector("[data-sum-hint]").hidden = !shots.length;
-    addBtn.disabled = !shots.length;
-    const where = camSide ? sideNames[camSide] : "batch";
-    addBtn.textContent = shots.length ? `Add ${shots.length} to ${where}` : `Add to ${where}`;
   }
-  function drop(i) { URL.revokeObjectURL(shots[i].url); shots.splice(i, 1); drawShots(); }
-  function keep(blob) { shots.push({blob, url: URL.createObjectURL(blob)}); drawShots(); }
+  function drop(i) {  // ✕: out of the batch, sent or not
+    const shot = shots[i];
+    shot.removed = true;
+    if (shot.state === "sent") unsend(shot);  // still to go up: never sent; going up now: taken out once it lands
+    URL.revokeObjectURL(shot.url); shots.splice(i, 1); drawShots();
+  }
+  function keep(blob) {  // a shot goes to the batch the moment it's taken
+    const shot = {blob, url: URL.createObjectURL(blob), id: dsPhotos.newId(), state: "sending"};
+    shots.push(shot); drawShots();
+    send(blob, null, camSide, shot);
+  }
 
   // Why the live camera didn't open, in plain words, and what works instead. After the phone said no,
   // or a second failure, the main button opens the phone's own camera (always works); "Try the live camera
@@ -368,8 +404,11 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   }
   function stop() {
     release();
-    cam.hidden = true; big.hidden = true; ask.hidden = true;
+    cam.hidden = true; big.hidden = true;
     document.documentElement.style.overflow = "";
+    shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots();
+    if (!pending && !stuck.length) total = sent = 0;  // all in already: nothing to show
+    progress();  // anything still sending carries on behind the see-through card
     if (camSide && camSide !== PAGE.side) showSide(camSide);  // back on the side just scanned
   }
   function showSide(side) {  // once the photos are sent
@@ -415,15 +454,9 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     for (const file of input.files) keep(await shrink(file));
     input.value = "";  // so the same button works again straight away
   }
-  function close() {
-    if (!shots.length) { stop(); return; }
-    ask.querySelector("[data-ask-text]").textContent = `Discard ${shots.length} photo${shots.length > 1 ? "s" : ""}?`;
-    ask.hidden = false;
-  }
-
   document.getElementById("open-cam").addEventListener("click", start);
   cam.querySelector("[data-shutter]").addEventListener("click", snap);
-  cam.querySelector("[data-cam-close]").addEventListener("click", close);
+  cam.querySelector("[data-cam-close]").addEventListener("click", stop);  // nothing is waiting to be discarded
   cam.querySelector("[data-library]").addEventListener("click", () => cam.querySelector("[data-library-input]").click());
   cam.querySelector("[data-library-input]").addEventListener("change", e => fromFiles(e.target));
   cam.querySelector("[data-camera-input]").addEventListener("change", e => fromFiles(e.target));
@@ -433,13 +466,6 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   });
   big.querySelector("[data-big-close]").addEventListener("click", () => { big.hidden = true; });
   big.querySelector("[data-big-delete]").addEventListener("click", () => { big.hidden = true; if (bigIndex >= 0) drop(bigIndex); });
-  ask.querySelector("[data-ask-keep]").addEventListener("click", () => { ask.hidden = true; });
-  ask.querySelector("[data-ask-discard]").addEventListener("click", () => {
-    shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots(); stop();
-  });
-  addBtn.addEventListener("click", () => {
-    for (const s of shots) { send(s.blob, null, camSide); URL.revokeObjectURL(s.url); }
-    shots = []; drawShots(); stop();
-  });
+  doneBtn.addEventListener("click", stop);
   if (PAGE.camera) { start(); history.replaceState(null, "", location.pathname + (PAGE.side ? `?side=${PAGE.side}` : "")); }
 })();

@@ -198,7 +198,7 @@
 
 <dialog id="ts" class="ts cvf" aria-label="Card"></dialog>
 
-{# The camera: stays open between shots. Photos stay on the phone until "Add to batch". #}
+{# The camera: stays open between shots. Each shot goes to the batch as it's taken (#63). #}
 <div id="cam" class="cam" hidden role="dialog" aria-label="Camera">
   <div class="cam-top">
     {{ x_close("", "Close the camera", "data-cam-close") }}
@@ -221,24 +221,20 @@
   </div>
   <p class="cam-hint">Fill the frame. Tilt a little if you see glare.</p>
   <div class="cam-shots" data-shots></div>
-  <div class="cam-sum"><span><b data-count>0</b> photos taken</span><span data-sum-hint hidden>Tap {{ icon("x", 14) }} to delete and retake</span></div>
+  <div class="cam-sum"><span><b data-count>0</b> in this batch<span data-sending></span></span><span data-sum-hint hidden>{{ icon("x", 12) }} removes it from the batch</span></div>
   <div class="cam-bar">
     <button type="button" class="cam-round lib" data-library aria-label="Add photos from your library">{{ icon("image", 20) }}</button>
     <button type="button" class="shutter" data-shutter aria-label="Take a photo"></button>
-    <button type="button" class="cam-next" data-add disabled>Add to batch</button>
+    <button type="button" class="cam-next" data-done>Done</button>
   </div>
   <input type="file" accept="image/*" multiple hidden data-library-input>
   <input type="file" accept="image/*" capture="environment" hidden data-camera-input>
   <div class="cam-sheet" data-big hidden>
     <img alt="Your photo">
-    <div class="cam-sheet-acts"><button type="button" class="quiet" data-big-delete>Delete and retake</button><button type="button" data-big-close>Done</button></div>
-  </div>
-  <div class="cam-sheet ask" data-ask hidden>
-    <p><strong data-ask-text></strong><br><span class="muted">They haven't been added to the batch.</span></p>
-    <div class="cam-sheet-acts"><button type="button" class="quiet danger" data-ask-discard>Discard</button><button type="button" data-ask-keep>Keep taking</button></div>
+    <div class="cam-sheet-acts"><button type="button" class="quiet" data-big-delete>Remove from batch</button><button type="button" data-big-close>Done</button></div>
   </div>
 </div>
 
 <script src="/static/photo-queue.js"></script>
-<script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": batch.id, "toAdd": counts.to_add, "unchecked": counts.unchecked, "delIcon": icon("x", 12) | string, "camera": true if camera else false, "side": trade.side if trade else None} | tojson | forceescape }}"></script>
+<script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": batch.id, "toAdd": counts.to_add, "unchecked": counts.unchecked, "delIcon": icon("x", 12) | string, "sentIcon": icon("upload", 12) | string, "camera": true if camera else false, "side": trade.side if trade else None} | tojson | forceescape }}"></script>
 {% endblock %}

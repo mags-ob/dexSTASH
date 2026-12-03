@@ -1041,6 +1041,18 @@ async def scan_upload(request: Request, batch_id: int, photos: list[UploadFile] 
     return RedirectResponse(target, status_code=303)
 
 
+@router.post("/scans/{batch_id}/photos/remove")
+def scan_upload_remove(batch_id: int, client_id: str = Form(""), user=Depends(current_user)):
+    """✕ on a camera shot that was already sent: the phone knows it by its own id. It moves to Deleted scans.
+    404 while it hasn't arrived yet, so the phone asks again once it has."""
+    _scan_batch_or_404(user, batch_id)
+    scan_id = scans.sent_before(conn, batch_id, client_id.strip()[:64])
+    if not scan_id:
+        raise HTTPException(404, "Not in this batch yet.")
+    scans.skip(conn, scans.get_scan(conn, user["collection_id"], scan_id))
+    return Response(status_code=204)
+
+
 @router.post("/scans/{batch_id}/delete")
 def scan_batch_delete(batch_id: int, user=Depends(current_user)):
     _scan_batch_or_404(user, batch_id)
