@@ -287,7 +287,10 @@ def test_enhanced_search_has_its_own_row(client, monkeypatch):
     main.conn.execute("UPDATE scans SET status = 'picture_ready', picture_json = ? WHERE id = ?", (json.dumps([match]), scan_id))
     main.conn.commit()
     page = client.get(f"/scans/item/{scan_id}/details").text
-    assert page.index('sd-label">Other guesses') < page.index('sd-label">Enhanced Search')
+    # #62: one row of other likely matches under the links: the reading's guesses, then Enhanced Search's, then Search
+    row = page[page.index('sd-label">Not this card? Other likely matches'):]
+    row = row[:row.index('sd-search')]
+    assert row.index('"src": "guess"') < row.index('"src": "picture"')
 
 
 def test_cards_to_review_lists_only_cards_with_no_price(client):
@@ -316,7 +319,6 @@ def test_english_batch_name_box_changes_the_name_tab(client, monkeypatch):
     worker.start(wait=True)
     for name, number in (("Bulbasaur", "1"), ("Ivysaur", "2")):
         page = client.get(f"/scans/item/{scan_id}/found", params={"name": name, "number": "", "code": "", "edited": "name"}).text
-        assert re.findall(r'aria-selected="true"[^>]*>([^<]*)', page)[0].strip() == "Name + Number"
         assert re.findall(r'aria-label="Use ([^"]+)"', page)[0] == f"{name} #{number}"
 
 

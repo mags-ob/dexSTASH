@@ -270,3 +270,108 @@ def test_save_and_next_stays_on_the_trade_side(client, monkeypatch):
     assert scans.next_open(main.conn, scans.get_scan(main.conn, owner, theirs1), batch) == theirs2
     view = client.get(f"/scans/item/{mine1}/details?open=1", headers={"HX-Request": "true"}).text
     assert "1 of 2" in view
+
+
+# --- the card view ----------------------------------------------------------------------------------------------
+
+from app import scanner  # noqa: E402
+
+_SETS = [{"id": "base1", "name": "Base Set", "cardCount": {"official": 102}},
+         {"id": "base4", "name": "Base Set 2", "cardCount": {"official": 130}},
+         {"id": "me03", "name": "Perfect Order", "cardCount": {"official": 88}}]
+_CARDS = {
+    "me03": [{"id": "me03-037", "number": "037", "name": "Nosepass", "image": None},
+             {"id": "me03-099", "number": "099", "name": "Nosepass", "image": None},
+             {"id": "me03-001", "number": "001", "name": "Bulbasaur", "image": None}],
+    "base1": [{"id": "base1-37", "number": "37", "name": "Nosepass", "image": None},
+              {"id": "base1-38", "number": "38", "name": "Pikachu", "image": None}],
+    "base4": [],
+}
+
+
+class _Lookup:
+    def sets(self, lang="en"): return _SETS
+    def codes(self, lang="en"): return {"POR": ["me03"], "BS": ["base1"]}
+    def cards_of(self, set_id, lang="en"): return _CARDS.get(set_id, [])
+    def search_name(self, name, lang="en"):
+        return [dict(c, set_id=s) for s, cs in _CARDS.items() for c in cs if name.lower() in c["name"].lower()]
+    def search_number(self, number, lang="en"):
+        return [dict(c, set_id=s) for s, cs in _CARDS.items() for c in cs if scanner.same_number(c["number"], number)]
+
+
+def test_one_results_list_ranks_every_combination():
+    """AC10: one list; cards matching name, number and set first, then two boxes, then one."""
+    found = scans.ranked_cards(_Lookup(), "en", "Nosepass", "037/088", "por")
+    assert [(c["id"], c["boxes"]) for c in found] == [
+        ("me03-037", 3), ("me03-099", 2), ("base1-37", 2)]  # set+name, then name+number; a set alone isn't listed
+    found = scans.ranked_cards(_Lookup(), "en", "Pikachu", "37")  # nothing matches both: each one-box match, newest set first
+    assert [(c["id"], c["boxes"]) for c in found] == [("me03-037", 1), ("base1-37", 1), ("base1-38", 1)]
+    assert [c["id"] for c in scans.ranked_cards(_Lookup(), "en", code="por")] == ["me03-037", "me03-099", "me03-001"]
+    assert scans.ranked_cards(_Lookup(), "en") == []
+
+
+def test_the_set_box_suggests_sets_by_name_or_code():
+    """AC11: "base" lists Base Set and Base Set 2, each with what goes in the box; a code works too."""
+    found = scans.set_suggestions(_Lookup(), "en", "base")
+    assert [(s["name"], s["code"]) for s in found] == [("Base Set", "BS"), ("Base Set 2", "base4")]
+    assert [s["name"] for s in scans.set_suggestions(_Lookup(), "en", "por")] == ["Perfect Order"]
+    assert scans.set_suggestions(_Lookup(), "en", "b") == []  # one letter is too little to go on
+
+
+def test_the_set_suggestions_page(client, monkeypatch):
+    owner, batch = _batch(client)
+    scan_id = _row(batch, status="nomatch")
+    monkeypatch.setattr(scan_routes, "_scan_lookup", lambda: _Lookup())
+    page = client.get(f"/scans/item/{scan_id}/sets", params={"code": "base"}).text
+    assert 'data-set-code="BS"' in page and "Base Set 2" in page
+    details = client.get(f"/scans/item/{scan_id}/details", headers={"HX-Request": "true"}).text
+    assert f'hx-get="/scans/item/{scan_id}/sets"' in details and 'id="sd-sets"' in details
+    assert 'class="sd-tabs"' not in details and "Name + Number" not in details
+
+
+def test_card_view_other_matches_and_search_under_the_links(client, monkeypatch):
+    """AC1, AC3: prices and links stay at the top; under them the other likely matches and a Search tile;
+    Change match is gone; the search starts hidden behind the tile."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    scan_id = _row(batch, card="t1-1")
+    guesses = json.loads(main.conn.execute("SELECT guesses_json FROM scans WHERE id = ?", (scan_id,)).fetchone()[0])
+    guesses.append(dict(guesses[0], id="t1-2", number="2", name="Ivysaur", sure=False))
+    main.conn.execute("UPDATE scans SET guesses_json = ? WHERE id = ?", (json.dumps(guesses), scan_id))
+    main.conn.commit()
+    view = client.get(f"/scans/item/{scan_id}/details?open=1", headers={"HX-Request": "true"}).text
+    links, others, search, choices = (view.index('class="sd-links"'), view.index("Other likely matches"),
+                                      view.index('sd-card sd-search'), view.index('id="cv-save"'))
+    assert links < others < search < choices
+    row = view[others:search]
+    assert "Use Ivysaur #2" in row and "Use Bulbasaur #1" not in row  # the match itself isn't among the others
+    assert "Change match" not in view and "data-cv-search hidden" in view
+
+
+def test_not_there_is_three_buttons_and_they_go_back_to_the_batch(client, monkeypatch):
+    """AC12: Enhanced Search, Read again and Add by hand are buttons; Enhanced Search and Read again close the
+    card view (the tile shows in Being read)."""
+    owner, batch = _batch(client)
+    scan_id = _row(batch, status="nomatch")
+    monkeypatch.setattr(scan_routes, "_pictures_ready", lambda: True)
+    main.conn.execute("UPDATE scans SET photo = 'x.jpg' WHERE id = ?", (scan_id,))
+    main.conn.commit()
+    view = client.get(f"/scans/item/{scan_id}/details?open=1", headers={"HX-Request": "true"}).text
+    nots = view[view.index('class="sd-not"'):]
+    nots = nots[:nots.index("</div>")]
+    assert "Enhanced Search</button>" in nots and "Read again</button>" in nots and "Add by hand</a>" in nots
+    assert f'hx-target="#scan-{scan_id}"' in nots and "linkish" not in nots
+    monkeypatch.setattr(scan_routes.web.picture_worker, "start", lambda *a, **k: None)
+    r = client.post(f"/scans/item/{scan_id}/picture", data={"back": "batch"}, headers={"HX-Request": "true"})
+    assert r.headers["HX-Trigger"] == "scan-picked" and 'data-section="reading"' in r.text
+    assert "open=" not in r.headers.get("location", "")
+    main.conn.execute("UPDATE scans SET status = 'nomatch' WHERE id = ?", (scan_id,))
+    main.conn.commit()
+    monkeypatch.setattr(scan_routes.web.scan_worker, "start", lambda *a, **k: None)
+    r = client.post(f"/scans/item/{scan_id}/retry", data={"back": "batch"}, headers={"HX-Request": "true"})
+    assert r.headers["HX-Trigger"] == "scan-picked" and 'data-section="reading"' in r.text
+    # Without JavaScript, Enhanced Search goes back to the batch, not into the card view again.
+    main.conn.execute("UPDATE scans SET status = 'nomatch' WHERE id = ?", (scan_id,))
+    main.conn.commit()
+    r = client.post(f"/scans/item/{scan_id}/picture", data={"back": "batch"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}#scan-{scan_id}"

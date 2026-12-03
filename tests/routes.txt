@@ -142,6 +142,7 @@ POST /scans/item/{scan_id}/retry scan_retry
 POST /find/use find_use
 POST /scans/item/{scan_id}/use scan_use
 GET /scans/item/{scan_id}/found scan_found
+GET /scans/item/{scan_id}/sets scan_set_suggestions
 POST /scans/item/{scan_id}/found scan_found_pick
 POST /scans/{batch_id}/name scan_batch_name
 POST /scans/item/{scan_id}/picture scan_send_to_pictures

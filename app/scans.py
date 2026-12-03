@@ -942,6 +942,87 @@ def text_tabs(lookup: CardLookup, lang: str, name: str = "", number: str = "", c
     return tabs
 
 
+RESULT_LIMIT = 60
+
+
+def ranked_cards(lookup: CardLookup, lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
+    """#62: the card view's one results list. Every box typed counts: cards matching all of name, number and set
+    first, then any two, then any one (a set alone only when nothing else matches, or it would be the whole set).
+    Cards are dicts with id, set_id, set_name, number, name, image (TCGdex ids in lang) and boxes (how many matched)."""
+    name = (name or "").strip()
+    number = (number or "").strip().split("/")[0].strip()
+    if not (name or number or code):
+        return []
+    sets = lookup.sets(lang)
+    order = {s["id"]: i for i, s in enumerate(sets)}
+    set_names = {s["id"]: s["name"] for s in sets}
+    forms = getattr(lookup, "name_forms", lambda n, _lang: [n])(name, lang) if name else []
+
+    def name_ok(card):
+        return bool(forms) and any(search._fold(f) in search._fold(card["name"] or "")
+                                   or scanner._similar(f, card["name"]) >= 0.8 for f in forms)
+
+    def number_ok(card):
+        return bool(number) and scanner.same_number(card["number"] or "", number)
+
+    code_sets = sets_for_code(lookup, code, lang)[:6]
+    in_set = [dict(c, set_id=set_id) for set_id in code_sets for c in lookup.cards_of(set_id, lang)]
+    elsewhere = (lookup.search_number(number, lang) if number else []) + (lookup.search_name(name, lang) if name else [])
+    elsewhere = [c for c in elsewhere if c["set_id"] not in set(code_sets)]
+    scored, seen = [], set()
+    for c, set_hit in [(c, True) for c in in_set] + [(c, False) for c in elsewhere]:
+        if c["id"] in seen:
+            continue
+        boxes = int(set_hit) + int(name_ok(c)) + int(number_ok(c))
+        if boxes and not (set_hit and boxes == 1 and (name or number)):  # a set alone only when it's all that's typed
+            seen.add(c["id"])
+            scored.append(dict(c, set_name=set_names.get(c["set_id"], c["set_id"]), boxes=boxes))
+    if not scored and in_set:  # the name or number matched nothing in the set: the set's cards are still a lead
+        scored = [dict(c, set_name=set_names.get(c["set_id"], c["set_id"]), boxes=1) for c in in_set]
+    scored.sort(key=lambda c: (-c["boxes"], -order.get(c["set_id"], len(order))))  # newest set first within a rank
+    return scored[:RESULT_LIMIT]
+
+
+def batch_results(lookup: CardLookup, batch_lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
+    """ranked_cards for a batch's language; a Chinese batch searches mainland, then Taiwan and Hong Kong. Each card
+    carries its lang."""
+    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
+    out, seen = [], set()
+    for lang in langs:
+        for c in ranked_cards(lookup, lang, name, number, code):
+            if c["id"] not in seen:
+                seen.add(c["id"])
+                out.append(dict(c, lang=lang))
+    out.sort(key=lambda c: -c["boxes"])  # stable: mainland above Taiwan within a rank
+    return out[:RESULT_LIMIT]
+
+
+def set_suggestions(lookup: CardLookup, batch_lang: str, typed: str, limit: int = 8) -> list[dict]:
+    """#62: the Set box's suggestions: sets whose name or printed code holds what's typed ("base" gives Base Set,
+    Base Set 2...), names starting with it first. From the same set lists the search itself uses. Each has code
+    (what goes in the box: the printed code, else the set id), name, lang and year when known."""
+    typed = search._fold((typed or "").strip())
+    if len(typed) < 2:
+        return []
+    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
+    hits = []
+    for lang in langs:
+        by_id: dict[str, str] = {}
+        for code, ids in (lookup.codes(lang) or scanner.SET_CODES).items():
+            for i in ids:
+                by_id.setdefault(i, code.split(":")[0])
+        for st in lookup.sets(lang):
+            code = by_id.get(st["id"], st["id"])
+            name = search._fold(st.get("name") or "")
+            if typed in name or typed in search._fold(code) or typed in search._fold(st["id"]):
+                rank = 0 if name.startswith(typed) or search._fold(code) == typed else 1
+                year = str(st.get("releaseDate") or "")[:4]
+                hits.append((rank, {"id": st["id"], "name": st.get("name") or st["id"], "code": code, "lang": lang,
+                                    "year": year}))
+    hits.sort(key=lambda h: h[0])  # stable: the set list's own order within a rank
+    return [h for _, h in hits[:limit]]
+
+
 def batch_tabs(lookup: CardLookup, batch_lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
     """Scan Details' tabs for a batch: only its language. A Chinese batch searches mainland
     first, then Taiwan and Hong Kong, mainland cards above Taiwan ones in each tab. Each card carries its lang."""

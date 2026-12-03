@@ -1327,9 +1327,9 @@ def test_scan_details_tabs_pick_and_next(client, monkeypatch):
     first, second = sorted(r[0] for r in main.conn.execute("SELECT id FROM scans"))
     r = client.get(f"/scans/item/{first}/details", headers={"HX-Request": "true"})
     assert r.status_code == 200 and "No match yet" in r.text and 'value="Mystery"' in r.text and "<html" not in r.text
-    assert "Name + Number <span class=\"n\">0</span>" in r.text
+    assert "Name + Number" not in r.text and "No cards match." in r.text  # #62: one list, no tabs
     r = client.get(f"/scans/item/{first}/found?name=&number=2&code=t1")
-    assert "Set + Number <span class=\"n\">1</span>" in r.text and "Ivysaur" in r.text
+    assert r.text.count('class="ts-card"') == 1 and "Ivysaur" in r.text
     assert "<html" in client.get(f"/scans/item/{first}/details").text  # without JavaScript: its own page
     # Tapping a card makes it the match straight away.
     r = client.post(f"/scans/item/{first}/found", data={"card_id": "t1-2", "set_id": "t1", "lang": "en"},
@@ -1431,7 +1431,9 @@ def test_scan_shows_every_guess_and_adds_any_of_them(client, monkeypatch):
     details = client.get(f"/scans/item/{scan_id}/details", headers={"HX-Request": "true"}).text
     assert "Ivysaur" in details and "Bulbasaur" in details  # round 10: no View card
     assert "TCGplayer" in details and "PriceCharting" in details and "In your stash: 0" in details
-    assert "Change match" in details and "Use this match" not in details and "Other guesses" in details
+    # #62: the other guesses sit in one row under the links, ending in Search; Change match is gone
+    assert "Change match" not in details and "Use this match" not in details and "Other likely matches" in details
+    assert 'class="sd-card sd-search' in details
     details = client.get(f"/scans/item/{scan_id}/details?src=guess&pick=1", headers={"HX-Request": "true"}).text
     assert "Use this match" in details and 'name="pick" value="1"' in details
     # View best guess: the card page, with "Use for this photo".
@@ -1453,7 +1455,7 @@ def test_scan_batch_add_all_from_the_grid(client, monkeypatch):
     main.conn.execute("UPDATE scans SET guesses_json = ? WHERE id = ?", (json.dumps([scan["guesses"][0], other]), second))
     main.conn.commit()
     r = client.post(f"/scans/item/{second}/match", data={"src": "guess", "pick": 1}, headers={"HX-Request": "true"})
-    assert r.status_code == 200 and "Bulbasaur" in r.text and "Change match" in r.text
+    assert r.status_code == 200 and "Bulbasaur" in r.text and "Other likely matches" in r.text
     assert scans.get_scan(main.conn, owner, second)["guesses"][0]["id"] == "t1-1"
 
     # Review your batch is gone: old links open the batch.
@@ -1792,7 +1794,7 @@ def test_scan_chinese_batch(client, monkeypatch):
     [scan_id] = [r[0] for r in main.conn.execute("SELECT id FROM scans")]
     assert scans.get_scan(main.conn, owner, scan_id)["status"] == "nomatch"  # TCGdex has no CSV7C cards
     page = client.get(f"/scans/item/{scan_id}/details", headers={"HX-Request": "true"}).text
-    assert "By hand" in page and "code=CSV7C" in page and "lang=zh-cn" in page
+    assert "Add by hand" in page and "code=CSV7C" in page and "lang=zh-cn" in page
 
     # Added by hand from the photo: it becomes the photo's pick.
     r = client.post("/cards/new", data={"lang": "zh-cn", "code": "CSV7C", "number": "141/204", "name": "奇麒麟ex",

@@ -4,21 +4,26 @@
   box.dataset.cvWired = "1";
   const post = (url, values, swap) => htmx.ajax("POST", url, {target: box, swap, values});
   box.addEventListener("click", e => {
-    const t = e.target.closest(".sd-tab");
-    if (t) {
-      box.querySelectorAll(".sd-tab").forEach(b => b.setAttribute("aria-selected", b === t));
-      box.querySelectorAll(".sd-tabpane").forEach(p => p.hidden = p.dataset.pane !== t.dataset.tab);
+    const set = e.target.closest("[data-set-code]");
+    if (set) {  // #62: a suggested set goes in the Set box and the results follow it
+      const input = box.querySelector("[data-set-box]");
+      input.value = set.dataset.setCode;
+      box.querySelector("#sd-sets").replaceChildren();
+      const form = input.closest("form"), edited = form.querySelector("input[name=edited]");
+      if (edited) edited.value = "code";
+      htmx.trigger(form, "submit");
       return;
     }
     const item = box.querySelector("#cv-cancel")?.action.replace(/\/cancel$/, "");
     if (e.target.closest("[data-cv-change]")) {
-      // Open, the panel replaces Printing, Condition, Qty and Paid; picking a card brings them back.
+      // The Search tile (#62): the boxes and results take the place of Printing, Condition, Qty and Paid;
+      // picking a card brings them back. Tapping it again closes the search.
       const b = e.target.closest("[data-cv-change]"), search = box.querySelector("[data-cv-search]");
       search.hidden = !search.hidden;
       const fields = box.querySelector("#cv-save");
       if (fields) fields.hidden = !search.hidden;
       b.setAttribute("aria-expanded", String(!search.hidden));
-      b.querySelector(".cv-change-ic").innerHTML = search.hidden ? "&rsaquo;" : "&#8964;";
+      b.classList.toggle("on", !search.hidden);
       if (!search.hidden) search.scrollIntoView({behavior: "smooth", block: "start"});
     } else if (e.target.closest("[data-compare]")) {
       // A possible match big beside your photo; Use this card picks it, as tapping the tile does.

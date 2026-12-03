@@ -1,10 +1,29 @@
-{# The card view (it replaced Scan Details): your photo next to the match, how the card will be added,
-   Change match (other guesses, Enhanced Search, Find it), Remove from batch, then Cancel / Save / Save & next.
+{# The card view (it replaced Scan Details): your photo next to the match with its prices and links, then (#62)
+   the other likely matches and a Search tile, how the card will be added, Remove from batch, then Cancel / Save /
+   Save & next. Search opens the name, number and set boxes with one results list in place of how it's added.
    Nothing is kept until Save: a match picked here is put back by Cancel. #}
 {% from "_macros.html" import card_picture, enhanced_icon, x_close, lang_tag, printing_chips, condition_chips, qty_stepper %}
 {% set here = "/scans/item/" ~ s.id ~ "/details" %}
 {% set searching = s.status in ("picture_waiting", "picture_searching") %}
 {% set item = "/scans/item/" ~ s.id %}
+{# A row of matches to pick from; tapping one makes it the match (the view redraws with it on top).
+   search: the row ends in a Search tile that opens the boxes (#62). #}
+{% macro option_row(items, search=False, open=False) %}
+<div class="sd-others">
+  {% for o in items %}
+  {% set url = here ~ "?src=" ~ o.src ~ "&pick=" ~ o.pick %}
+  <a class="sd-card{% if current and o.src == current.src and o.pick == current.pick %} on{% endif %}" href="{{ url }}"
+     hx-post="{{ item }}/match" hx-vals='{"src": "{{ o.src }}", "pick": {{ o.pick }}}' hx-target="#ts" hx-swap="innerHTML"
+     aria-label="Use {{ o.name }} #{{ o.number }}">
+    <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), o.name, o.number, small=True, caption=False) }}</span>
+    {% if o.word %}<span class="tag {{ word_class[o.word] }}">{{ o.word }}</span>{% endif %}
+    {% if o.src == "picture" and o.lang != slang %}<span class="pr-lang">{{ "TW" if o.lang == "zh-tw" else o.lang.split("-")[0] | upper }}</span>{% endif %}
+  </a>
+  {% endfor %}
+  {% if search %}<button type="button" class="sd-card sd-search{% if open %} on{% endif %}" data-cv-change aria-expanded="{{ 'true' if open else 'false' }}">
+    <span class="sd-search-ic">{{ icon("search", 22) }}</span><span>Search</span></button>{% endif %}
+</div>
+{% endmacro %}
 <div class="sd-panel"></div>
 {% set change_open = applied and (request.query_params.get("change") == "1") %}
 <div class="ts-head sd-head cv-head">
@@ -63,8 +82,12 @@
             label=label, paste=True, message=None, error=False %}{% include "_scan_link_check.html" %}{% endwith %}
   </div>
   {% endfor %}
-  {% if applied %}<button type="button" class="cv-change" data-cv-change aria-expanded="{{ 'true' if change_open else 'false' }}">Change match
-    <span class="cv-change-ic" aria-hidden="true">{{ "&#8964;" | safe if change_open else "&rsaquo;" | safe }}</span></button>{% endif %}
+  {% if applied %}{# #62: other likely matches straight under the links, ending in Search #}
+  {% set others = [] %}{% for o in options if not (o.src == current.src and o.pick == current.pick) %}{% set _ = others.append(o) %}{% endfor %}
+  <div class="sd-label">Not this card? Other likely matches</div>
+  {{ option_row(others, search=True, open=change_open) }}
+  {% if searching %}<p class="muted" style="font-size:14px;margin:0 0 8px"><span class="spin"></span> Enhanced Search is looking for pictures like your photo&hellip;</p>{% endif %}
+  {% endif %}
   {% if not applied %}
   <form method="post" action="{{ item }}/match" hx-post="{{ item }}/match" hx-target="#ts" hx-swap="innerHTML" style="margin-top:10px">
     <input type="hidden" name="src" value="{{ current.src }}"><input type="hidden" name="pick" value="{{ current.pick }}">
@@ -106,20 +129,7 @@
   {# The reading's guesses and Enhanced Search's picture matches are two rows; tapping one makes it the match. #}
   {% set guesses = options | rejectattr("src", "equalto", "picture") | list %}
   {% set matches = options | selectattr("src", "equalto", "picture") | list %}
-  {% macro option_row(items) %}
-  <div class="sd-others">
-    {% for o in items %}
-    {% set url = here ~ "?src=" ~ o.src ~ "&pick=" ~ o.pick %}
-    <a class="sd-card{% if current and o.src == current.src and o.pick == current.pick %} on{% endif %}" href="{{ url }}"
-       hx-post="{{ item }}/match" hx-vals='{"src": "{{ o.src }}", "pick": {{ o.pick }}}' hx-target="#ts" hx-swap="innerHTML"
-       aria-label="Use {{ o.name }} #{{ o.number }}">
-      <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), o.name, o.number, small=True, caption=False) }}</span>
-      {% if o.word %}<span class="tag {{ word_class[o.word] }}">{{ o.word }}</span>{% endif %}
-      {% if o.src == "picture" and o.lang != slang %}<span class="pr-lang">{{ "TW" if o.lang == "zh-tw" else o.lang.split("-")[0] | upper }}</span>{% endif %}
-    </a>
-    {% endfor %}
-  </div>
-  {% endmacro %}
+  {% if not applied %}{# with a match, these are in the row under the links #}
   {% if guesses | length > 1 or (guesses and matches) %}
   <div class="sd-label">Other guesses</div>
   {{ option_row(guesses) }}
@@ -127,7 +137,9 @@
   {% if matches %}
   <div class="sd-label">Enhanced Search</div>
   {{ option_row(matches) }}
-  {% elif searching %}
+  {% endif %}
+  {% endif %}
+  {% if searching and not (applied or matches) %}
   <div class="sd-label">Enhanced Search</div>
   <p class="muted" style="font-size:14px;margin:0 0 8px"><span class="spin"></span> Looking for pictures like your photo&hellip;</p>
   {% endif %}
@@ -139,24 +151,30 @@
     <input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="edited" value="">
     <label>Name <input name="name" value="{{ q.name }}" autocomplete="off" {{ no_correct }}></label>
     <label>Number <input name="number" value="{{ q.number }}" autocomplete="off" inputmode="text" {{ no_correct }}></label>
-    <label>Set <input name="code" value="{{ q.code }}" autocomplete="off" {{ no_correct }}></label>
+    <label>Set <input name="code" value="{{ q.code }}" autocomplete="off" {{ no_correct }}
+      hx-get="{{ item }}/sets" hx-trigger="input changed delay:300ms" hx-target="#sd-sets" hx-sync="this:replace"
+      aria-describedby="sd-sets" data-set-box></label>
   </form>
+  <div class="sd-sets" id="sd-sets" aria-label="Sets"></div>
   <div id="sd-found">{% include "_scan_found.html" %}</div>
 
+  {# #62: three buttons. Enhanced Search and Read again close the card view; the batch shows the photo in
+     Being read until it's done. #}
+  <div class="sd-label">Not there?</div>
   <div class="sd-not">
-    <span class="muted">Not there?</span>
     {% if searching %}
       <span class="muted"><span class="spin"></span> Enhanced Search is looking</span>
     {% elif pictures_ready and s.photo and s.status in ("ready", "nomatch", "failed", "picture_ready") %}
-      <form method="post" action="{{ item }}/picture" style="display:inline"><input type="hidden" name="back" value="batch">
-        <button class="linkish">{{ enhanced_icon(14) }} Enhanced Search</button></form>
+      <form method="post" action="{{ item }}/picture" hx-post="{{ item }}/picture" hx-target="#scan-{{ s.id }}" hx-swap="outerHTML">
+        <input type="hidden" name="back" value="batch">
+        <button class="quiet">{{ enhanced_icon(16) }} Enhanced Search</button></form>
     {% else %}
-      <span class="muted" title="An admin can turn it on in Data sources.">{{ enhanced_icon(14) }} Enhanced is off</span>
+      <button type="button" class="quiet" disabled title="An admin can turn it on in Data sources.">{{ enhanced_icon(16) }} Enhanced is off</button>
     {% endif %}
-    &middot;
-    <form method="post" action="{{ item }}/retry" style="display:inline"><button class="linkish">{{ icon("refresh", 15) }} Read again</button></form>
-    &middot;
-    <a href="/cards/new?lang={{ slang }}&code={{ (s.reading.code or '') | urlencode }}&number={{ ((s.reading.number or '') ~ ('/' ~ s.reading.total if s.reading.total else '')) | urlencode }}&name={{ (s.reading.name or '') | urlencode }}&scan={{ s.id }}">{{ icon("pencil", 14) }} By hand</a>
+    <form method="post" action="{{ item }}/retry" hx-post="{{ item }}/retry" hx-target="#scan-{{ s.id }}" hx-swap="outerHTML">
+      <input type="hidden" name="back" value="batch">
+      <button class="quiet">{{ icon("refresh", 16) }} Read again</button></form>
+    <a class="btn quiet" href="/cards/new?lang={{ slang }}&code={{ (s.reading.code or '') | urlencode }}&number={{ ((s.reading.number or '') ~ ('/' ~ s.reading.total if s.reading.total else '')) | urlencode }}&name={{ (s.reading.name or '') | urlencode }}&scan={{ s.id }}">{{ icon("pencil", 16) }} Add by hand</a>
   </div>
   {% if s.status == "picture_ready" and not s.matches %}<p class="muted" style="font-size:13px">Enhanced Search found no close pictures.</p>{% endif %}
   </div>

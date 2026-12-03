@@ -178,11 +178,15 @@ def scan_put_back(request: Request, scan_id: int, user=Depends(current_user)):
 
 
 @router.post("/scans/item/{scan_id}/retry")
-def scan_retry(request: Request, scan_id: int, user=Depends(current_user)):
+def scan_retry(request: Request, scan_id: int, back: str = Form(""), user=Depends(current_user)):
+    """Read again. From the card view (back) it closes, and the batch shows the photo in Being read (#62)."""
     scan = _scan_or_404(user, scan_id)
     if scans.retry(conn, scan):
         web.scan_worker.start()
-    return _after_scan_action(request, user, scan)
+    response = _after_scan_action(request, user, scan)
+    if back and request.headers.get("HX-Request"):
+        response.headers["HX-Trigger"] = "scan-picked"  # closes the card view
+    return response
 
 
 def _find_ref(ref: str) -> tuple[str, str, str]:
@@ -264,7 +268,7 @@ def _found_context(user, scan: dict, batch: dict, name: str | None, number: str 
         code = reading.code or ""
     q = {"name": (name or "").strip(), "number": (number or "").strip(), "code": (code or "").strip()}
     lang = scans.lang_of(scan, batch)
-    return {"q": q, "tabs": scans.batch_tabs(_scan_lookup(), lang, **q), "lang": lang, "edited": edited,
+    return {"q": q, "results": scans.batch_results(_scan_lookup(), lang, **q), "lang": lang, "edited": edited,
             "load_set": _chinese_set_to_load(lang, q["code"] or reading.code), "owner": _is_owner(user),
             "loading": background.running("chs")}
 
@@ -278,6 +282,15 @@ def scan_found(request: Request, scan_id: int, name: str | None = None, number: 
     return templates.TemplateResponse(request, "_scan_found.html", {
         **_scan_item_context(user, scan, batch), **_found_context(user, scan, batch, name, number, code, edited),
         "back": "review" if back == "review" else "batch"})
+
+
+@router.get("/scans/item/{scan_id}/sets")
+def scan_set_suggestions(request: Request, scan_id: int, code: str = "", user=Depends(current_user)):
+    """#62: sets whose name or code holds what's typed in the Set box; tapping one fills the box."""
+    scan = _scan_or_404(user, scan_id)
+    batch = _scan_batch_or_404(user, scan["batch_id"])
+    return templates.TemplateResponse(request, "_scan_sets.html", {
+        "sets": scans.set_suggestions(_scan_lookup(), scans.lang_of(scan, batch), code), "typed": code.strip()})
 
 
 @router.post("/scans/item/{scan_id}/found")
@@ -317,8 +330,7 @@ def scan_send_to_pictures(request: Request, scan_id: int, back: str = Form(""), 
         raise HTTPException(400, "Enhanced Search isn't turned on. An admin can turn it on in Data sources.")
     if scans.send_to_pictures(conn, scan):
         web.picture_worker.start()
-    if back:  # Coming back opens scan details with Change match open, where the results land
-        return RedirectResponse(f"/scans/{scan['batch_id']}?open={scan_id}&change=1#scan-{scan_id}", status_code=303)
+    # #62: from the card view it closes and the batch shows the photo in Being read until the search is done.
     if request.headers.get("HX-Request"):
         response = _scan_item(request, user, scan_id)
         response.headers["HX-Trigger"] = "scan-picked"  # closes the panel
