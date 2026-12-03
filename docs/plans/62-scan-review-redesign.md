@@ -163,5 +163,8 @@ Asked on the issues; answers go here.
 - 1 Dec: no "read X at a time" setting; camera shows sent, not read; ✕ on any shot removes it from the batch.
 - 1 Dec: no Keep both button or note on Possible duplicates; group headings have no description.
 - 1 Dec: added Possible duplicates, Not there buttons, set suggestions and one results list (see Design).
-- Open: does the same card in a different printing (e.g. holo and reverse holo) count as a duplicate?
-  Suggest: no, only the same card and printing.
+- 2 Dec: unsure first in Needs review; a Being read group; Batch value counts matched cards incl. added ones;
+  Add as today; trades get the groups per side, totals unchanged; only unsaved photos in this batch can be
+  duplicates; a duplicate = same name, set, number and printing (same card id and variant).
+- Open: a price check for just the added cards when you tap Add, with a warning; which existing warning to
+  reuse is being picked (question sheet, warning dialog, or banner).
