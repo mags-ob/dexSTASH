@@ -935,6 +935,11 @@ def _price_matches_later(batch: dict) -> None:
             sync.refresh_sets(job_conn, web.api_for, set_ids)
         for m in matches:  # the batch grid's tiles show the new prices
             tile_prices.forget(m["our"])
+        # #62: the page only redraws tiles whose rev changed, so the tiles, the Batch value and a trade's totals
+        # take up the new prices now rather than on the next reload (Add reloads, so prices seemed to come after it).
+        ids = [m["scan_id"] for m in matches]
+        job_conn.execute(f"UPDATE scans SET rev = rev WHERE id IN ({','.join('?' * len(ids))})", ids)
+        job_conn.commit()
     cards = len({m["our"] for m in matches})
     web.background.start(f"scan-prices:{batch['id']}",
                          f"Prices for scan batch '{name}': {cards} card{'s' if cards != 1 else ''}, "

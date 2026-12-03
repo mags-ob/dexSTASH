@@ -375,3 +375,50 @@ def test_not_there_is_three_buttons_and_they_go_back_to_the_batch(client, monkey
     main.conn.commit()
     r = client.post(f"/scans/item/{scan_id}/picture", data={"back": "batch"}, follow_redirects=False)
     assert r.headers["location"] == f"/scans/{batch['id']}#scan-{scan_id}"
+
+
+# --- prices before Add ------------------------------------------------------------------------------------------
+
+def test_tiles_redraw_when_the_background_prices_come_in(client, monkeypatch):
+    """AC14: a batch's matches are priced before Add; when that job ends, their tiles (and so the Batch value and a
+    trade's totals) are drawn again on the next look, not only after a reload."""
+    from app import sync, web
+    owner, batch = _batch(client)
+    scan_id = _row(batch, card="t1-2")
+    monkeypatch.setattr(web.background, "start", lambda key, label, fn, **kw: fn(main.conn, None) or True)
+    monkeypatch.setattr(sync, "refresh_sets", lambda conn, api_for, set_ids, **kw: (0, []))
+    scan_routes._asked_prices.clear()
+    rev = scans.batch_rev(main.conn, batch["id"])
+    data = client.get(f"/scans/{batch['id']}/changes?since={rev}").json()  # the job runs here
+    after = main.conn.execute("SELECT rev FROM scans WHERE id = ?", (scan_id,)).fetchone()[0]
+    assert after > rev
+    data = client.get(f"/scans/{batch['id']}/changes?since={data['rev']}").json()
+    assert data["rev"] >= after
+    changed = client.get(f"/scans/{batch['id']}/changes?since={rev}").json()
+    assert scan_id in [r["id"] for r in changed["rows"]] and changed["value_html"]
+
+
+def test_a_chinese_match_is_kept_and_priced_before_add(client, monkeypatch):
+    """AC14: a mainland Chinese match whose set is stored here is kept and its set priced (CardTrader is asked
+    about kept cards only), before Add."""
+    from app import prices, sync, web
+    owner, batch = _batch(client)
+    main.conn.execute("INSERT INTO sets (set_id, language, name, printed_total, total) "
+                      "VALUES ('zh-cn:CBB4C', 'zh-cn', '宝石包 第四弹', 10, 10)")
+    main.conn.execute("INSERT INTO cards (id, set_id, number, sort_number, is_main_set, name) "
+                      "VALUES ('zh-cn:CBB4C-005', 'zh-cn:CBB4C', '005', 5, 1, '皮卡丘')")
+    guess = [{"id": "CBB4C-005", "number": "005", "name": "皮卡丘", "image": None, "set_id": "CBB4C",
+              "set_name": "宝石包 第四弹", "score": 5, "name_score": 1, "sure": True, "lang": "zh-cn"}]
+    scan_id = main.conn.execute(
+        "INSERT INTO scans (batch_id, collection_id, created_by, status, guesses_json, language) "
+        "VALUES (?, ?, ?, 'ready', ?, 'zh-cn')", (batch["id"], owner, owner, json.dumps(guess))).lastrowid
+    main.conn.commit()
+    refreshed = []
+    monkeypatch.setattr(web.background, "start", lambda key, label, fn, **kw: fn(main.conn, None) or True)
+    monkeypatch.setattr(sync, "refresh_sets", lambda conn, api_for, set_ids, **kw: refreshed.append(set(set_ids)) or (0, []))
+    scan_routes._asked_prices.clear()
+    rev = main.conn.execute("SELECT rev FROM scans WHERE id = ?", (scan_id,)).fetchone()[0]
+    client.get(f"/scans/{batch['id']}/changes?since=0")
+    assert refreshed == [{"zh-cn:CBB4C"}]
+    assert "zh-cn:CBB4C-005" in {r[0] for r in main.conn.execute(prices.KEPT_SQL)}
+    assert main.conn.execute("SELECT rev FROM scans WHERE id = ?", (scan_id,)).fetchone()[0] > rev
