@@ -145,6 +145,8 @@ def _fetch_set(api, set_id: str) -> list[dict] | None:
     for fields in (FIELDS, BASIC_FIELDS):
         try:
             cards, left_out = graphql_set(api.client, api.lang, set_id, fields)
+            if cards is None and left_out is None:  # GraphQL hasn't got the set: other fields won't help
+                break
             if cards is not None:
                 for c in cards:  # details came: a card with no artist isn't asked again (fill_details)
                     c["illustrator"] = None if left_out else (c.get("illustrator") or "")

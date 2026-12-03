@@ -182,3 +182,10 @@ Test: `test_an_import_that_lowers_quantities_makes_a_backup_first`.
 
 Left for #120 (the maintainer's choice): an index on `scan_matches (card_id)` for `prices.scanned_printing`, in #120's
 database step, so one step covers both.
+
+## Added 3 Dec 2026: one GraphQL request for a set GraphQL hasn't got
+
+The maintainer's ask, from the test copy's log: Find's catalog asked GraphQL twice for each Japanese set (full
+fields, then basic fields), though GraphQL has no Japanese or Taiwan sets. `tcgdex.graphql_set` now returns
+(None, None) when GraphQL answers with no set and no errors, and `card_index._fetch_set` then goes straight to the
+set's list. Test: `test_a_set_graphql_hasnt_got_is_asked_once_then_read_from_its_list`.

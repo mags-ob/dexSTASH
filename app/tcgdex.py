@@ -176,11 +176,12 @@ def _without(fields: str, left_out: set[str]) -> str:
     return fields.strip()
 
 
-def graphql_set(client, lang: str, set_id: str, fields: str) -> tuple[list[dict] | None, set[str]]:
+def graphql_set(client, lang: str, set_id: str, fields: str) -> tuple[list[dict] | None, set[str] | None]:
     """A set's cards from TCGdex's GraphQL, and the fields left out of them. GraphQL fails the whole set when one
     card has no value for a required field (Dec 2026: rarity, on every card), so a field it names that way is
     asked for no more for a day: the set is asked again without it, in one more request. (None, ...) when the
-    set doesn't come; a failed request raises."""
+    set doesn't come, and (None, None) when GraphQL hasn't got the set at all (it has no Japanese or Taiwan sets),
+    so asking again with other fields is no use; a failed request raises."""
     now = time.monotonic()
     left_out = {f for f, at in _refused.items() if now - at < REFUSED_FOR}
     for _ in range(2):
@@ -192,6 +193,9 @@ def graphql_set(client, lang: str, set_id: str, fields: str) -> tuple[list[dict]
         errors = body.get("errors")
         if not errors and isinstance(cards, list):
             return cards, {f for f in left_out if re.search(rf"\b{re.escape(f)}\b", fields)}
+        if not errors:
+            log.info("GraphQL has no set %s in %s", set_id, lang)
+            return None, None
         refused = set(_REFUSED_FIELD.findall(str(errors))) - left_out
         if not refused or refused & NEVER_LEFT_OUT:
             break

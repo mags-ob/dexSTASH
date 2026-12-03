@@ -480,3 +480,21 @@ def test_an_import_that_lowers_quantities_makes_a_backup_first(client, monkeypat
     import_with("2", "1")
     assert [b["kind"] for b in backup.list_backups(web.BACKUPS)] == ["import"]
     assert main.conn.execute("SELECT quantity FROM inventory WHERE card_id = 't1-1' AND variant = 'normal'").fetchone()[0] == 2
+
+
+def test_a_set_graphql_hasnt_got_is_asked_once_then_read_from_its_list(client, monkeypatch):
+    from app import card_index
+    queries, lists = [], []
+
+    def handle(request: httpx.Request):
+        if request.url.path.endswith("/graphql"):
+            queries.append(request.read().decode())
+            return httpx.Response(200, json={"data": {"set": None}})  # no Japanese sets in GraphQL
+        lists.append(request.url.path)
+        return httpx.Response(200, json={"cards": [{"id": "SV4a-001", "localId": "001", "name": "Nanjamo"}]})
+
+    api = tcgdex.TCGdex("ja", client=httpx.Client(transport=httpx.MockTransport(handle),
+                                                  base_url="https://api.tcgdex.net/v2/ja"))
+    cards = card_index._fetch_set(api, "SV4a")
+    assert len(queries) == 1 and len(lists) == 1 and [c["id"] for c in cards] == ["SV4a-001"]
+    assert api.set_cards("SV4a") is None and len(queries) == 2
