@@ -79,6 +79,18 @@ def _files(source: str, folder: Path) -> list[Path]:
         ([folder / f"{source}.log"] if (folder / f"{source}.log").exists() else [])
 
 
+# Logger names as people read them. Uvicorn logs its everyday lines as "uvicorn.error", which only sounds bad.
+NAMES = {"uvicorn.error:": "Web server:"}
+
+
+def _plain(text: str) -> str:
+    """The line with its logger name in plain words."""
+    for name, shown in NAMES.items():
+        if text.startswith(name):
+            return shown + text[len(name):]
+    return text
+
+
 def read(hours: int = 1, problems: bool = False, folder: Path | None = None, now: datetime | None = None) -> list[dict]:
     """The last hours of both containers, newest first: {at, source, level, text}. A traceback stays
     with its line."""
@@ -95,7 +107,7 @@ def read(hours: int = 1, problems: bool = False, folder: Path | None = None, now
             for line in lines:
                 m = _STAMP.match(line)
                 if m:
-                    entry = {"at": m.group(1), "source": source, "level": m.group(2), "text": m.group(3)} \
+                    entry = {"at": m.group(1), "source": source, "level": m.group(2), "text": _plain(m.group(3))} \
                         if m.group(1) >= since else None
                     if entry:
                         out.append(entry)

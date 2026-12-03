@@ -10,3 +10,10 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''^tests/test_round16\.py$''']
 regexes = ['''web\.display\.zone\(\)\.key ==''']
+
+[[allowlists]]
+description = "A made-up CardTrader-shaped token in a key-saving test, read as an API key"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^tests/test_price_fixes\.py$''']
+regexes = ['''LONG_TOKEN = "eyJhbGciOiJSUzI1NiJ9\." \+''']

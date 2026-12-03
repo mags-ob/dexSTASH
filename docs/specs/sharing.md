@@ -28,7 +28,10 @@ for selling.
    rarity, language, printing, price range, automatic tags) and sorts. Both show the binder's card count,
    total value and when prices were last updated.
 9. A card opens on its own page within the shared link, with its picture, printing, quantity and price, and
-   where the price came from (a TCGplayer price, a PriceCharting link, the owner's price).
+   where the price came from (a TCGplayer price, a PriceCharting link, the owner's price). In the binder it opens
+   as a pop-up; opened in its own tab it gets the whole page, with Back to the binder (#124).
+9a. Shared pages are light or dark as the visitor's phone is set. Teal buttons with white text use #2e7d7d so the
+   text passes 4.5:1 (#124).
 10. Copies of the same card and printing in different conditions show as one line.
 11. A link that isn't shared any more says "This binder isn't shared any more."
 
@@ -37,7 +40,8 @@ for selling.
 12. A visitor never sees: condition, notes, who added a card, what was paid, where a copy came from, other
     binders, chases, the household's own tags, any other page of the app, or the household's photos and
     scans. A card whose only saved picture is the owner's photo or scan shows a picture from the web or the
-    Pokémon's sprite instead.
+    Pokémon's sprite instead (the sprite only when it's downloaded). A visit builds the binder once and reads
+    its cards' pictures together (#123).
 13. Visitor pages are sent with `noindex, nofollow`, no referrer and no caching.
 
 ### Wrong codes

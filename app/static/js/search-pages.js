@@ -11,3 +11,15 @@ window.dsLoadPages = async n => {
 };
 Object.defineProperty(window, "dsPagesLoaded", {
   get: () => Math.ceil(document.querySelectorAll("#find-grid > :not([data-more])").length / perPage) || 1});
+// A deeper step that fails to arrive (the server or network): offer to try it again.
+document.addEventListener("htmx:afterRequest", e => {
+  const box = e.detail.elt.closest?.("[data-deeper]");
+  if (!box || e.detail.successful) return;
+  const url = e.detail.pathInfo?.requestPath || box.getAttribute("hx-get");
+  box.removeAttribute("hx-trigger");
+  box.innerHTML = "";
+  const again = document.createElement("button");
+  again.type = "button"; again.className = "quiet"; again.textContent = "Couldn't reach TCGdex. Try again";
+  again.addEventListener("click", () => htmx.ajax("GET", url, {target: box, swap: "outerHTML"}));
+  box.append(again);
+});

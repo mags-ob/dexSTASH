@@ -3,7 +3,7 @@
    Used for the theme on Account (with the Same Pokémon / New every day switch) and for + Follow on Chases.
    Lives inside the form it fills: picking sets [name=pokemon] and sends "pokemon-picked" {id, name};
    the bottom bar's button sends the form. #}
-{% macro pokemon_sheet(id, title, choices, sprites, selected=None, swatches=None, owned=None, button="Save", mode=None, daily_body=None, field="pokemon", artists=False) -%}
+{% macro pokemon_sheet(id, title, sprites, selected=None, owned=None, button="Save", mode=None, daily_body=None, field="pokemon", artists=False, selected_name="") -%}
 <dialog class="psheet" id="{{ id }}" aria-labelledby="{{ id }}-h">
   <div class="psheet-head">
     <div class="psheet-top"><button type="button" class="back-fab" data-psheet-close aria-label="Close" title="Close">{{ icon("x", 22) }}</button>
@@ -22,7 +22,7 @@
     <label class="sbox" data-ps-artist hidden>{{ icon("search", 20) }}<input type="search" name="artist" data-ps-artist-q placeholder="Artist name, like Mitsuhiro Arita"
       aria-label="Artist name" autocomplete="off" enterkeyhint="search" {{ no_correct }}></label>
     {% endif %}
-    <label class="sbox" data-ps-fixed>{{ icon("search", 20) }}<input type="search" data-ps-q placeholder="Search {{ '{:,}'.format(choices | length) }} Pokémon by name or number"
+    <label class="sbox" data-ps-fixed>{{ icon("search", 20) }}<input type="search" data-ps-q placeholder="Search Pokémon by name or number"
       aria-label="Search Pokémon" autocomplete="off" enterkeyhint="search" {{ no_correct }}><button type="button" class="sbox-x" data-sbox-x aria-label="Clear" title="Clear" hidden>{{ icon("x", 14) }}</button></label>
   </div>
   <div class="psheet-body" data-ps-fixed>
@@ -40,11 +40,11 @@
     <p class="muted" data-ps-artist-none>Type three letters or more. You can follow any name TCGdex knows.</p>
   </div>{% endif %}
   <div class="psheet-foot">
-    <span><span class="muted" data-ps-label>{{ "Showing on this page" if mode else "Picked" }}</span><br><b data-ps-now>{% if selected %}#{{ '%03d' | format(selected) }}{% else %}Nothing yet{% endif %}</b></span>
+    <span><span class="muted" data-ps-label>{{ "Showing on this page" if mode else "Picked" }}</span><br><b data-ps-now>{% if selected %}#{{ '%03d' | format(selected) }} {{ selected_name }}{% else %}Nothing yet{% endif %}</b></span>
     <button data-ps-go {% if not selected and not mode %}disabled{% endif %}>{{ button }}</button>
   </div>
   <input type="hidden" name="{{ field }}" value="{{ selected or '' }}" data-ps-pick>
-  <script type="application/json" data-ps-data>{{ {"all": choices, "sw": swatches or {}, "mine": owned or [], "sprites": sprites, "sel": selected} | tojson }}</script>
+  <script type="application/json" data-ps-data>{{ {"mine": owned or [], "sprites": sprites, "sel": selected} | tojson }}</script>
   <script src="{{ asset("js/pokemon-sheet.js") }}"></script>
 </dialog>
 {%- endmacro %}

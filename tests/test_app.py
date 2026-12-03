@@ -1729,7 +1729,7 @@ def test_add_card_by_hand(client, monkeypatch):
     owner = _setup_with_set(client)
     _offline_languages(monkeypatch)
     form = client.get("/cards/new?lang=zh-cn&number=141/204").text
-    assert "Add a card by hand" in form and 'value="141/204"' in form
+    assert "Add by hand" in form and 'value="141/204"' in form
     r = client.post("/cards/new", data={"lang": "zh-cn", "code": "csv7c", "set_name": "利刃猛醒", "number": "141/204",
                                         "name": "奇麒麟ex", "rarity": "RR"}, follow_redirects=False)
     assert r.headers["location"] == "/cards/zh-cn:CSV7C-141"
@@ -2137,7 +2137,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     (pictures.IMAGES / "en" / "old" / "1.webp").write_bytes(b"kept by an earlier version")
     assert pictures.drop_kept_images() == 1 and not pictures.IMAGES.exists()
     r = client.get("/account/data")
-    assert "Turn on Enhanced Search" in r.text and "every set in English, Japanese and Chinese" in r.text
+    assert "Turn on Enhanced Search" in r.text and "fingerprints of every set" in r.text
     client.post("/account/data/pictures/on")
     _all_jobs_done()
     assert web.background.current()[0].result == "Fingerprinted 3 pictures."
@@ -2664,9 +2664,10 @@ def test_my_cards_grid_names_and_sprites(client, sprites, tmp_path, monkeypatch)
     card = client.get("/cards/ja:M1S-054").text
     assert "ミミロップ<div class=\"muted cv-en\"" in card and "Lopunny</div>" in card  # round 11 (A4): its own line
 
-    # Account > Theme: a search list of every Pokémon, and their colours for the live preview.
+    # Account > Theme: a search list of every Pokémon (fetched when the sheet opens), and their colours for the live preview.
     account = client.get("/account").text
-    assert "data-ps-grid" in account and '[1, "Bulbasaur"]' in account and "<datalist" not in account
+    assert "data-ps-grid" in account and '[1, "Bulbasaur"]' not in account and "<datalist" not in account
+    assert [1, "Bulbasaur"] in client.get("/account/pokemon-choices").json()["all"]
     colours = client.get("/themes/palette/25").json()
     assert colours["light"]["accent"] == sprites.get_palette(main.conn, 25)["light"]["accent"]
     assert client.get("/themes/palette/999").status_code == 404
@@ -3139,7 +3140,7 @@ def test_chase_box_links_photos_and_unchase(client, monkeypatch, tmp_path):
     # Stop chasing: the photos go too, file and all.
     want_id = main.conn.execute("SELECT id FROM wants WHERE card_id = 't1-1'").fetchone()[0]
     client.post(f"/wants/{want_id}/remove")
-    assert not chase_box.has_any(main.conn, user_id, "t1-1")
+    assert not chase_box.links(main.conn, user_id, "t1-1") and not chase_box.photos(main.conn, user_id, "t1-1")
     assert not (tmp_path / photo["photo"].rsplit("/", 1)[1]).exists()
 
 

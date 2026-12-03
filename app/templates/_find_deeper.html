@@ -1,0 +1,6 @@
+{# The end of a capped Find search: scrolling here checks the next cards on TCGdex (#123). A failed step offers to try again. #}
+{% if failed %}
+<div class="find-more find-deeper" data-deeper role="status"><button type="button" class="quiet" hx-get="{{ failed }}" hx-target="closest [data-deeper]" hx-swap="outerHTML">Couldn't reach TCGdex. Try again</button></div>
+{% else %}
+<div class="find-more find-deeper" data-deeper role="status" hx-get="{{ further }}&amp;after={{ token }}" hx-trigger="revealed" hx-swap="outerHTML"><span class="spin"></span> Checking more cards…</div>
+{% endif %}

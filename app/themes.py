@@ -397,7 +397,15 @@ def for_user(conn: sqlite3.Connection, user_id: int, names=None, today: dt.date 
 def with_roles(colours: dict, mode: str) -> dict:
     """A palette's light or dark colours with the owned ring and the five roles added."""
     base = with_own(colours[mode], WHITE if mode == "light" else SURFACE_DARK)
-    return {**base, **roles(colours[mode], colours.get("swatches") or [], mode == "dark")}
+    found = roles(colours[mode], colours.get("swatches") or [], mode == "dark")
+    return {**base, **found, "ink": ink_on_tint(base["ink"], found["chip"], mode)}
+
+
+def ink_on_tint(ink: str, chip: str, mode: str) -> str:
+    """The accent as text, made readable on the theme's strongest tint (selected tabs and
+    chips sit on a tint, not on white). Dark mode asks for a little more, since its tints
+    sit over surfaces of different shades."""
+    return _hex(_fit(_rgb(ink), _rgb(chip), 5.0 if mode == "light" else 6.0, mode == "light"))
 
 
 def species_name(names, species_id: int) -> str:

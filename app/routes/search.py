@@ -26,7 +26,8 @@ router = APIRouter(route_class=_Route)
 @router.get("/search")
 def search_view(
     request: Request, q: str = "", lang: str = "", set: str = "", rarity: str = "", kind: str = "", owned: str = "",
-    sort: str = "", fix: str = "", scan: str = "", tag: str = "", by: str = "", user=Depends(current_user),
+    sort: str = "", fix: str = "", scan: str = "", tag: str = "", by: str = "", deeper: int = 1,
+    user=Depends(current_user),
 ):
     # No language picked: every language, one tile per art (#95). A language picked under Filters sticks between
     # searches, like variant and condition. "Chinese" searches TCGdex's Taiwan and Hong Kong sets and the
@@ -65,6 +66,8 @@ def search_view(
     tag = tags.clean(tag)
     wanted_tags = list(dict.fromkeys(reading.tags + ([tag] if tag else [])))
     results, error, sets, set_matches = [], None, [], []
+    deeper = min(max(deeper, 1), 4)  # each step asks TCGdex about at most search.MAX_DETAILS more cards
+    capped: list = []
     vintage = smart.vintage_years(conn)
     owned_ids = {r[0] for r in conn.execute("SELECT DISTINCT card_id FROM inventory WHERE user_id = ?", (user["collection_id"],))}
     stored: dict = {}  # round 27: every tile's price comes from _price_results (tile_prices), as on the card page
@@ -82,7 +85,8 @@ def search_view(
             try:
                 one_translation = web.names.translate(name, one)
             except Exception as e:  # name list couldn't be downloaded
-                translate_error = f"Couldn't load the Pokémon name list, so names are searched as typed ({e})."
+                log.warning("Find couldn't load the Pokémon name list: %s", e)
+                translate_error = "Couldn't load the Pokémon name list, so names are searched as typed."
             if one_translation:
                 one_query = one_translation.name + (f" {number}" if number else "") + (f"/{total}" if total else "")
                 translation = translation or one_translation
@@ -143,7 +147,7 @@ def search_view(
                                                    kind=kind or None, smart=reading if reading.any else None,
                                                    release=getattr(client, "release_date", None), vintage_years=vintage,
                                                    stored=_stored_detail(one), artist=artist_q if by else None,
-                                                   longer=_longer_names):
+                                                   longer=_longer_names, deeper=deeper, capped=capped):
                             if r["id"] not in seen_ids:
                                 seen_ids[r["id"]] = True
                                 found.append(r)
@@ -153,8 +157,9 @@ def search_view(
                         # Prices: stored ones for cards you have; the rest are looked up as they come on screen.
                         r["price"] = stored.get(catalog.local_id(one, r["id"]))
                     results += found
-            except Exception as e:  # network error from TCGdex
-                error = f"Couldn't search TCGdex: {e}"
+            except Exception as e:  # network error from TCGdex: the detail goes to the Activity log
+                log.warning("Find couldn't search TCGdex: %s", e)
+                error = tcgdex.UNREACHABLE
 
             # Cards added by hand never come back from TCGdex, so they're looked up here.
             if query.strip() and not set and not reading.any and one in langs and not by:
@@ -246,10 +251,16 @@ def search_view(
         if lang == ALL and not sort:  # every language: newest sets first across them, not English then the rest
             results = sorted(results, key=lambda r: -set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0))
         results = find_arts.tiles(conn, results, owned_ids, _our_id)
+    # A capped search checks the next cards when you scroll past the last tile (deeper=2, 3, 4).
+    further = "/search?" + urlencode({**{k: v for k, v in request.query_params.items() if k not in ("deeper", "after")},
+                                      "deeper": deeper + 1}) if capped and deeper < 4 else None
+    if request.query_params.get("after"):  # only the new cards are priced, in _deeper_page
+        return _deeper_page(request, user, _find_pages.get(user, request.query_params["after"]), results, error,
+                            further, lang, carry)
     # Load as you scroll: 24 now, priced; the rest 24 at a time as they come on screen.
     _price_results(results[:search.PAGE] + hand, user)
-    token = _find_pages.keep(user, results, ("?" + urlencode(carry)) if carry else "", lang) \
-        if len(results) > search.PAGE else None
+    token = _find_pages.keep(user, results, ("?" + urlencode(carry)) if carry else "", lang, further) \
+        if len(results) > search.PAGE or further else None
     return templates.TemplateResponse(request, "search.html", {
         "user": user, "q": q, "lang": lang, "set": set, "results": results, "error": error, "hand": hand,
         "number": number, "total": total, "name": name, "set_matches": set_matches[:8],
@@ -271,6 +282,7 @@ def search_view(
         "origins": inventory.ORIGINS, "origin": request.session.get("entry_origin", ""),
         "max_results": search.MAX_SET_RESULTS if set else search.MAX_RESULTS,
         "token": token, "page": search.PAGE, "close": close, "filtered": filtered,
+        "further": further,
         "unfiltered": "/search?" + urlencode({k: v for k, v in {"q": q, "lang": lang, **carry}.items() if v}),
         "filter_names": [label for label, key in active if key not in ("sort", "lang")],
         "fix": carry.get("fix", ""), "fix_row": _fix_row(user, fix),
@@ -284,6 +296,25 @@ def search_view(
         and not request.query_params.get("describe") else [],  # round 27: a tag search shows only its cards
         "words_only": reading.any and not (query.strip() or set or reading.set or wanted_tags),
     })
+
+
+def _deeper_page(request: Request, user, shown: dict | None, results: list[dict], error, further, lang: str,
+                 carry: dict):
+    """The cards a deeper step found that weren't showing yet, added under the ones that were. A failed step
+    offers to try again."""
+    if shown is None:
+        return HTMLResponse("")  # the earlier results are gone (the app restarted): searching again shows them
+    if error:
+        return templates.TemplateResponse(request, "_find_deeper.html", {"failed": request.url.path + "?" + request.url.query})
+    seen = {(r.get("lang"), r["id"]) for r in shown["results"]}
+    fresh = [r for r in results if (r.get("lang"), r["id"]) not in seen]
+    every = shown["results"] + fresh
+    rows = fresh[:search.PAGE]
+    _price_results(rows, user)
+    token = _find_pages.keep(user, every, ("?" + urlencode(carry)) if carry else "", lang, further)
+    return templates.TemplateResponse(request, "_find_page.html", {
+        "rows": rows, "carry": shown["carry"], "lang": shown["lang"], "token": token,
+        "next": len(shown["results"]) + len(rows), "total": len(every), "more": True, "further": further})
 
 
 def _stored_detail(lang: str):
@@ -442,13 +473,14 @@ class FindPages:
         self.pages: dict[str, dict] = {}
         self._lock = threading.Lock()  # Searches run in several threads at once
 
-    def keep(self, user, results: list[dict], carry: str, lang: str) -> str:
+    def keep(self, user, results: list[dict], carry: str, lang: str, further: str | None = None) -> str:
         now = time.monotonic()
         token = secrets.token_urlsafe(12)
         with self._lock:
             for old in [t for t, p in self.pages.items() if p["at"] < now - self.KEEP] + list(self.pages)[:-20]:
                 self.pages.pop(old, None)
-            self.pages[token] = {"at": now, "collection": user["collection_id"], "results": results, "carry": carry, "lang": lang}
+            self.pages[token] = {"at": now, "collection": user["collection_id"], "results": results, "carry": carry, "lang": lang,
+                                 "further": further}
         return token
 
     def get(self, user, token: str) -> dict | None:
@@ -471,7 +503,7 @@ def search_more(request: Request, t: str = "", offset: int = 0, user=Depends(cur
     _price_results(rows, user)
     return templates.TemplateResponse(request, "_find_page.html", {
         "rows": rows, "carry": page["carry"], "lang": page["lang"], "token": t, "next": offset + search.PAGE,
-        "total": len(page["results"]), "more": True})
+        "total": len(page["results"]), "more": True, "further": page.get("further")})
 
 
 def _tagged_results(wanted: list[str], langs: list[str], number, name, translation, set_code: str,
@@ -628,7 +660,8 @@ def set_preview(request: Request, lang: str, set_id: str, user=Depends(current_u
     try:
         data = tcgdex.cached_set(web.api_for(lang), set_id)
     except Exception as e:
-        raise HTTPException(502, f"Couldn't load set {set_id} from TCGdex: {e}")
+        log.warning("couldn't load set %s from TCGdex: %s", set_id, e)
+        raise HTTPException(502, "Couldn't load this set from TCGdex. Try again in a minute.")
     cards = [{"id": c["id"], "number": c["localId"], "name": c["name"], "image_url": tcgdex.image_url(c.get("image"))}
              for c in data.get("cards", [])]
     cards.sort(key=lambda c: (search.parse_number(c["number"], 0)[0], c["number"]))
@@ -671,7 +704,8 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
     try:
         card = search.preview(web.api_for(lang), card_id)
     except Exception as e:
-        raise HTTPException(502, f"Couldn't load card {card_id} from TCGdex: {e}")
+        log.warning("couldn't load card %s from TCGdex: %s", card_id, e)
+        raise HTTPException(502, "Couldn't load this card from TCGdex. Try again in a minute.")
     card_prices, pricing = _prices_for(our_card_id, card, card["detail"])
     recent.record(conn, our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
     links = _links(card, lang, pricing, None, our_card_id)

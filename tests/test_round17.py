@@ -126,7 +126,7 @@ def test_the_scanning_switch_turns_the_reader_on_and_off(client, monkeypatch):
     assert web.SCANNER_MODE == "off" and web.scanner_child is None and not web.SCANNER_EXTERNAL
     assert web.conn.execute("SELECT value FROM app_meta WHERE key = 'scanning'").fetchone()[0] == "off"
     assert 'href="/scans"' not in client.get("/").text
-    assert "Account › Data sources › Scanning" in web._scan_problem()
+    assert "turns scanning on in Data sources" in web._scan_problem()
 
 
 def test_dot_env_wins_over_the_switch(client, monkeypatch):

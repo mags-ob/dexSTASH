@@ -556,10 +556,9 @@ def _scanner_state() -> dict:
 
 SCANNER_OFF = ("Scanner is off. Photos wait here and are read once it's running again "
                "(on the server: sudo docker compose --profile scanner up -d).")
-SCANNING_OFF = ("Reading photos is turned off on this server. Your photos are kept here, and they're read if scanning "
-                "is turned on (an admin can turn it on under Account › Data sources › Scanning).")
-SCANNING_OFF_ENV = ("Reading photos is turned off on this server. Your photos are kept here, and they're read if scanning "
-                    "is turned on (DEXSTASH_SCANNER in .env).")
+SCANNING_OFF = "Reading photos is off. Your photos are kept and read once an admin turns scanning on in Data sources."
+SCANNING_OFF_ENV = ("Reading photos is off. Your photos are kept and read once scanning is turned on "
+                    "(DEXSTASH_SCANNER in .env).")
 INSIDE_OFF = "The photo reader isn't running. It starts again by itself; photos wait here until then."
 
 
@@ -577,6 +576,8 @@ def _scan_problem() -> str | None:
 templates.env.globals["scanner_off"] = lambda: not _scanner_state()["on"]
 templates.env.globals["got_waiting"] = celebrate.waiting  # A chased card just added (_got.html)
 templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan tab or buttons when off
+# Data sources' About boxes stay short and link here for the rest.
+templates.env.globals["guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md"
 # A picture looked up once for a card that has none (scanner container; here when running inline).
 picture_lookups = card_pictures.LookupWorker(
     api_for=lambda lang: api_for(lang),
@@ -827,10 +828,9 @@ def _read_set_later(lang: str, tcgdex_set_id: str, set_name: str | None) -> None
         _set_reads.add(key)
 
     def run():
-        jobs.mark_background()
         with _set_read_turn:
             _read_set_now(lang, tcgdex_set_id, set_name, key)
-    threading.Thread(target=run, daemon=True, name="set-values").start()
+    jobs.thread(run, "set-values")
 
 
 def _read_set_now(lang: str, tcgdex_set_id: str, set_name: str | None, key: int) -> None:
@@ -1037,7 +1037,8 @@ def _ensure_card(lang: str, set_id: str, card_id: str) -> str:
         try:
             catalog.cache_set(conn, api_for(lang), set_id)
         except Exception as e:
-            raise HTTPException(502, f"Could not load set '{set_id}' from TCGdex: {e}")
+            log.warning("couldn't load set %s from TCGdex: %s", set_id, e)
+            raise HTTPException(502, "Couldn't load this set from TCGdex. Try again in a minute.")
         if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone() is None:
             raise HTTPException(404, f"Card {card_id} isn't in set {set_id}.")
     return our_card_id
@@ -1398,10 +1399,10 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "message": message, "error": error, "min_password": auth.MIN_PASSWORD, "session_days": SESSION_DAYS,
         "owner": owner, "backups": backup.list_backups(BACKUPS) if owner else [], "backup_labels": backup.LABELS,
         "theme_setting": themes.user_setting(conn, user["id"]), "theme_shared": themes.shared_settings(conn),
-        "species_choices": _species_choices(), "theme_saved": request.query_params.get("theme") == "saved",
+        "theme_saved": request.query_params.get("theme") == "saved",
         "theme_name": themes.species_name(names, themes.user_setting(conn, user["id"])["species_id"]),
         "sprites_ready": themes.counts(conn)["normal"] > 0,
-        "species_swatches": _species_swatches(), "owned_species": sorted(themes.owned_species(conn, names)),
+        "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
     }
 
