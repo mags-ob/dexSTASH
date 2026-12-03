@@ -89,6 +89,11 @@ At 320 px, light and dark, made on the real screens with demo data
 
 ## Files
 
+As built (3 Dec): also `_batch_value.html` (the value box, swapped in by the changes feed), `_scan_sets.html`
+and `GET /scans/item/{id}/sets` (set suggestions, from the set lists the search already uses), and
+`POST /scans/{batch}/photos/remove` (✕ by the phone's id). `scans.ranked_cards` / `batch_results` give the one
+list; `text_tabs` stays for its tests and nothing else.
+
 - `app/templates/scan_batch.html`: value box, groups, camera strip and Done; count line and Set for all sheet out.
 - `app/templates/_scan_item.html`: group per tile (`data-section`), unsure word, "Couldn't read it".
 - `app/templates/_scan_details.html`: other matches row with Search tile under the links; Change match out;
@@ -125,8 +130,8 @@ At 320 px, light and dark, made on the real screens with demo data
 Checked against the scan code, routes and worker. Gaps the build must cover:
 
 1. **Duplicates move with their sibling.** A tile's group depends on another tile, but the changes feed only
-   re-renders rows whose `rev` changed. Saving, removing or rematching one duplicate bumps the `rev` of every
-   other scan in the batch matched to the old or new card, so they move too.
+   re-renders rows whose `rev` changed. Built: the feed sends the list of duplicate ids on every poll, and the
+   page moves every matched tile by it (a tile is drawn with its own group; the page makes it a duplicate).
 2. **Counts stay cheap.** `counts()` runs on every 3 s poll and loads every open scan with its details. Group
    counts become SQL `COUNT`s (duplicates by `GROUP BY` the matched card), so a 1000-photo batch polls quickly.
 3. **Photos load lazily.** Not done: round 26 made the raw photo `<img>` load eagerly on purpose (a photo

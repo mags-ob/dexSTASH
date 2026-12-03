@@ -27,7 +27,11 @@ for a person to check and add them, all on the household's own server with no cl
 ### Batches and photos
 
 4. New batch starts a batch and opens the camera. Photos are taken with the live camera or uploaded, one or
-   many at a time, up to 20 MB each, and shrunk to 1600 pixels on the long side before they're saved.
+   many at a time, up to 20 MB each, and shrunk to 1600 pixels on the long side before they're saved. Each
+   shot goes to the batch the moment it's taken (#63); the camera stays open. Its strip shows this session's
+   shots, each marked sending (a spinner) or sent (an upload arrow), never whether it's been read, with
+   "N in this batch · N sending". ✕ on any shot takes it out of the batch (to Deleted scans; one not sent yet
+   is never sent). Done closes the camera; anything still sending carries on, with the leave warning.
 5. A photo sent twice (a retry from a weak connection) is added once. When the server is busy, the phone keeps
    the photo and tries again.
 6. Each photo is read in the background, one at a time, and the batch screen updates as they finish. A photo
@@ -66,21 +70,32 @@ for a person to check and add them, all on the household's own server with no cl
 
 ### Review and Add
 
-15. Tapping a photo opens its card view: the photo beside the match, the other guesses and Enhanced Search
-    matches to pick from, and boxes for name, set and number that search again as you type. Find can also be
-    opened with the photo carried along. Save marks the card checked; Cancel throws away changes since it
-    opened.
-16. Each card has a printing (starting on one with a price), condition, quantity and price paid. "Set for
-    all" sets the condition or price paid on every matched card not yet added. The batch's From and Binder
-    choice applies to every card added from it.
+15. The batch screen (#62) shows From · Binder, the Batch value (every matched card's price times quantity,
+    added ones too, with "Cards matched" and "No pricing") and the photos in groups, each with its count:
+    Needs attention (no match, or couldn't be read), Possible duplicates (unsaved photos in the batch with the
+    same card and printing), Needs review (matched, not saved; Possible and Long shot first, with the word),
+    Being read, and Reviewed (saved; folded), then Added and Deleted scans. Every tile shows; empty groups hide.
+    On a trade the groups are inside each side. There's no count line, Set for all or banner at the top.
+16. Tapping a photo opens its card view: the photo beside the match, its prices and links, then "Not this
+    card? Other likely matches" (the other guesses and Enhanced Search matches) ending in a Search tile. Search
+    opens boxes for name, number and set in place of the choices below; the results are one list, cards
+    matching all three boxes first, then two, then one. Typing in the Set box suggests sets by name or code.
+    Tapping a result makes it the match. "Not there?" offers Enhanced Search, Read again and Add by hand;
+    the first two close the card view, and the photo shows in Being read. Find can also be opened with the photo
+    carried along. Save marks the card checked and moves it to Reviewed; Save & next opens the next one to do
+    (Needs attention, Possible duplicates, Needs review; on a trade, on the same side), and "5 of 15" counts
+    in that order. Cancel throws away changes since it opened. Each card has a printing (starting on one with a
+    price), condition, quantity and price paid. The batch's From and Binder choice applies to every card added
+    from it.
 17. While a photo waits in review its matched card's prices are fetched (a short price run for those sets),
-    so the price shows before Add. A price for the whole card (CardTrader's) goes on the printing the scan
+    so the price shows before Add; the tiles, Batch value and a trade's totals update when that run ends. A
+    Chinese card is priced this way once its set is stored here. A price for the whole card (CardTrader's) goes on the printing the scan
     shows when nobody has or chases the card yet. A price typed for a scanned card shows on its tile and in the
     batch or trade total at once. Tile prices take turns with other requests to TCGdex and stop for a minute
     after three failed lookups in a row. One request takes at most 50 photos; the app sends each photo on its own, so a batch has no limit (#123). Links to a TCGplayer or
     PriceCharting search are offered; a link found there can be saved on the card.
-18. Add puts every matched photo not yet added into the stash, logged as scanned. Photos still being read or
-    with no match stay in the batch.
+18. Add puts every matched photo not yet added into the stash, logged as scanned. It asks first when some cards
+    aren't saved yet or have no price yet. Photos still being read or with no match stay in the batch.
 19. Adding a card deletes its photo and the text read from it. Removing a photo moves it to Deleted scans,
     where it can be put back. Clear finished deletes the batches with nothing left to read or check; the cards
     added stay.
@@ -97,7 +112,7 @@ for a person to check and add them, all on the household's own server with no cl
 23. Each of Your cards shows how many copies of it are in the stash, or "Not in your stash". Its card view says
     which copy leaves: the only one, or, when you have the card more than one way (printing, condition), a
     warning and a choice. Finish trade waits until each of those is picked.
-24. A trade batch has no From · Binder line, count line or Set for all. Finish trade shows "N cards have no
+24. A trade batch has no From · Binder line or Batch value (its sides have totals). Finish trade shows "N cards have no
     price" when any do, a binder for each of the other person's cards (with All of them; None unless picked),
     and how many cards leave your stash, then Back or Finish.
 25. Finish takes Your cards out of the stash (history: in a trade; copies leave Not in a binder first, then
@@ -120,9 +135,9 @@ for a person to check and add them, all on the household's own server with no cl
 
 ## Interfaces
 
-- Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `changes`, `name`, `from`, `set-all`, `add`,
+- Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `changes`, `name`, `from`, `add`,
   `finish` and `delete` routes; `/scans/item/{scan_id}` and its card view, language, use, match, save, cancel, skip,
-  put-back, retry, picture and link routes; `/scans-finished/clear`; `/account/data/scanning`.
+  put-back, retry, picture, found, sets and link routes; `/scans-finished/clear`; `/account/data/scanning`.
 - Code: `app/scans.py`, `app/scanner.py`, `app/scan_worker.py`, `app/scanning.py`, `app/pictures.py`,
   `app/settings.py` (`scanner_mode`), `app/routes/scans.py`.
 - Tables: `scan_batches`, `scans`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).

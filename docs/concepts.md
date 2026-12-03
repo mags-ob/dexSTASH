@@ -45,6 +45,15 @@ earliest). Not this art takes one card back out. ([chases.md](specs/chases.md))
 **Binder**
 A named group of copies a person can share. ([sharing.md](specs/sharing.md))
 
+**Review groups**
+How a scan batch's photos are grouped (#62): **Needs attention** (no match, or the photo couldn't be read),
+**Possible duplicates** (two or more unsaved photos in the batch with the same card and printing), **Needs
+review** (matched, not saved yet), **Being read** and **Reviewed** (saved in the card view, ✓). ([scanning.md](specs/scanning.md))
+
+**Batch value**
+A scan batch's running total: every matched card's price times quantity, cards already added included, with how
+many cards are matched and how many have no price. A trade has a total per side instead. ([scanning.md](specs/scanning.md))
+
 **Trade scan**
 A scan batch for a trade with someone, named "Trade with <name>". It has two sides: **Your cards** (the cards
 that leave your stash, each pointing at the copy that leaves) and **<name>'s cards** (the cards that join it).
