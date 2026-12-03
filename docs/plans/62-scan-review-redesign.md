@@ -149,7 +149,9 @@ Checked against the scan code, routes and worker. Gaps the build must cover:
 9. **Trades:** groups sit inside each side; the side filter (`data-side`) works within groups as today.
    Save & next stays on the side (item 7).
 10. **Set suggestions** come from the local sets table only (no outside request), matched on name and code.
-11. **After PR #130:** it changes `TilePrices` and the upload limit in the same files; merge main in first.
+11. **Prices before Add:** see the 2 Dec note under Open questions (rev bump after the background price job,
+    Chinese matches kept and priced, a test with a zh-cn match priced by CardTrader before Add).
+12. **After PR #130:** it changes `TilePrices` and the upload limit in the same files; merge main in first.
 
 Worker order is already oldest first, so "read in the order taken" needs no change.
 
@@ -167,7 +169,11 @@ Asked on the issues; answers go here.
   Add as today; trades get the groups per side, totals unchanged; only unsaved photos in this batch can be
   duplicates; a duplicate = same name, set, number and printing (same card id and variant).
 - 2 Dec: no banners at the top of the batch screen ("Added to your cards." and "Trade finished." go).
-- 2 Dec: Add also starts a price check for just the cards added that have no price (background, through the
-  request queue). The Add to My Stash sheet warns first: "N cards have no price yet. Their prices are checked
-  once they're added." It shows when any card lacks a price, even if all are reviewed. The trade's Finish
-  sheet keeps its "N cards have no price" warning.
+- 2 Dec: prices come BEFORE Add, Chinese cards especially, so Batch value and trade totals include them.
+  The app already prices a batch's matches in the background before Add (`_price_matches_later`: TCGCSV,
+  CardTrader, PriceCharting for their sets), but when that job ends it doesn't bump the scans' `rev`, so tiles
+  and totals only change on a reload (Add reloads, which is why prices seem to come after adding). Fix: bump
+  the rev of the batch's matched scans when the job ends; check that a Chinese (zh-cn/zh-tw) match whose card
+  isn't in `cards` yet still gets kept and priced; run the job again when a match changes. No price check on Add.
+- 2 Dec: the Add to My Stash sheet warns when cards still have no price ("N cards have no price yet"). The
+  trade's Finish sheet keeps its "N cards have no price" warning.
