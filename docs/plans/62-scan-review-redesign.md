@@ -166,7 +166,8 @@ Asked on the issues; answers go here.
 - 2 Dec: unsure first in Needs review; a Being read group; Batch value counts matched cards incl. added ones;
   Add as today; trades get the groups per side, totals unchanged; only unsaved photos in this batch can be
   duplicates; a duplicate = same name, set, number and printing (same card id and variant).
-- 2 Dec: the "N cards have no price" warning banner in the Finish trade sheet goes; the No pricing count
-  covers it.
-- Open: a price check for just the added cards when you tap Add, with a warning; which existing warning to
-  reuse is being picked (question sheet, warning dialog, or banner).
+- 2 Dec: no banners at the top of the batch screen ("Added to your cards." and "Trade finished." go).
+- 2 Dec: Add also starts a price check for just the cards added that have no price (background, through the
+  request queue). The Add to My Stash sheet warns first: "N cards have no price yet. Their prices are checked
+  once they're added." It shows when any card lacks a price, even if all are reviewed. The trade's Finish
+  sheet keeps its "N cards have no price" warning.
