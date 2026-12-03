@@ -49,7 +49,7 @@ Solid boxes run on your server; dashed boxes are on the internet. Both diagrams 
 | Prices and links | `card`, `data_sources` | `cards.py`: `/cards/{id}/link/{site}`; `data_sources.py`: `/account/data/prices`, `/account/data/cardtrader/pick` | `sync.py`, `prices.py`, `tcgcsv.py`, `cardtrader.py`, `extras.py`, `fx.py` | `price_quotes`, `prices`, `tcgcsv_*`, `ct_*`, `card_extras` |
 | Price and picture sites | `data_sources` | `data_sources.py`: `/account/data/sites` | `sites.py` | `app_meta` (`site_*`) |
 | Chinese sets | `data_sources` | `data_sources.py`: `/account/data/chs/*`; `pictures.py`: `/chs-img/…` | `chinese.py`, Jobs thread | `cards`, `datasets`, `data/card-photos/chs/` |
-| Themes | `account`, `home` | `home.py`: `/account/theme`, `/account/mode`, `/sprites/*` | `themes.py` | `user_theme`, `pokemon_palette`, `data/sprites/` |
+| Themes | `account`, `home` | `home.py`: `/account/theme`, `/account/mode`, `/account/pokemon-choices`, `/sprites/*` | `themes.py` | `user_theme`, `pokemon_palette`, `data/sprites/` |
 | Data sources and the log | `data_sources`, `_running`, `activity_log` | `data_sources.py`: `/account/data/*` | `jobs.py`, `activity.py` | `datasets`, `jobs`, `data/logs/` |
 | CSV downloads | `account`, `_binder_head`, `chases` | `collection.py`: `/collection/export.csv`, `/collection/binders/{id}/export.csv`, `/chases/export.csv` | `export.py` | `inventory`, `binder_copies`, `wants` |
 | Home Screen app | `base`, `offline` | `home.py`: `/manifest.webmanifest`, `/sw.js`, `/offline` | `pwa.py` | (none) |

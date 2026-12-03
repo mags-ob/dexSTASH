@@ -8,7 +8,7 @@ from .. import catalog, collection, display, export, inventory, notes, prices, s
 from .. import binders, value as worth, chase_pages, themes
 from .. import web
 from ..web import (_Route, _binder_choice, _cards_data, _cards_page, _chart, _my_cards_filters, _NOT_FILTERS,
-                   _price, _price_options, _species_choices, _species_swatches, background, conn, current_user,
+                   _price, _price_options, background, conn, current_user,
                    templates)
 
 router = APIRouter(route_class=_Route)
@@ -248,8 +248,7 @@ def _chases_context(request: Request, user, q: str, language: str, price: str) -
         "artists": [dict(a, running=background.running(f"follow:{a['dex_id']}"))
                     for a in chase_pages.followed_artist_list(conn, user["collection_id"])],
         "moves": worth.chase_moves(conn, user["collection_id"]), "chase_days": worth.CHASE_DAYS,
-        "species_choices": _species_choices(), "sprites_ready": themes.counts(conn)["normal"] > 0,
-        "species_swatches": _species_swatches(), "owned_species": sorted(themes.owned_species(conn, web.names)),
+        "sprites_ready": themes.counts(conn)["normal"] > 0, "owned_species": sorted(themes.owned_species(conn, web.names)),
         "q": q, "language": language, "price": price, "price_options": _price_options(),
         "language_options": [(k, collection.LANGUAGE_FILTERS[k]) for k in languages],
         "language_names": collection.LANGUAGE_FILTERS, "price_ranges": collection.price_ranges(),

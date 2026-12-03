@@ -46,7 +46,8 @@ def cache_set(conn: sqlite3.Connection, api: TCGdex, set_id: str, data: dict | N
         if details is None:  # card by card
             details = list(pool.map(lambda b: api.get_card(b["id"]), briefs))
         else:  # GraphQL has no prices: kept cards still get their full detail, for prices and the product number
-            todo = [i for i, b in enumerate(briefs) if local_id(lang, b["id"]) in kept]
+            _stored_rarity(conn, lang, briefs, details)
+            todo = [i for i, b in enumerate(briefs) if local_id(lang, b["id"]) in kept or "rarity" not in details[i]]
             for i, detail in zip(todo, pool.map(lambda i: api.get_card(briefs[i]["id"]), todo)):
                 details[i] = detail
 
@@ -114,6 +115,22 @@ def cache_set(conn: sqlite3.Connection, api: TCGdex, set_id: str, data: dict | N
         except sqlite3.Error as e:
             log.info("TCGplayer set match for %s: %s", our_set_id, e)
     return len(cards)
+
+
+def _stored_rarity(conn: sqlite3.Connection, lang: str, briefs: list[dict], details: list[dict]) -> None:
+    """When GraphQL left rarity out (tcgdex.graphql_set), a card already stored keeps the rarity it has, so
+    refreshing a set doesn't ask TCGdex card by card. Cards with none stored stay without it, to be asked."""
+    missing = [local_id(lang, b["id"]) for b, d in zip(briefs, details) if "rarity" not in d]
+    if not missing:
+        return
+    stored = {}
+    for i in range(0, len(missing), 500):
+        chunk = missing[i:i + 500]
+        stored.update(conn.execute(f"SELECT id, rarity FROM cards WHERE rarity IS NOT NULL AND id IN "
+                                   f"({','.join('?' * len(chunk))})", chunk).fetchall())
+    for b, d in zip(briefs, details):
+        if "rarity" not in d and local_id(lang, b["id"]) in stored:
+            d["rarity"] = stored[local_id(lang, b["id"])]
 
 
 def _graphql_details(api, set_id: str, briefs: list[dict]) -> list[dict] | None:

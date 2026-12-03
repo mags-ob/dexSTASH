@@ -75,3 +75,14 @@ def template_with_assets(name: str) -> str:
     app = Path(__file__).resolve().parent.parent / "app"
     text = (app / "templates" / name).read_text()
     return text + "".join("\n" + (app / "static" / p).read_text() for p in re.findall(r'asset\("([^"]+\.(?:css|js))"\)', text))
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _tcgdex_forgets_refused_fields():
+    """1 Dec 2026: a field TCGdex's GraphQL refused is remembered for a day; each test starts without that."""
+    from app import tcgdex
+    tcgdex._refused.clear()
+    yield

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import cname %}
 {% block title %}Value · {{ app_name }}{% endblock %}
-{% block heading %}Value over time{% endblock %}
+{% block heading %}Value{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/", "Home") }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/value.css") }}">
@@ -21,12 +21,8 @@
     {% with label = "Collection value from " ~ (data.start | short_date) %}{% include "_chart_svg.html" %}{% endwith %}
     <div class="muted" style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px">
       <span>{{ data.points[0][0] | short_date }}</span><span>Low {{ chart.lo | money }} &middot; High {{ chart.hi | money }}</span><span>Today</span></div>
-  {% else %}
-    <p class="muted">The chart fills in as prices are updated each night.</p>
   {% endif %}
-  <p class="muted" style="font-size:13px;margin-bottom:0">The cards you have today at each day's prices, so adding cards isn't counted as a rise.
-    {% if data.first %}History starts {{ data.first | short_date }}.{% endif %}
-    {% if fresh.last %}Prices last changed {{ fresh.last | short_date }}.{% endif %}</p>
+  <p class="muted" style="font-size:13px;margin-bottom:0">{% if data.first %}History starts {{ data.first | short_date }} and fills in each night.{% else %}The chart fills in each night.{% endif %}</p>
   {% if fresh.stale %}<p class="banner" role="status" style="font-size:13px;margin:10px 0 0">No TCGplayer price has changed since {{ fresh.last | short_date }}, though the price update ran {{ fresh.runs }} times since. The price source may be stuck: see <a href="/account/data#prices">Data sources &rsaquo; Prices and links</a> and the Activity log.</p>{% endif %}
 </section>
 
@@ -58,6 +54,5 @@
   </section>
   {% endfor %}
 </div>
-{% if movers.thin %}<p class="muted" style="font-size:13px">Price history starts {{ movers.thin | short_date }}; moves fill in day by day.</p>{% endif %}
 <p class="muted" style="font-size:13px">Cards under {{ min_price | money }} now are left out.{% if of == 'chases' %} Chases use their cheapest printing.{% endif %}</p>
 {% endblock %}

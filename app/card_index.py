@@ -137,20 +137,19 @@ def store_set(conn, lang: str, set_id: str, cards: list[dict], listed: int | Non
 
 def _fetch_set(api, set_id: str) -> list[dict] | None:
     """A set's cards with their details, by GraphQL; with the basic fields if TCGdex refuses the others; else
-    the set's REST reply (names and numbers only, no rarity)."""
+    the set's REST reply (names and numbers only, no rarity). Cards that came without a field TCGdex refused
+    (tcgdex.graphql_set) are kept as having no details, so they keep the ones they had or are asked later."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", set_id or ""):
         return None
-    from .tcgdex import BASE_URL
+    from .tcgdex import graphql_set
     for fields in (FIELDS, BASIC_FIELDS):
         try:
-            resp = api.client.post(f"{BASE_URL}/graphql", params={"lang": api.lang},
-                                   json={"query": f'{{ set(id: "{set_id}") {{ cards {{ {fields} }} }} }}'})
-            resp.raise_for_status()
-            body = resp.json()
-            cards = ((body.get("data") or {}).get("set") or {}).get("cards")
-            if not body.get("errors") and isinstance(cards, list):
+            cards, left_out = graphql_set(api.client, api.lang, set_id, fields)
+            if cards is None and left_out is None:  # GraphQL hasn't got the set: other fields won't help
+                break
+            if cards is not None:
                 for c in cards:  # details came: a card with no artist isn't asked again (fill_details)
-                    c["illustrator"] = c.get("illustrator") or ""
+                    c["illustrator"] = None if left_out else (c.get("illustrator") or "")
                 return cards
         except Exception as e:
             log.info("index: GraphQL for %s %s failed: %s", api.lang, set_id, e)
