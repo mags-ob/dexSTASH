@@ -16,7 +16,7 @@ from . import auth, db, jobs, startup, web
 from .web import (_from_elsewhere, _Route, conn, log, LoginRequired, nightly, picture_saver, SECRET_KEY,
                   SESSION_DAYS, SetupPending)
 from .routes import (account, binders, cards, collection, data_sources, home, imports, pictures, pokemon, scans, search,
-                     sets, shared, spending, wants, welcome)
+                     sets, shared, spending, trade_link, wants, welcome)
 
 
 @asynccontextmanager
@@ -218,5 +218,5 @@ async def _http_error(request: Request, exc: StarletteHTTPException):
 
 # In the order the pages were first written, so no address reaches a different page than before.
 for _pages in (account, home, sets, cards, pictures, search, collection, binders, shared, pokemon, wants, spending,
-               imports, scans, data_sources, welcome):
+               imports, scans, data_sources, welcome, trade_link):
     app.include_router(_pages.router)

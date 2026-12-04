@@ -1,0 +1,24 @@
+/* #62 Agree and finish. */
+.ag-sub { margin:0 2px 6px; }
+.ag-h { font-size:14px; font-weight:500; color:var(--muted); margin:16px 2px 8px; }
+.ag-panel { padding:0 14px; }
+.ag-row { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+.ag-main { flex:1; min-width:0; display:grid; line-height:1.35; }
+.av { width:32px; height:32px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:600; font-size:14px; color:#fff; background:var(--accent); }
+.av.s-theirs { background:var(--pic); }
+.ag-ok input { position:absolute; opacity:0; pointer-events:none; }
+.ag-box { display:inline-flex; align-items:center; gap:4px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); font-size:14px; font-weight:600; color:var(--muted); }
+.ag-box svg { opacity:.35; }
+.ag-ok input:checked + .ag-box { color:var(--ok); border-color:color-mix(in srgb, var(--ok) 50%, transparent); background:color-mix(in srgb, var(--ok) 10%, transparent); }
+.ag-ok input:checked + .ag-box svg { opacity:1; }
+.ag-ok input:focus-visible + .ag-box { outline:2px solid var(--accent); outline-offset:2px; }
+.ag-ahead { padding:14px 0; text-align:center; font-weight:600; font-size:17px; }
+.ag-line { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:52px; padding:4px 0; border-bottom:1px solid var(--line); }
+.ag-panel > :last-child, .ag-panel > :last-child > summary { border-bottom:0; }
+.ag-more > summary { list-style:none; cursor:pointer; }
+.ag-more > summary::-webkit-details-marker { display:none; }
+.ag-line select { max-width:55%; }
+.ag-card { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0 8px 12px; font-size:14px; border-bottom:1px solid var(--line); }
+.ag-card select { max-width:50%; }
+.one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ag-bar .rb-acts { padding-right:0; }

@@ -96,6 +96,14 @@ def long_date(value) -> str:
     return f"{day:%B} {day.day}, {day.year}" if day else ""
 
 
+def weekday_date(value) -> str:
+    """'Thu, Dec 3' (with the year when it isn't this year): tells batches apart at a glance (#62)."""
+    day = _day(value)
+    if not day:
+        return ""
+    return f"{day:%a}, {day:%b} {day.day}" + (f", {day.year}" if day.year != today().year else "")
+
+
 def short_date(value) -> str:
     """'Oct 10, 2026'."""
     day = _day(value)

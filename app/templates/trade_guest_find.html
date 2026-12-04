@@ -1,0 +1,30 @@
+{% extends "public_base.html" %}
+{# The live trade link (#62): Find this card for one of the other person's photos. #}
+{% block title %}Find this card{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}">{% endblock %}
+{% block content %}
+{% set item = "/t/" ~ token ~ "/item/" ~ s.id %}
+<div class="tg-top">
+  <a class="tg-icon" href="{{ item }}?pile={{ pile }}" aria-label="Back to the photo">&larr;</a>
+  <div class="tg-title"><h1>Find this card</h1></div>
+</div>
+<form method="get" action="{{ item }}/find" class="tg-fields">
+  <input type="hidden" name="pile" value="{{ pile }}">
+  <label>Name <input name="name" value="{{ q.name }}" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+  <label>Number <input name="number" value="{{ q.number }}" autocomplete="off"></label>
+  <label>Set <input name="code" value="{{ q.code }}" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+  <button>Search</button>
+</form>
+<div class="tg-results">
+  {% for c in results %}
+  <form method="post" action="{{ item }}/found">
+    <input type="hidden" name="card_id" value="{{ c.id }}"><input type="hidden" name="set_id" value="{{ c.set_id }}">
+    <input type="hidden" name="lang" value="{{ c.lang or lang }}"><input type="hidden" name="pile" value="{{ pile }}">
+    <button class="tg-result">{% set cp = pics(our_card_id(c.id, c.lang or lang), c.image) %}{% if cp %}<img src="{{ cp[0][0] }}" alt="" loading="lazy">{% else %}<span class="tg-ph">#{{ c.number }}</span>{% endif %}
+      <b class="one">{{ en_name(c.name, c.lang or lang).en }}</b><span class="muted cno">#{{ c.number }}</span><span class="muted one">{{ scan_set(c.set_id, c.set_name, c.lang or lang) }}</span></button>
+  </form>
+  {% endfor %}
+</div>
+{% if asked and not results %}<p class="muted">No cards match.</p>{% elif not asked %}<p class="muted">Type a name, number or set, then Search. Tap a card to use it.</p>{% endif %}
+{% endblock %}
+{% block footer %}{% endblock %}

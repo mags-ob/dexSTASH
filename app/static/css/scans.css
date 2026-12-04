@@ -1,4 +1,23 @@
-  .batch-line { display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
-  .batch-line:first-child { border-top:0; }
+  /* #62 The Scan tab: Start Scan and Start Trade, then the batches To review and Completed. */
   .sc-starts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sc-starts button { min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
   .sc-trade { border:1px solid var(--accent); }
+  .sc-h { font-size:14px; font-weight:500; color:var(--muted); margin:18px 2px 8px; }
+  .sc-list { padding:0 14px; }
+  .bl-row { display:flex; gap:8px; align-items:center; border-top:1px solid var(--line); }
+  .bl-row:first-child { border-top:0; }
+  .batch-line { flex:1; min-width:0; display:flex; gap:12px; align-items:center; padding:12px 0; color:inherit; text-decoration:none; }
+  /* Delete: a trash button that asks first (4 Dec). */
+  .bl-del { flex:none; width:40px; height:40px; min-height:0; padding:0; display:grid; place-items:center; border-radius:10px;
+            background:var(--surface); color:var(--danger-text, #c0261b); border:1px solid var(--line); box-shadow:0 1px 0 var(--line); }
+  .bl-del:active { transform:translateY(1px) scale(.96); box-shadow:none; }
+  .bl-sub .spin { width:10px; height:10px; vertical-align:-1px; }
+  .bl-main { flex:1; min-width:0; display:grid; line-height:1.35; }
+  .bl-main b { font-weight:600; }
+  .bl-sub { font-size:13px; }
+  .bl-end { flex:none; display:grid; justify-items:end; line-height:1.35; font-variant-numeric:tabular-nums; font-weight:600; }
+  .bl-review { font-size:13px; font-weight:500; }
+  .amber { color:#a86200; }
+  :root[data-mode=dark] .amber { color:#f0a83c; }
+  .sc-clear { margin:10px 0 0; text-align:center; }
+  .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

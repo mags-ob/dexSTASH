@@ -619,6 +619,44 @@ def _step_20(conn) -> None:
                  ("scans", "from_line", "INTEGER"), ("inventory_log", "note", "TEXT"))
 
 
+TRADE_INVITES = """CREATE TABLE IF NOT EXISTS trade_invites (
+    id         INTEGER PRIMARY KEY,
+    batch_id   INTEGER NOT NULL,            -- the trade (a scan batch with trade_with)
+    token      TEXT NOT NULL UNIQUE,        -- the link's random part, /t/<token>
+    code_hash  TEXT NOT NULL,               -- scrypt$salt$hash of the 6-character code
+    device     TEXT,                        -- the one phone that entered the code (a random id in its pass)
+    can_add    INTEGER NOT NULL DEFAULT 1,  -- the other person can add and review their own side
+    wrong      INTEGER NOT NULL DEFAULT 0,  -- wrong codes so far; at 10 the invite stops
+    seen_at    TEXT,                        -- the guest's screen last asked for the trade (connected: under 15 s)
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,               -- 4 hours after it was made
+    ended_at   TEXT,
+    ended_why  TEXT                         -- finished | deleted | replaced | tries
+)"""
+TRADE_AGREED = """CREATE TABLE IF NOT EXISTS trade_agreed (
+    batch_id INTEGER NOT NULL,
+    side     TEXT NOT NULL,                 -- mine | theirs
+    rev      INTEGER NOT NULL,              -- the trade's rev when they agreed: it counts only while it still matches
+    at       TEXT NOT NULL,
+    PRIMARY KEY (batch_id, side)
+)"""
+
+
+def _step_21(conn) -> None:
+    """The live trade link (#62): an invite for the other person (link, code, one phone, 4 hours), each side's
+    agreement with the trade's rev, and which photos the other person sent."""
+    conn.execute(TRADE_INVITES)
+    conn.execute("CREATE INDEX IF NOT EXISTS trade_invites_by_batch ON trade_invites(batch_id)")
+    conn.execute(TRADE_AGREED)
+    _add_columns(conn, ("scans", "by_guest", "INTEGER NOT NULL DEFAULT 0"))
+
+
+def _step_22(conn) -> None:
+    """A trade price (#62): Add price on a trade keeps a price on that photo only, in US dollars per copy. It counts
+    while the card has no price from a source; the history at Finish keeps what each card was traded at."""
+    _add_columns(conn, ("scans", "trade_price", "REAL"))
+
+
 def _time_defaults(conn) -> None:
     """A table made before 0.19 keeps its old default time (datetime('now'): a space, no Z), as SQLite can't change
     a default. A trigger rewrites a time filled in that way as it's saved."""
@@ -632,11 +670,28 @@ def _time_defaults(conn) -> None:
                          f"UPDATE \"{table}\" SET {name} = strftime('{clock.FORMAT}', NEW.{name}) WHERE rowid = NEW.rowid; END")
 
 
+def _step_23(conn) -> None:
+    """Inactive batches (#62, 4 Dec): each batch keeps when anything in it last changed (a photo read or answered,
+    the note, Add), so the Scan tab can put batches untouched for 24 hours under Inactive batches."""
+    _add_columns(conn, ("scan_batches", "touched_at", "TEXT"))
+    conn.execute("UPDATE scan_batches SET touched_at = COALESCE((SELECT MAX(created_at) FROM scans s WHERE s.batch_id = "
+                 "scan_batches.id), created_at) WHERE touched_at IS NULL")
+    stamp = f"strftime('{clock.FORMAT}', 'now')"
+    for event in ("INSERT", "UPDATE"):
+        conn.execute(f"""CREATE TRIGGER IF NOT EXISTS scans_touch_batch_{event.lower()} AFTER {event} ON scans BEGIN
+                             UPDATE scan_batches SET touched_at = {stamp} WHERE id = NEW.batch_id;
+                         END""")
+    conn.execute(f"""CREATE TRIGGER IF NOT EXISTS scan_batches_touch AFTER UPDATE ON scan_batches
+                     WHEN NEW.touched_at IS OLD.touched_at BEGIN
+                         UPDATE scan_batches SET touched_at = {stamp} WHERE id = NEW.id;
+                     END""")
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
-               (20, _step_20)]
-LATEST = 20
+               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23)]
+LATEST = 23
 
 
 def init(conn: sqlite3.Connection) -> None:

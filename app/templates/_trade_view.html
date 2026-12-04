@@ -1,0 +1,39 @@
+{# View (#62, 4 Dec): a card on the other side of a live trade, to look at only: on the other person's phone for
+   your cards, and on yours for theirs while they're on the trade. The photo beside the match, the price, its
+   sources and links, and how it's set (printing, condition, quantity) as text; ✕ back to the trade, Back / Next
+   through that side's cards. Needs: photo_src, owner_label (whose card), cp (pictures), current, info, summary,
+   at, total, close_href, back_href, next_href, note. #}
+<link rel="stylesheet" href="{{ asset("css/trade-view.css") }}">
+<div class="tv-top">
+  <a class="tv-icon" href="{{ close_href }}" aria-label="Back to the trade">{{ icon("x", 22) }}</a>
+  <div class="tv-title"><h1>View</h1><span class="muted">{{ owner_label }}'s card{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
+</div>
+{% if note %}<p class="banner tv-note"><span class="tv-dot" aria-hidden="true"></span>{{ note }}</p>{% endif %}
+<div class="tv-mat">
+  <figure>{% if photo_src %}<img src="{{ photo_src }}" alt="{{ owner_label }}'s photo">{% else %}<div class="tv-ph">?</div>{% endif %}<figcaption>{{ owner_label }}'s photo</figcaption></figure>
+  <figure>{% if current %}{% if cp %}<img src="{{ cp[0][0] }}" alt="{{ en_name(current.name, current.lang or "en").en }}">{% else %}<div class="tv-ph">#{{ current.number }}</div>{% endif %}<figcaption>The match</figcaption>
+    {% else %}<div class="tv-ph">?</div><figcaption>No match yet</figcaption>{% endif %}</figure>
+</div>
+{% if current %}
+<div class="tv-who">
+  <div style="min-width:0"><h2 class="one">{{ en_name(current.name, current.lang or "en").en }}</h2>
+    <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
+  <div class="tv-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
+</div>
+{% if info %}
+<div class="panel tv-lines">
+  {% for l in info.lines %}<div class="tv-line"><span>{{ l.name }}{% if l.note %} <span class="muted">&middot; {{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}
+  <div class="tv-links">
+    <a href="{{ info.tcg_url }}" target="_blank" rel="noopener noreferrer">{{ "TCGplayer" if info.tcg_exact else "Search TCGplayer" }} &#8599;</a>
+    <a href="{{ info.pc_url }}" target="_blank" rel="noopener noreferrer">{{ "PriceCharting" if info.pc_exact else "Search PriceCharting" }} &#8599;</a>
+    {% if info.ct_url %}<a href="{{ info.ct_url }}" target="_blank" rel="noopener noreferrer">{{ "CardTrader" if info.ct_exact else "Search CardTrader" }} &#8599;</a>{% endif %}
+    {% if info.ebay_url %}<a href="{{ info.ebay_url }}" target="_blank" rel="noopener noreferrer">eBay sold &#8599;</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% if summary %}<p class="muted tv-sum">{{ summary }}</p>{% endif %}
+{% endif %}
+<div class="tv-foot">
+  {% if back_href %}<a class="btn quiet" href="{{ back_href }}">{{ icon("back", 16) }} Back</a>{% else %}<span class="btn quiet" aria-disabled="true">{{ icon("back", 16) }} Back</span>{% endif %}
+  {% if next_href %}<a class="btn quiet" href="{{ next_href }}">Next {{ icon("right", 16) }}</a>{% else %}<a class="btn quiet" href="{{ close_href }}">Done</a>{% endif %}
+</div>
