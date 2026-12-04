@@ -274,6 +274,10 @@ screens don't exist yet, so they aren't captures of the running app. Dark mode i
 
 #### Live link: architecture and security review (4 Dec)
 
+Wireframe 13 ([guest screens](../specs/wireframes/scan-batch-review/13-trade-link-guest.png)): the Invite sheet with
+the 6-character code, connected and the switch; the guest's Enter the code page; the pages when an invite can't be
+used. The QR code drawn is a stand-in.
+
 The review (https://claude.ai/artifact/KPhLjooFV6PhPLGP1SB4Gr) changes the plan above. The designer agreed to
 it on 4 Dec, with two changes: the guest sees the photos taken, and an invite lasts at most 4 hours. Building it
 still needs a go.
