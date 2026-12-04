@@ -270,3 +270,13 @@ def test_light_mode_gets_ios_light_status_bar(client):
     main.conn.commit()
     assert 'apple-mobile-web-app-status-bar-style" content="default"' in client.get("/").text
     assert "background:#1d1d1f; pointer-events:none" not in (ROOT / "app/static/css/base.css").read_text()
+
+
+def test_dark_mode_uses_normal_status_bar_so_ios_does_not_blur_header(client):
+    """iOS 26 and later blur the top of a Home Screen app when the status bar is see-through (#140)."""
+    _setup_with_set(client)
+    page = client.get("/").text
+    assert 'apple-mobile-web-app-status-bar-style" content="default"' in page
+    assert "black-translucent" not in page
+    css = (ROOT / "app/static/css/base.css").read_text()
+    assert "top:calc(env(safe-area-inset-top) + 12px)" in css
