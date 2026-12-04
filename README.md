@@ -2,41 +2,45 @@
 
 <h1 align="center">dexSTASH</h1>
 
-<p align="center">A self-hosted Pokémon card collection app for your phone. Track every set you're completing, find any card in every language grouped by its art, scan cards in batches or for a trade, and keep an eye on what your collection is worth, on your own server.</p>
+<p align="center"><strong>Your Pokémon card collection, on your phone, on your own server.</strong><br>
+Track set completion, find any card in any language, scan cards in batches and watch what your collection is worth.</p>
 
 <p align="center">
-<a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-blue" alt="Licence: AGPL-3.0"></a>
 <a href="https://github.com/mags-ob/dexSTASH/releases/latest"><img src="https://img.shields.io/github/v/release/mags-ob/dexSTASH?color=purple&label=version" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-blue" alt="Licence: AGPL-3.0"></a>
+<img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED" alt="Docker: amd64 and arm64">
 </p>
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-light.png" width="200" alt="Home: the collection's value, card count, most valuable card and recently added cards"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/set-dark.png"><img src="docs/screenshots/set-light.png" width="200" alt="A set page: 14 of 20 cards, sorted by value"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/card-dark.png"><img src="docs/screenshots/card-light.png" width="200" alt="A card page with its price"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/card-dark.png"><img src="docs/screenshots/card-light.png" width="200" alt="A card page with its language and price"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/my-stash-dark.png"><img src="docs/screenshots/my-stash-light.png" width="200" alt="My Stash: every card you have"></picture>
 </p>
 
-<p align="center"><sub>Screenshots use the made-up demo set from <code>tools/demo_data.py</code>, not real card art. They follow your GitHub theme, light or dark.</sub></p>
+<p align="center"><sub>Screenshots show the made-up demo set from <code>tools/demo_data.py</code>, not real card art.</sub></p>
 
-## Features
+## What it does
 
-- **Set completion:** how much of each set you have, secret rares counted apart.
-- **Find any card** in every language TCGdex covers, by name or by describing the Pokémon. The same art in English, Japanese and Chinese shows once.
-- **Scan cards** in batches with your phone's camera.
-- **Trade:** scan your cards and theirs, compare each side's total, and finish the trade to update your stash.
-- **Prices** from TCGplayer, CardTrader and PriceCharting, averaged, with history and top movers.
-- **Binders and chases:** binders you can share, chases, conditions, spending and pack pulls, with shared logins.
-- **Nightly jobs:** backups and price updates run on their own.
+| Feature | What you get |
+| --- | --- |
+| **Sets** | How much of each set you have, with secret rares counted apart. |
+| **Find** | Any card in every language TCGdex covers, plus mainland Chinese cards, by name or by describing the Pokémon. The same art in several languages shows once. |
+| **Pokémon and artists** | A page for each Pokémon and artist, with cards grouped into arts: the same illustration in English, Japanese and Chinese. Follow one, and new cards come in with the nightly update. |
+| **Scan** | Photograph cards in batches with your phone. Off until an admin turns it on. |
+| **Trade** | Scan your cards and theirs, compare totals, and your stash updates when you finish. |
+| **Prices** | TCGplayer, CardTrader and PriceCharting, averaged, with history and top movers. Updated nightly. |
+| **Organise** | Binders you can share by link, chases (cards, a Pokémon or an artist), conditions, spending and pack pulls. |
+| **Household** | Several logins sharing one collection, with who added what. |
+| **Your data** | Import and export CSV (including Collectr format). Nightly backups, and a backup before every upgrade. |
 
 ## What you need
 
-- A computer, NAS or small server with Docker and Docker Compose (amd64 or arm64).
-- About 0.5 GB of memory, or about 2 GB with scanning on.
-- A domain name and HTTPS, so phones can sign in and use the camera. The setup guide shows how, including a free DuckDNS name and a bundled Caddy.
+- A computer, NAS or small server with **Docker Compose** (amd64 or arm64).
+- **Memory:** about 150 MB idle without scanning; up to 2 GB with scanning on.
+- **A domain with HTTPS,** so phones can sign in and use the camera. The [setup guide](docs/deploy.md) covers a free DuckDNS name and the bundled Caddy.
 
 ## Quick start
-
-On your server:
 
 ```sh
 mkdir dexstash && cd dexstash
@@ -44,101 +48,86 @@ curl -fsSLO https://raw.githubusercontent.com/mags-ob/dexSTASH/main/docker-compo
 curl -fsSL -o .env https://raw.githubusercontent.com/mags-ob/dexSTASH/main/.env.example
 ```
 
-**If you already run a reverse proxy in Docker** (Caddy, Nginx, Traefik): in `.env`, set `DEXSTASH_NETWORK` to the Docker network your proxy is on and `DEXSTASH_NETWORK_EXTERNAL=true`, point your domain at `dexstash:8000`, then start it:
+Then pick one:
+
+<table>
+<tr><th>You already run a reverse proxy in Docker</th><th>You don't</th></tr>
+<tr><td valign="top">
+
+In `.env`, set `DEXSTASH_NETWORK` to your proxy's Docker network and `DEXSTASH_NETWORK_EXTERNAL=true`. Point your domain at `dexstash:8000`.
 
 ```sh
 docker compose up -d
 ```
 
-**If you don't,** use the bundled Caddy. Your domain must point at your server, with ports 80 and 443 forwarded to it. Set `DEXSTASH_DOMAIN` in `.env`, then:
+</td><td valign="top">
+
+Point your domain at your server and forward ports 80 and 443. Set `DEXSTASH_DOMAIN` in `.env`.
 
 ```sh
-mkdir deploy && curl -fsSL -o deploy/Caddyfile https://raw.githubusercontent.com/mags-ob/dexSTASH/main/deploy/Caddyfile
+mkdir deploy && curl -fsSL -o deploy/Caddyfile \
+  https://raw.githubusercontent.com/mags-ob/dexSTASH/main/deploy/Caddyfile
 docker compose --profile caddy up -d
 ```
 
-Open your domain. The first visit asks for a one-time setup code, which is in the app's log (`docker logs dexstash`), and then a short setup wizard runs.
+</td></tr>
+</table>
 
-**The full setup guide is [docs/deploy.md](docs/deploy.md):** every step, HTTPS, scanning, backups and updating.
+Open your domain and enter the one-time setup code from `docker logs dexstash`. A short wizard does the rest.
 
-## Where data comes from
-
-The app downloads card data and prices into your own `data/` folder while it runs; none of it is in this repository. [NOTICE.md](NOTICE.md) credits each source and its terms.
-
-| Source | What it gives | Status |
-| --- | --- | --- |
-| [TCGdex](https://tcgdex.dev) | Sets, cards and card pictures | Always on |
-| [PokéAPI](https://pokeapi.co) | Pokémon names, types and sprites | Always on |
-| [TCGCSV](https://tcgcsv.com) | TCGplayer's daily prices | On, can be turned off |
-| [European Central Bank](https://www.ecb.europa.eu) | Exchange rates | On, can be turned off |
-| [CardTrader](https://www.cardtrader.com/docs/api/full/reference) and [PriceCharting](https://www.pricecharting.com/api-documentation) | More prices | Optional, with your own API key |
-| Limitless TCG | Japanese card pictures TCGdex lacks | Optional |
-| [PTCG-CHS-Datasets](https://github.com/duanxr/PTCG-CHS-Datasets) and [PTCG-card-data](https://github.com/zsjy947/PTCG-card-data) | Mainland Chinese cards | Optional |
-| [Bulbapedia](https://bulbapedia.bulbagarden.net) | Pokémon descriptions for Describe search | Optional |
-| CLIP picture model | Enhanced Search and scanning | Optional |
-
-Optional sources are off until an admin turns them on or downloads them in the app. API keys go in Data sources › Prices › API keys.
+> [!TIP]
+> The **[full setup guide](docs/deploy.md)** covers every step, including HTTPS, scanning, backups and updating.
 
 ## Guides
 
-- [Setup](docs/deploy.md): installing on your server, step by step.
-- [Configuration](docs/configuration.md): every setting in `.env` and in the app.
-- [Updating](docs/updating.md): getting a new version, and going back.
-- [Backups and moving servers](docs/backups.md)
-- [Scanning](docs/scanning.md): the ways to run the scanner.
-- [Data sources](docs/data-sources.md): where prices, cards and pictures come from, in full.
+| Guide | Covers |
+| --- | --- |
+| [Setup](docs/deploy.md) | Installing on your server, step by step |
+| [Configuration](docs/configuration.md) | Every setting in `.env` and in the app |
+| [Updating](docs/updating.md) | Getting a new version, and going back |
+| [Backups](docs/backups.md) | Backing up and moving servers |
+| [Scanning](docs/scanning.md) | The ways to run the scanner |
+| [Data sources](docs/data-sources.md) | Where cards, pictures and prices come from |
+
+## Where data comes from
+
+Card data and prices download into your own `data/` folder while the app runs; none of it is in this repository.
+
+- **Always on:** [TCGdex](https://tcgdex.dev) (sets, cards, pictures) and [PokéAPI](https://pokeapi.co) (Pokémon names, types, sprites).
+- **On by default:** [TCGCSV](https://tcgcsv.com) (TCGplayer prices) and the [European Central Bank](https://www.ecb.europa.eu) (exchange rates).
+- **Optional:** CardTrader and PriceCharting prices (your own API key), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+
+[NOTICE.md](NOTICE.md) credits each source and its terms.
 
 ## Development
+
+FastAPI, Jinja and htmx on SQLite. No JavaScript build step.
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements/requirements.lock pytest
-python -m pytest -q                              # the whole suite; no network needed
+python -m pytest -q                                # no network needed
+DEXSTASH_HTTPS_ONLY=0 python tools/demo_data.py    # optional: demo data in an empty data folder (misty / pikachu123)
 DEXSTASH_HTTPS_ONLY=0 uvicorn app.main:app --reload
 ```
 
-- `tools/demo_data.py` fills an empty data folder with a made-up set and collection (sign in as `misty` / `pikachu123`). It's how the screenshots were made.
-- `tools/make_logo.py` draws the logo and app icons.
-- `tools/make_diagrams.py` draws the two architecture diagrams.
-- [docs/architecture.md](docs/architecture.md) explains how the app fits together, with diagrams and a map from each page to its code and tables.
-- [docs/specs/](docs/specs/README.md) holds a spec for each part of the app: what it does and what a change must keep true.
-- [AGENTS.md](AGENTS.md) is for anyone working with an AI coding assistant.
+To run your own build in Docker: clone the repo, `cp .env.example .env`, then `docker compose up -d --build`.
 
-The app is FastAPI with Jinja templates and htmx, and SQLite. There's no JavaScript build step.
+Start with [docs/architecture.md](docs/architecture.md) and the [specs](docs/specs/README.md). [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the code style, [docs/lifecycle.md](docs/lifecycle.md) how a change becomes a release, and [AGENTS.md](AGENTS.md) the rules for AI coding assistants.
 
-### Building from source
+## Help
 
-```sh
-git clone https://github.com/mags-ob/dexSTASH.git dexstash
-cd dexstash
-cp .env.example .env
-docker compose up -d --build
-```
+- **Questions and ideas:** [Discussions](https://github.com/mags-ob/dexSTASH/discussions)
+- **Something broken:** [open an issue](https://github.com/mags-ob/dexSTASH/issues/new/choose)
+- **Security problem:** report it privately as [SECURITY.md](.github/SECURITY.md) describes, not in an issue
+- **What changed:** [CHANGELOG.md](CHANGELOG.md)
 
-The rest of [Quick start](#quick-start) is the same. To update, `git pull` and run `docker compose up -d --build` again.
+## Built with AI
 
-## Getting help
+dexSTASH is built with Anthropic's Claude. Claude writes most of the code, tests and docs, and the designer approves each plan before any code and each pull request before it merges. Nothing in the app is sent to an AI service: scanning runs on your own server.
 
-- **Questions and ideas:** [GitHub Discussions](https://github.com/mags-ob/dexSTASH/discussions).
-- **Something broken:** [open an issue](https://github.com/mags-ob/dexSTASH/issues/new/choose); the form asks for your version and what you saw.
-- **A security problem:** don't open an issue; [SECURITY.md](.github/SECURITY.md) says how to report it privately.
+## Licence
 
-## Contributing, security and licence
+Free software under the [GNU AGPL v3.0](LICENSE): if you run a changed copy for other people, offer them your changes too. Card data, pictures, sprites, prices and models are under their own terms; see [NOTICE.md](NOTICE.md).
 
-- [CONTRIBUTING.md](.github/CONTRIBUTING.md): running the tests and the code style.
-- [docs/lifecycle.md](docs/lifecycle.md): how a change moves from an issue to a release.
-- [SECURITY.md](.github/SECURITY.md): how to report a security problem privately.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
-
-dexSTASH is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a changed copy for other people, offer them your changes too. Card data, pictures, sprites, prices and models come from other sources under their own terms; see [NOTICE.md](NOTICE.md).
-
-dexSTASH is a fan project. It is not affiliated with, endorsed by or sponsored by Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.
-
-## Use of AI
-
-dexSTASH is built and maintained with Anthropic's Claude.
-
-- **Code:** Claude writes most of the code, tests and docs; the designer reviews every change before it's merged.
-- **Process:** each change is an issue that moves through Define, Build, Validate and Done ([docs/lifecycle.md](docs/lifecycle.md)). The designer approves the plan before any code and the pull request before it's merged, to keep the app accurate and stable.
-- **Rules:** [AGENTS.md](AGENTS.md) and [rules/](rules/) keep personal details, secrets and unlicensed data out, and keep the code consistent.
-- **In the app:** nothing is sent to an AI service; scanning runs on your own server.
+<sub>dexSTASH is a fan project, not affiliated with, endorsed by or sponsored by Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.</sub>
