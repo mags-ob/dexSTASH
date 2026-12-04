@@ -1,6 +1,6 @@
 /* #62 The review page: phone width first. The top bar and the footer stay put; the page scrolls between. */
 body:has(.rv-page) .page-head { display:none; }
-.rv-page { margin:-8px -4px 0; }
+.rv-page { margin:-8px 0 0; }
 .rv-top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:6px; padding:6px 0; background:var(--surface);
           margin:0 -16px; padding-inline:8px; }
 .rv-icon { width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none;
@@ -57,8 +57,11 @@ body:has(.rv-foot) main { padding-bottom:calc(var(--tabbar) + 100px + env(safe-a
 @media (max-width: 819px) { .rv-foot { bottom:calc(var(--tabbar) + env(safe-area-inset-bottom)); } }
 /* Find this card: the boxes at the top, the results, Use pinned at the foot. */
 dialog.find-sheet { display:none; }
-dialog.find-sheet[open] { display:flex; flex-direction:column; max-height:92dvh; }
-dialog.find-sheet .sheet-body { overflow:auto; flex:1; }
+/* A set height (not just a most), so Safari never squeezes the results away: the boxes and results scroll between
+   the heading and Use. */
+dialog.find-sheet[open] { display:flex; flex-direction:column; height:88vh; height:88dvh; max-height:88dvh; overflow:hidden; }
+dialog.find-sheet .sheet-head, dialog.find-sheet .find-foot { flex:none; }
+dialog.find-sheet .sheet-body { flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; align-content:start; }
 .find-sheet .ts-fields { margin-top:0; }
 .find-sheet .sd-sets { margin-bottom:8px; }
 .find-sheet #sd-found { margin-top:12px; }
@@ -70,4 +73,6 @@ dialog.find-sheet .sheet-body { overflow:auto; flex:1; }
 @media (max-width: 819px) { body:has(.rv-page) header.top { display:none; } .rv-top { padding-top:max(6px, env(safe-area-inset-top)); } }
 .rv-mat figure:first-child { position:relative; }
 .rv-lang { position:absolute; left:4px; top:4px; margin:0; }
-.rv-lang .bt-lang { position:static; }
+.rv-lang .bt-lang { position:static; font-size:16px; padding:4px 10px; min-height:32px; border-radius:999px; }
+/* Nothing on the review page may be wider than the phone; a box under 16px would make iOS zoom in when tapped. */
+html:has(.rv-page), body:has(.rv-page) { overflow-x:clip; }

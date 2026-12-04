@@ -7,12 +7,13 @@
 {% set searching = s.status in ("picture_waiting", "picture_searching") %}
 {% set item = "/scans/item/" ~ s.id %}
 {% set reviewing = pile == "review" %}
+{% set leave_label = "Back to the " ~ pile_title ~ " list" if pile in ("matched", "added") else "Back to the batch" %}
 <form id="rv-back" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="to" value="prev"><input type="hidden" name="pile" value="{{ pile }}"></form>
 <form id="rv-close" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="pile" value="{{ pile }}"></form>
 <div class="rv-top">
-  <button type="submit" form="rv-back" class="rv-icon" aria-label="{{ 'Previous photo' if prev_id else 'Back to the batch' }}">{{ icon("back", 22) }}</button>
+  <button type="submit" form="rv-back" class="rv-icon" aria-label="{{ 'Previous photo' if prev_id else leave_label }}">{{ icon("back", 22) }}</button>
   <div class="rv-title"><b>Review</b><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
-  <button type="submit" form="rv-close" class="rv-icon" aria-label="Back to the batch">{{ icon("x", 22) }}</button>
+  <button type="submit" form="rv-close" class="rv-icon" aria-label="{{ leave_label }}">{{ icon("x", 22) }}</button>
 </div>
 <div class="rv-prog" aria-hidden="true"><span style="width:{{ ((at / total * 100) | round(1)) if total else 0 }}%"></span></div>
 <div class="rv-body">

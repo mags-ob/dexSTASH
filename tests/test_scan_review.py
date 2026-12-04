@@ -373,7 +373,7 @@ def test_use_match_answers_moves_on_and_undo_puts_it_back(client, monkeypatch):
     assert scan["guesses"][0]["id"] == "t1-2" and not scan["checked"]
     r = client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "LP", "quantity": 1,
                                                        "next": "1", "pile": "review"}, follow_redirects=False)
-    assert r.headers["location"] == f"/scans/item/{second}/details?open=1&pile=review&undo={first}"
+    assert r.headers["location"] == f"/scans/item/{second}/details?open=1&pile=review&undo={first}&via=step"
     assert scans.get_scan(main.conn, owner, first)["checked"]
     view = client.get(r.headers["location"]).text
     assert "Ivysaur #2 matched" in view and f'/scans/item/{first}/undo' in view
@@ -389,6 +389,49 @@ def test_use_match_answers_moves_on_and_undo_puts_it_back(client, monkeypatch):
     assert r.headers["location"].startswith(f"/scans/item/{first}/details")
     r = client.post(f"/scans/item/{second}/cancel", data={"pile": "review"}, follow_redirects=False)
     assert r.headers["location"] == f"/scans/{batch['id']}"
+
+
+def test_back_retraces_the_photos_you_answered(client, monkeypatch):
+    """Back goes to the photo you were on before, even once Use match has moved it out of To review; from the
+    first photo, back and ✕ go to where review was opened: the batch, or the Matched list."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    first, second, third = _two_guesses(batch), _row(batch, status="nomatch"), _row(batch, status="nomatch")
+    r = client.get(f"/scans/{batch['id']}/review?pile=review", follow_redirects=False)
+    client.get(r.headers["location"])
+    r = client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "NM", "quantity": 1,
+                                                       "next": "1", "pile": "review"}, follow_redirects=False)
+    client.get(r.headers["location"])
+    r = client.post(f"/scans/item/{second}/pass", data={"pile": "review"}, follow_redirects=False)
+    assert r.headers["location"].startswith(f"/scans/item/{third}/details")
+    view = client.get(r.headers["location"]).text
+    assert 'aria-label="Previous photo"' in view
+    r = client.post(f"/scans/item/{third}/cancel", data={"to": "prev", "pile": "review"}, follow_redirects=False)
+    assert r.headers["location"].startswith(f"/scans/item/{second}/details")
+    client.get(r.headers["location"])
+    r = client.post(f"/scans/item/{second}/cancel", data={"to": "prev", "pile": "review"}, follow_redirects=False)
+    assert r.headers["location"].startswith(f"/scans/item/{first}/details")  # answered, no longer in To review
+    view = client.get(r.headers["location"]).text
+    assert 'aria-label="Back to the batch"' in view
+    r = client.post(f"/scans/item/{first}/cancel", data={"to": "prev", "pile": "review"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}"
+    # Opened from the Matched list: back and ✕ return to that list.
+    client.get(f"/scans/item/{first}/details?open=1&pile=matched")
+    r = client.post(f"/scans/item/{first}/cancel", data={"pile": "matched"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched"
+    r = client.post(f"/scans/item/{first}/cancel", data={"to": "prev", "pile": "matched"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched"
+
+
+def test_the_batch_note_has_an_edit_button_and_no_contact_fill(client, monkeypatch):
+    """The note's pencil is a button (Done while typing), and the box isn't called name, so the phone doesn't
+    offer a contact; the note saves under either field name."""
+    owner, batch = _batch(client)
+    page = client.get(f"/scans/{batch['id']}").text
+    note = page[page.index('class="bt-note"'):page.index("</form>", page.index('class="bt-note"'))]
+    assert 'name="note"' in note and 'name="name"' not in note and "data-edit-note" in note and "data-done-note" in note
+    client.post(f"/scans/{batch['id']}/name", data={"note": "Binder 2"})
+    assert scans.get_batch(main.conn, owner, batch["id"])["name"] == "Binder 2"
 
 
 def test_remove_photo_moves_it_to_removed_and_opens_the_next(client, monkeypatch):

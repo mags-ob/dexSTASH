@@ -6,6 +6,19 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     const b = e.target.closest("[data-open-sheet]");
     if (b) document.getElementById(b.dataset.openSheet).showModal();
   });
+  // The note: Edit puts the cursor at its end; Done closes the keyboard (the change saves it).
+  document.addEventListener("pointerdown", e => {
+    const note = document.querySelector(".bt-note input");
+    if (!note) return;
+    if (e.target.closest("[data-edit-note]")) {
+      e.preventDefault();
+      note.focus();
+      note.setSelectionRange(note.value.length, note.value.length);
+    } else if (e.target.closest("[data-done-note]")) {
+      e.preventDefault();
+      note.blur();
+    }
+  });
   document.querySelectorAll("dialog.sheet").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   const from = document.querySelector(".from-form");
   from?.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {

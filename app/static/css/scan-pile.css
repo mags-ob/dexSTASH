@@ -3,15 +3,15 @@
 .pl-list { padding:2px 14px; }
 .pl-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
 .pl-row:first-child { border-top:0; }
-.pl-pic { width:44px; flex:none; }
-.pl-pic img, .pl-pic .card-ph { width:100%; border-radius:4px; display:block; }
+.pl-pic { width:60px; flex:none; }
+.pl-pic img, .pl-pic .card-ph:not([hidden]) { width:100%; border-radius:5px; display:block; }
 .pl-main { flex:1; min-width:0; display:grid; line-height:1.3; }
 .pl-main .muted { font-size:13px; }
 .pl-price { flex:none; font-variant-numeric:tabular-nums; font-weight:600; }
 .pl-row form { margin:0; flex:none; }
 .pl-row form button { min-height:40px; padding:6px 12px; }
 .pl-price-row { flex-wrap:wrap; }
-.pl-add { display:flex; gap:6px; flex:1 1 100% !important; padding-left:56px; }
+.pl-add { display:flex; gap:6px; flex:1 1 100% !important; padding-left:72px; }
 .pl-add input { flex:1; min-width:0; }
 .pl-help { font-size:13px; margin:10px 2px; }
 .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

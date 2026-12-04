@@ -1341,7 +1341,7 @@ def test_scan_details_tabs_pick_and_next(client, monkeypatch):
     # Save & next opens the next photo (round 8).
     r = client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "NM", "quantity": 1, "next": "1"},
                     follow_redirects=False)
-    assert r.headers["location"] == f"/scans/item/{second}/details?open=1&pile=review&undo={first}"
+    assert r.headers["location"] == f"/scans/item/{second}/details?open=1&pile=review&undo={first}&via=step"
     client.post(f"/scans/item/{first}/add")
     [h] = inventory.holdings(main.conn, owner, "t1-2")
     assert (h["variant"], h["condition"], h["quantity"]) == ("normal", "NM", 1)
@@ -1521,7 +1521,7 @@ def test_card_view_cancel_puts_the_old_match_back_and_save_next_skips_reading(cl
     client.get(f"/scans/item/{first}/details?open=1&pile=review")
     r = client.post(f"/scans/item/{first}/save", data={"variant": "normal", "condition": "NM", "quantity": 1, "next": "1",
                                                        "pile": "review"}, follow_redirects=False)
-    assert r.headers["location"] == f"/scans/item/{third}/details?open=1&pile=review&undo={first}"
+    assert r.headers["location"] == f"/scans/item/{third}/details?open=1&pile=review&undo={first}&via=step"
     assert scans.get_scan(main.conn, owner, first)["checked"] == 1
     r = client.post(f"/scans/item/{third}/save", data={"variant": "normal", "condition": "NM", "quantity": 1, "next": "1",
                                                        "pile": "review"}, follow_redirects=False)

@@ -1,7 +1,15 @@
   /* #62 The batch screen: the note as title, the figures, the piles, Reading and Removed. */
-  .bt-note { display:flex; align-items:center; gap:6px; margin:4px 0 0; color:var(--muted); }
-  .bt-note input { flex:1; min-width:0; border:0; background:none; padding:2px 0; font:inherit; font-size:22px; font-weight:600; color:var(--fg); }
-  .bt-note input:focus { outline:none; border-bottom:2px solid var(--accent); }
+  /* The note reads as the title; tapped or Edit, it becomes a clear box with Done beside it. */
+  .bt-note { display:flex; align-items:center; gap:8px; margin:4px 0 0; color:var(--muted); }
+  .bt-note input { flex:1; min-width:0; min-height:44px; border:1px solid transparent; border-radius:10px; background:none;
+                   padding:4px 0; font:inherit; font-size:22px; font-weight:600; color:var(--fg); transition:padding .15s; }
+  .bt-note input:focus, .bt-note input:focus-visible { outline:none; padding:4px 10px; border-color:var(--accent);
+                   background:var(--bar); box-shadow:0 0 0 3px var(--accent-soft); }
+  .bt-edit, .bt-done { flex:none; width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center;
+                       border:1px solid var(--line); background:var(--surface); color:var(--fg); }
+  .bt-done { display:none; background:var(--accent); border-color:var(--accent); color:var(--on-accent, #fff); }
+  .bt-note:focus-within .bt-edit { display:none; }
+  .bt-note:focus-within .bt-done { display:grid; }
   .bt-line { margin:2px 0 10px; font-size:13px; }
   .bt-figs { padding:0; overflow:hidden; }
   .bt-fig-row { display:grid; grid-template-columns:1.5fr 1fr 1fr; }
@@ -14,20 +22,20 @@
              border:0; border-top:1px solid var(--line); border-radius:0; background:none; color:var(--fg); font-size:14px; font-weight:400; text-align:left; }
   .bt-from .one { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .piles { margin-top:10px; padding:0 14px; }
-  .pile { display:flex; align-items:center; gap:14px; min-height:72px; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
+  .pile { display:flex; align-items:center; gap:14px; min-height:96px; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
   .pile:first-child { border-top:0; }
   .pile-main { flex:1; min-width:0; display:grid; line-height:1.35; }
   .pile-main b { font-weight:500; }
   .pile-main span { font-size:14px; }
   .pile-val { flex:none; font-weight:600; font-variant-numeric:tabular-nums; }
   .pile-act { flex:none; min-height:38px; padding:6px 14px; font-size:15px; background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:10px; }
-  .pile-stack { position:relative; width:42px; height:52px; flex:none; }
-  .pile-stack .ps { position:absolute; left:0; top:0; width:34px; height:47px; border-radius:4px; overflow:hidden; background:var(--bar);
+  .pile-stack { position:relative; width:60px; height:78px; flex:none; }
+  .pile-stack .ps { position:absolute; left:0; top:0; width:52px; height:72px; border-radius:5px; overflow:hidden; background:var(--bar);
                     border:1px solid var(--line); box-shadow:0 1px 2px rgba(0,0,0,.12); }
   .pile-stack .ps:nth-child(2) { left:2px; top:2px; } .pile-stack .ps:nth-child(3) { left:4px; top:3px; } .pile-stack .ps:nth-child(4) { left:6px; top:4px; }
-  .pile-stack .ps img, .pile-stack .ps .card-ph { width:100%; height:100%; object-fit:cover; display:block; }
+  .pile-stack .ps img, .pile-stack .ps .card-ph:not([hidden]) { width:100%; height:100%; object-fit:cover; display:block; }
   .pile-stack.n0 .ps, .pile-stack.n0 { background:none; }
-  .pile-stack.n0::before { content:""; position:absolute; left:2px; top:2px; width:34px; height:47px; border-radius:4px; border:1.5px dashed var(--line); }
+  .pile-stack.n0::before { content:""; position:absolute; left:2px; top:2px; width:52px; height:72px; border-radius:5px; border:1.5px dashed var(--line); }
   .p-review .pile-stack.n0::before, .p-noprice .pile-stack::before { border-color:#c27a00; }
   .bt-reading { margin-top:10px; padding:12px 14px; }
   .bt-reading-top { display:flex; align-items:center; gap:8px; }

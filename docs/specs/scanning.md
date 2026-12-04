@@ -83,14 +83,16 @@ for a person to check and add them, all on the household's own server with no cl
     **Removed** row with Put back shows when something was removed. Empty piles hide. The page asks every few
     seconds and draws the piles again only when a photo changed. The footer has Add N to My Stash and a round
     camera button. There's no banner at the top.
-16. Review opens the review page on a pile's first photo: back (the previous photo), "Review · To review · 3
+16. Review opens the review page on a pile's first photo: back (the photo you were on before, even one Use match
+    has moved on; from the first, where review was opened), "Review · To review · 3
     of 5", ✕ and a progress bar; the photo beside the match (with its likeness word, and the photo's language
     tag); the card's name, set, number, printing, condition and price; each source's price and the TCGplayer,
     PriceCharting, CardTrader and eBay sold links; then printing, condition (NM, LP, MP, HP, DMG), quantity,
     paid each, "Not this card? Other matches" (at most four, then Search) and Remove photo from batch.
     Tapping another match puts it in the match's place without answering. From To review the footer is Skip
     (unchanged; on to the next) and Use match (answers it and opens the next, with an Undo bar for 5
-    seconds); from Matched it's Save (back to the list). Back and ✕ throw away changes since it opened. On a
+    seconds); from Matched it's Save (back to the list). Back and ✕ throw away changes since it opened; ✕ goes to the batch, or to the Matched or Added list it
+    was opened from. On a
     trade, the next photo and the count keep to that side. Search opens the Find this card sheet: Name,
     Number and Set (typing in Set suggests sets by name or code), one results list (all three boxes first,
     then two, then one); tapping a card selects it and Use confirms. "Not there?" offers Enhanced Search,

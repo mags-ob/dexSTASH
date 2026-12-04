@@ -14,11 +14,13 @@
 {# One batch screen (#62): the note as its title, the figures (or a trade's totals and sides), the piles To review,
    Matched, Added, Duplicates and Reading, then Add N to My Stash (or Review and agree) and the camera. #}
 <link rel="stylesheet" href="{{ asset("css/scan-batch.css") }}">
-{# The note: tap to change it; empty shows the date again. #}
+{# The note: tap it or Edit to change it; empty shows the date again. The box is named note, not name, so the
+   phone doesn't offer to fill in a contact. #}
 <form class="bt-note" method="post" action="/scans/{{ batch.id }}/name" hx-post="/scans/{{ batch.id }}/name" hx-trigger="change" hx-swap="none" data-no-busy>
-  <input name="name" value="{{ batch.name or '' }}" placeholder="{{ batch.created_at | weekday_date }}" maxlength="60" aria-label="Note for this batch"
-         enterkeyhint="done" autocomplete="off" data-enter-blur>
-  {{ icon("pencil", 16) }}
+  <input name="note" value="{{ batch.name or '' }}" placeholder="{{ batch.created_at | weekday_date }}" maxlength="60" aria-label="Note for this batch"
+         enterkeyhint="done" autocomplete="off" autocorrect="off" data-enter-blur>
+  <button type="button" class="bt-edit" data-edit-note aria-label="Edit the note">{{ icon("pencil", 18) }}</button>
+  <button type="button" class="bt-done" data-done-note aria-label="Done">{{ icon("check", 20) }}</button>
 </form>
 <p class="muted bt-line">{% if trade %}&#8644; <b>{{ trade.with }}</b> &middot; {% endif %}{% if batch.language != "auto" %}{{ lang_tag(batch.language) }} {% endif %}{{ batch.created_at | weekday_date }} &middot; {{ batch.created_at | clock }}{% if batch.created_by_name %} &middot; {{ batch.created_by_name }}{% endif %}</p>
 {% if problem %}<p class="banner">{{ problem }}</p>{% endif %}

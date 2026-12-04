@@ -304,11 +304,12 @@ def scan_found_pick(request: Request, scan_id: int, card_id: str = Form(...), se
 
 
 @router.post("/scans/{batch_id}/name")
-def scan_batch_name(request: Request, batch_id: int, name: str = Form(""), user=Depends(current_user)):
-    """Renames a batch from its screen."""
+def scan_batch_name(request: Request, batch_id: int, name: str = Form(""), note: str | None = Form(None),
+                    user=Depends(current_user)):
+    """Renames a batch from its screen (the box is sent as note)."""
     if scans.get_batch(conn, user["collection_id"], batch_id) is None:
         raise HTTPException(404)
-    scans.set_batch_name(conn, batch_id, name)  # #62: the batch's note, its title
+    scans.set_batch_name(conn, batch_id, name if note is None else note)  # #62: the batch's note, its title
     if request.headers.get("HX-Request"):
         return Response(status_code=204)
     return RedirectResponse(f"/scans/{batch_id}", status_code=303)
@@ -528,9 +529,42 @@ def _pile_name(pile: str | None) -> str:
     return pile if pile in PILE_NAMES else "review"
 
 
-def _review_url(scan_id: int, pile: str = "", undo: int | None = None) -> str:
-    """The review page for one photo, stepping through pile."""
-    return f"/scans/item/{scan_id}/details?open=1&pile={_pile_name(pile)}" + (f"&undo={undo}" if undo else "")
+def _review_url(scan_id: int, pile: str = "", undo: int | None = None, step: bool = False) -> str:
+    """The review page for one photo, stepping through pile. step: reached by Skip, Use match, back or Undo, so
+    back keeps the way you came; otherwise it was opened from the batch or a list and the way starts there."""
+    return (f"/scans/item/{scan_id}/details?open=1&pile={_pile_name(pile)}" + (f"&undo={undo}" if undo else "")
+            + ("&via=step" if step else ""))
+
+
+def _trail(request: Request, batch: dict) -> list[int]:
+    """The photos opened one after another in this batch's review, oldest first (back walks it)."""
+    kept = request.session.get("rv_trail") or {}
+    return list(kept.get("ids") or []) if kept.get("batch") == batch["id"] else []
+
+
+def _trail_add(request: Request, batch: dict, scan_id: int, step: bool) -> None:
+    """A photo opened: it joins the way (going back to one already on it cuts the way there)."""
+    ids = _trail(request, batch) if step else []
+    ids = ids[:ids.index(scan_id)] if scan_id in ids else ids
+    request.session["rv_trail"] = {"batch": batch["id"], "ids": (ids + [scan_id])[-200:]}
+
+
+def _back_from(request: Request, scan: dict, batch: dict, pile: str) -> int | None:
+    """Back on the review page: the photo opened before this one, else the one before it in the pile."""
+    ids = _trail(request, batch)
+    if ids and ids[-1] == scan["id"]:
+        for i in reversed(ids[:-1]):  # one removed or added since is passed over
+            s = scans.get_scan(conn, scan["collection_id"], i)
+            if s and s["status"] in scans.OPEN:
+                return i
+    return scans.step(conn, scan, batch, pile, -1)
+
+
+def _leave_url(batch: dict, scan: dict, pile: str) -> str:
+    """✕ (or back from the first photo): the Matched or Added list it was opened from, else the batch."""
+    if pile in ("matched", "added"):
+        return f"/scans/{batch['id']}/pile/{pile}" + (f"?side={scans.side_of(scan)}" if scans.is_trade(batch) else "")
+    return _batch_url(batch, scan)
 
 
 def _batch_url(batch: dict, scan: dict | None = None, undo: int | None = None) -> str:
@@ -543,12 +577,12 @@ def _batch_url(batch: dict, scan: dict | None = None, undo: int | None = None) -
 
 def _review_next(scan: dict, batch: dict, pile: str, following: int | None, undo: int | None = None):
     """After an answer: the next photo in the pile, or the batch after the last one."""
-    to = _review_url(following, pile, undo) if following else _batch_url(batch, scan, undo)
+    to = _review_url(following, pile, undo, step=True) if following else _batch_url(batch, scan, undo)
     return RedirectResponse(to, status_code=303)
 
 
 def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: int = 0, fresh: bool = False,
-               message: str | None = None, pile: str = ""):
+               message: str | None = None, pile: str = "", step: bool = False):
     """The review page (#62; it replaced the card view): your photo next to the match, the card and its prices and
     links, then how it will be added, other matches and Search, and Remove photo. From To review the footer is
     Skip / Use match; from Matched, Save. fresh: just opened, so Skip and back have something to go back to."""
@@ -557,6 +591,8 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
     if fresh and scan["status"] in scans.OPEN:
         scans.snapshot(conn, scan)
         scan = _scan_or_404(user, scan_id)
+    if fresh:
+        _trail_add(request, batch, scan_id, step)
     pile = _pile_name(pile or scans.pile_of(scan))
     options = _scan_options(scan, scans.lang_of(scan, batch))
     current = next((o for o in options if o["src"] == src and o["pick"] == pick), options[0] if options else None)
@@ -580,7 +616,7 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
            "condition": (scan["condition"] or "NM") if applied else "NM",
            "quantity": (scan["quantity"] or 1) if applied else 1, "paid": scan["paid"] if applied else None,
            "pile": pile, "pile_title": scans.PILE_TITLES[pile], "at": at, "total": total,
-           "prev_id": scans.step(conn, scan, batch, pile, -1), "undo": _undo_offer(request, undo),
+           "prev_id": _back_from(request, scan, batch, pile), "undo": _undo_offer(request, undo),
            "binder_on": bool(batch.get("binder")) and not scans.is_trade(batch), "word_class": scans.LIKENESS_CLASS,
            **_copy_context(user, scan, batch, applied), **_found_context(user, scan, batch, None, None, None)}
     if request.headers.get("HX-Request"):
@@ -637,10 +673,11 @@ def scan_link(request: Request, scan_id: int, site: str = Form(...), lang: str =
 
 @router.get("/scans/item/{scan_id}/details")
 def scan_details(request: Request, scan_id: int, src: str = "guess", pick: int = 0, pile: str = "",
-                 open: str = "", user=Depends(current_user)):
+                 open: str = "", via: str = "", user=Depends(current_user)):
     """The review page. ?open=1 when it's opened from the batch or the previous photo (Skip and back go back to
-    how the photo was then); pile is the pile it steps through."""
-    return _card_view(request, user, scan_id, src, pick, fresh=bool(open), pile=pile)
+    how the photo was then); pile is the pile it steps through; via=step when Skip, Use match, back or Undo led
+    here, so back retraces the way."""
+    return _card_view(request, user, scan_id, src, pick, fresh=bool(open), pile=pile, step=via == "step")
 
 
 @router.post("/scans/item/{scan_id}/match")
@@ -705,7 +742,7 @@ def scan_undo(request: Request, scan_id: int, user=Depends(current_user)):
     kept = request.session.pop("scan_undo", None) or {}
     if kept.get("id") == scan_id and kept.get("before"):
         scans.restore(conn, {**scan, "undo_json": kept["before"], "status": scan["status"]})
-    return RedirectResponse(_review_url(scan_id, kept.get("pile", "review")), status_code=303)
+    return RedirectResponse(_review_url(scan_id, kept.get("pile", "review"), step=True), status_code=303)
 
 
 @router.post("/scans/item/{scan_id}/pass")
@@ -719,15 +756,19 @@ def scan_pass(scan_id: int, pile: str = Form(""), user=Depends(current_user)):
 
 @router.post("/scans/item/{scan_id}/cancel")
 def scan_cancel(request: Request, scan_id: int, to: str = Form(""), pile: str = Form(""), user=Depends(current_user)):
-    """✕ (to the batch) or back (to=prev: the previous photo in the pile): changes made to this photo since it
-    opened are thrown away."""
+    """✕ (to the Matched or Added list it came from, or the batch) or back (to=prev: the photo opened before this
+    one, else the previous photo in the pile): changes made to this photo since it opened are thrown away."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     scans.restore(conn, scan)
-    prev = scans.step(conn, scan, batch, _pile_name(pile), -1) if to == "prev" else None
+    pile = _pile_name(pile)
+    prev = _back_from(request, scan, batch, pile) if to == "prev" else None
+    if not prev:
+        request.session.pop("rv_trail", None)
+    to_url = _review_url(prev, pile, step=True) if prev else _leave_url(batch, scan, pile)
     if request.headers.get("HX-Request"):
-        return Response(status_code=204, headers={"HX-Redirect": _review_url(prev, pile) if prev else _batch_url(batch, scan)})
-    return RedirectResponse(_review_url(prev, pile) if prev else _batch_url(batch, scan), status_code=303)
+        return Response(status_code=204, headers={"HX-Redirect": to_url})
+    return RedirectResponse(to_url, status_code=303)
 
 
 @router.post("/scans/item/{scan_id}/line")
