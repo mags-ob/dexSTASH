@@ -491,6 +491,8 @@
     .review-bar { position:fixed; z-index:25; left:0; right:0; bottom:0; display:grid; gap:4px; justify-items:center; padding:18px 16px 12px;
                   background:linear-gradient(transparent, var(--bg) 14px); }
     .review-bar[hidden] { display:none; }
+    /* A page with no tab bar (the other person's trade screen, #62): bars sit on the bottom edge, using the full height. */
+    body:not(.has-tabs) { --tabbar:0px; }
     .review-bar .why { font-size:13px; font-weight:600; color:#a86200; }
     .review-bar .rb-acts { display:grid; grid-template-columns:auto 1fr; gap:8px; width:min(100%, 480px); }
     .bt-bar .rb-acts { grid-template-columns:1fr; padding-right:72px; }
