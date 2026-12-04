@@ -294,9 +294,23 @@ still needs a go.
 - When the trade is deleted, the guest's photos are deleted with it.
 - A database step: one table for the invite (trade, token, code hash, device, created, ended) and both
   agreements, plus marking a guest's photo.
-- Tests: wrong codes stop the invite; a second device is refused; logged-in routes refuse the guest pass; a
-  guest can't touch the owner's side; Finish fails on a change at the same moment; the invite stops after 4
-  hours, Finish and Delete.
+- Connected: the guest's screen asks for the piles every 3 seconds, as the batch screen does; each ask notes the
+  time on the invite. The guest counts as connected while that time is under 15 seconds old, so the owner's camera
+  on the guest's side hides then and comes back when they leave.
+- Undo and back for the guest live in a second signed cookie for `/t/<token>` only (the photo's earlier state and
+  the last 20 photos), never in the app's session. It stays under 4 KB, as the owner's does.
+- "<name> can add to their side": every guest upload and review action checks the switch on the server. Turned
+  off, the guest's camera hides on their next ask (within 3 seconds) and any upload after that is refused.
+- Activity log: each guest action is logged for the owner (invite opened, photo added or removed, match changed,
+  agreed), with the trade and the time only: no internet address, device or name.
+- The wrong-code count is kept on the invite in the database, so a restart doesn't reset it.
+- Reaching the server: the guest's phone must reach the app over the internet. The setup guide gets a section
+  saying so, and showing how to let only `/t/` and the files it needs through the proxy for a host who wants
+  the rest of the app kept to their home network.
+- Tests: wrong codes stop the invite, also after a restart; a second device is refused; logged-in routes refuse
+  the guest pass; a guest can't touch the owner's side; the switch off refuses an upload; Finish fails on a change
+  at the same moment; connected goes after 15 seconds; guest actions are logged without an address; the invite
+  stops after 4 hours, Finish and Delete.
 
 ### Decisions this reverses (each needs the maintainer's go)
 
