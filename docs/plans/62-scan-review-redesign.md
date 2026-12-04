@@ -272,6 +272,32 @@ screens don't exist yet, so they aren't captures of the running app. Dark mode i
   happens. This likely needs a database step (the trade's link, code, switch and each side's agreement), so the
   pull request will say so at the top.
 
+#### Live link: architecture and security review (4 Dec)
+
+The review (https://claude.ai/artifact/KPhLjooFV6PhPLGP1SB4Gr) changes the plan above. The designer agreed to
+it on 4 Dec, with two changes: the guest sees the photos taken, and an invite lasts at most 4 hours. Building it
+still needs a go.
+
+- `/t/<token>`: a 128-bit random link and a 6-character code (binder alphabet, stored hashed). The invite stops
+  after 10 wrong codes in total; the owner makes a new one.
+- The pass is a signed cookie for that path only, bound to the first device. Every request checks that the
+  trade exists, isn't finished and the invite still stands. It lasts 4 hours at most.
+- A separate module (`app/trade_link.py`, `app/routes/trade_link.py`) that never calls `current_user`. The
+  guest can see the trade, upload to their side, review their side's photos (Use match, Skip, Remove, Find) and
+  agree. The side is fixed on the server.
+- The guest sees both sides' cards, printings, conditions, prices, price links and the photos taken. Never
+  binders, notes, paid prices, who added a card, other batches or the details of the owner's copies.
+- Guest uploads: 300 per trade, 30 a minute, 20 MB each; photos the server can't re-save are refused. The owner's
+  uploads stay unlimited. The reader takes turns between the owner's and the guest's photos.
+- Agreement is stored per side with the trade's rev, and counts only while the rev matches. Finish checks it and
+  changes the stash in one transaction.
+- When the trade is deleted, the guest's photos are deleted with it.
+- A database step: one table for the invite (trade, token, code hash, device, created, ended) and both
+  agreements, plus marking a guest's photo.
+- Tests: wrong codes stop the invite; a second device is refused; logged-in routes refuse the guest pass; a
+  guest can't touch the owner's side; Finish fails on a change at the same moment; the invite stops after 4
+  hours, Finish and Delete.
+
 ### Decisions this reverses (each needs the maintainer's go)
 
 - 1 Dec: no Keep both on duplicates. Now Keep N.
