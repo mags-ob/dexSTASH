@@ -423,6 +423,25 @@ def test_back_retraces_the_photos_you_answered(client, monkeypatch):
     assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched"
 
 
+def test_the_session_cookie_stays_small_with_undo_and_back(client, monkeypatch):
+    """Undo's snapshot (five Chinese guesses) and a long walk back stay in a session cookie under 4 KB, which
+    browsers would otherwise drop."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    g = {"id": "CSV5C-120", "number": "120", "name": "超梦ex", "image": "/chs-img/123/45678", "set_id": "CSV5C",
+         "set_name": "利刃猛醒 强化扩充包", "score": 5.2, "name_score": 0.93, "sure": False, "lang": "zh-cn"}
+    ids = [_row(batch, status="nomatch") for _ in range(40)]
+    main.conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready' WHERE id = ?", (json.dumps([g] * 5), ids[0]))
+    main.conn.commit()
+    client.get(f"/scans/item/{ids[0]}/details?open=1&pile=review")
+    r = client.post(f"/scans/item/{ids[0]}/save", data={"variant": "normal", "condition": "NM", "quantity": 1,
+                                                        "next": "1", "pile": "review"}, follow_redirects=False)
+    for scan_id in ids[1:]:
+        client.get(f"/scans/item/{scan_id}/details?open=1&pile=review&via=step")
+    assert "超梦ex" in client.get(r.headers["location"]).text  # the Undo bar: the snapshot is in the session
+    assert 3000 < len(client.cookies.get("dexstash_session")) < 3900
+
+
 def test_the_batch_note_has_an_edit_button_and_no_contact_fill(client, monkeypatch):
     """The note's pencil is a button (Done while typing), and the box isn't called name, so the phone doesn't
     offer a contact; the note saves under either field name."""

@@ -536,6 +536,9 @@ def _review_url(scan_id: int, pile: str = "", undo: int | None = None, step: boo
             + ("&via=step" if step else ""))
 
 
+TRAIL = 20
+
+
 def _trail(request: Request, batch: dict) -> list[int]:
     """The photos opened one after another in this batch's review, oldest first (back walks it)."""
     kept = request.session.get("rv_trail") or {}
@@ -546,7 +549,8 @@ def _trail_add(request: Request, batch: dict, scan_id: int, step: bool) -> None:
     """A photo opened: it joins the way (going back to one already on it cuts the way there)."""
     ids = _trail(request, batch) if step else []
     ids = ids[:ids.index(scan_id)] if scan_id in ids else ids
-    request.session["rv_trail"] = {"batch": batch["id"], "ids": (ids + [scan_id])[-200:]}
+    # The last 20 only: the session is a cookie, and with Undo's snapshot it must stay under the browser's 4 KB.
+    request.session["rv_trail"] = {"batch": batch["id"], "ids": (ids + [scan_id])[-TRAIL:]}
 
 
 def _back_from(request: Request, scan: dict, batch: dict, pile: str) -> int | None:
