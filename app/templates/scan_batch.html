@@ -38,12 +38,6 @@
      ></form>
 <form method="post" action="/scans/{{ batch.id }}/add" id="add-form" hidden></form>
 
-<dialog class="ds-dialog" id="leave-dialog" aria-labelledby="leave-h">
-  <div class="dlg-ic warn">{{ icon("warning", 24) }}</div>
-  <h2 id="leave-h" data-leave-n>Photos are still sending</h2>
-  <p>They're saved on this phone. If you leave, they'll finish sending the next time you open this batch.</p>
-  <div class="dlg-acts"><button type="button" data-stay>Stay until done</button><button type="button" class="quiet" data-go>Leave, finish later</button></div>
-</dialog>
 <div class="review-bar bt-bar" id="review-bar">
   <div class="rb-acts"><span id="bt-foot">{% include "_batch_foot.html" %}</span>
     <button type="button" id="open-cam" class="bt-cam{% if trade %} s-{{ side }}{% endif %}" aria-label="Scan more" title="Scan more"{% if trade and side == "theirs" and guest_adding %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>
@@ -126,42 +120,7 @@
 
 {% if undo %}{% include "_undo_bar.html" %}{% endif %}
 
-{# The camera: stays open between shots. Each shot goes to the batch as it's taken (#63). #}
-<div id="cam" class="cam" hidden role="dialog" aria-label="Camera">
-  <div class="cam-top">
-    {{ x_close("", "Close the camera", "data-cam-close") }}
-    {% if trade %}
-    <span class="seg cam-sides" role="group" aria-label="Which side you're scanning">
-      <button type="button" data-cam-side="mine" class="s-mine{% if side == "mine" %} on{% endif %}">{{ trade.me }}</button>
-      <button type="button" data-cam-side="theirs" class="s-theirs{% if side == "theirs" %} on{% endif %}">{{ trade.with }}</button></span>
-    {% else %}
-    <span class="cam-lang">Scanning cards</span>
-    {% endif %}
-    <button type="button" class="cam-round" data-torch aria-label="Flash" hidden>{{ icon("flash", 20) }}</button>
-  </div>
-  <div class="cam-view">
-    <video playsinline muted autoplay></video>
-    <div class="cam-guide" aria-hidden="true"></div>
-    <div class="cam-off" data-cam-off-box hidden><p data-cam-off></p>
-      <button type="button" class="pop" data-cam-phone hidden>{{ icon("camera", 18) }} Take photos with the phone camera</button>
-      <button type="button" class="pop" data-cam-retry hidden>{{ icon("camera", 18) }} Turn on the camera</button>
-      <p class="cam-how" data-cam-how hidden>On iPhone: Settings &rsaquo; Apps &rsaquo; Safari &rsaquo; Camera &rsaquo; Allow. On other phones, allow the camera for this site in the browser's settings.</p></div>
-  </div>
-  <p class="cam-hint">Fill the frame. Tilt a little if you see glare.</p>
-  <div class="cam-shots" data-shots></div>
-  <div class="cam-sum"><span><b data-count>0</b> in this batch<span data-sending></span></span><span data-sum-hint hidden>{{ icon("x", 12) }} removes it from the batch</span></div>
-  <div class="cam-bar">
-    <button type="button" class="cam-round lib" data-library aria-label="Add photos from your library">{{ icon("image", 20) }}</button>
-    <button type="button" class="shutter" data-shutter aria-label="Take a photo"></button>
-    <button type="button" class="cam-next" data-done>Done</button>
-  </div>
-  <input type="file" accept="image/*" multiple hidden data-library-input>
-  <input type="file" accept="image/*" capture="environment" hidden data-camera-input>
-  <div class="cam-sheet" data-big hidden>
-    <img alt="Your photo">
-    <div class="cam-sheet-acts"><button type="button" class="quiet" data-big-delete>Remove from batch</button><button type="button" data-big-close>Done</button></div>
-  </div>
-</div>
+{% include "_scan_camera.html" %}
 
 <script src="/static/photo-queue.js"></script>
 <script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": batch.id, "toAdd": counts.to_add, "unchecked": counts.unchecked, "delIcon": icon("x", 12) | string, "sentIcon": icon("upload", 12) | string, "camera": true if camera else false, "side": side, "rev": rev, "noPrice": value.no_price} | tojson | forceescape }}"></script>

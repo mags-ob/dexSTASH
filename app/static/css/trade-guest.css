@@ -101,3 +101,12 @@ body:has(.tg-foot) main { padding-bottom:110px; }
 .tg-result { display:grid; gap:2px; text-align:left; min-width:0; padding:6px; border-radius:10px; border:1px solid var(--line);
              background:var(--surface); color:var(--fg); font-weight:400; font-size:13px; }
 .tg-result img { width:100%; border-radius:4px; }
+/* The code: six boxes with a dash, like the owner's Invite sheet; the real box sits over them unseen. */
+.tg-code-wrap { position:relative; }
+.tg-code-input { width:100%; font-size:22px; letter-spacing:3px; text-align:center; }
+.tg-code-input.over { position:absolute; inset:0; opacity:0; font-size:16px; caret-color:transparent; }
+.tg-code { display:flex; gap:6px; justify-content:center; align-items:center; }
+.tg-code span { width:40px; height:52px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--bar);
+                font-size:24px; font-weight:700; }
+.tg-code span.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.tg-code .tg-dash { width:10px; border:0; background:none; color:var(--muted); font-weight:400; }

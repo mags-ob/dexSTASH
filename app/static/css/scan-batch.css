@@ -49,6 +49,7 @@
   .bt-bar .rb-acts { grid-template-columns:1fr auto; padding-right:0; align-items:center; }
   #bt-foot { display:grid; }
   #bt-foot .go, #bt-foot a.btn { min-height:52px; width:100%; display:inline-flex; align-items:center; justify-content:center; }
+  #bt-foot .go-form { margin:0; }
   .bt-cam { width:60px; height:60px; min-height:0 !important; padding:0; border-radius:50%; display:grid; place-items:center;
             background:var(--c-dark); color:var(--on-dark); box-shadow:0 6px 16px rgba(0,0,0,.25); }
   .bt-cam.s-theirs { background:var(--pic); color:#fff; }
@@ -96,3 +97,8 @@
   .iv-dot.on { background:var(--ok); }
   .iv-wide { width:100%; }
   .invite-sheet form { width:100%; margin:0; }
+/* #62 the other person's phone on the live link: "Shared by" with a Live dot, and the footnote. */
+.tg-shared { display:flex; align-items:center; gap:8px; }
+.tg-live { margin-left:auto; display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-weight:600; }
+.tg-live i { width:8px; height:8px; border-radius:50%; background:currentColor; }
+.tg-foot { text-align:center; font-size:13px; margin:20px 0 110px; }

@@ -7,12 +7,13 @@ touches must be on the other person's side ("theirs") of that one trade. Their o
 their Undo, both for /t/<token> alone.
 """
 import io
+from html import escape
 import threading
 import time
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import auth, inventory, scans, settings, trade_link
 from ..web import _Route, _ensure_card, _in_thread, _picture_reply, conn, current_user, log, SECRET_KEY, templates
@@ -210,20 +211,34 @@ def _rows(batch: dict, side: str) -> list[dict]:
     return out
 
 
-def _trade_context(invite: dict, batch: dict, side: str) -> dict:
-    """What the guest's trade screen shows: both totals, the side picked, what's left, and both agreements."""
+def _guest_thumb(thumb: dict, token: str) -> dict:
+    """A pile's small picture for the guest: a card picture on the web, or the photo through their own link."""
+    if thumb.get("pics") is not None:
+        return {**thumb, "pics": [(u, "") for u, label in thumb["pics"] if (u or "").startswith("https://") and label != "Your photo"]}
+    if thumb.get("photo"):
+        return {**thumb, "photo": thumb["photo"].replace("/scans/photo/", f"/t/{token}/photo/", 1)}
+    return thumb
+
+
+def _trade_context(invite: dict, batch: dict, side: str, token: str) -> dict:
+    """What the guest's trade screen shows (wireframe 11): the trade screen's totals, sides and piles for the side
+    picked, with links to their own pages, the footer's Agree, and whether they may add."""
     side = side if side in scans.SIDES else GUEST_SIDE
     rev = scans.batch_rev(conn, batch["id"])
-    rows = {k: _rows(batch, k) for k in scans.SIDES}
-    reading = sum(1 for k in scans.SIDES for r in rows[k] if r["pile"] == "reading")
-    to_review = [r["s"]["id"] for r in rows[GUEST_SIDE] if r["pile"] == "review"]
-    all_review = sum(1 for k in scans.SIDES for r in rows[k] if r["pile"] == "review")
-    return {"invite": invite, "batch": batch, "side": side, "rev": rev, "rows": rows[side],
-            "counts": {k: len(rows[k]) for k in scans.SIDES}, "totals": scan_pages._trade_totals(batch),
-            "owner": _owner_name(batch), "guest": batch["trade_with"], "reading": reading, "to_review": to_review,
-            "can_agree": not reading and not all_review and any(rows[k] for k in scans.SIDES),
-            "agreed": trade_link.agreed(conn, batch["id"], GUEST_SIDE, rev),
-            "finished": False, "photo_refusal": trade_link.photo_refusal(conn, batch["id"])}
+    items = scans.batch_scans(conn, batch["id"])
+    piles = scan_pages._piles(batch, side)
+    for pile in (*piles["piles"].values(), piles["reading"]):
+        pile["thumbs"] = [_guest_thumb(t, token) for t in pile["thumbs"]]
+    trade = {"side": side, "with": batch["trade_with"], "me": _owner_name(batch),
+             "totals": scan_pages._trade_totals(batch),
+             "waiting": {"reading": sum(1 for s in items if s["status"] in scans.READING),
+                         "review": scans.review_count(conn, batch["id"])},
+             "counts": {k: sum(1 for s in items if scans.side_of(s) == k and s["status"] in scans.PENDING)
+                        for k in scans.SIDES}}
+    guest = {"token": token, "can_add": bool(invite["can_add"]),
+             "agreed": trade_link.agreed(conn, batch["id"], GUEST_SIDE, rev)}
+    return {**piles, "batch": batch, "trade": trade, "side": side, "rev": rev, "guest": guest, "invite": invite,
+            "photos": trade["counts"][GUEST_SIDE]}
 
 
 @router.get("/t/{token}")
@@ -234,45 +249,90 @@ def trade_guest(request: Request, token: str, side: str = "", error: str = ""):
     if refusal:
         return refusal
     trade_link.seen(conn, invite)
-    return _public(request, "trade_guest.html", {**_trade_context(invite, batch, side), "token": token,
-                                                 "error": error[:200]})
+    return _public(request, "trade_guest.html", {**_trade_context(invite, batch, side, token), "error": error[:200]})
 
 
 @router.get("/t/{token}/live")
 def trade_guest_live(request: Request, token: str, since: int = 0, side: str = ""):
-    """The guest's screen asks every 3 seconds: nothing (204) when the trade didn't change, else it's drawn again.
-    Asking is what makes them count as connected. An ended invite answers 410, and the page reloads to say why."""
+    """The guest's screen asks every 3 seconds: nothing (204) when the trade didn't change, else its totals, piles
+    and footer drawn again. X-Camera says whether they may add (the owner's switch). Asking is what makes them
+    count as connected. An ended invite answers 410, and the page reloads to say why."""
     invite, batch, refusal = _guest(request, token)
     if refusal:
         return Response(status_code=410)
     trade_link.seen(conn, invite)
+    headers = {"Cache-Control": "no-store", "X-Camera": "on" if invite["can_add"] else "off"}
     rev = scans.batch_rev(conn, batch["id"])
     if rev <= since:
-        return Response(status_code=204, headers={"Cache-Control": "no-store"})
-    ctx = {**_trade_context(invite, batch, side), "token": token, "request": request, "pics": _pics}
-    return {"rev": rev, "html": templates.get_template("_trade_guest_live.html").render(ctx)}
+        return Response(status_code=204, headers=headers)
+    ctx = {**_trade_context(invite, batch, side, token), "request": request}
+    return JSONResponse({"rev": rev, "photos": ctx["photos"],
+                         "html": templates.get_template("_batch_live.html").render(ctx),
+                         "foot": templates.get_template("_batch_foot.html").render(ctx)}, headers=headers)
+
+
+@router.get("/t/{token}/pile/{pile}")
+def trade_guest_pile(request: Request, token: str, pile: str, side: str = ""):
+    """A pile opened on the guest's phone: its cards with printing, condition, price and photo. Their own photos
+    to review open their review page."""
+    invite, batch, refusal = _guest(request, token)
+    if refusal == "code":
+        return _code_page(request, token, batch)
+    if refusal:
+        return refusal
+    side = side if side in scans.SIDES else GUEST_SIDE
+    names = {"review": "To review", "matched": "Matched", "added": "Added", "no_price": "No price"}
+    if pile not in names:
+        raise HTTPException(404)
+    rows = _rows(batch, side)
+    if pile == "no_price":
+        rows = [r for r in rows if r["pile"] in ("review", "matched") and r["tile"] and r["tile"]["known"]
+                and r["tile"]["price"] is None]
+    else:
+        rows = [r for r in rows if r["pile"] == pile]
+    return _public(request, "trade_guest_pile.html", {
+        "token": token, "batch": batch, "side": side, "rows": rows, "title": names[pile], "invite": invite,
+        "owner": _owner_name(batch), "guest": batch["trade_with"]})
 
 
 @router.post("/t/{token}/photos")
-async def trade_guest_photos(request: Request, token: str, photos: list[UploadFile] = File(...)):
-    """Photos the other person takes go on their side and are read like yours. At most 300 a trade and 30 a
-    minute from them; a photo the app can't re-save (which would keep its location) is refused."""
+async def trade_guest_photos(request: Request, token: str, photos: list[UploadFile] = File(None),
+                             client_id: str = Form("")):
+    """Photos the other person takes go on their side and are read like yours, one at a time from their camera
+    (each with the phone's own id, so a repeat is ignored). At most 300 a trade and 30 a minute from them; a photo
+    the app can't re-save (which would keep its location) is refused."""
     invite, batch, refusal = _guest(request, token, adding=True)
+    from_camera = bool(request.headers.get("X-Scan-Upload"))
     if refusal:
+        if from_camera:
+            return Response(status_code=410)
         return refusal if refusal != "code" else RedirectResponse(f"/t/{token}", status_code=303)
-    error, added = None, 0
+    photos = [p for p in (photos or []) if p is not None]
+    if not photos:
+        error = "No photo came through. Try again."
+        if from_camera:
+            return HTMLResponse(f'<p class="error">{error}</p>', status_code=400)
+        return RedirectResponse(f"/t/{token}?error={quote(error)}", status_code=303)
+    client_id = client_id.strip()[:64] if len(photos) == 1 else ""
+    if client_id and scans.sent_before(conn, batch["id"], client_id):
+        return HTMLResponse("", headers={"X-Scan-Repeat": "1"})
+    error, status, added = None, 400, 0
     for photo in photos[:scans.MAX_PHOTOS]:
         data = await photo.read(scans.MAX_BYTES + 1)
 
         def save(data=data):
             with trade_link.lock:
-                why = trade_link.photo_refusal(conn, batch["id"])
-                if why:
-                    raise ValueError(why)
-                return scans.add_photo(conn, batch, batch["created_by"], data, side=GUEST_SIDE, by_guest=True)
+                trade_link.photo_refusal(conn, batch["id"])
+                return scans.add_photo(conn, batch, batch["created_by"], data, None, client_id or None,
+                                       side=GUEST_SIDE, by_guest=True)
         try:
             await _in_thread(save)
             added += 1
+        except scans.Repeat:
+            return HTMLResponse("", headers={"X-Scan-Repeat": "1"})
+        except trade_link.TooMany as e:  # a limit: the phone keeps the photo and tries again later
+            error, status = str(e), 429
+            break
         except ValueError as e:
             error = str(e)
             break
@@ -280,7 +340,26 @@ async def trade_guest_photos(request: Request, token: str, photos: list[UploadFi
         from .. import web
         web.scan_worker.start()
         log.info("trade %s: the other person added %d photo%s", batch["id"], added, "" if added == 1 else "s")
+    if from_camera:
+        if error and not added:
+            return HTMLResponse(f'<p class="error">{escape(error)}</p>', status_code=status)
+        return HTMLResponse("")
     return RedirectResponse(f"/t/{token}" + (f"?error={quote(error)}" if error else ""), status_code=303)
+
+
+@router.post("/t/{token}/photos/remove")
+def trade_guest_photo_remove(request: Request, token: str, client_id: str = Form("")):
+    """✕ on one of their camera shots that was already sent: it leaves the trade. 404 while it hasn't arrived."""
+    invite, batch, refusal = _guest(request, token, adding=True)
+    if refusal:
+        raise HTTPException(410)
+    scan_id = scans.sent_before(conn, batch["id"], client_id.strip()[:64])
+    if not scan_id:
+        raise HTTPException(404, "Not in this trade yet.")
+    with trade_link.lock:
+        scans.skip(conn, _trade_scan(batch, scan_id))
+    log.info("trade %s: the other person removed a photo", batch["id"])
+    return Response(status_code=204)
 
 
 def _trade_scan(batch: dict, scan_id: int, side: str | None = GUEST_SIDE) -> dict:

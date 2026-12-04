@@ -87,7 +87,8 @@ def test_one_phone_per_invite_and_the_pass_reaches_only_this_trade(client, monke
     the login, and its cookie is only for the trade's link."""
     owner, batch, token, code = _invite(client, monkeypatch)
     guest = _guest(token, code)
-    assert "I agree" in guest.get(f"/t/{token}").text or "agree once" in guest.get(f"/t/{token}").text
+    page = guest.get(f"/t/{token}").text
+    assert "Trade with Misty" in page and 'id="bt-foot"' in page
     other = TestClient(main.app)
     r = other.post(f"/t/{token}/code", data={"code": code})
     assert r.status_code == 403 and "open on another phone" in r.text
@@ -153,7 +154,10 @@ def test_the_switch_off_refuses_uploads_and_changes(client, monkeypatch):
     r = guest.post(f"/t/{token}/photos", files=[("photos", ("a.jpg", _jpeg(), "image/jpeg"))])
     assert r.status_code == 403
     assert guest.post(f"/t/{token}/item/{theirs}/remove").status_code == 403
-    assert "turned off adding" in guest.get(f"/t/{token}").text
+    page = guest.get(f"/t/{token}").text
+    cam = page[page.index('id="open-cam"'):]
+    assert " hidden" in cam[:cam.index(">")]  # their camera button hides
+    assert guest.get(f"/t/{token}/live?since=999999").headers["X-Camera"] == "off"
     client.post(f"/scans/{batch['id']}/invite/add", data={"on": "1"})
     assert guest.post(f"/t/{token}/photos", files=[("photos", ("a.jpg", _jpeg(), "image/jpeg"))],
                       follow_redirects=False).status_code == 303
@@ -170,7 +174,7 @@ def test_guest_photo_limits_and_unreadable_photos(client, monkeypatch):
     monkeypatch.setattr(trade_link, "PER_MINUTE", 2)
     files = [("photos", (f"{i}.jpg", _jpeg(), "image/jpeg")) for i in range(3)]
     r = guest.post(f"/t/{token}/photos", files=files, follow_redirects=False)
-    assert "Wait%20a%20minute" in r.headers["location"]
+    assert "in%20a%20minute" in r.headers["location"]
     assert main.conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND by_guest = 1", (batch["id"],)).fetchone()[0] == 2
     monkeypatch.setattr(trade_link, "PER_MINUTE", 100)
     monkeypatch.setattr(trade_link, "MAX_PHOTOS", 2)
@@ -250,3 +254,53 @@ def test_guest_actions_are_logged_without_an_address(client, monkeypatch, caplog
     text = "\n".join(r.getMessage() for r in caplog.records if r.name == "dexstash")
     assert "the other person joined" in text and "the other person added 1 photo" in text
     assert "testclient" not in text and token not in text and code not in text
+
+
+def test_guest_screen_is_the_trade_screen_with_their_camera(client, monkeypatch):
+    """Wireframe 11 "Brock's phone": the totals bar, both sides, the piles with their own To review, Live, the
+    footer and the live camera with the card outline (not a file picker), sending to their link."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _row(batch, card="t1-1", side="mine")
+    _row(batch, card="t1-2", side="theirs", sure=False)
+    guest = _guest(token, code)
+    page = guest.get(f"/t/{token}").text
+    assert 'class="panel tr-bar"' in page and 'class="seg tr-switch"' in page and "Live" in page
+    assert f'href="/t/{token}/review"' in page and "To review" in page
+    assert 'id="cam"' in page and 'class="cam-guide"' in page and 'data-tg-photos' not in page
+    assert f"/t/{token}/photos" in page and "/scans/" not in page.split('id="bt-live"')[1].split("</div>\n<div class=\"review-bar")[0]
+    mine = guest.get(f"/t/{token}?side=mine").text
+    assert "Add price" not in mine and f'href="/t/{token}/pile/matched?side=mine"' in mine
+    data = guest.get(f"/t/{token}/live?since=0&side=theirs").json()
+    assert "To review" in data["html"] and "to review" in data["foot"] and data["photos"] == 1
+    pile = guest.get(f"/t/{token}/pile/matched?side=mine")
+    assert pile.status_code == 200 and "Bulbasaur" in pile.text
+
+
+def test_guest_camera_shots_send_once_and_can_be_taken_back(client, monkeypatch):
+    """Each shot carries the phone's own id: a repeat is ignored, ✕ takes it back out, and an empty send says so
+    plainly instead of an error page. A lot at once is kept on the phone to send in a minute (429)."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    guest = _guest(token, code)
+    shot = {"client_id": "shot-1"}
+    head = {"X-Scan-Upload": "1"}
+    assert guest.post(f"/t/{token}/photos", files=[("photos", ("a.jpg", _jpeg(), "image/jpeg"))], data=shot,
+                      headers=head).status_code == 200
+    again = guest.post(f"/t/{token}/photos", files=[("photos", ("a.jpg", _jpeg(), "image/jpeg"))], data=shot, headers=head)
+    assert again.headers.get("X-Scan-Repeat") == "1"
+    assert main.conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND by_guest = 1", (batch["id"],)).fetchone()[0] == 1
+    assert guest.post(f"/t/{token}/photos/remove", data=shot).status_code == 204
+    assert main.conn.execute("SELECT status FROM scans WHERE client_id = 'shot-1'").fetchone()[0] == "skipped"
+    r = guest.post(f"/t/{token}/photos", data={}, follow_redirects=False)
+    assert r.status_code == 303 and "No%20photo%20came%20through" in r.headers["location"]
+    monkeypatch.setattr(trade_link, "PER_MINUTE", 1)
+    r = guest.post(f"/t/{token}/photos", files=[("photos", ("b.jpg", _jpeg(), "image/jpeg"))], data={"client_id": "shot-2"},
+                   headers=head)
+    assert r.status_code == 429
+
+
+def test_code_page_shows_six_boxes_with_the_dash(client, monkeypatch):
+    """The code is typed into six boxes with a dash between, like the owner's sheet; the dash isn't needed."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    page = TestClient(main.app).get(f"/t/{token}").text
+    assert page.count("<span></span>") == 6 and 'class="tg-dash"' in page and "trade-guest-code.js" in page
+    assert _guest(token, code.replace("-", "").lower())

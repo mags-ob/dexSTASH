@@ -1,5 +1,8 @@
 // This batch's values come from the page (data-page on the script tag).
 const PAGE = JSON.parse(document.currentScript.dataset.page);
+// Where it asks and sends: this batch, or on the other person's phone their trade link (#62).
+const URLS = Object.assign({piles: `/scans/${PAGE.batch}/piles`, photos: `/scans/${PAGE.batch}/photos`,
+  remove: `/scans/${PAGE.batch}/photos/remove`, report: "/scans/camera-problem"}, PAGE.urls || {});
 (() => {
   // Sheets: From · Binder and the Add question.
   document.addEventListener("click", e => {
@@ -46,11 +49,16 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     if (document.hidden || busy) return;
     busy = true;
     try {
-      const resp = await fetch(`/scans/${PAGE.batch}/piles?since=${live.dataset.rev}${PAGE.side ? `&side=${PAGE.side}` : ""}`,
-                               {headers: {"HX-Request": "true"}});
+      const side = new URLSearchParams(location.search).get("side") || PAGE.side;
+      const resp = await fetch(`${URLS.piles}?since=${live.dataset.rev}${side ? `&side=${side}` : ""}`,
+                               {headers: {"HX-Request": "true"}, cache: "no-store"});
+      if (resp.status === 410) { leaving = true; location.reload(); return; }  // the invite ended: the page says why
       // A trade: the camera hides on the other person's side while they add to it on their own phone (#62).
       const cam = document.getElementById("open-cam"), guest = resp.headers.get("X-Guest");
       if (cam && guest) cam.hidden = PAGE.side === "theirs" && guest === "adding";
+      // The other person's phone: the owner's switch shows or hides their camera.
+      const own = resp.headers.get("X-Camera");
+      if (cam && own) cam.hidden = own === "off";
       if (resp.status !== 200) return;
       const data = await resp.json();
       live.innerHTML = data.html;
@@ -110,7 +118,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   // While the camera is open its strip shows each shot's sending; this card waits until it closes.
   const camOpen = () => !document.getElementById("cam").hidden;
   function progress() {
-    if (camOpen()) return;
+    if (camOpen() || !window.dsOverlay) return;
     if (!pending && !stuck.length && !total) return;
     if (!over) over = dsOverlay("", "", {seeThrough: true});
     if (pending) {
@@ -140,7 +148,8 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   function send(blob, rec, side, shot) {  // rec: a photo kept on the phone from before; side: a trade's side
     pending++; total++; show(); progress();
     rec = rec || {id: shot?.id || dsPhotos.newId(), blob, side};
-    const kept = rec.batch ? Promise.resolve() : dsPhotos.put(BATCH, rec.id, blob, rec.side).catch(() => {});  // private windows can't keep it
+    rec.url = rec.url || URLS.photos;
+    const kept = rec.batch ? Promise.resolve() : dsPhotos.put(BATCH, rec.id, blob, rec.side, rec.url).catch(() => {});  // private windows can't keep it
     queue = queue.then(async () => {
       await kept;
       if (shot?.removed) {
@@ -169,7 +178,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   async function unsend(shot, tries = 0) {
     const body = new FormData(); body.append("client_id", shot.id);
     try {
-      const resp = await fetch(`/scans/${BATCH}/photos/remove`, {method: "POST", body, headers: {"HX-Request": "true"}});
+      const resp = await fetch(URLS.remove, {method: "POST", body, headers: {"HX-Request": "true"}});
       if (resp.status === 404 && tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000);
       else refresh();
     } catch (e) { if (tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000); }
@@ -202,7 +211,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   let stream = null, shots = [], torch = false, bigIndex = -1;
   // On a trade, the switch at the top says which side the photos go to. Each shot goes to the side it was
   // taken for.
-  let camSide = PAGE.side;
+  let camSide = PAGE.camSide || PAGE.side;  // the other person's phone always scans their own side
   const sideNames = {};
   cam.querySelectorAll("[data-cam-side]").forEach(b => {
     sideNames[b.dataset.camSide] = b.textContent.trim();
@@ -267,7 +276,8 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     BlackVideo: "The camera started, but the picture stayed black.",
   };
   function report(name, detail) {  // to the Activity log: the reason and the browser, never a photo
-    fetch("/scans/camera-problem", {method: "POST", headers: {"Content-Type": "application/json"},
+    if (!URLS.report) return;  // the other person's phone has no Activity log
+    fetch(URLS.report, {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({name, detail: String(detail || "").slice(0, 200)})}).catch(() => {});
   }
   function noCamera(why, retry = false, name = "") {

@@ -1,16 +1,23 @@
 {% extends "public_base.html" %}
 {# The live trade link (#62): the code from the owner's Invite sheet (wireframe 13). #}
 {% block title %}Trade with {{ owner }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}">{% endblock %}
 {% block content %}
 <form method="post" action="/t/{{ token }}/code" class="panel" style="max-width:420px;margin:8vh auto 0;display:grid;gap:12px">
   <p class="muted" style="margin:0;font-size:13px">&#8644; Trade &middot; shared by {{ owner }}</p>
   <h1 style="margin:0;font-size:22px">Trade with {{ owner }}</h1>
   <p class="muted" style="margin:0;font-size:14px">Type the code {{ owner }} shows you. It works on this phone only.</p>
-  <input name="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" required
-         aria-label="Code" placeholder="XXX-XXX" style="width:100%;font-size:22px;letter-spacing:3px;text-align:center">
+  {# Six boxes with the dash, like the owner's Invite sheet; the dash is only for looks, so typing it or not both
+     work. Without scripts the plain box shows instead. #}
+  <div class="tg-code-wrap">
+    <div class="tg-code" data-code-boxes hidden aria-hidden="true"><span></span><span></span><span></span><span class="tg-dash">-</span><span></span><span></span><span></span></div>
+    <input name="code" class="tg-code-input" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" required
+           aria-label="Code" placeholder="XXX-XXX" enterkeyhint="go">
+  </div>
   {% if error %}<p class="error" role="alert" style="margin:0;font-size:14px">{{ error }}</p>{% endif %}
   <button>Join the trade</button>
   <p class="muted" style="margin:0;font-size:13px">You'll see both sides, every price, and the photos taken. You can add your own cards and agree on your phone.</p>
 </form>
+<script src="{{ asset("js/trade-guest-code.js") }}"></script>
 {% endblock %}
 {% block footer %}<footer>Shared from {{ app_name }}.</footer>{% endblock %}

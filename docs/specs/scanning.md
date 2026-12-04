@@ -143,7 +143,7 @@ for a person to check and add them, all on the household's own server with no cl
 ### The live link (the other person's phone)
 
 26. Invite (the link button at the top of a trade) opens a sheet with a QR code, the link and a 6-character code
-    (K7Q-4ZP; case, spaces and dashes don't matter), when it ends, Copy link, New invite, and a "<name> can add to
+    (K7Q-4ZP; case, spaces and dashes don't matter; the other person types it into six boxes with the dash shown), when it ends, Copy link, New invite, and a "<name> can add to
     their side" switch, on by default. The code shows only when the invite is made; only its hash is kept. New
     invite ends the old one. The button turns on while the other person's screen is open.
 27. The other person opens the link on their own phone with no login and enters the code. The first phone to
@@ -152,8 +152,9 @@ for a person to check and add them, all on the household's own server with no cl
     doesn't reset them); each ended invite says why and to ask for a new one.
 28. Their screen is the trade, headed "Trade with <owner>": both sides' cards, printings, conditions, prices,
     price links and the photos taken, updated every 3 seconds. Never binders, notes, paid prices, other batches
-    or the owner's copies. They take photos only for their own side (300 per trade, 30 a minute; a photo the
-    server can't re-save is refused) and review only their own side's photos (Use match, Skip, Remove, Find,
+    or the owner's copies. The screen is the trade screen (totals, sides, piles, footer) with a Live dot. They
+    take photos only for their own side, with the same live camera and card outline (300 per trade, 30 a minute,
+    kept on the phone and sent a minute later past that; a photo the server can't re-save is refused) and review only their own side's photos (Use match, Skip, Remove, Find,
     with Undo and back). With the switch off, their camera hides and uploads are refused. While their screen is
     open, the owner's camera hides on their side.
 29. They agree on their phone; the Agree page then shows "On their phone" or "Agreed" for them instead of a tick.
@@ -182,7 +183,7 @@ for a person to check and add them, all on the household's own server with no cl
 - Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `piles`, `pile/{pile}`,
   `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `agree/status`, `invite`,
   `invite/add`, `invite/qr.svg`, `name`, `from`, `add`, `finish` and `delete` routes; `/t/{token}` (the other
-  person's pages: `code`, `live`, `photos`, `photo/{id}`, `agree`, `review`, `item/{id}` and its match, save,
+  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `pile/{pile}`, `agree`, `review`, `item/{id}` and its match, save,
   undo, pass, remove, cancel, find and found routes); `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
   pass, cancel, skip, put-back, retry, picture, price, found, sets and link routes; `/scans-finished/clear`;
   `/account/data/scanning`.

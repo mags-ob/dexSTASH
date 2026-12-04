@@ -3,6 +3,9 @@
 {% from "_macros.html" import card_picture %}
 {% set q = ("?side=" ~ side) if trade else "" %}
 {% set amp = ("&side=" ~ side) if trade else "" %}
+{# guest: the other person's phone on the live link (#62): links go to /t/<token>, and only what they may do shows. #}
+{% set base = ("/t/" ~ guest.token) if guest else ("/scans/" ~ batch.id) %}
+{% set guest_reviews = guest and side == "theirs" and guest.can_add %}
 {% macro stack(thumbs) -%}
 <span class="pile-stack n{{ thumbs | length }}" aria-hidden="true">{% for t in thumbs | reverse %}<span class="ps">
   {%- if t.pics %}{{ card_picture(t.pics, t.name, t.number, small=True, caption=False) }}{% elif t.photo %}<img src="{{ t.photo }}" alt="">{% endif -%}
@@ -41,26 +44,26 @@
 </div>
 {% endif %}
 
-{% set has_piles = piles.review.count or piles.matched.count or piles.added.count or dup_sets or no_price_rows %}
+{% set has_piles = piles.review.count or piles.matched.count or piles.added.count or (dup_sets and not guest) or no_price_rows %}
 {% if has_piles %}
 <div class="panel piles">
   {% if piles.review.count %}
-  <a class="pile p-review" href="/scans/{{ batch.id }}/review?pile=review{{ amp }}">{{ stack(piles.review.thumbs) }}
-    <span class="pile-main"><b>To review</b><span class="amber">{{ piles.review.count }}</span></span><span class="btn quiet pile-act">Review</span></a>
+  <a class="pile p-review" href="{% if not guest %}{{ base }}/review?pile=review{{ amp }}{% elif guest_reviews %}{{ base }}/review{% else %}{{ base }}/pile/review{{ q }}{% endif %}">{{ stack(piles.review.thumbs) }}
+    <span class="pile-main"><b>To review</b><span class="amber">{{ piles.review.count }}</span></span>{% if not guest or guest_reviews %}<span class="btn quiet pile-act">Review</span>{% else %}<span class="muted" aria-hidden="true">&rsaquo;</span>{% endif %}</a>
   {% endif %}
   {% if piles.matched.count %}
-  <a class="pile p-matched" href="/scans/{{ batch.id }}/pile/matched{{ q }}">{{ stack(piles.matched.thumbs) }}
+  <a class="pile p-matched" href="{{ base }}/pile/matched{{ q }}">{{ stack(piles.matched.thumbs) }}
     <span class="pile-main"><b>Matched</b><span class="muted">{{ piles.matched.count }}</span></span><span class="pile-val">{{ piles.matched.value | money }} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
   {% endif %}
   {% if piles.added.count %}
-  <a class="pile p-added" href="/scans/{{ batch.id }}/pile/added{{ q }}">{{ stack(piles.added.thumbs) }}
+  <a class="pile p-added" href="{{ base }}/pile/added{{ q }}">{{ stack(piles.added.thumbs) }}
     <span class="pile-main"><b>Added</b><span class="muted">{{ piles.added.count }}</span></span><span class="pile-val">{{ piles.added.value | money }} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
   {% endif %}
   {% if no_price_rows %}
-  <a class="pile p-noprice" href="/scans/{{ batch.id }}/pile/no_price{{ q }}">{{ stack([]) }}
-    <span class="pile-main"><b>No price</b><span class="amber">{{ no_price_rows | length }}</span></span><span class="btn quiet pile-act">Add price</span></a>
+  <a class="pile p-noprice" href="{{ base }}/pile/no_price{{ q }}">{{ stack([]) }}
+    <span class="pile-main"><b>No price</b><span class="amber">{{ no_price_rows | length }}</span></span>{% if guest %}<span class="muted" aria-hidden="true">&rsaquo;</span>{% else %}<span class="btn quiet pile-act">Add price</span>{% endif %}</a>
   {% endif %}
-  {% if dup_sets %}
+  {% if dup_sets and not guest %}
   <a class="pile p-dups" href="/scans/{{ batch.id }}/duplicates{{ q }}">{{ stack([]) }}
     <span class="pile-main"><b>Duplicates</b><span class="muted">{{ dup_sets | length }}</span></span><span class="btn quiet pile-act">Compare</span></a>
   {% endif %}
@@ -74,7 +77,7 @@
 </div>
 {% endif %}
 
-{% if removed %}
+{% if removed and not guest %}
 <a class="bt-removed" href="/scans/{{ batch.id }}/pile/removed{{ q }}"><span>Removed <span class="muted">{{ removed | length }}</span></span><span class="muted">Put back &rsaquo;</span></a>
 {% endif %}
-{% if not (has_piles or reading.count or removed) %}<p class="muted bt-empty">No photos yet. Tap the camera button to start.</p>{% endif %}
+{% if not (has_piles or reading.count or (removed and not guest)) %}<p class="muted bt-empty">{% if guest and side == "mine" %}{{ trade.me }} hasn't added any cards yet.{% else %}No photos yet. Tap the camera button to start.{% endif %}</p>{% endif %}

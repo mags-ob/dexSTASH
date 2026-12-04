@@ -246,3 +246,5 @@ POST /t/{token}/item/{scan_id}/cancel trade_guest_cancel
 GET /t/{token}/item/{scan_id}/find trade_guest_find
 POST /t/{token}/item/{scan_id}/found trade_guest_found
 GET /t/{token}/review trade_guest_review_start
+GET /t/{token}/pile/{pile} trade_guest_pile
+POST /t/{token}/photos/remove trade_guest_photo_remove

@@ -1,14 +1,21 @@
-{% extends "public_base.html" %}
-{# The live trade link (#62): the other person's trade screen. Both totals, both sides' cards and photos, their
-   camera (while the owner lets them add), Review for their own photos, and Agree. It asks every 3 seconds
-   (trade-guest.js) and redraws the part below the heading when the trade changed. #}
-{% block title %}Trade with {{ owner }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}">{% endblock %}
+{% extends "base.html" %}
+{# The live trade link (#62, wireframe 11 "Brock's phone"): the other person's trade screen, with no login. The
+   same totals bar, sides and piles as the trade screen, their own To review, the footer's Agree and the camera
+   (while the owner lets them add). It asks every 3 seconds and redraws when the trade changed. #}
+{% block title %}Trade with {{ trade.me }}{% endblock %}
+{% block heading %}Trade with {{ trade.me }}{% endblock %}
 {% block content %}
-<p class="muted tg-kicker">&#8644; Trade &middot; shared by {{ owner }}</p>
-<h1>Trade with {{ owner }}</h1>
+<link rel="stylesheet" href="{{ asset("css/scan-batch.css") }}">
+<p class="muted bt-line tg-shared">&#8644; Shared by <b>{{ trade.me }}</b><span class="tg-live"><i aria-hidden="true"></i>Live</span></p>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<div id="tg-live" data-live="/t/{{ token }}/live" data-rev="{{ rev }}" data-side="{{ side }}">{% include "_trade_guest_live.html" %}</div>
-<script src="{{ asset("js/trade-guest.js") }}"></script>
+<p id="upload-status" class="muted bt-status"></p>
+<div id="bt-live" data-rev="{{ rev }}" class="side-{{ side }}">{% include "_batch_live.html" %}</div>
+<div class="review-bar bt-bar" id="review-bar">
+  <div class="rb-acts"><span id="bt-foot">{% include "_batch_foot.html" %}</span>
+    <button type="button" id="open-cam" class="bt-cam s-theirs" aria-label="Take photos of your cards" title="Take photos"{% if not guest.can_add %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>
+</div>
+{% include "_scan_camera.html" %}
+<footer class="muted tg-foot">Shared from {{ app_name }}. Only this trade is shared.</footer>
+<script src="/static/photo-queue.js"></script>
+<script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": "trade-" ~ guest.token, "toAdd": 0, "unchecked": [], "delIcon": icon("x", 12) | string, "sentIcon": icon("upload", 12) | string, "camera": false, "side": side, "camSide": "theirs", "rev": rev, "noPrice": 0, "urls": {"piles": "/t/" ~ guest.token ~ "/live", "photos": "/t/" ~ guest.token ~ "/photos", "remove": "/t/" ~ guest.token ~ "/photos/remove", "report": none}} | tojson | forceescape }}"></script>
 {% endblock %}
-{% block footer %}<footer>Shared from {{ app_name }}. Only this trade is shared.</footer>{% endblock %}

@@ -363,8 +363,11 @@ review. All decisions in this section stand; condition chips are text (NM, LP, M
 - `app/trade_link.py` holds the invite, pass and agreement; `app/routes/trade_link.py` the owner's invite routes
   and the guest's `/t/<token>` pages, which never call `current_user`.
 - The QR code is drawn on the server as SVG with `segno` (pure Python, no dependencies).
-- The guest's camera is the phone's own camera through a file picker, not the owner's live camera; photos send
-  as soon as they're picked.
+- The guest's screen is the trade screen (wireframe 11, "Brock's phone"): the same totals bar, sides, piles and
+  footer (`_batch_live.html`, `_batch_foot.html` with a `guest` mode), a Live dot, and the owner's live camera with
+  the card outline (`_scan_camera.html`, `scan-batch.js` sending to `/t/<token>/photos`). Each shot carries the
+  phone's id, so a repeat is ignored and ✕ takes it back out. A pile opens a list on `/t/<token>/pile/<pile>`.
+- The code is typed into six boxes with a dash, like the owner's sheet; the dash is only looks.
 - A background price update bumps the trade's rev too, so it clears an agreement like any other change.
 - The guest's Find allows 30 searches a minute per invite.
 

@@ -41,6 +41,10 @@ ENDED = {
                     "Each invite works on one phone. Ask {owner} for a new one for this phone."),
 }
 
+class TooMany(ValueError):
+    """The guest reached a photo limit; their phone keeps the photo and tries again later."""
+
+
 # Finish trade and every change a guest makes take this lock, so the rev Finish checks can't move under it.
 lock = threading.RLock()
 
@@ -226,13 +230,13 @@ def agreed(conn: sqlite3.Connection, batch_id: int, side: str, rev: int) -> bool
 
 # --- guest photos -----------------------------------------------------------------------
 
-def photo_refusal(conn: sqlite3.Connection, batch_id: int) -> str | None:
-    """Why the guest can't send another photo now, or None."""
+def photo_refusal(conn: sqlite3.Connection, batch_id: int) -> None:
+    """Raises when the guest can't send another photo now: ValueError at the trade's limit, TooMany (try again in a
+    minute) when they sent a lot at once."""
     total = conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND by_guest = 1", (batch_id,)).fetchone()[0]
     if total >= MAX_PHOTOS:
-        return f"A trade takes at most {MAX_PHOTOS} photos from you."
+        raise ValueError(f"A trade takes at most {MAX_PHOTOS} photos from you.")
     recent = conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND by_guest = 1 AND created_at >= ?",
                           (batch_id, clock.since(timedelta(minutes=1)))).fetchone()[0]
     if recent >= PER_MINUTE:
-        return "That's a lot of photos at once. Wait a minute, then send the rest."
-    return None
+        raise TooMany("That's a lot of photos at once. They'll send in a minute.")

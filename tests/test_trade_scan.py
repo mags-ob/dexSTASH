@@ -117,9 +117,9 @@ def test_a_photo_goes_on_the_side_it_was_taken_for(client, monkeypatch):
 
 def test_a_photo_sent_later_keeps_its_side():
     queue = (ROOT / "app" / "static" / "photo-queue.js").read_text()
-    assert "put: (batch, id, blob, side)" in queue and 'body.append("side", rec.side)' in queue
+    assert "put: (batch, id, blob, side" in queue and 'body.append("side", rec.side)' in queue
     page = (ROOT / "app" / "static" / "js" / "scan-batch.js").read_text()
-    assert "dsPhotos.put(BATCH, rec.id, blob, rec.side)" in page and "send(blob, null, camSide, shot)" in page  # #63: each shot as it is taken
+    assert "dsPhotos.put(BATCH, rec.id, blob, rec.side, rec.url)" in page and "send(blob, null, camSide, shot)" in page  # #63: each shot as it is taken
 
 
 # --- AC3: totals and the difference ---------------------------------------------------------------------------

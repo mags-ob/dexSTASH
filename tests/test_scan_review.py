@@ -235,7 +235,7 @@ def test_the_live_piles_are_sent_only_when_something_changed(client, monkeypatch
     assert "Matched" in data["html"] and "Add 1 to My Stash" in data["foot"] and data["to_add"] == 1
     assert client.get(f"/scans/{batch['id']}/piles?since={data['rev']}").status_code == 204
     js = template_with_assets("scan_batch.html")
-    assert "/piles?since=${live.dataset.rev}" in js and "setInterval(refresh, 3000)" in js
+    assert "/piles`" in js and "?since=${live.dataset.rev}" in js and "setInterval(refresh, 3000)" in js
 
 
 def test_the_add_sheet_warns_about_cards_with_no_price(client, monkeypatch):
