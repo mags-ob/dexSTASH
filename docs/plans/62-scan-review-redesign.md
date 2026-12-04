@@ -403,3 +403,20 @@ review. All decisions in this section stand; condition chips are text (NM, LP, M
 - Live link: a wrong code is limited like binder codes; the pass reaches only this trade; a guest can add only to
   their side; the link stops working after Finish.
 - The full suite and ruff before push.
+
+## Amendment (4 Dec, afternoon): testing feedback
+
+Waiting for a go. Wireframes 14 (review page), 15 (Scan tab and delete) and 16 (live link View).
+
+- **Review page** (yours and the other person's): ✕ top left closes the review; footer Back / Skip / Use match
+  (Back / Save from Matched or Added). Other matches sit right under the price links, then "Not there?" with
+  Enhanced Search, Read again and Add by hand (also still in Find this card). Remove photo is a red outlined button.
+  Price links, other matches and Not there buttons look like buttons and press in when tapped.
+- **Scan tab:** no status circle; a trash button on each batch with a confirm popup; **Inactive batches**: not
+  Completed and not changed for 24 hours. Any change (a match, the note, a photo, Add) brings it back to To review.
+- **Batch screen:** the ⋯ menu goes (Delete was its only item); a trash icon beside the pencil, with a confirm popup.
+- **Live link:** the other person's footer is the logo and "dexSTASH". Tapping your cards on their phone opens a
+  **View** page: photo and match, price, sources and links, printing, condition and quantity as text, Back / Next.
+  While their screen is open (the Live dot), your phone shows their cards the same way (View, with a note); when
+  it isn't, you can change both sides as before.
+- **Back** (fixed): Back on a pile, Compare or Agree goes to the batch, not the page before it.
