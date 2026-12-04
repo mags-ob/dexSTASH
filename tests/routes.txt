@@ -244,6 +244,7 @@ POST /t/{token}/item/{scan_id}/undo trade_guest_undo
 POST /t/{token}/item/{scan_id}/pass trade_guest_pass
 POST /t/{token}/item/{scan_id}/remove trade_guest_remove
 POST /t/{token}/item/{scan_id}/cancel trade_guest_cancel
+GET /t/{token}/view/{scan_id} trade_guest_view
 GET /t/{token}/item/{scan_id}/find trade_guest_find
 POST /t/{token}/item/{scan_id}/found trade_guest_found
 GET /t/{token}/review trade_guest_review_start

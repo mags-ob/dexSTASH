@@ -54,6 +54,10 @@ and printing on the same side, added ones included; shown only once every photo 
 **Completed**
 A scan batch whose every photo is added or removed (it was called Finished). ([scanning.md](specs/scanning.md))
 
+**Inactive batch**
+A scan batch with something left to review that nobody has changed for 24 hours. The Scan tab lists it under
+Inactive batches; any change to it brings it back to To review. ([scanning.md](specs/scanning.md), #62)
+
 **Batch value**
 A scan batch's running total: every matched card's price times quantity, cards already added included, with how
 many cards are matched and how many have no price. A trade has a total per side instead. ([scanning.md](specs/scanning.md))
@@ -69,6 +73,11 @@ A link (`/t/<token>`) and a 6-character code that let the other person in a trad
 no login. The first phone to enter the code is the only one it works on. They see both sides and add, review and
 agree only on their own side. It ends after 4 hours, when the trade is finished or deleted, when a new invite is
 made, or after 10 wrong codes. ([scanning.md](specs/scanning.md), #62)
+
+**Guest active**
+The other person's trade screen is open (it checked in within the last 15 seconds). While they're active their
+side's cards are theirs to change: the owner's phone shows them on a look-only **View** page. Once they leave, the
+owner changes both sides. ([scanning.md](specs/scanning.md), #62)
 
 **Host**
 The person who runs dexSTASH on their own server. The first account is the admin.

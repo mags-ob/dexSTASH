@@ -29,7 +29,9 @@ for a person to check and add them, all on the household's own server with no cl
 4. The Scan tab (#62) has Start Scan and ⇄ Start Trade, then the batches in **To review** (being read, or
    something left to review) and **Completed** (every photo added or removed). Each line shows the note (or the
    date), the weekday and date, the photo count, the value and "N to review"; a trade shows both people's
-   totals. A spinner, an amber ring or a check says which. Start Scan starts a batch and opens the camera. Photos are taken with the live camera or uploaded, one or
+   totals. A batch being read shows a spinner. A batch with something left to review that nobody has changed
+   for 24 hours moves under **Inactive batches**; any change to it (a photo, a match, the note) brings it back
+   to To review. Each line has a trash button that asks first, then deletes the batch. Start Scan starts a batch and opens the camera. Photos are taken with the live camera or uploaded, one or
    many at a time, up to 20 MB each, and shrunk to 1600 pixels on the long side before they're saved. Each
    shot goes to the batch the moment it's taken (#63); the camera stays open. Its strip shows this session's
    shots, each marked sending (a spinner) or sent (an upload arrow), never whether it's been read, with
@@ -40,7 +42,7 @@ for a person to check and add them, all on the household's own server with no cl
 6. Each photo is read in the background, one at a time, and the batch screen updates as they finish. A photo
    is waiting, being read, ready (a match), no match, or failed.
 7. A batch's note is its title on the batch screen, changed in place (60 characters; empty shows the date).
-   Delete batch is in the batch's ⋯ menu.
+   A trash button beside the pencil asks first, then deletes the batch.
 
 ### Reading a photo
 
@@ -83,20 +85,22 @@ for a person to check and add them, all on the household's own server with no cl
     **Removed** row with Put back shows when something was removed. Empty piles hide. The page asks every few
     seconds and draws the piles again only when a photo changed. The footer has Add N to My Stash and a round
     camera button. There's no banner at the top.
-16. Review opens the review page on a pile's first photo: back (the photo you were on before, even one Use match
-    has moved on; from the first, where review was opened), "Review · To review · 3
-    of 5", ✕ and a progress bar; the photo beside the match (with its likeness word, and the photo's language
-    tag); the card's name, set, number, printing, condition and price; each source's price and the TCGplayer,
-    PriceCharting, CardTrader and eBay sold links; then printing, condition (NM, LP, MP, HP, DMG), quantity,
-    paid each, "Not this card? Other matches" (at most four, then Search) and Remove photo from batch.
-    Tapping another match puts it in the match's place without answering. From To review the footer is Skip
-    (unchanged; on to the next) and Use match (answers it and opens the next, with an Undo bar for 5
-    seconds); from Matched it's Save (back to the list). Back and ✕ throw away changes since it opened; ✕ goes to the batch, or to the Matched or Added list it
+16. Review opens the review page on a pile's first photo: ✕ on the left, "Review · To review · 3 of 5" and a
+    progress bar; the photo beside the match (with its likeness word, and the photo's language tag); the
+    card's name, set, number, printing, condition and price; each source's price and the TCGplayer,
+    PriceCharting, CardTrader and eBay sold links; right under them "Not this card? Other matches" (at most
+    four, then Search) and "Not there?" (Enhanced Search, Read again, Add by hand); then printing, condition
+    (NM, LP, MP, HP, DMG), quantity, paid each and a Remove photo from batch button. With no match, other
+    matches and Not there? come right under the photos. Tapping another match puts it in the match's place
+    without answering. The footer starts with Back (the photo you were on before, even one Use match has moved
+    on; from the first, where review was opened). From To review it then has Skip (unchanged; on to the next)
+    and Use match (answers it and opens the next, with an Undo bar for 5 seconds); from Matched it's Save
+    (back to the list, whose back arrow then goes to the batch). Buttons and links press in when tapped. Back and ✕ throw away changes since it opened; ✕ goes to the batch, or to the Matched or Added list it
     was opened from. On a
     trade, the next photo and the count keep to that side. Search opens the Find this card sheet: Name,
     Number and Set (typing in Set suggests sets by name or code), one results list (all three boxes first,
-    then two, then one); tapping a card selects it and Use confirms. "Not there?" offers Enhanced Search,
-    Read again and Add by hand; the first two send the photo back to Reading. Each card has a printing
+    then two, then one); tapping a card selects it and Use confirms. Enhanced Search and Read again send the
+    photo back to Reading. Each card has a printing
     (starting on one with a price), condition, quantity and price paid; the batch's From and Binder choice
     applies to every card added from it.
 16a. Duplicates shows only once every photo in the batch is read. A set is every photo matched to the same card
@@ -162,7 +166,13 @@ for a person to check and add them, all on the household's own server with no cl
     kept on the phone and sent a minute later past that; a photo the server can't re-save is refused) and review only their own side's photos (Use match, Skip, Remove, Find,
     with Undo and back). Find searches and picks together are limited to 30 a minute. Card pictures saved on this
     server reach them through their own link; nothing else behind the login does. With the switch off, their camera hides and uploads are refused. While their screen is
-    open, the owner's camera hides on their side.
+    open, the owner's camera hides on their side, and the owner's phone shows their cards on a **View** page
+    (the card, its price, sources and links, and the printing, condition and quantity picked) with a note that
+    the cards are theirs to change; every change to them from the owner's phone is refused. Once their screen
+    closes, the owner can change both sides again. Their own review page has the same layout as the owner's
+    (✕, Back, Skip, Use match, other matches and Search under the prices, a Remove photo button); Enhanced
+    Search, Read again and Add by hand need a login, so they aren't there. Tapping one of the owner's cards
+    opens the same View page, look only. Each of their pages ends with the app's logo and name.
 29. They agree on their phone; the Agree page then shows "On their phone" or "Agreed" for them instead of a tick.
     An agreement counts only while the trade hasn't changed since. Finish and every change they make take turns,
     so a change at the same moment as Finish clears the agreement instead of slipping through.
@@ -189,13 +199,13 @@ for a person to check and add them, all on the household's own server with no cl
 - Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `piles`, `pile/{pile}`,
   `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `agree/status`, `invite`,
   `invite/add`, `invite/qr.svg`, `name`, `from`, `add`, `finish` and `delete` routes; `/t/{token}` (the other
-  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `pile/{pile}`, `agree`, `item/{id}/price`, `review`, `item/{id}` and its match, save,
+  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `card-picture/{name}`, `pile/{pile}`, `agree`, `item/{id}/price`, `view/{id}`, `review`, `item/{id}` and its match, save,
   undo, pass, remove, cancel, find and found routes); `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
   pass, cancel, skip, put-back, retry, picture, price, found, sets and link routes; `/scans-finished/clear`;
   `/account/data/scanning`.
 - Code: `app/scans.py`, `app/scanner.py`, `app/scan_worker.py`, `app/scanning.py`, `app/pictures.py`,
   `app/settings.py` (`scanner_mode`), `app/routes/scans.py`, `app/trade_link.py`, `app/routes/trade_link.py`.
-- Tables: `scan_batches`, `scans` (`by_guest`, `trade_price`), `trade_invites`, `trade_agreed`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
+- Tables: `scan_batches` (`touched_at`), `scans` (`by_guest`, `trade_price`), `trade_invites`, `trade_agreed`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
 - Settings: `DEXSTASH_SCANNER`, `COMPOSE_PROFILES`, `DEXSTASH_APP_MEMORY`, `DEXSTASH_PICTURE_MODEL_URL` (see
   [deploy](deploy.md)).
 - Related specs: [architecture](architecture.md), [My Stash](my-stash.md), [prices](prices.md),
