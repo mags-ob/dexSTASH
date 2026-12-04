@@ -48,31 +48,6 @@ curl -fsSLO https://raw.githubusercontent.com/mags-ob/dexSTASH/main/docker-compo
 curl -fsSL -o .env https://raw.githubusercontent.com/mags-ob/dexSTASH/main/.env.example
 ```
 
-Then pick one:
-
-<table>
-<tr><th>You already run a reverse proxy in Docker</th><th>You don't</th></tr>
-<tr><td valign="top">
-
-In `.env`, set `DEXSTASH_NETWORK` to your proxy's Docker network and `DEXSTASH_NETWORK_EXTERNAL=true`. Point your domain at `dexstash:8000`.
-
-```sh
-docker compose up -d
-```
-
-</td><td valign="top">
-
-Point your domain at your server and forward ports 80 and 443. Set `DEXSTASH_DOMAIN` in `.env`.
-
-```sh
-mkdir deploy && curl -fsSL -o deploy/Caddyfile \
-  https://raw.githubusercontent.com/mags-ob/dexSTASH/main/deploy/Caddyfile
-docker compose --profile caddy up -d
-```
-
-</td></tr>
-</table>
-
 Open your domain and enter the one-time setup code from `docker logs dexstash`. A short wizard does the rest.
 
 > [!TIP]
