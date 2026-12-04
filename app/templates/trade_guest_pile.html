@@ -6,7 +6,7 @@
 {% block content %}
 <div class="tg-top">
   <a class="tg-icon" href="/t/{{ token }}?side={{ side }}" aria-label="Back to the trade">&larr;</a>
-  <div class="tg-title"><b>{{ title }}</b><span class="muted">{{ guest if side == "theirs" else owner }} &middot; Trade with {{ owner }}</span></div>
+  <div class="tg-title"><h1>{{ title }}</h1><span class="muted">{{ guest if side == "theirs" else owner }} &middot; Trade with {{ owner }}</span></div>
 </div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <div class="panel tg-list">

@@ -12,7 +12,7 @@
 <form id="rv-close" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="pile" value="{{ pile }}"></form>
 <div class="tg-top">
   <button type="submit" form="rv-back" class="tg-icon" aria-label="{{ 'Previous photo' if back_to else 'Back to the trade' }}">&larr;</button>
-  <div class="tg-title"><b>Review</b><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
+  <div class="tg-title"><h1>Review</h1><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
   <button type="submit" form="rv-close" class="tg-icon" aria-label="Back to the trade">&times;</button>
 </div>
 {% if undo %}
@@ -50,7 +50,7 @@
 <div class="tg-others">
   {% for o in options[1:5] if o.src == "guess" %}
   <form method="post" action="{{ item }}/match"><input type="hidden" name="pick" value="{{ o.pick }}"><input type="hidden" name="pile" value="{{ pile }}">
-    <button class="tg-other">{% set op = pics(our_card_id(o.id, o.lang or "en"), o.image) %}{% if op %}<img src="{{ op[0][0] }}" alt="">{% else %}<span class="tg-ph">?</span>{% endif %}<span class="cno">#{{ o.number }}</span></button></form>
+    <button class="tg-other" aria-label="Use {{ en_name(o.name, o.lang or 'en').en }} #{{ o.number }}{{ (', ' ~ o.set_name) if o.set_name }}">{% set op = pics(our_card_id(o.id, o.lang or "en"), o.image) %}{% if op %}<img src="{{ op[0][0] }}" alt="">{% else %}<span class="tg-ph">?</span>{% endif %}<span class="cno">#{{ o.number }}</span></button></form>
   {% endfor %}
   <a class="tg-other tg-search" href="{{ item }}/find?pile={{ pile }}">Search</a>
 </div>

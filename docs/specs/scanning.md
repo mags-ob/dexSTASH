@@ -127,7 +127,9 @@ for a person to check and add them, all on the household's own server with no cl
     a bar split in each person's colour, and who's ahead by name ("Brock +$1.70"). Each side has the same piles
     as a batch plus **No price**: Add price keeps a trade price for that card in this trade only (never the card
     page's typed prices). It counts in the total, marked "trade price", until a price source has a price for the
-    card, which then takes over; it isn't the price paid. The other person can add one for their own cards. Invite opens the invite sheet (item 26).
+    card, which then takes over; it isn't the price paid. A card priced this way stays on the No price list with
+    Change and Remove. Choosing another match for the photo drops its trade price (Undo brings both back). The
+    other person can add one for their own cards. Invite opens the invite sheet (item 26).
 23. A photo of your card says which copy leaves on its review page: the only one, or, when you have the card
     more than one way (printing, condition), a warning and a choice. Finishing waits until each is picked.
 24. Review and agree stays off while anything on either side is being read or left to review, saying what it
@@ -150,14 +152,16 @@ for a person to check and add them, all on the household's own server with no cl
     invite ends the old one. The button turns on while the other person's screen is open.
 27. The other person opens the link on their own phone with no login and enters the code. The first phone to
     enter it is the only one the invite works on. The invite ends after 4 hours, when the trade is finished or
-    deleted, when a new invite is made, or after 10 wrong codes in all (kept in the database, so a restart
+    deleted (Clear completed batches included: a deleted trade's invites and agreements are removed, as a new
+    trade can get the same number), when a new invite is made, or after 10 wrong codes in all (kept in the database, so a restart
     doesn't reset them); each ended invite says why and to ask for a new one.
 28. Their screen is the trade, headed "Trade with <owner>": both sides' cards, printings, conditions, prices,
     price links and the photos taken, updated every 3 seconds. Never binders, notes, paid prices, other batches
     or the owner's copies. The screen is the trade screen (totals, sides, piles, footer) with a Live dot. They
     take photos only for their own side, with the same live camera and card outline (300 per trade, 30 a minute,
     kept on the phone and sent a minute later past that; a photo the server can't re-save is refused) and review only their own side's photos (Use match, Skip, Remove, Find,
-    with Undo and back). With the switch off, their camera hides and uploads are refused. While their screen is
+    with Undo and back). Find searches and picks together are limited to 30 a minute. Card pictures saved on this
+    server reach them through their own link; nothing else behind the login does. With the switch off, their camera hides and uploads are refused. While their screen is
     open, the owner's camera hides on their side.
 29. They agree on their phone; the Agree page then shows "On their phone" or "Agreed" for them instead of a tick.
     An agreement counts only while the trade hasn't changed since. Finish and every change they make take turns,

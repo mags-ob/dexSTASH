@@ -61,8 +61,19 @@ const URLS = Object.assign({piles: `/scans/${PAGE.batch}/piles`, photos: `/scans
       if (cam && own) cam.hidden = own === "off";
       if (resp.status !== 200) return;
       const data = await resp.json();
+      // Keep keyboard focus on the same link or button across the redraw, so it isn't lost mid-tab.
+      const had = document.activeElement, inLive = had && (live.contains(had) || foot.contains(had));
+      const key = inLive && (had.getAttribute("href") || had.getAttribute("formaction") || had.textContent.trim());
       live.innerHTML = data.html;
       foot.innerHTML = data.foot;
+      if (key) {
+        const again = [...live.querySelectorAll("a, button"), ...foot.querySelectorAll("a, button")]
+          .find(el => (el.getAttribute("href") || el.getAttribute("formaction") || el.textContent.trim()) === key);
+        if (again) again.focus({preventScroll: true});
+      }
+      // A trade changed (on either phone): say the new totals to a screen reader.
+      const said = document.getElementById("bt-said"), ahead = live.querySelector(".tr-ahead");
+      if (said && ahead) said.textContent = `Trade updated. ${ahead.textContent.replace(/\s+/g, " ").trim()}`;
       live.dataset.rev = data.rev;
       state = data;
       if (data.photos != null) { batchPhotos = data.photos; if (camOpen()) drawShots(); }

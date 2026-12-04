@@ -32,6 +32,7 @@
 </noscript>
 <p id="upload-status" class="muted bt-status"></p>
 <div id="bt-live" data-rev="{{ rev }}"{% if trade %} class="side-{{ side }}"{% endif %}>{% include "_batch_live.html" %}</div>
+{% if trade %}<p class="vh" role="status" id="bt-said"></p>{% endif %}
 
 <form method="post" action="/scans/{{ batch.id }}/delete" id="delete-batch" hidden
       data-confirm="Delete this batch? Photos you haven't added, and deleted scans, are deleted. Cards you already added stay."

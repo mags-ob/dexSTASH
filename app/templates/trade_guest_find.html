@@ -6,7 +6,7 @@
 {% set item = "/t/" ~ token ~ "/item/" ~ s.id %}
 <div class="tg-top">
   <a class="tg-icon" href="{{ item }}?pile={{ pile }}" aria-label="Back to the photo">&larr;</a>
-  <div class="tg-title"><b>Find this card</b></div>
+  <div class="tg-title"><h1>Find this card</h1></div>
 </div>
 <form method="get" action="{{ item }}/find" class="tg-fields">
   <input type="hidden" name="pile" value="{{ pile }}">

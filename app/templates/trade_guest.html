@@ -10,6 +10,7 @@
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <p id="upload-status" class="muted bt-status"></p>
 <div id="bt-live" data-rev="{{ rev }}" class="side-{{ side }}">{% include "_batch_live.html" %}</div>
+{% if trade %}<p class="vh" role="status" id="bt-said"></p>{% endif %}
 <div class="review-bar bt-bar" id="review-bar">
   <div class="rb-acts"><span id="bt-foot">{% include "_batch_foot.html" %}</span>
     <button type="button" id="open-cam" class="bt-cam s-theirs" aria-label="Take photos of your cards" title="Take photos"{% if not guest.can_add %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>

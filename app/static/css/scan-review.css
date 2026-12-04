@@ -28,7 +28,7 @@ body:has(.rv-page) .page-head { display:none; }
            font-variant-numeric:tabular-nums; }
 .rv-line a { text-decoration:none; white-space:nowrap; color:var(--fg); }
 .rv-links { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; padding-top:6px; }
-.rv-links a { padding:8px 0; font-size:14px; font-weight:500; color:var(--ink); text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rv-links a { padding:8px 0; font-size:14px; font-weight:500; color:var(--ink); text-decoration:none; overflow-wrap:anywhere; }  /* wraps at 320 px rather than cut "Search PriceCharting" */
 .rv-use-this { margin-top:12px; }
 /* Condition: NM, LP, MP, HP, DMG on one row. */
 .rv-conds { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }

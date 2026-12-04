@@ -21,7 +21,7 @@ main { max-width:560px; }
 .tg-icon { width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none;
            background:none; color:var(--fg); font-size:24px; text-decoration:none; font-weight:400; }
 .tg-title { flex:1; min-width:0; display:grid; line-height:1.25; }
-.tg-title b { font-size:18px; font-weight:600; }
+.tg-title h1 { margin:0; font-size:18px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tg-title .muted { font-size:13px; }
 .tg-undo { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; margin-bottom:8px; border-radius:12px;
            background:var(--accent-soft); }
@@ -86,6 +86,7 @@ body:has(.tg-foot) main { padding-bottom:110px; }
 .tg-code span.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
 .tg-code .tg-dash { width:10px; border:0; background:none; color:var(--muted); font-weight:400; }
 /* Add price on the No price list (#62): a trade price for that card in this trade only. */
-.tg-add-price { display:flex; gap:8px; padding:0 0 12px 64px; margin:0; }
-.tg-add-price input { flex:1; min-width:0; font-size:16px; }
+.tg-add-price { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:0 0 12px 64px; margin:0; }
+.tg-add-price input { flex:1; min-width:96px; font-size:16px; }
+@media (max-width:379px) { .tg-add-price { padding-left:0; } }
 .tg-tp { display:block; font-size:11px; font-weight:400; text-align:right; }

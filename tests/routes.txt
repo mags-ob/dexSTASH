@@ -235,6 +235,7 @@ GET /t/{token} trade_guest
 GET /t/{token}/live trade_guest_live
 POST /t/{token}/photos trade_guest_photos
 GET /t/{token}/photo/{scan_id} trade_guest_photo
+GET /t/{token}/card-picture/{name} trade_guest_card_picture
 POST /t/{token}/agree trade_guest_agree
 GET /t/{token}/item/{scan_id} trade_guest_item
 POST /t/{token}/item/{scan_id}/match trade_guest_match

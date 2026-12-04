@@ -61,13 +61,13 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="ds" x="286" y="200">templates and filters, sign-in</text>
 <text class="ds" x="286" y="216">checks, the workers, shared</text>
 <text class="ds" x="286" y="232">helpers for several pages</text>
-<text class="t2" x="520" y="84">app/routes/ · 250 routes in 17 modules</text>
+<text class="t2" x="520" y="84">app/routes/ · 251 routes in 17 modules</text>
 <text class="m" x="520" y="108">scans.py</text>
 <text class="lbl" x="662" y="108" text-anchor="end">42</text>
 <text class="m" x="520" y="126">data_sources.py</text>
 <text class="lbl" x="662" y="126" text-anchor="end">36</text>
 <text class="m" x="520" y="144">trade_link.py</text>
-<text class="lbl" x="662" y="144" text-anchor="end">23</text>
+<text class="lbl" x="662" y="144" text-anchor="end">24</text>
 <text class="m" x="520" y="162">cards.py</text>
 <text class="lbl" x="662" y="162" text-anchor="end">20</text>
 <text class="m" x="520" y="180">account.py</text>
