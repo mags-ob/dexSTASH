@@ -122,13 +122,6 @@ def end(conn: sqlite3.Connection, batch_id: int, why: str) -> None:
         _end(conn, batch_id, why)
 
 
-def forget(conn: sqlite3.Connection, batch_id: int) -> None:
-    """A deleted trade: its invites and agreements go with it."""
-    with db.transaction(conn):
-        conn.execute("DELETE FROM trade_invites WHERE batch_id = ?", (batch_id,))
-        conn.execute("DELETE FROM trade_agreed WHERE batch_id = ?", (batch_id,))
-
-
 def check_code(conn: sqlite3.Connection, invite: dict, code: str) -> bool:
     """Whether the code is the invite's. A wrong one counts; the tenth stops the invite."""
     code = normalise(code)

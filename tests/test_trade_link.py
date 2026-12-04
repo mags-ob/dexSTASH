@@ -328,3 +328,67 @@ def test_guest_adds_a_trade_price_for_their_own_cards_only(client, monkeypatch):
     assert main.conn.execute("SELECT trade_price FROM scans WHERE id = ?", (theirs,)).fetchone()[0] == 2.5
     assert guest.post(f"/t/{token}/item/{mine}/price", data={"price": "1"}).status_code == 404
     assert main.conn.execute("SELECT COUNT(*) FROM typed_prices").fetchone()[0] == 0
+
+
+def test_clearing_completed_batches_ends_an_empty_trades_invite(client, monkeypatch):
+    """Security review: Clear completed removes an empty trade, so its invite and agreements go too. A new trade can
+    get the same number, and the old link must never open it."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    guest = _guest(token, code)
+    trade_link.agree(main.conn, batch["id"], "theirs", scans.batch_rev(main.conn, batch["id"]))
+    client.post("/scans-finished/clear")
+    assert scans.get_batch(main.conn, owner, batch["id"]) is None
+    for table in ("trade_invites", "trade_agreed"):
+        assert main.conn.execute(f"SELECT COUNT(*) FROM {table} WHERE batch_id = ?", (batch["id"],)).fetchone()[0] == 0
+    main.conn.execute("INSERT INTO scan_batches (id, collection_id, created_by, trade_with) VALUES (?, ?, ?, 'Gary')",
+                      (batch["id"], owner, owner))
+    main.conn.commit()
+    r = guest.get(f"/t/{token}")
+    assert r.status_code == 404 and "Gary" not in r.text
+
+
+def test_picking_a_find_result_counts_as_a_search(client, monkeypatch):
+    """Security review: each pick can load a set from TCGdex, so picks share the 30 a minute with searches."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    scan_id = _row(batch, status="nomatch", side="theirs")
+    guest = _guest(token, code)
+    monkeypatch.setattr(link_pages, "SEARCHES_PER_MINUTE", 1)
+    link_pages._searches.clear()
+    assert guest.post(f"/t/{token}/item/{scan_id}/found", data={"card_id": "t1-1", "set_id": "t1"},
+                      follow_redirects=False).status_code == 303
+    r = guest.post(f"/t/{token}/item/{scan_id}/found", data={"card_id": "t1-2", "set_id": "t1"}, follow_redirects=False)
+    assert r.status_code == 429
+    link_pages._searches.clear()
+
+
+def test_the_guest_sees_card_pictures_saved_on_the_server(client, monkeypatch, tmp_path):
+    """A card picture saved here reaches the guest through their own link; your photos and other paths never do."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    name = "ab" * 16 + ".jpg"
+    monkeypatch.setattr(link_pages.card_pictures, "FOLDER", tmp_path)
+    (tmp_path / name).write_bytes(_jpeg())
+    pics = link_pages._guest_pics([(f"/card-pictures/{name}", ""), ("/card-photos/x.jpg", ""),
+                                   ("https://assets.tcgdex.net/a.webp", ""), ("https://x/p.jpg", "Your photo")], token)
+    assert pics == [(f"/t/{token}/card-picture/{name}", ""), ("https://assets.tcgdex.net/a.webp", "")]
+    guest = _guest(token, code)
+    assert guest.get(f"/t/{token}/card-picture/{name}").status_code == 200
+    assert TestClient(main.app).get(f"/t/{token}/card-picture/{name}").status_code == 404  # no pass
+    assert guest.get(f"/t/{token}/card-picture/..%2Fsecret.jpg").status_code == 404
+
+
+def test_a_trade_price_goes_when_the_match_changes_and_comes_back_on_undo(client, monkeypatch):
+    """Code review: a trade price belongs to the card it was typed for, so a new match drops it, and Undo or Back
+    (restore) brings it back with the old match."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    scan_id = _row(batch, card="t1-1", side="theirs")
+    scan = scans.get_scan(main.conn, owner, scan_id)
+    scans.set_trade_price(main.conn, scan, 3.1)
+    scans.snapshot(main.conn, scans.get_scan(main.conn, owner, scan_id))
+    scan = scans.get_scan(main.conn, owner, scan_id)
+    scans.use_card(main.conn, scan, {**scan["guesses"][0], "id": "t1-2", "number": "2"})
+    assert scans.get_scan(main.conn, owner, scan_id)["trade_price"] is None
+    scans.restore(main.conn, scans.get_scan(main.conn, owner, scan_id))
+    scan = scans.get_scan(main.conn, owner, scan_id)
+    assert scan["trade_price"] == 3.1 and scan["guesses"][0]["id"] == "t1-1"
+    scans.use_guess(main.conn, {**scan, "guesses": scan["guesses"] + [{**scan["guesses"][0], "id": "t1-2"}]}, 1)
+    assert scans.get_scan(main.conn, owner, scan_id)["trade_price"] is None

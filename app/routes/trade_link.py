@@ -7,6 +7,7 @@ touches must be on the other person's side ("theirs") of that one trade. Their o
 their Undo, both for /t/<token> alone.
 """
 import io
+import re
 from html import escape
 import threading
 import time
@@ -15,7 +16,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import auth, inventory, scans, settings, trade_link
+from .. import auth, card_pictures, inventory, scans, settings, trade_link
 from ..web import _Route, _ensure_card, _in_thread, _picture_reply, conn, current_user, log, SECRET_KEY, templates
 from . import scans as scan_pages
 
@@ -25,6 +26,7 @@ GUEST_SIDE = "theirs"
 code_limit = auth.Lockout(limit=10, window=600)  # wrong codes and unknown links, per address (the invite also counts)
 _CODE_KEY = "trade link"
 SEARCHES_PER_MINUTE = 30
+SAVED_PICTURES = "/card-pictures/"  # card pictures saved on this server: catalog pictures, safe to show the guest
 _searches: dict[int, list[float]] = {}
 _search_lock = threading.Lock()
 
@@ -101,15 +103,29 @@ def trade_agree_status(batch_id: int, user=Depends(current_user)):
 
 # --- guest side: getting in -------------------------------------------------------------
 
-def _pics(card_id: str | None, image: str | None) -> list[tuple[str, str]]:
-    """A card's pictures for the guest: only ones on the web (never your photos or anything behind the login)."""
-    from .. import card_pictures
+def _guest_url(url: str | None, token: str | None) -> str | None:
+    """A card picture the guest may load: one on the web, or a saved card picture through their own link. Never
+    your photos or anything else behind the login."""
+    if (url or "").startswith("https://"):
+        return url
+    if token and (url or "").startswith(SAVED_PICTURES):
+        return f"/t/{token}/card-picture/{url[len(SAVED_PICTURES):]}"
+    return None
+
+
+def _guest_pics(pics, token: str | None) -> list[tuple[str, str]]:
+    """The pictures the guest may load, in the same order."""
+    return [(u, "") for u, label in ((_guest_url(url, token), label) for url, label in pics) if u and label != "Your photo"]
+
+
+def _pics(card_id: str | None, image: str | None, token: str | None = None) -> list[tuple[str, str]]:
+    """A card's pictures for the guest (see _guest_url)."""
     found = card_pictures.for_id(conn, card_id, image) if card_id else ([(image, "")] if image else [])
-    return [(url, "") for url, label in found if (url or "").startswith("https://") and label != "Your photo"]
+    return _guest_pics(found, token)
 
 
 def _public(request: Request, template: str, ctx: dict, status: int = 200):
-    ctx = {"pics": _pics, **ctx}
+    ctx = {"pics": lambda card_id, image=None: _pics(card_id, image, ctx.get("token")), **ctx}
     response = templates.TemplateResponse(request, template, ctx, status_code=status)
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -214,7 +230,7 @@ def _rows(batch: dict, side: str) -> list[dict]:
 def _guest_thumb(thumb: dict, token: str) -> dict:
     """A pile's small picture for the guest: a card picture on the web, or the photo through their own link."""
     if thumb.get("pics") is not None:
-        return {**thumb, "pics": [(u, "") for u, label in thumb["pics"] if (u or "").startswith("https://") and label != "Your photo"]}
+        return {**thumb, "pics": _guest_pics(thumb["pics"], token)}
     if thumb.get("photo"):
         return {**thumb, "photo": thumb["photo"].replace("/scans/photo/", f"/t/{token}/photo/", 1)}
     return thumb
@@ -401,6 +417,18 @@ def trade_guest_photo(request: Request, token: str, scan_id: int):
     if path is None:
         raise HTTPException(404)
     return _picture_reply(path, {"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/t/{token}/card-picture/{name}")
+def trade_guest_card_picture(request: Request, token: str, name: str):
+    """A card picture saved on this server, for the guest's piles and review page."""
+    invite, batch, refusal = _guest(request, token)
+    if refusal or not re.fullmatch(r"[0-9a-f]{32}\.jpg", name):
+        raise HTTPException(404)
+    path = card_pictures.FOLDER / name
+    if not path.exists():
+        raise HTTPException(404)
+    return _picture_reply(path, {"Cache-Control": "private, max-age=86400"})
 
 
 @router.post("/t/{token}/agree")
@@ -593,9 +621,11 @@ def trade_guest_cancel(request: Request, token: str, scan_id: int, to: str = For
 
 
 def _searched(invite_id: int) -> bool:
-    """At most SEARCHES_PER_MINUTE Find searches from one invite (they may ask TCGdex, which takes turns)."""
+    """At most SEARCHES_PER_MINUTE Find searches and picks from one invite (they may ask TCGdex, which takes turns)."""
     now = time.monotonic()
     with _search_lock:
+        for key in [k for k, ts in _searches.items() if now - ts[-1] >= 60]:  # forget invites gone quiet
+            del _searches[key]
         times = [t for t in _searches.get(invite_id, []) if now - t < 60]
         if len(times) >= SEARCHES_PER_MINUTE:
             _searches[invite_id] = times
@@ -631,6 +661,8 @@ def trade_guest_found(request: Request, token: str, scan_id: int, card_id: str =
         return refusal
     if scan["status"] not in scans.OPEN:
         raise HTTPException(400, "This photo was already dealt with.")
+    if not _searched(invite["id"]):  # a pick can load a whole set from TCGdex, so it counts as a search
+        raise HTTPException(429, "That's a lot of searches. Wait a minute and try again.")
     our_card_id = _ensure_card(lang, set_id, card_id)
     card = conn.execute("SELECT c.*, s.name AS set_name FROM cards c JOIN sets s ON s.set_id = c.set_id WHERE c.id = ?",
                         (our_card_id,)).fetchone()

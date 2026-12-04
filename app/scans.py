@@ -204,7 +204,11 @@ def delete_batch(conn: sqlite3.Connection, collection_id: int, batch_id: int, fo
                              (batch_id, collection_id)).fetchall():
         _drop_photo(conn, dict(scan), folder)
     conn.execute("DELETE FROM scans WHERE batch_id = ? AND collection_id = ?", (batch_id, collection_id))
-    conn.execute("DELETE FROM scan_batches WHERE id = ? AND collection_id = ?", (batch_id, collection_id))
+    if conn.execute("DELETE FROM scan_batches WHERE id = ? AND collection_id = ?", (batch_id, collection_id)).rowcount:
+        # A later batch can get the same id, so a trade's invites and agreements go with it: an old link must
+        # never open someone else's trade.
+        conn.execute("DELETE FROM trade_invites WHERE batch_id = ?", (batch_id,))
+        conn.execute("DELETE FROM trade_agreed WHERE batch_id = ?", (batch_id,))
     conn.commit()
 
 
@@ -338,7 +342,7 @@ def use_card(conn: sqlite3.Connection, scan: dict, guess: dict, variant: str | N
         quantity = max(1, min(int(quantity), 99))
     guesses = [guess] + [g for g in scan["guesses"] if g["id"] != guess["id"] or g.get("lang") != guess.get("lang")]
     conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = ?, condition = ?, "
-                 "quantity = ?, checked = 0 WHERE id = ?",
+                 "quantity = ?, checked = 0, trade_price = NULL WHERE id = ?",
                  (json.dumps(guesses[:GUESSES]), variant, condition, quantity, scan["id"]))
     pictures.unlearn(conn, scan["id"])
     conn.commit()
@@ -379,8 +383,8 @@ def use_guess(conn: sqlite3.Connection, scan: dict, pick: int) -> None:
         raise ValueError("Pick one of the guesses.")
     guesses = scan["guesses"][:]
     guesses.insert(0, {k: v for k, v in guesses.pop(pick).items() if k != "doubt"})  # picked: no longer in doubt
-    conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = NULL, checked = 0 "
-                 "WHERE id = ?", (json.dumps(guesses), scan["id"]))
+    conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = NULL, checked = 0, "
+                 "trade_price = NULL WHERE id = ?", (json.dumps(guesses), scan["id"]))
     pictures.unlearn(conn, scan["id"])
     conn.commit()
 
@@ -407,7 +411,8 @@ def to_review(conn: sqlite3.Connection, batch_id: int) -> list[dict]:
 
 # --- the batch screen -------------------------------------------------
 
-_UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked")
+_UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked",
+                "trade_price")
 
 
 # #62: the batch screen shows the photos as piles. To review: no match, or an unsure one not answered yet.
@@ -586,8 +591,9 @@ def restore(conn: sqlite3.Connection, scan: dict) -> bool:
         conn.execute("UPDATE scans SET undo_json = NULL WHERE id = ?", (scan["id"],))
         conn.commit()
         return False
-    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k in _UNDO_FIELDS)}, undo_json = NULL WHERE id = ?",
-                 (*(before.get(k) for k in _UNDO_FIELDS), scan["id"]))
+    keys = [k for k in _UNDO_FIELDS if k in before]  # one saved before a field was added leaves that field as it is
+    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k in keys)}, undo_json = NULL WHERE id = ?",
+                 (*(before[k] for k in keys), scan["id"]))
     conn.commit()
     return True
 

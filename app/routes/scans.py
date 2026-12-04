@@ -1370,8 +1370,7 @@ def scan_upload_remove(batch_id: int, client_id: str = Form(""), user=Depends(cu
 @router.post("/scans/{batch_id}/delete")
 def scan_batch_delete(batch_id: int, user=Depends(current_user)):
     _scan_batch_or_404(user, batch_id)
-    scans.delete_batch(conn, user["collection_id"], batch_id)
-    trade_link.forget(conn, batch_id)  # the invite stops; the other person's photos went with the batch
+    scans.delete_batch(conn, user["collection_id"], batch_id)  # a trade's invite and agreements go with it
     return RedirectResponse("/scans", status_code=303)
 
 
