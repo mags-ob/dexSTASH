@@ -2,7 +2,7 @@
 {% block title %}{{ title }} · {{ app_name }}{% endblock %}
 {% block heading %}{{ title }}{% endblock %}
 {% set q = ("?side=" ~ side) if trade else "" %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ q, "the batch") }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ q, "the batch", up=True) }}{% endblock %}
 {% block content %}
 {# #62: a pile opened from the batch screen. Matched: each card opens its review page. Added: each opens its card
    page. Removed: Put back. No price (a trade): a price box for each card, which counts in the total. #}

@@ -2,7 +2,7 @@
 {% block title %}Duplicates · {{ app_name }}{% endblock %}
 {% block heading %}Duplicates{% endblock %}
 {% set q = ("side=" ~ side) if side else "" %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ ("?" ~ q if q else ""), "the batch") }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ ("?" ~ q if q else ""), "the batch", up=True) }}{% endblock %}
 {% block content %}
 {# #62 Compare (wireframe 10): one duplicate set at a time, the match and every photo of it. ✕ drops a photo as a
    repeat snap (the arrow puts it back); Keep N keeps the rest as that many copies, counting any already added;

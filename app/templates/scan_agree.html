@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Agree · {{ app_name }}{% endblock %}
 {% block heading %}Agree{% endblock %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id, "the trade") }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id, "the trade", up=True) }}{% endblock %}
 {% block content %}
 {# #62 Agree and finish (wireframe 12): both sides with their totals and who's ahead, each person's Agreed, then
    for your stash where the other person's cards go, which of yours leave and how many have no price. Until the

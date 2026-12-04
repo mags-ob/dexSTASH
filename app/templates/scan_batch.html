@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Scan batch · {{ app_name }}{% endblock %}
 {% block heading %}{{ "Trade" if trade else "Batch" }}{% endblock %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches") }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches", up=True) }}{% endblock %}
 {% block header_actions %}
 {% if trade %}<button type="button" class="head-btn bt-invite{% if guest_connected %} on{% endif %}" data-open-sheet="invite-sheet" aria-label="Invite {{ trade.with }}" title="Invite {{ trade.with }}">{{ icon("link", 20) }}</button>{% endif %}
 <details class="cv-menu bt-menu"><summary aria-label="More">{{ icon("more", 20) }}</summary>

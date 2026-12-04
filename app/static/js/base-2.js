@@ -82,6 +82,10 @@
         const b = e.target.closest("a.back-fab, a[data-go-back]");
         if (!b || e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
+        if (b.hasAttribute("data-up")) {  // a workflow step: back to its own screen (one step back when that's where we came from)
+          if (fromHere && document.referrer.split("#")[0] === b.href) history.back(); else location.href = b.href;
+          return;
+        }
         if ((fromHere || seen) && history.length > 1) history.back();
         else location.href = "/";
       });
