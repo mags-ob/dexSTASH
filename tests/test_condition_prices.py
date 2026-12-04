@@ -123,9 +123,9 @@ def test_sealed_listings_never_count_toward_a_card():
 
 # --- the database step ----------------------------------------------------------------------------------------
 
-def test_step_21_adds_the_condition_columns(tmp_path):
+def test_step_24_adds_the_condition_columns(tmp_path):
     conn = db.connect(tmp_path / "new.db")
     db.init(conn)
-    assert db.version(conn) == db.LATEST >= 21
+    assert db.version(conn) == db.LATEST >= 24
     assert "by_condition" in {r[1] for r in conn.execute("PRAGMA main.table_info(prices)")}
     assert "conditions" in {r[1] for r in conn.execute("PRAGMA catalog.table_info(price_quotes)")}

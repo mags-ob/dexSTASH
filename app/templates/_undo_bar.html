@@ -1,0 +1,6 @@
+{# #62: after Use match or Save, "Name #num matched" with Undo for 5 seconds. Undo puts the photo back as it was. #}
+<link rel="stylesheet" href="{{ asset("css/undo-bar.css") }}">
+<form class="undo-bar" method="post" action="/scans/item/{{ undo.id }}/undo" role="status" data-undo-bar>
+  {{ icon("check", 18) }}<span class="one">{{ undo.text }}</span><button type="submit">Undo</button>
+</form>
+<script src="{{ asset("js/undo-bar.js") }}"></script>

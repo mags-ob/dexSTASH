@@ -191,7 +191,7 @@ def test_a_scan_added_by_htmx_asks_for_the_pop_up():
     js = (ROOT / "app" / "static" / "js" / "base-nav.js").read_text()
     assert 'addEventListener("dsGot", showGot)' in js and "stopImmediatePropagation" in js
     src = (ROOT / "app" / "routes" / "scans.py").read_text()
-    assert 'response.headers["HX-Trigger"] = "dsGot"' in src
+    assert 'trigger = "dsGot" if celebrate.waiting(user)' in src
 
 
 # --- 2: binder pages -------------------------------------------------------------------------------------------

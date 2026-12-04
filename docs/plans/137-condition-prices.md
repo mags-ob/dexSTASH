@@ -49,7 +49,7 @@ expression reading the stored condition prices, falling back to price x share.
 
 ## Database (Host: a database step)
 
-`_step_21`, `LATEST = 21`:
+`_step_24`, `LATEST = 24` (steps 21 to 23 went to the trade link, #62):
 - `catalog.price_quotes.conditions TEXT`: JSON `{"LP": 10.64, ...}` in the quote's currency, only for
   conditions that had listings (CardTrader only).
 - `prices.by_condition TEXT`: JSON `{"NM", "LP", "MP", "HP", "DMG"}` in dollars, and `by_condition_local`
@@ -75,7 +75,7 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
   stores `conditions`; `LAST_RUN["outliers"]`; docstring.
 - `app/prices.py`: `CONDITION_SHARE`, `for_condition()`, `resolve`/`combine`/`localize` fill `by_condition`;
   value SQL; `DAMAGED_SHARE` and `share()` removed.
-- `app/db.py`, `app/catalog.sql`, `app/schema.sql`: step 21 and the new columns.
+- `app/db.py`, `app/catalog.sql`, `app/schema.sql`: step 24 and the new columns.
 - `app/web.py`, `app/home.py`, `app/collection.py`, `app/value.py`, `app/routes/scans.py`: use
   `for_condition()`.
 - `app/templates/card.html` (+ its CSS), `collection.html`, `_collection_tiles.html`, Data sources template.
@@ -84,7 +84,7 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 
 ## Steps
 
-1. Step 21 and the columns.
+1. Step 24 and the columns.
 2. CardTrader: outlier rule and per-condition medians, with tests on the Umbreon listings.
 3. `prices`: shares, `by_condition`, `for_condition()`; value SQL.
 4. Callers of `share()`.
@@ -103,7 +103,7 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 - AC6: sealed listings never counted (existing test kept).
 - AC7: run summary shows the outlier and no-condition counts.
 - AC8: existing site queue tests still pass.
-- Step 21 on a copy of an older database; a newer database still refuses older code.
+- Step 24 on a copy of an older database; a newer database still refuses older code.
 
 ## Notes
 

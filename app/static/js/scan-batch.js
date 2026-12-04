@@ -1,144 +1,101 @@
 // This batch's values come from the page (data-page on the script tag).
 const PAGE = JSON.parse(document.currentScript.dataset.page);
+// Where it asks and sends: this batch, or on the other person's phone their trade link (#62).
+const URLS = Object.assign({piles: `/scans/${PAGE.batch}/piles`, photos: `/scans/${PAGE.batch}/photos`,
+  remove: `/scans/${PAGE.batch}/photos/remove`, report: "/scans/camera-problem"}, PAGE.urls || {});
 (() => {
-  const panel = document.getElementById("ts");
-  // Tapping a tile loads the card view into the panel, then opens it.
-  // An open card view is one step in history, so the phone's back (or an iPhone swipe) closes it
-  // instead of leaving the batch. ✕, Cancel and Save take that step off again, so Back never needs two tries.
-  let stepped = false;
-  panel.addEventListener("close", () => { if (stepped) { stepped = false; history.back(); } });
-  addEventListener("popstate", () => {
-    if (!stepped) return;
-    stepped = false;
-    const cancel = panel.querySelector("[data-cv-cancel]");
-    if (cancel) cancel.click(); else panel.close();
-  });
-  document.body.addEventListener("htmx:afterSwap", e => {
-    if (e.detail.target === panel && !panel.open) { panel.showModal(); if (!stepped) { history.pushState({ts: 1}, ""); stepped = true; } }
-    if (e.detail.target === panel) panel.querySelector(".ts-body")?.scrollTo(0, 0);
-  });
-  // Save, Cancel and Remove on the last card close it; the grid fetches what changed.
-  document.body.addEventListener("scan-picked", () => { if (panel.open) panel.close(); changes(); });
-  document.body.addEventListener("scan-changed", () => changes());
-  panel.addEventListener("cancel", e => {  // Esc or the phone's back: same as Cancel
-    e.preventDefault();
-    const cancel = panel.querySelector("[data-cv-cancel]");
-    if (cancel) cancel.click(); else panel.close();
-  });
-  const opening = new URLSearchParams(location.search).get("open");
-  if (opening && /^\d+$/.test(opening)) {
-    const change = new URLSearchParams(location.search).get("change") === "1" ? "&change=1" : "";
-    history.replaceState(null, "", location.pathname + location.hash);
-    htmx.ajax("GET", `/scans/item/${opening}/details?open=1${change}`, {target: panel, swap: "innerHTML"});
-  }
-
-  // Sheets: From · Binder, Set for all.
-  // (A trade's side summary is drawn again as prices arrive, so its Compare button is found when tapped.)
+  // Sheets: From · Binder and the Add question.
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-open-sheet]");
     if (b) document.getElementById(b.dataset.openSheet).showModal();
   });
-  // Finish trade: "All of them" sets every card's binder.
-  document.querySelector("[data-binder-all]")?.addEventListener("change", e => {
-    document.querySelectorAll('#finish-sheet select[name^="binder-"]').forEach(s => { s.value = e.target.value; });
+  // The note: Edit puts the cursor at its end; Done closes the keyboard (the change saves it).
+  document.addEventListener("pointerdown", e => {
+    const note = document.querySelector(".bt-note input");
+    if (!note) return;
+    if (e.target.closest("[data-edit-note]")) {
+      e.preventDefault();
+      note.focus();
+      note.setSelectionRange(note.value.length, note.value.length);
+    } else if (e.target.closest("[data-done-note]")) {
+      e.preventDefault();
+      note.blur();
+    }
+  });
+  // The Invite sheet (#62): opens again after making an invite; Copy link copies its address.
+  document.querySelector("dialog.invite-sheet[data-open]")?.showModal();
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-copy-link]");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copyLink); b.textContent = "Copied"; }
+    catch (err) { window.prompt("Copy this link", b.dataset.copyLink); }
   });
   document.querySelectorAll("dialog.sheet").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   const from = document.querySelector(".from-form");
-  from.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {
+  from?.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {
     from.querySelectorAll("[data-came]").forEach(d => d.hidden = d.dataset.came !== from.came.value);
   }));
-  from.querySelectorAll("input[name=to_binder]").forEach(r => r.addEventListener("change", () => {
+  from?.querySelectorAll("input[name=to_binder]").forEach(r => r.addEventListener("change", () => {
     const box = from.querySelector("[data-new-binder]");
     box.hidden = from.querySelector("input[name=to_binder]:checked").value !== "new"; box.required = !box.hidden;
   }));
-  const all = document.getElementById("all-sheet");
-  all.addEventListener("htmx:afterRequest", e => { if (e.detail.successful) { all.close(); all.querySelector("form").reset(); } });
 
-  // Tiles never move: each sits in the grid in the order taken, or in Added / Deleted scans below.
-  const listEl = document.getElementById("scan-list");
-  const homes = {grid: document.getElementById("grid"), added: document.getElementById("rows-added"), deleted: document.getElementById("rows-deleted")};
-  const idOf = el => +el.id.split("-")[1];
-  function place(el) {
-    if (!el) return;
-    const home = homes[el.dataset.section];
-    if (!home) { el.remove(); return; }
-    if (el.parentElement === home) return;
-    const after = [...home.children].find(c => idOf(c) > idOf(el));
-    home.insertBefore(el, after || null);
-  }
-  let state = {to_add: PAGE.toAdd, unchecked: PAGE.unchecked};
-  const addAll = document.querySelector("[data-add-all]");
-  function summary(c) {
-    if (c && c.trade_html) document.getElementById("trade-sum").outerHTML = c.trade_html;
-    if (c && addAll) {  // a trade has no count line and no Add button
-      state = c;
-      document.querySelector("[data-sum]").textContent = `${c.photos} photo${c.photos !== 1 ? "s" : ""} · ${c.checked} checked`;
-      const needs = document.querySelector("[data-needs]");
-      needs.hidden = !c.needs_match;
-      needs.textContent = `· ${c.needs_match} need${c.needs_match === 1 ? "s" : ""} a match`;
-      addAll.textContent = `Add ${c.to_add} to My Stash`;
-      addAll.disabled = !c.to_add;
-    }
-    for (const key of ["added", "deleted"]) {
-      const n = homes[key].children.length, fold = document.getElementById(`fold-${key}`);
-      fold.hidden = !n; fold.querySelector("[data-n]").textContent = n;
-    }
-    document.getElementById("scan-empty").hidden = homes.grid.children.length > 0;
-  }
-
-  async function changes() {
-    if (document.hidden) return;
+  // #62: the figures, piles and Reading are drawn on the server. Every few seconds the page asks whether any
+  // photo changed since the rev it has; only then are they drawn again (with the footer's button).
+  const live = document.getElementById("bt-live"), foot = document.getElementById("bt-foot");
+  let state = {to_add: PAGE.toAdd, unchecked: PAGE.unchecked, no_price: PAGE.noPrice};
+  let busy = false;
+  async function refresh() {
+    if (document.hidden || busy) return;
+    busy = true;
     try {
-      const resp = await fetch(`/scans/${PAGE.batch}/changes?since=${listEl.dataset.rev}${PAGE.side ? `&side=${PAGE.side}` : ""}`, {headers: {"HX-Request": "true"}});
-      if (resp.headers.get("HX-Redirect")) { location = resp.headers.get("HX-Redirect"); return; }
-      if (!resp.ok) return;
+      const side = new URLSearchParams(location.search).get("side") || PAGE.side;
+      const resp = await fetch(`${URLS.piles}?since=${live.dataset.rev}${side ? `&side=${side}` : ""}`,
+                               {headers: {"HX-Request": "true"}, cache: "no-store"});
+      if (resp.status === 410) { leaving = true; location.reload(); return; }  // the invite ended: the page says why
+      // A trade: the camera hides on the other person's side while they add to it on their own phone (#62).
+      const cam = document.getElementById("open-cam"), guest = resp.headers.get("X-Guest");
+      if (cam && guest) cam.hidden = PAGE.side === "theirs" && guest === "adding";
+      // The other person's phone: the owner's switch shows or hides their camera.
+      const own = resp.headers.get("X-Camera");
+      if (cam && own) cam.hidden = own === "off";
+      if (resp.status !== 200) return;
       const data = await resp.json();
-      for (const row of data.rows) {
-        const old = document.getElementById(`scan-${row.id}`);
-        // A row changes a few times in its first seconds (waiting, reading, matched). Its photo moves into the new
-        // row as it is, so a picture still loading isn't thrown away and started again (it showed only its top).
-        const kept = old ? [...old.querySelectorAll('img[src^="/scans/photo/"]')] : [];
-        if (old) old.outerHTML = row.html;
-        else homes.grid.insertAdjacentHTML("beforeend", row.html);
-        const el = document.getElementById(`scan-${row.id}`);
-        for (const img of el.querySelectorAll('img[src^="/scans/photo/"]')) {
-          const same = kept.find(k => k.getAttribute("src") === img.getAttribute("src") && !k.isConnected);
-          if (same) { same.className = img.className; img.replaceWith(same); kept.splice(kept.indexOf(same), 1); }
-        }
-        htmx.process(el);
-        place(el);
+      // Keep keyboard focus on the same link or button across the redraw, so it isn't lost mid-tab.
+      const had = document.activeElement, inLive = had && (live.contains(had) || foot.contains(had));
+      const key = inLive && (had.getAttribute("href") || had.getAttribute("formaction") || had.textContent.trim());
+      live.innerHTML = data.html;
+      foot.innerHTML = data.foot;
+      if (key) {
+        const again = [...live.querySelectorAll("a, button"), ...foot.querySelectorAll("a, button")]
+          .find(el => (el.getAttribute("href") || el.getAttribute("formaction") || el.textContent.trim()) === key);
+        if (again) again.focus({preventScroll: true});
       }
-      listEl.dataset.rev = Math.max(+listEl.dataset.rev, data.rev);
-      summary(data);
-    } catch (e) { /* offline for a moment: try again next time */ }
+      // A trade changed (on either phone): say the new totals to a screen reader.
+      const said = document.getElementById("bt-said"), ahead = live.querySelector(".tr-ahead");
+      if (said && ahead) said.textContent = `Trade updated. ${ahead.textContent.replace(/\s+/g, " ").trim()}`;
+      live.dataset.rev = data.rev;
+      state = data;
+      if (data.photos != null) { batchPhotos = data.photos; if (camOpen()) drawShots(); }
+    } catch (e) { /* offline for a moment: try again next time */ } finally { busy = false; }
   }
-  setInterval(changes, 3000);
-  document.addEventListener("visibilitychange", changes);
-  document.body.addEventListener("htmx:afterSettle", e => {
-    const id = String(e.detail.target?.id);
-    if (id.startsWith("scan-")) { place(document.getElementById(id)); summary(); changes(); }
-  });
+  setInterval(refresh, 3000);
+  document.addEventListener("visibilitychange", refresh);
 
-  // Add N to My Stash: asks first when some cards haven't been checked.
+  // Add N to My Stash: asks first when some cards haven't been checked or have no price yet.
   const unchecked = document.getElementById("unchecked-sheet");
-  addAll?.addEventListener("click", e => {
-    if (!state.unchecked.length) return;
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-add-all]")) return;
+    if (!state.unchecked.length && !state.no_price) return;
     e.preventDefault();
-    const n = state.unchecked.length;
-    unchecked.querySelector("[data-unchecked-text]").textContent =
-      `${n} of ${state.to_add} card${state.to_add !== 1 ? "s" : ""} ${n === 1 ? "hasn't" : "haven't"} been checked. They'll be added as they show now. Are they all good to add?`;
-    unchecked.querySelector("[data-unchecked-pics]").replaceChildren(...state.unchecked.map(id => {
-      const pic = document.querySelector(`#scan-${id} .bt-pic`)?.cloneNode(true) || document.createElement("span");
-      pic.querySelectorAll(".bt-name, .bt-price, .bt-ok").forEach(e => e.remove());
-      pic.className = "bt-pic";
-      return pic;
-    }));
+    const n = state.unchecked.length, np = state.no_price || 0;
+    const prices = np ? `${np} card${np !== 1 ? "s have" : " has"} no price yet. ` : "";
+    unchecked.querySelector("[data-unchecked-text]").textContent = prices + (n
+      ? `${n} of ${state.to_add} card${state.to_add !== 1 ? "s" : ""} ${n === 1 ? "hasn't" : "haven't"} been checked. They'll be added as they show now. Are they all good to add?`
+      : "Add them anyway?");
+    unchecked.querySelector("[data-check-first]").hidden = !n;
     unchecked.querySelector("[data-add-anyway]").textContent = `Yes, add all ${state.to_add}`;
     unchecked.showModal();
-  });
-  unchecked.querySelector("[data-check-first]").addEventListener("click", () => {
-    unchecked.close();
-    htmx.ajax("GET", `/scans/item/${state.unchecked[0]}/details?open=1`, {target: panel, swap: "innerHTML"});
   });
 
   // --- sending photos ---
@@ -169,7 +126,11 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   // see-through card ("Adding photos 3 of 8"). Leaving asks first; what's left goes up next time this batch opens.
   const BATCH = PAGE.batch;
   let total = 0, sent = 0, stuck = [], over = null;
+  // While the camera is open its strip shows each shot's sending; this card waits until it closes.
+  const camOpen = () => !document.getElementById("cam").hidden;
   function progress() {
+    if (camOpen() || !window.dsOverlay) return;
+    if (!pending && !stuck.length && !total) return;
     if (!over) over = dsOverlay("", "", {seeThrough: true});
     if (pending) {
       over.spinning(true);
@@ -194,25 +155,44 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     const o = over; over = null; total = sent = 0;
     setTimeout(() => { if (!pending && !over) o.hide(); }, 1500);
   }
-  function send(blob, rec, side) {  // rec: a photo kept on the phone from before; side: a trade's side
+  // shot: a camera shot in the strip, told when it's sent; one taken out (✕) before it went up is never sent.
+  function send(blob, rec, side, shot) {  // rec: a photo kept on the phone from before; side: a trade's side
     pending++; total++; show(); progress();
-    rec = rec || {id: dsPhotos.newId(), blob, side};
-    const kept = rec.batch ? Promise.resolve() : dsPhotos.put(BATCH, rec.id, blob, rec.side).catch(() => {});  // private windows can't keep it
+    rec = rec || {id: shot?.id || dsPhotos.newId(), blob, side};
+    rec.url = rec.url || URLS.photos;
+    const kept = rec.batch ? Promise.resolve() : dsPhotos.put(BATCH, rec.id, blob, rec.side, rec.url).catch(() => {});  // private windows can't keep it
     queue = queue.then(async () => {
       await kept;
+      if (shot?.removed) {
+        dsPhotos.remove(rec.id).catch(() => {});
+        pending--; total--; show(); progress(); drawShots();
+        return;
+      }
+      if (shot) shot.uploading = true;
       try {
         const resp = await dsPhotos.upload(BATCH, rec);
         if (resp.headers.get("HX-Redirect")) { leaving = true; location = resp.headers.get("HX-Redirect"); return; }
         if (resp.ok || resp.status === 400) {  // in, or not a photo at all: either way it's done with
           dsPhotos.remove(rec.id).catch(() => {});
-          if (!resp.ok) status.innerHTML = await resp.text(); else changes();
+          if (shot) { shot.state = "sent"; if (shot.removed && resp.ok) unsend(shot); }
+          if (!resp.ok) status.innerHTML = await resp.text(); else refresh();
         } else stuck.push(rec);
       } catch (e) {
         stuck.push(rec);
       } finally {
-        pending--; sent++; show(); progress();
+        if (shot) shot.uploading = false;
+        pending--; sent++; show(); progress(); drawShots();
       }
     });
+  }
+  // ✕ on a shot the batch already has: it moves to Deleted scans (Put back still works).
+  async function unsend(shot, tries = 0) {
+    const body = new FormData(); body.append("client_id", shot.id);
+    try {
+      const resp = await fetch(URLS.remove, {method: "POST", body, headers: {"HX-Request": "true"}});
+      if (resp.status === 404 && tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000);
+      else refresh();
+    } catch (e) { if (tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000); }
   }
   // Leaving while photos are sending: the browser's own warning on close or reload, and our question on a tap.
   let leaving = false;
@@ -235,48 +215,61 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
 
   // --- the camera ---
   const cam = document.getElementById("cam"), video = cam.querySelector("video");
-  const shotsEl = cam.querySelector("[data-shots]"), addBtn = cam.querySelector("[data-add]");
+  const shotsEl = cam.querySelector("[data-shots]"), doneBtn = cam.querySelector("[data-done]");
   const torchBtn = cam.querySelector("[data-torch]"), offMsg = cam.querySelector("[data-cam-off]");
   const offBox = cam.querySelector("[data-cam-off-box]"), retryBtn = cam.querySelector("[data-cam-retry]");
-  const big = cam.querySelector("[data-big]"), ask = cam.querySelector("[data-ask]");
+  const big = cam.querySelector("[data-big]");
   let stream = null, shots = [], torch = false, bigIndex = -1;
-  // On a trade, the switch at the top says which side the photos go to. Photos taken before a switch
-  // go to the side they were taken for.
-  let camSide = PAGE.side;
+  // On a trade, the switch at the top says which side the photos go to. Each shot goes to the side it was
+  // taken for.
+  let camSide = PAGE.camSide || PAGE.side;  // the other person's phone always scans their own side
   const sideNames = {};
   cam.querySelectorAll("[data-cam-side]").forEach(b => {
     sideNames[b.dataset.camSide] = b.textContent.trim();
     b.addEventListener("click", () => {
       if (b.dataset.camSide === camSide) return;
-      for (const s of shots) { send(s.blob, null, camSide); URL.revokeObjectURL(s.url); }
-      shots = [];
       camSide = b.dataset.camSide;
       cam.querySelectorAll("[data-cam-side]").forEach(x => x.classList.toggle("on", x === b));
-      drawShots();
     });
   });
-  if (camSide) drawShots();  // the Add button names the side
 
+  // The strip: this camera session's shots, each marked sending (a spinner) or sent (an upload arrow).
+  // Not a tick: sent isn't read. The batch screen shows the reading.
+  let batchPhotos = null;
   function drawShots() {
+    if (!shotsEl) return;
     shotsEl.replaceChildren(...shots.map((s, i) => {
       const box = document.createElement("div"); box.className = "cam-shot";
       const img = document.createElement("img"); img.src = s.url; img.alt = `Photo ${i + 1}`;
       img.addEventListener("click", () => { bigIndex = i; big.querySelector("img").src = s.url; big.hidden = false; });
       const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.innerHTML = PAGE.delIcon;
-      del.setAttribute("aria-label", `Delete photo ${i + 1}`);
+      del.setAttribute("aria-label", `Remove photo ${i + 1} from the batch`);
       del.addEventListener("click", () => drop(i));
-      box.append(img, del);
+      const mark = document.createElement("span");
+      mark.className = `cam-mark ${s.state}`;
+      mark.innerHTML = s.state === "sent" ? PAGE.sentIcon : '<span class="spin"></span>';
+      mark.setAttribute("aria-label", s.state === "sent" ? "Sent" : "Sending");
+      box.append(img, del, mark);
       return box;
     }));
     shotsEl.scrollLeft = shotsEl.scrollWidth;
-    cam.querySelector("[data-count]").textContent = shots.length;
+    const sending = shots.filter(s => s.state !== "sent").length;
+    const inBatch = (batchPhotos ?? 0) + sending;
+    cam.querySelector("[data-count]").textContent = batchPhotos == null ? shots.length : inBatch;
+    cam.querySelector("[data-sending]").textContent = sending ? ` · ${sending} sending` : "";
     cam.querySelector("[data-sum-hint]").hidden = !shots.length;
-    addBtn.disabled = !shots.length;
-    const where = camSide ? sideNames[camSide] : "batch";
-    addBtn.textContent = shots.length ? `Add ${shots.length} to ${where}` : `Add to ${where}`;
   }
-  function drop(i) { URL.revokeObjectURL(shots[i].url); shots.splice(i, 1); drawShots(); }
-  function keep(blob) { shots.push({blob, url: URL.createObjectURL(blob)}); drawShots(); }
+  function drop(i) {  // ✕: out of the batch, sent or not
+    const shot = shots[i];
+    shot.removed = true;
+    if (shot.state === "sent") unsend(shot);  // still to go up: never sent; going up now: taken out once it lands
+    URL.revokeObjectURL(shot.url); shots.splice(i, 1); drawShots();
+  }
+  function keep(blob) {  // a shot goes to the batch the moment it's taken
+    const shot = {blob, url: URL.createObjectURL(blob), id: dsPhotos.newId(), state: "sending"};
+    shots.push(shot); drawShots();
+    send(blob, null, camSide, shot);
+  }
 
   // Why the live camera didn't open, in plain words, and what works instead. After the phone said no,
   // or a second failure, the main button opens the phone's own camera (always works); "Try the live camera
@@ -294,7 +287,8 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     BlackVideo: "The camera started, but the picture stayed black.",
   };
   function report(name, detail) {  // to the Activity log: the reason and the browser, never a photo
-    fetch("/scans/camera-problem", {method: "POST", headers: {"Content-Type": "application/json"},
+    if (!URLS.report) return;  // the other person's phone has no Activity log
+    fetch(URLS.report, {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({name, detail: String(detail || "").slice(0, 200)})}).catch(() => {});
   }
   function noCamera(why, retry = false, name = "") {
@@ -368,8 +362,11 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   }
   function stop() {
     release();
-    cam.hidden = true; big.hidden = true; ask.hidden = true;
+    cam.hidden = true; big.hidden = true;
     document.documentElement.style.overflow = "";
+    shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots();
+    if (!pending && !stuck.length) total = sent = 0;  // all in already: nothing to show
+    progress();  // anything still sending carries on behind the see-through card
     if (camSide && camSide !== PAGE.side) showSide(camSide);  // back on the side just scanned
   }
   function showSide(side) {  // once the photos are sent
@@ -415,15 +412,9 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     for (const file of input.files) keep(await shrink(file));
     input.value = "";  // so the same button works again straight away
   }
-  function close() {
-    if (!shots.length) { stop(); return; }
-    ask.querySelector("[data-ask-text]").textContent = `Discard ${shots.length} photo${shots.length > 1 ? "s" : ""}?`;
-    ask.hidden = false;
-  }
-
   document.getElementById("open-cam").addEventListener("click", start);
   cam.querySelector("[data-shutter]").addEventListener("click", snap);
-  cam.querySelector("[data-cam-close]").addEventListener("click", close);
+  cam.querySelector("[data-cam-close]").addEventListener("click", stop);  // nothing is waiting to be discarded
   cam.querySelector("[data-library]").addEventListener("click", () => cam.querySelector("[data-library-input]").click());
   cam.querySelector("[data-library-input]").addEventListener("change", e => fromFiles(e.target));
   cam.querySelector("[data-camera-input]").addEventListener("change", e => fromFiles(e.target));
@@ -433,13 +424,6 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
   });
   big.querySelector("[data-big-close]").addEventListener("click", () => { big.hidden = true; });
   big.querySelector("[data-big-delete]").addEventListener("click", () => { big.hidden = true; if (bigIndex >= 0) drop(bigIndex); });
-  ask.querySelector("[data-ask-keep]").addEventListener("click", () => { ask.hidden = true; });
-  ask.querySelector("[data-ask-discard]").addEventListener("click", () => {
-    shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots(); stop();
-  });
-  addBtn.addEventListener("click", () => {
-    for (const s of shots) { send(s.blob, null, camSide); URL.revokeObjectURL(s.url); }
-    shots = []; drawShots(); stop();
-  });
+  doneBtn.addEventListener("click", stop);
   if (PAGE.camera) { start(); history.replaceState(null, "", location.pathname + (PAGE.side ? `?side=${PAGE.side}` : "")); }
 })();

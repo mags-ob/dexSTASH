@@ -9,11 +9,12 @@
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}Shared binder{% endblock %}</title>
   <link rel="stylesheet" href="{{ asset("css/public-base.css") }}">
+  {% block head %}{% endblock %}
   <script src="{{ asset("js/public-base.js") }}"></script>
   <script src="{{ asset("js/actions.js") }}"></script>
 </head>
 <body>
 <main>{% block content %}{% endblock %}
-<footer>Shared from {{ app_name }}. Read only.</footer></main>
+{% block footer %}<footer>Shared from {{ app_name }}. Read only.</footer>{% endblock %}</main>
 </body>
 </html>

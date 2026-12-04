@@ -1,0 +1,11 @@
+/* #62: the Undo bar over the footer, 5 seconds after an answer. */
+.undo-bar { position:fixed; left:12px; right:12px; bottom:calc(90px + env(safe-area-inset-bottom)); z-index:40;
+            max-width:560px; margin:0 auto; display:flex; align-items:center; gap:10px; padding:10px 14px;
+            border-radius:12px; background:#1f2326; color:#fff; box-shadow:0 6px 20px rgba(0,0,0,.25);
+            transition:opacity .4s; }
+.undo-bar > span { flex:1; min-width:0; }
+.undo-bar button { background:none; border:0; color:#7fd6cc; font:inherit; font-weight:600; padding:4px 2px; min-height:0; }
+.undo-bar.gone { opacity:0; pointer-events:none; }
+:root[data-mode=dark] .undo-bar { background:#e9ecee; color:#1f2326; }
+:root[data-mode=dark] .undo-bar button { color:#1d7a70; }
+@media (max-width: 819px) { .undo-bar { bottom:calc(var(--tabbar) + 90px + env(safe-area-inset-bottom)); } }

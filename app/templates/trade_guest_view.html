@@ -1,0 +1,6 @@
+{% extends "public_base.html" %}
+{# View on the other person's phone (#62, 4 Dec): one of the owner's cards, to look at only. #}
+{% block title %}View &middot; Trade with {{ owner }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}">{% endblock %}
+{% block content %}{% include "_trade_view.html" %}{% endblock %}
+{% block footer %}{% endblock %}

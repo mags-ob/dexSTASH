@@ -69,11 +69,12 @@ def with_assets(html: str) -> str:
 
 
 def template_with_assets(name: str) -> str:
-    """A template's source with the CSS and scripts it links to (by asset("...")) added."""
+    """A template's source with the templates it includes and the CSS and scripts it links to (by asset("...")) added."""
     import re
     from pathlib import Path
     app = Path(__file__).resolve().parent.parent / "app"
     text = (app / "templates" / name).read_text()
+    text += "".join("\n" + (app / "templates" / p).read_text() for p in re.findall(r'{% include "([^"]+)" %}', text))
     return text + "".join("\n" + (app / "static" / p).read_text() for p in re.findall(r'asset\("([^"]+\.(?:css|js))"\)', text))
 
 

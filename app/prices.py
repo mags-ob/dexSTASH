@@ -174,6 +174,7 @@ def prune(conn: sqlite3.Connection) -> int:
 # lowest) is left out; what you typed always counts. A printing you have or chase with none of its own takes the
 # closest printing's (≈ another printing).
 TCGPLAYER, CARDTRADER, MANUAL, PRICECHARTING, PRINTING = "tcgplayer", "cardtrader", "manual", "pricecharting", "printing"
+TRADE = "trade"  # a card's price in a trade (#62): counts only while the printing has no other price
 AVERAGE = "average"  # The history of each printing's average
 
 
@@ -234,6 +235,7 @@ SOURCES: tuple[Source, ...] = (
     Source("tcgdex", "TCGplayer", TCGPLAYER, fetch=_fetch_tcgdex),  # only the printings TCGCSV has no price for
     Source("cardtrader", "CardTrader", CARDTRADER, tied_to="base", fetch=_fetch_cardtrader),
     Source("manual", "Your price", MANUAL),
+    Source("trade", "Trade price", TRADE),
     # Round 28: PriceCharting's API with the host's token (pricecharting.py); a price you type wins over it.
     Source("pricecharting", "PriceCharting", PRICECHARTING, tied_to="base", fetch=_fetch_pricecharting),
 )
@@ -407,6 +409,8 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
         for v in onto:
             add(v, q["source"], usd, basis=q["basis"], low=q["low"], mid=q["mid"], updated_at=q["updated_at"], paid=was,
                 url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers)
+    # A trade price stands in only while nothing else prices the printing; then the regular price takes over.
+    found = {v: [f for f in fs if f["origin"] != TRADE] or fs for v, fs in found.items()}
     shown = {v: row for v, f in found.items() if (row := combine(f))}
     if shown:
         for v in tracked:

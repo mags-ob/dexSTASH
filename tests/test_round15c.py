@@ -17,8 +17,10 @@ def test_a_reused_scan_number_gets_a_new_photo_address(client, monkeypatch):
     _, batch_id, _, _ = _scan_setup(client, monkeypatch)
 
     def photo_src(batch):
-        r = client.post(f"/scans/{batch}/photos", files=[("photos", ("a.jpg", JPEG, "image/jpeg"))], headers={"X-Scan-Upload": "1"})
-        return re.search(r'src="(/scans/photo/\d+\?v=\w+)"', r.text).group(1)  # the tile, while it's read
+        client.post(f"/scans/{batch}/photos", files=[("photos", ("a.jpg", JPEG, "image/jpeg"))], headers={"X-Scan-Upload": "1"})
+        scan_id = main.conn.execute("SELECT MAX(id) FROM scans WHERE batch_id = ?", (batch,)).fetchone()[0]
+        page = client.get(f"/scans/item/{scan_id}/details").text  # #62: the photo on its review page
+        return re.search(r'src="(/scans/photo/\d+\?v=\w+)"', page).group(1)
 
     first = photo_src(batch_id)
     client.post(f"/scans/{batch_id}/delete")

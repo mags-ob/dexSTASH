@@ -9,6 +9,7 @@ worked out from the text read on it; batches from older versions give their rows
 
 import io
 import json
+import math
 import logging
 import re
 import sqlite3
@@ -105,9 +106,10 @@ class Repeat(Exception):
 
 
 def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, folder: Path | None = None,
-              client_id: str | None = None, side: str | None = None) -> int:
+              client_id: str | None = None, side: str | None = None, by_guest: bool = False) -> int:
     """Save a photo to the batch, waiting to be read. On a trade it goes on side (yours unless "theirs").
-    Gives back the scan's id."""
+    by_guest: the other person sent it with the trade's live link; a photo the app can't re-save (so its
+    location would be kept) is refused then. Gives back the scan's id."""
     if len(data) > MAX_BYTES:
         raise ValueError("That photo is too big.")
     if not _looks_like_image(data):
@@ -115,13 +117,16 @@ def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, 
     folder = folder or FOLDER
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}.jpg"
-    (folder / name).write_bytes(_shrink(data))
+    shrunk = _shrink(data)
+    if by_guest and shrunk is data:
+        raise ValueError("That photo couldn't be opened. Take it again with the camera.")
+    (folder / name).write_bytes(shrunk)
     try:
         scan_id = conn.execute(
-            "INSERT INTO scans (batch_id, collection_id, created_by, photo, status, client_id, side) "
-            "VALUES (?, ?, ?, ?, 'waiting', ?, ?)",
+            "INSERT INTO scans (batch_id, collection_id, created_by, photo, status, client_id, side, by_guest) "
+            "VALUES (?, ?, ?, ?, 'waiting', ?, ?, ?)",
             (batch["id"], batch["collection_id"], user_id, name, client_id or None,
-             side_of({"side": side}) if is_trade(batch) else None)).lastrowid
+             side_of({"side": side}) if is_trade(batch) else None, int(by_guest))).lastrowid
     except sqlite3.IntegrityError:  # the same photo arrived twice at once
         (folder / name).unlink(missing_ok=True)
         conn.commit()  # The failed insert's transaction mustn't stay open
@@ -199,7 +204,11 @@ def delete_batch(conn: sqlite3.Connection, collection_id: int, batch_id: int, fo
                              (batch_id, collection_id)).fetchall():
         _drop_photo(conn, dict(scan), folder)
     conn.execute("DELETE FROM scans WHERE batch_id = ? AND collection_id = ?", (batch_id, collection_id))
-    conn.execute("DELETE FROM scan_batches WHERE id = ? AND collection_id = ?", (batch_id, collection_id))
+    if conn.execute("DELETE FROM scan_batches WHERE id = ? AND collection_id = ?", (batch_id, collection_id)).rowcount:
+        # A later batch can get the same id, so a trade's invites and agreements go with it: an old link must
+        # never open someone else's trade.
+        conn.execute("DELETE FROM trade_invites WHERE batch_id = ?", (batch_id,))
+        conn.execute("DELETE FROM trade_agreed WHERE batch_id = ?", (batch_id,))
     conn.commit()
 
 
@@ -235,12 +244,12 @@ def add_lines(conn: sqlite3.Connection, collection_id: int, user_id: int, lines:
     """Add each checked line to the stash, as Add N to My Stash does: the card, its price paid (as a purchase's pull
     when purchase_id is given), and its copies into the binder binder_for(scan) gives (None for no binder).
     Each line is {scan, card_id, variant, condition, quantity, paid, paid_currency, in_binder}. after(card_id) runs
-    once each card is added; note goes on each history entry. Raises ValueError and keeps nothing more once a line can't be added.
+    once each card is added; note (or the line's own note) goes on each history entry. Raises ValueError and keeps nothing more once a line can't be added.
     Gives back how many lines were added."""
     for line in lines:
         scan, card_id = line["scan"], line["card_id"]
         variant, condition, quantity = line["variant"], line["condition"], line["quantity"]
-        add_card(conn, scan, user_id, card_id, variant, condition, quantity, origin, note=note)
+        add_card(conn, scan, user_id, card_id, variant, condition, quantity, origin, note=line.get("note") or note)
         if purchase_id is not None:
             spending.record_pull(conn, purchase_id, card_id, variant, condition, quantity, line["paid"], line["paid_currency"])
         elif line["paid"] is not None:
@@ -333,7 +342,7 @@ def use_card(conn: sqlite3.Connection, scan: dict, guess: dict, variant: str | N
         quantity = max(1, min(int(quantity), 99))
     guesses = [guess] + [g for g in scan["guesses"] if g["id"] != guess["id"] or g.get("lang") != guess.get("lang")]
     conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = ?, condition = ?, "
-                 "quantity = ?, checked = 0 WHERE id = ?",
+                 "quantity = ?, checked = 0, trade_price = NULL WHERE id = ?",
                  (json.dumps(guesses[:GUESSES]), variant, condition, quantity, scan["id"]))
     pictures.unlearn(conn, scan["id"])
     conn.commit()
@@ -373,9 +382,9 @@ def use_guess(conn: sqlite3.Connection, scan: dict, pick: int) -> None:
     if not 0 <= pick < len(scan["guesses"]):
         raise ValueError("Pick one of the guesses.")
     guesses = scan["guesses"][:]
-    guesses.insert(0, guesses.pop(pick))
-    conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = NULL, checked = 0 "
-                 "WHERE id = ?", (json.dumps(guesses), scan["id"]))
+    guesses.insert(0, {k: v for k, v in guesses.pop(pick).items() if k != "doubt"})  # picked: no longer in doubt
+    conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = NULL, checked = 0, "
+                 "trade_price = NULL WHERE id = ?", (json.dumps(guesses), scan["id"]))
     pictures.unlearn(conn, scan["id"])
     conn.commit()
 
@@ -402,32 +411,163 @@ def to_review(conn: sqlite3.Connection, batch_id: int) -> list[dict]:
 
 # --- the batch screen -------------------------------------------------
 
-_UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked")
+_UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked",
+                "trade_price")
+
+
+# #62: the batch screen shows the photos as piles. To review: no match, or an unsure one not answered yet.
+# Matched: the rest of the matched photos. Added and Removed: done with. Reading: still being read.
+# Duplicates is a view across them: sets of photos matched to the same card and printing.
+PILES = ("review", "matched", "added")
+PILE_TITLES = {"review": "To review", "matched": "Matched", "added": "Added", "dups": "Duplicates",
+               "reading": "Reading", "removed": "Removed", "no_price": "No price"}
+READING = ("waiting", "reading", "picture_waiting", "picture_searching")
+
+
+def _first_guess(row) -> dict | None:
+    guesses = json.loads(row["guesses_json"]) if row["guesses_json"] else []
+    return guesses[0] if guesses else None
+
+
+def unsure(guess: dict | None) -> bool:
+    """A best guess worded Possible or Long shot, or one sent back from Duplicates (Not this card)."""
+    return bool(guess and guess.get("doubt")) or guess_word(guess) in (POSSIBLE, LONG_SHOT)
+
+
+def pile_of(scan: dict) -> str | None:
+    """Which pile a photo is in: reading, review, matched, added or removed (None for an expired one)."""
+    status = scan["status"]
+    if status in READING:
+        return "reading"
+    if status == "added":
+        return "added"
+    if status == "skipped":
+        return "removed"
+    if status not in OPEN:
+        return None
+    guess = (scan["guesses"] or [None])[0] if "guesses" in scan else _first_guess(scan)
+    if not guess or (unsure(guess) and not scan["checked"]):
+        return "review"
+    return "matched"
+
+
+def pile_rows(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> dict[str, list[dict]]:
+    """The batch's photos by pile, in the order taken; on a trade, side keeps to that side's photos."""
+    out = {key: [] for key in ("reading", "review", "matched", "added", "removed")}
+    for s in batch_scans(conn, batch["id"]):
+        if side and side_of(s) != side:
+            continue
+        key = pile_of(s)
+        if key:
+            out[key].append(s)
+    return out
+
+
+def _dup_key(scan: dict, batch: dict) -> tuple | None:
+    """Same side, same card: what a duplicate set has in common (the printing is split out in duplicate_sets)."""
+    if scan["status"] == "added":
+        card = scan.get("card_id")
+    else:
+        guess = (scan["guesses"] or [None])[0]
+        if not guess or not guess.get("id") or guess.get("doubt"):
+            return None
+        card = match_card_id(scan, batch)
+    return (side_of(scan), card) if card else None
+
+
+def duplicate_sets(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> list[list[dict]]:
+    """Duplicates (#62): sets of two or more photos in this batch matched to the same card and printing, cards
+    already added from this batch included, with at least one photo still open and not answered. Nothing until
+    every photo in the batch is read, so what it shows is final. A photo with no printing picked yet goes with the
+    card's only picked printing (or on its own when there are several)."""
+    rows = batch_scans(conn, batch["id"])
+    if any(s["status"] in READING for s in rows):
+        return []
+    buckets: dict[tuple, list[dict]] = {}
+    for s in rows:
+        if s["status"] not in OPEN + ("added",) or (side and side_of(s) != side):
+            continue
+        key = _dup_key(s, batch)
+        if key:
+            buckets.setdefault(key, []).append(s)
+    sets = []
+    for members in buckets.values():
+        printings = {s["variant"] for s in members if s["variant"]}
+        if len(printings) <= 1:
+            groups = [members]
+        else:
+            groups = [[s for s in members if s["variant"] == v] for v in sorted(printings)]
+        for g in groups:
+            if len(g) > 1 and any(s["status"] in OPEN and not s["checked"] for s in g):
+                sets.append(g)
+    return sorted(sets, key=lambda g: g[0]["id"])
+
+
+def review_count(conn: sqlite3.Connection, batch_id: int) -> int:
+    """How many photos are in To review (the Scan tab's "N to review")."""
+    rows = conn.execute(f"SELECT status, guesses_json, checked FROM scans WHERE batch_id = ? "
+                        f"AND status IN ({','.join('?' * len(OPEN))})", (batch_id, *OPEN)).fetchall()
+    return sum(1 for r in rows if pile_of(dict(r)) == "review")
+
+
+def pile_ids(conn: sqlite3.Connection, batch: dict, pile: str, side: str | None = None) -> list[int]:
+    """The photos the review page steps through for one pile, in the order taken."""
+    return [s["id"] for s in pile_rows(conn, batch, side).get(pile, [])]
+
+
+def doubt(conn: sqlite3.Connection, scan: dict) -> None:
+    """Not this card (Duplicates): the match is kept as a guess, and the photo goes to To review."""
+    if not matched(scan):
+        return
+    guesses = scan["guesses"][:]
+    guesses[0] = {**guesses[0], "doubt": True}
+    conn.execute("UPDATE scans SET guesses_json = ?, checked = 0 WHERE id = ?", (json.dumps(guesses), scan["id"]))
+    conn.commit()
+
+
+def keep_copies(conn: sqlite3.Connection, members: list[dict], keep: int) -> None:
+    """Keep N on a duplicate set: copies already added count first; the first open photo left takes the rest as
+    its quantity (answered), and the other open photos move to Removed."""
+    open_ = [s for s in members if s["status"] in OPEN]
+    left = keep - sum((s["quantity"] or 1) for s in members if s["status"] == "added")
+    for i, s in enumerate(open_):
+        if i == 0 and left > 0:
+            conn.execute("UPDATE scans SET quantity = ?, checked = 1 WHERE id = ?", (min(left, 99), s["id"]))
+        else:
+            conn.execute("UPDATE scans SET prev_status = status, status = 'skipped', "
+                         "done_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (s["id"],))
+    conn.commit()
 
 
 def counts(conn: sqlite3.Connection, batch_id: int) -> dict:
-    """The summary line and the Add button: photos in the grid, how many are checked,
-    how many still need a match, and how many cards Add would add."""
-    ready = to_review(conn, batch_id)
+    """The Add button and its question: photos in the batch, how many cards Add would add, and which of them
+    haven't been answered (checked) yet. Straight from the database, as the page asks every few seconds (#62)."""
+    marks = ','.join('?' * len(OPEN))
     photos = conn.execute(f"SELECT COUNT(*) FROM scans WHERE batch_id = ? AND status IN ({','.join('?' * len(PENDING))})",
                           (batch_id, *PENDING)).fetchone()[0]
-    return {"photos": photos, "checked": sum(1 for s in ready if s["checked"]), "needs_match": needs_match(conn, batch_id),
-            "to_add": len(ready), "unchecked": [s["id"] for s in ready if not s["checked"]]}
+    ready = conn.execute(f"SELECT id, checked FROM scans WHERE batch_id = ? AND status IN ({marks}) "
+                         "AND guesses_json IS NOT NULL AND guesses_json NOT IN ('', '[]') ORDER BY id",
+                         (batch_id, *OPEN)).fetchall()
+    return {"photos": photos, "checked": sum(1 for r in ready if r["checked"]), "needs_match": photos - len(ready),
+            "to_add": len(ready), "unchecked": [r["id"] for r in ready if not r["checked"]]}
 
 
-def position(conn: sqlite3.Connection, scan: dict) -> tuple[int, int]:
-    """"3 of 7": where the photo sits in the grid."""
-    ids = [r[0] for r in conn.execute(
-        f"SELECT id FROM scans WHERE batch_id = ? AND status IN ({','.join('?' * len(PENDING))}) ORDER BY id",
-        (scan["batch_id"], *PENDING))]
+def step(conn: sqlite3.Connection, scan: dict, batch: dict, pile: str, by: int = 1) -> int | None:
+    """The review page's next (by=1) or previous (by=-1) photo in the same pile and trade side, skipping this one."""
+    ids = pile_ids(conn, batch, pile, side_of(scan) if is_trade(batch) else None)
+    if scan["id"] in ids:
+        i = ids.index(scan["id"]) + by
+        return ids[i] if 0 <= i < len(ids) else None
+    if by < 0:
+        return None
+    later = [i for i in ids if i > scan["id"]]  # answered and left the pile: the next one taken after it
+    return later[0] if later else (ids[0] if ids else None)
+
+
+def position(conn: sqlite3.Connection, scan: dict, batch: dict, pile: str) -> tuple[int, int]:
+    """"3 of 5": where the photo sits in its pile (this side's, on a trade)."""
+    ids = pile_ids(conn, batch, pile, side_of(scan) if is_trade(batch) else None)
     return (ids.index(scan["id"]) + 1 if scan["id"] in ids else 0), len(ids)
-
-
-def next_open(conn: sqlite3.Connection, scan: dict) -> int | None:
-    """Save & next: the next photo in grid order that can be looked at (photos being read are skipped)."""
-    row = conn.execute(f"SELECT id FROM scans WHERE batch_id = ? AND id > ? AND status IN ({','.join('?' * len(OPEN))}) "
-                       "ORDER BY id LIMIT 1", (scan["batch_id"], scan["id"], *OPEN)).fetchone()
-    return row[0] if row else None
 
 
 def snapshot(conn: sqlite3.Connection, scan: dict) -> None:
@@ -451,8 +591,9 @@ def restore(conn: sqlite3.Connection, scan: dict) -> bool:
         conn.execute("UPDATE scans SET undo_json = NULL WHERE id = ?", (scan["id"],))
         conn.commit()
         return False
-    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k in _UNDO_FIELDS)}, undo_json = NULL WHERE id = ?",
-                 (*(before.get(k) for k in _UNDO_FIELDS), scan["id"]))
+    keys = [k for k in _UNDO_FIELDS if k in before]  # one saved before a field was added leaves that field as it is
+    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k in keys)}, undo_json = NULL WHERE id = ?",
+                 (*(before[k] for k in keys), scan["id"]))
     conn.commit()
     return True
 
@@ -471,22 +612,6 @@ def save(conn: sqlite3.Connection, scan: dict, variant: str, condition: str, qua
                  (variant, condition, max(1, min(int(quantity), 99)), None if paid is None else round(paid, 2),
                   _paid_currency(scan, paid), int(bool(in_binder)), scan["id"]))
     conn.commit()
-
-
-def set_all(conn: sqlite3.Connection, batch_id: int, condition: str | None = None, paid: float | None = None) -> int:
-    """Set for all: the condition and/or price paid on every matched card not yet added.
-    Nothing is marked checked. Returns how many cards changed."""
-    if condition is not None and condition not in inventory.CONDITIONS:
-        raise ValueError("Unknown condition.")
-    ids = [s["id"] for s in to_review(conn, batch_id)]
-    sets = ([("condition", condition)] if condition is not None else []) + \
-           ([("paid", None if paid < 0 else round(paid, 2)), ("paid_currency", fx.setting())] if paid is not None else [])
-    if not ids or not sets:
-        return 0
-    conn.execute(f"UPDATE scans SET {', '.join(k + ' = ?' for k, _ in sets)} WHERE id IN ({','.join('?' * len(ids))})",
-                 (*(v for _, v in sets), *ids))
-    conn.commit()
-    return len(ids)
 
 
 # --- trades -------------------------------------------------------------------
@@ -540,6 +665,15 @@ def set_from_line(conn: sqlite3.Connection, scan: dict, batch: dict, line_id: in
     conn.commit()
 
 
+def set_trade_price(conn: sqlite3.Connection, scan: dict, usd: float | None) -> None:
+    """Add price on a trade (#62): a price for this photo's card in this trade only, US dollars per copy (None
+    takes it away). It counts while the card has no price from a source, and never changes the card's own prices."""
+    if usd is not None and not (math.isfinite(usd) and usd > 0):
+        raise ValueError("Type a price above 0.")
+    conn.execute("UPDATE scans SET trade_price = ? WHERE id = ?", (None if usd is None else round(usd, 4), scan["id"]))
+    conn.commit()
+
+
 def trade_scans(conn: sqlite3.Connection, batch: dict, side: str) -> list[dict]:
     """A trade's matched photos on one side that aren't done yet."""
     return [s for s in to_review(conn, batch["id"]) if side_of(s) == side]
@@ -555,10 +689,11 @@ def trade_problems(conn: sqlite3.Connection, batch: dict) -> list[str]:
 
 
 def finish_trade(conn: sqlite3.Connection, collection_id: int, user_id: int, batch: dict, theirs: list[dict],
-                 binder_for=None, after=None, folder: Path | None = None) -> dict:
+                 binder_for=None, after=None, folder: Path | None = None, price_note=None) -> dict:
     """Finish trade: your cards leave the stash (history: traded away), then their cards join it as add_lines
-    does (From: Trade). History notes say "Traded to <name>" and "Added from a trade with <name>". A card of yours that isn't in the stash is
-    skipped. Gives back {removed, skipped (names), added}."""
+    does (From: Trade). History notes say "Traded to <name>" and "Added from a trade with <name>", with the price
+    price_note(scan) gives (" at $4.20"). A card of yours that isn't in the stash is skipped. Gives back
+    {removed, skipped (names), added}."""
     problems = trade_problems(conn, batch)
     if problems:
         raise ValueError(problems[0])
@@ -572,12 +707,15 @@ def finish_trade(conn: sqlite3.Connection, collection_id: int, user_id: int, bat
             else:
                 take = min(s["quantity"] or 1, line["quantity"])
                 inventory.set_quantity(conn, collection_id, card_id, line["variant"], line["condition"],
-                                       line["quantity"] - take, by=user_id, source="trade", note=gave)
+                                       line["quantity"] - take, by=user_id, source="trade",
+                                       note=gave + (price_note(s) if price_note else ""))
                 removed += take
             _drop_photo(conn, s, folder)
             conn.execute("UPDATE scans SET status = 'added', card_id = ?, added_by = ?, message = NULL, "
                          "done_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (card_id, user_id, s["id"]))
     binders.tidy(conn, collection_id)  # copies that left come out of their binders
+    if price_note:
+        theirs = [{**line, "note": got + price_note(line["scan"])} for line in theirs]
     added = add_lines(conn, collection_id, user_id, theirs, "trade", binder_for=binder_for, after=after, note=got)
     return {"removed": removed, "skipped": skipped, "added": added}
 
@@ -807,16 +945,6 @@ class CardLookup:
 
 # --- Text search --------------------------------------------------------------
 
-# Scan Details' three tabs, each from the picks below. Cards matching all three
-# lead the first tab; when all three are empty the first tab falls back to name-only or number-only.
-TABS = (
-    ("name_number", "Name + Number", ("name_number_set", "name_number")),
-    ("name_set", "Name + Set", ("name_set",)),
-    ("number_set", "Set + Number", ("number_set",)),
-)
-GROUP_LIMIT = 30
-
-
 def sets_for_code(lookup: CardLookup, code: str, lang: str = "en") -> list[str]:
     """Set ids for a printed set code ('SSP', 'M1S') or a set id typed as is."""
     code = (code or "").strip()
@@ -829,79 +957,85 @@ def sets_for_code(lookup: CardLookup, code: str, lang: str = "en") -> list[str]:
     return list(dict.fromkeys(ids))
 
 
-def text_tabs(lookup: CardLookup, lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
-    """Cards for Scan Details' tabs: [{key, label, cards}] for the three TABS, always all three
-    (a tab can be empty). Cards are dicts with id, set_id, set_name, number, name, image
-    (TCGdex ids in lang)."""
+RESULT_LIMIT = 60
+
+
+def ranked_cards(lookup: CardLookup, lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
+    """#62: the card view's one results list. Every box typed counts: cards matching all of name, number and set
+    first, then any two, then any one (a set alone only when nothing else matches, or it would be the whole set).
+    Cards are dicts with id, set_id, set_name, number, name, image (TCGdex ids in lang) and boxes (how many matched)."""
     name = (name or "").strip()
     number = (number or "").strip().split("/")[0].strip()
     if not (name or number or code):
-        return [{"key": key, "label": label, "cards": []} for key, label, _ in TABS]
+        return []
     sets = lookup.sets(lang)
     order = {s["id"]: i for i, s in enumerate(sets)}
     set_names = {s["id"]: s["name"] for s in sets}
     forms = getattr(lookup, "name_forms", lambda n, _lang: [n])(name, lang) if name else []
 
     def name_ok(card):
-        return any(search._fold(f) in search._fold(card["name"] or "") or scanner._similar(f, card["name"]) >= 0.8
-                   for f in forms)
+        return bool(forms) and any(search._fold(f) in search._fold(card["name"] or "")
+                                   or scanner._similar(f, card["name"]) >= 0.8 for f in forms)
 
     def number_ok(card):
         return bool(number) and scanner.same_number(card["number"] or "", number)
 
-    in_set: list[dict] = []
-    code_sets = sets_for_code(lookup, code, lang)
-    for set_id in code_sets[:6]:
-        in_set += [dict(c, set_id=set_id) for c in lookup.cards_of(set_id, lang)]
-    code_ids = set(code_sets)
+    code_sets = sets_for_code(lookup, code, lang)[:6]
+    in_set = [dict(c, set_id=set_id) for set_id in code_sets for c in lookup.cards_of(set_id, lang)]
     elsewhere = (lookup.search_number(number, lang) if number else []) + (lookup.search_name(name, lang) if name else [])
-    elsewhere = [c for c in elsewhere if c["set_id"] not in code_ids]
-
-    def newest_first(cards):
-        return sorted(cards, key=lambda c: -order.get(c["set_id"], len(order)))
-
-    picks = {
-        "name_number_set": [c for c in in_set if name_ok(c) and number_ok(c)],
-        "name_number": newest_first([c for c in elsewhere if name_ok(c) and number_ok(c)]),
-        "number_set": [c for c in in_set if number_ok(c)],
-        "name_set": [c for c in in_set if name_ok(c)],
-        "number": newest_first([c for c in elsewhere if number_ok(c)]),
-        "name": newest_first([c for c in elsewhere if name_ok(c)]),
-    }
-
-    def tab(keys):
-        cards, seen = [], set()
-        for key in keys:
-            for c in picks[key]:
-                if c["id"] not in seen:
-                    seen.add(c["id"])
-                    cards.append(dict(c, set_name=set_names.get(c["set_id"], c["set_id"])))
-        return cards[:GROUP_LIMIT]
-
-    tabs = [{"key": key, "label": label, "cards": tab(keys)} for key, label, keys in TABS]
-    if not any(t["cards"] for t in tabs):  # only a name or only a number was read
-        tabs[0]["cards"] = tab(("name", "number"))
-        tabs[0]["fallback"] = bool(tabs[0]["cards"])
-    return tabs
-
-
-def batch_tabs(lookup: CardLookup, batch_lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
-    """Scan Details' tabs for a batch: only its language. A Chinese batch searches mainland
-    first, then Taiwan and Hong Kong, mainland cards above Taiwan ones in each tab. Each card carries its lang."""
-    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
-    merged = None
-    for lang in langs:
-        tabs = text_tabs(lookup, lang, name, number, code)
-        for t in tabs:
-            t["cards"] = [dict(c, lang=lang) for c in t["cards"]]
-        if merged is None:
-            merged = tabs
+    elsewhere = [c for c in elsewhere if c["set_id"] not in set(code_sets)]
+    scored, seen = [], set()
+    for c, set_hit in [(c, True) for c in in_set] + [(c, False) for c in elsewhere]:
+        if c["id"] in seen:
             continue
-        for m, t in zip(merged, tabs):
-            seen = {c["id"] for c in m["cards"]}
-            m["cards"] = (m["cards"] + [c for c in t["cards"] if c["id"] not in seen])[:GROUP_LIMIT]
-            m["fallback"] = m.get("fallback", False) or t.get("fallback", False)
-    return merged
+        boxes = int(set_hit) + int(name_ok(c)) + int(number_ok(c))
+        if boxes and not (set_hit and boxes == 1 and (name or number)):  # a set alone only when it's all that's typed
+            seen.add(c["id"])
+            scored.append(dict(c, set_name=set_names.get(c["set_id"], c["set_id"]), boxes=boxes))
+    if not scored and in_set:  # the name or number matched nothing in the set: the set's cards are still a lead
+        scored = [dict(c, set_name=set_names.get(c["set_id"], c["set_id"]), boxes=1) for c in in_set]
+    scored.sort(key=lambda c: (-c["boxes"], -order.get(c["set_id"], len(order))))  # newest set first within a rank
+    return scored[:RESULT_LIMIT]
+
+
+def batch_results(lookup: CardLookup, batch_lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
+    """ranked_cards for a batch's language; a Chinese batch searches mainland, then Taiwan and Hong Kong. Each card
+    carries its lang."""
+    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
+    out, seen = [], set()
+    for lang in langs:
+        for c in ranked_cards(lookup, lang, name, number, code):
+            if c["id"] not in seen:
+                seen.add(c["id"])
+                out.append(dict(c, lang=lang))
+    out.sort(key=lambda c: -c["boxes"])  # stable: mainland above Taiwan within a rank
+    return out[:RESULT_LIMIT]
+
+
+def set_suggestions(lookup: CardLookup, batch_lang: str, typed: str, limit: int = 8) -> list[dict]:
+    """#62: the Set box's suggestions: sets whose name or printed code holds what's typed ("base" gives Base Set,
+    Base Set 2...), names starting with it first. From the same set lists the search itself uses. Each has code
+    (what goes in the box: the printed code, else the set id), name, lang and year when known."""
+    typed = search._fold((typed or "").strip())
+    if len(typed) < 2:
+        return []
+    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
+    hits = []
+    for lang in langs:
+        by_id: dict[str, str] = {}
+        for code, ids in (lookup.codes(lang) or scanner.SET_CODES).items():
+            for i in ids:
+                by_id.setdefault(i, code.split(":")[0])
+        for st in lookup.sets(lang):
+            code = by_id.get(st["id"], st["id"])
+            name = search._fold(st.get("name") or "")
+            if typed in name or typed in search._fold(code) or typed in search._fold(st["id"]):
+                rank = 0 if name.startswith(typed) or search._fold(code) == typed else 1
+                year = str(st.get("releaseDate") or "")[:4]
+                hits.append((rank, {"id": st["id"], "name": st.get("name") or st["id"], "code": code, "lang": lang,
+                                    "year": year}))
+    hits.sort(key=lambda h: h[0])  # stable: the set list's own order within a rank
+    return [h for _, h in hits[:limit]]
 
 
 def _photo_size(path: Path) -> tuple[int, int]:
