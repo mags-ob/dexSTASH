@@ -945,16 +945,6 @@ class CardLookup:
 
 # --- Text search --------------------------------------------------------------
 
-# Scan Details' three tabs, each from the picks below. Cards matching all three
-# lead the first tab; when all three are empty the first tab falls back to name-only or number-only.
-TABS = (
-    ("name_number", "Name + Number", ("name_number_set", "name_number")),
-    ("name_set", "Name + Set", ("name_set",)),
-    ("number_set", "Set + Number", ("number_set",)),
-)
-GROUP_LIMIT = 30
-
-
 def sets_for_code(lookup: CardLookup, code: str, lang: str = "en") -> list[str]:
     """Set ids for a printed set code ('SSP', 'M1S') or a set id typed as is."""
     code = (code or "").strip()
@@ -965,62 +955,6 @@ def sets_for_code(lookup: CardLookup, code: str, lang: str = "en") -> list[str]:
     ids = list(codes.get(upper, [])) + [i for k, v in codes.items() if k.startswith(upper + ":") for i in v]
     ids += [s["id"] for s in lookup.sets(lang) if s["id"].lower() == code.lower()]
     return list(dict.fromkeys(ids))
-
-
-def text_tabs(lookup: CardLookup, lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
-    """Cards for Scan Details' tabs: [{key, label, cards}] for the three TABS, always all three
-    (a tab can be empty). Cards are dicts with id, set_id, set_name, number, name, image
-    (TCGdex ids in lang)."""
-    name = (name or "").strip()
-    number = (number or "").strip().split("/")[0].strip()
-    if not (name or number or code):
-        return [{"key": key, "label": label, "cards": []} for key, label, _ in TABS]
-    sets = lookup.sets(lang)
-    order = {s["id"]: i for i, s in enumerate(sets)}
-    set_names = {s["id"]: s["name"] for s in sets}
-    forms = getattr(lookup, "name_forms", lambda n, _lang: [n])(name, lang) if name else []
-
-    def name_ok(card):
-        return any(search._fold(f) in search._fold(card["name"] or "") or scanner._similar(f, card["name"]) >= 0.8
-                   for f in forms)
-
-    def number_ok(card):
-        return bool(number) and scanner.same_number(card["number"] or "", number)
-
-    in_set: list[dict] = []
-    code_sets = sets_for_code(lookup, code, lang)
-    for set_id in code_sets[:6]:
-        in_set += [dict(c, set_id=set_id) for c in lookup.cards_of(set_id, lang)]
-    code_ids = set(code_sets)
-    elsewhere = (lookup.search_number(number, lang) if number else []) + (lookup.search_name(name, lang) if name else [])
-    elsewhere = [c for c in elsewhere if c["set_id"] not in code_ids]
-
-    def newest_first(cards):
-        return sorted(cards, key=lambda c: -order.get(c["set_id"], len(order)))
-
-    picks = {
-        "name_number_set": [c for c in in_set if name_ok(c) and number_ok(c)],
-        "name_number": newest_first([c for c in elsewhere if name_ok(c) and number_ok(c)]),
-        "number_set": [c for c in in_set if number_ok(c)],
-        "name_set": [c for c in in_set if name_ok(c)],
-        "number": newest_first([c for c in elsewhere if number_ok(c)]),
-        "name": newest_first([c for c in elsewhere if name_ok(c)]),
-    }
-
-    def tab(keys):
-        cards, seen = [], set()
-        for key in keys:
-            for c in picks[key]:
-                if c["id"] not in seen:
-                    seen.add(c["id"])
-                    cards.append(dict(c, set_name=set_names.get(c["set_id"], c["set_id"])))
-        return cards[:GROUP_LIMIT]
-
-    tabs = [{"key": key, "label": label, "cards": tab(keys)} for key, label, keys in TABS]
-    if not any(t["cards"] for t in tabs):  # only a name or only a number was read
-        tabs[0]["cards"] = tab(("name", "number"))
-        tabs[0]["fallback"] = bool(tabs[0]["cards"])
-    return tabs
 
 
 RESULT_LIMIT = 60
@@ -1102,25 +1036,6 @@ def set_suggestions(lookup: CardLookup, batch_lang: str, typed: str, limit: int 
                                     "year": year}))
     hits.sort(key=lambda h: h[0])  # stable: the set list's own order within a rank
     return [h for _, h in hits[:limit]]
-
-
-def batch_tabs(lookup: CardLookup, batch_lang: str, name: str = "", number: str = "", code: str = "") -> list[dict]:
-    """Scan Details' tabs for a batch: only its language. A Chinese batch searches mainland
-    first, then Taiwan and Hong Kong, mainland cards above Taiwan ones in each tab. Each card carries its lang."""
-    langs = ("zh-cn", "zh-tw") if batch_lang in ("zh-cn", "zh") else (batch_lang,)
-    merged = None
-    for lang in langs:
-        tabs = text_tabs(lookup, lang, name, number, code)
-        for t in tabs:
-            t["cards"] = [dict(c, lang=lang) for c in t["cards"]]
-        if merged is None:
-            merged = tabs
-            continue
-        for m, t in zip(merged, tabs):
-            seen = {c["id"] for c in m["cards"]}
-            m["cards"] = (m["cards"] + [c for c in t["cards"] if c["id"] not in seen])[:GROUP_LIMIT]
-            m["fallback"] = m.get("fallback", False) or t.get("fallback", False)
-    return merged
 
 
 def _photo_size(path: Path) -> tuple[int, int]:

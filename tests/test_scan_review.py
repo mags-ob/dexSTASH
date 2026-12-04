@@ -649,7 +649,7 @@ def test_one_results_list_ranks_every_combination():
 
 
 def test_the_set_box_suggests_sets_by_name_or_code():
-    """AC11: "base" lists Base Set and Base Set 2, each with what goes in the box; a code works too."""
+    """AC7: "base" lists Base Set and Base Set 2, each with what goes in the box; a code works too."""
     found = scans.set_suggestions(_Lookup(), "en", "base")
     assert [(s["name"], s["code"]) for s in found] == [("Base Set", "BS"), ("Base Set 2", "base4")]
     assert [s["name"] for s in scans.set_suggestions(_Lookup(), "en", "por")] == ["Perfect Order"]
@@ -670,7 +670,7 @@ def test_the_set_suggestions_page(client, monkeypatch):
 # --- prices before Add ------------------------------------------------------------------------------------------
 
 def test_tiles_redraw_when_the_background_prices_come_in(client, monkeypatch):
-    """AC14: a batch's matches are priced before Add; when that job ends, their tiles (and so the Batch value and a
+    """AC9: a batch's matches are priced before Add; when that job ends, their tiles (and so the Batch value and a
     trade's totals) are drawn again on the next look, not only after a reload."""
     from app import sync, web
     owner, batch = _batch(client)
@@ -687,7 +687,7 @@ def test_tiles_redraw_when_the_background_prices_come_in(client, monkeypatch):
 
 
 def test_a_chinese_match_is_kept_and_priced_before_add(client, monkeypatch):
-    """AC14: a mainland Chinese match whose set is stored here is kept and its set priced (CardTrader is asked
+    """AC9: a mainland Chinese match whose set is stored here is kept and its set priced (CardTrader is asked
     about kept cards only), before Add."""
     from app import prices, sync, web
     owner, batch = _batch(client)

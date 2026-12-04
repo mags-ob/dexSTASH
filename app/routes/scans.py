@@ -526,11 +526,8 @@ def _copy_context(user, scan: dict, batch: dict, applied: bool) -> dict:
             "leaving": scans.leaving_line(conn, scan, batch)}
 
 
-PILE_NAMES = ("review", "matched", "added")
-
-
 def _pile_name(pile: str | None) -> str:
-    return pile if pile in PILE_NAMES else "review"
+    return pile if pile in scans.PILES else "review"
 
 
 def _review_url(scan_id: int, pile: str = "", undo: int | None = None, step: bool = False) -> str:

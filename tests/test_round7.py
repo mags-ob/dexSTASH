@@ -132,7 +132,7 @@ def test_chinese_batch_searches_mainland_then_taiwan_pictures(monkeypatch):
     assert [m["lang"] for m in pictures.search(main.conn, None, None, batch_lang="ja")] == ["ja"]
 
 
-def test_chinese_batch_tabs_list_mainland_before_taiwan_and_translate_names():
+def test_chinese_batch_results_list_mainland_before_taiwan_and_translate_names():
     from app import scans
 
     class Lookup(scans.CardLookup):
@@ -151,8 +151,7 @@ def test_chinese_batch_tabs_list_mainland_before_taiwan_and_translate_names():
         def search_number(self, number, lang="en"):
             return self.search_name("", lang)
 
-    tabs = scans.batch_tabs(Lookup(), "zh-cn", name="Pikachu", number="141")
-    first = tabs[0]["cards"]
+    first = scans.batch_results(Lookup(), "zh-cn", name="Pikachu", number="141")
     assert [(c["id"], c["lang"]) for c in first] == [("zh-cn-1", "zh-cn"), ("zh-tw-1", "zh-tw")]
 
 

@@ -1285,41 +1285,6 @@ def test_scan_add_uses_first_tcgplayer_printing(client, monkeypatch):
     assert (h["variant"], h["condition"], h["quantity"], h["origin"]) == ("reverse", "NM", 1, "pack")
 
 
-def test_text_search_tabs():
-    sets = [{"id": "old", "name": "Old Set", "cardCount": {"official": 2}},
-            {"id": "me03", "name": "Perfect Order", "cardCount": {"official": 88}}]
-    cards = {
-        "me03": [{"id": "me03-037", "number": "037", "name": "Nosepass", "image": None},
-                 {"id": "me03-038", "number": "038", "name": "Probopass", "image": None},
-                 {"id": "me03-001", "number": "001", "name": "Bulbasaur", "image": None},
-                 {"id": "me03-099", "number": "099", "name": "Nosepass", "image": None}],
-        "old": [{"id": "old-37", "number": "37", "name": "Nosepass", "image": None},
-                {"id": "old-38", "number": "38", "name": "Nosepass", "image": None},
-                {"id": "old-1", "number": "37", "name": "Pikachu", "image": None}],
-    }
-
-    class Lookup:
-        def sets(self, lang="en"): return sets
-        def codes(self, lang="en"): return {"POR": ["me03"]}
-        def cards_of(self, set_id, lang="en"): return cards.get(set_id, [])
-        def search_name(self, name, lang="en"):
-            return [dict(c, set_id=s) for s, cs in cards.items() for c in cs if name.lower() in c["name"].lower()]
-        def search_number(self, number, lang="en"):
-            return [dict(c, set_id=s) for s, cs in cards.items() for c in cs if scanner.same_number(c["number"], number)]
-
-    tabs = scans.text_tabs(Lookup(), "en", "Nosepass", "037/088", "por")
-    shown = {t["key"]: [c["id"] for c in t["cards"]] for t in tabs}
-    assert [t["label"] for t in tabs] == ["Name + Number", "Name + Set", "Set + Number"]
-    assert shown["name_number"] == ["me03-037", "old-37"]  # all three first
-    assert shown["name_set"] == ["me03-037", "me03-099"]
-    assert shown["number_set"] == ["me03-037"]
-    assert tabs[0]["cards"][0]["set_name"] == "Perfect Order"
-    # Only a name read: the first tab falls back to name-only matches.
-    tabs = scans.text_tabs(Lookup(), "en", "Pikachu")
-    assert [c["id"] for c in tabs[0]["cards"]] == ["old-1"] and tabs[0]["fallback"]
-    assert [len(t["cards"]) for t in scans.text_tabs(Lookup(), "en")] == [0, 0, 0]
-
-
 def test_scan_details_tabs_pick_and_next(client, monkeypatch):
     owner, batch_id, worker, _ = _scan_setup(client, monkeypatch, boxes=_boxes([[400, 250, 50, "Mystery"]]))
     monkeypatch.setattr(scans_pages, "_lookup", {})

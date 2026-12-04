@@ -92,7 +92,7 @@ At 320 px, light and dark, made on the real screens with demo data
 As built (3 Dec): also `_batch_value.html` (the value box, swapped in by the changes feed), `_scan_sets.html`
 and `GET /scans/item/{id}/sets` (set suggestions, from the set lists the search already uses), and
 `POST /scans/{batch}/photos/remove` (✕ by the phone's id). `scans.ranked_cards` / `batch_results` give the one
-list; `text_tabs` stays for its tests and nothing else.
+list; the old `text_tabs` and `batch_tabs` were removed in review (4 Dec).
 
 - `app/templates/scan_batch.html`: value box, groups, camera strip and Done; count line and Set for all sheet out.
 - `app/templates/_scan_item.html`: group per tile (`data-section`), unsure word, "Couldn't read it".

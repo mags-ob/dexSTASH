@@ -359,7 +359,7 @@ async def trade_guest_photos(request: Request, token: str, photos: list[UploadFi
 
         def save(data=data):
             with trade_link.lock:
-                trade_link.photo_refusal(conn, batch["id"])
+                trade_link.check_photo_limits(conn, batch["id"])
                 return scans.add_photo(conn, batch, batch["created_by"], data, None, client_id or None,
                                        side=GUEST_SIDE, by_guest=True)
         try:

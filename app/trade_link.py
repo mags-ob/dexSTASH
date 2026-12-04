@@ -223,7 +223,7 @@ def agreed(conn: sqlite3.Connection, batch_id: int, side: str, rev: int) -> bool
 
 # --- guest photos -----------------------------------------------------------------------
 
-def photo_refusal(conn: sqlite3.Connection, batch_id: int) -> None:
+def check_photo_limits(conn: sqlite3.Connection, batch_id: int) -> None:
     """Raises when the guest can't send another photo now: ValueError at the trade's limit, TooMany (try again in a
     minute) when they sent a lot at once."""
     total = conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND by_guest = 1", (batch_id,)).fetchone()[0]
