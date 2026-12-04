@@ -45,19 +45,24 @@ earliest). Not this art takes one card back out. ([chases.md](specs/chases.md))
 **Binder**
 A named group of copies a person can share. ([sharing.md](specs/sharing.md))
 
-**Review groups**
-How a scan batch's photos are grouped (#62): **Needs attention** (no match, or the photo couldn't be read),
-**Possible duplicates** (two or more unsaved photos in the batch with the same card and printing), **Needs
-review** (matched, not saved yet), **Being read** and **Reviewed** (saved in the card view, ✓). ([scanning.md](specs/scanning.md))
+**Piles**
+How a scan batch's photos are sorted on its screen (#62): **To review** (no match, or an unsure match not yet
+answered), **Matched** (a sure or answered match), **Added**, **Duplicates** (every photo matched to the same card
+and printing on the same side, added ones included; shown only once every photo is read), **Reading** and
+**Removed** (Put back still works). A trade adds **No price**. ([scanning.md](specs/scanning.md))
+
+**Completed**
+A scan batch whose every photo is added or removed (it was called Finished). ([scanning.md](specs/scanning.md))
 
 **Batch value**
 A scan batch's running total: every matched card's price times quantity, cards already added included, with how
 many cards are matched and how many have no price. A trade has a total per side instead. ([scanning.md](specs/scanning.md))
 
 **Trade scan**
-A scan batch for a trade with someone, named "Trade with <name>". It has two sides: **Your cards** (the cards
-that leave your stash, each pointing at the copy that leaves) and **<name>'s cards** (the cards that join it).
-**Finish trade** makes the swap; the other person's name is kept only in each card's history. ([scanning.md](specs/scanning.md), #81)
+A scan batch for a trade with someone, named "Trade with <name>". It has two sides named after the two people:
+yours (the cards that leave your stash, each pointing at the copy that leaves) and theirs (the cards that join
+it). Both people agree on the Agree page, then **Finish trade** makes the swap; the other person's name is kept
+only in each card's history. ([scanning.md](specs/scanning.md), #81, #62)
 
 **Host**
 The person who runs dexSTASH on their own server. The first account is the admin.

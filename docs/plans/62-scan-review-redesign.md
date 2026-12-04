@@ -299,6 +299,19 @@ review. All decisions in this section stand; condition chips are text (NM, LP, M
 - Text names people ("Brock scans their own cards" style, or just the name), never he/his.
 - PR #138 was closed; the build lands in a new draft pull request.
 
+### As built (4 Dec)
+
+- Piles come from `scans.pile_of` and `pile_rows`; the batch screen asks `/scans/{id}/piles?since=rev` every 3
+  seconds and redraws `_batch_live.html` and `_batch_foot.html` only when a photo changed. The grid, its tiles and
+  `/changes` are gone.
+- The review page is `/scans/item/{id}/details?pile=`; Use match, Skip, back and ✕ are plain form posts. Undo
+  keeps the photo's state from when the page opened in the session (no database step).
+- Agreement is two ticks on the Agree page; Finish checks both and the batch's rev, so any change since the page
+  opened clears it. No database step.
+- Empty batches count as Completed, as Clear completed batches already treated them.
+- The photo's language tag moved from the tile to the photo on the review page.
+- Find from the search page (Use for this photo) returns to the photo's review page, not the batch.
+
 ### Found while drawing
 
 - `.bt-name` in `base.css` styles both the tile's name label (position absolute) and the batch name form, so the

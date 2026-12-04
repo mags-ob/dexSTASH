@@ -8,12 +8,14 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ### Added
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
-- **A redesigned scan batch** (#62): a Batch value under From · Binder, and the photos grouped into Needs attention, Possible duplicates, Needs review (unsure matches first), Being read and Reviewed, each with its count. The count line, Set for all and the banners at the top are gone.
-- **A quicker card view** (#62): other likely matches and a Search tile right under the prices and links; one results list that ranks cards matching name, number and set first; set suggestions as you type ("base" finds Base Set); and Enhanced Search, Read again and Add by hand as buttons. Enhanced Search and Read again take you back to the batch.
-- **Save & next on a trade stays on the side you're on**, and follows the batch's groups (#62).
+- **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. Delete batch moved into the batch's ⋯ menu.
+- **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
+- **A review page** (#62): your photo beside the match, its prices and links, then printing, condition, quantity and paid, up to four other matches and Search. Skip or Use match moves to the next photo, with Undo for 5 seconds. Find this card is a sheet where you tap a card, then Use.
+- **Duplicates you can settle** (#62): once every photo is read, photos of the same card (cards already added included) show side by side; drop repeat snaps, Keep N, or say Not this card.
+- **Trades with named sides** (#62): a totals bar with who's ahead, No price with Add price, and an Agree page where both people agree before Finish trade. Invite shows greyed out until the live link is built.
 
 ### Fixed
-- **Prices fetched while you review a batch show up straight away** on its tiles, Batch value and trade totals, instead of only after a reload (#62).
+- **Prices fetched while you review a batch show up straight away** in its piles, Batch value and trade totals, instead of only after a reload (#62).
 - **Find doesn't flood TCGdex.** A rarity or kind filter looks up at most 96 cards that aren't stored here, with the page's short wait, and a slow TCGdex can't hold the page for minutes. When TCGdex can't be reached, Find says so plainly, with the detail in the Activity log (#123).
 - **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
 - **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
