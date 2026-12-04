@@ -86,6 +86,7 @@ Optional sources are off until an admin turns them on or downloads them in the a
 - [Updating](docs/updating.md): getting a new version, and going back.
 - [Backups and moving servers](docs/backups.md)
 - [Scanning](docs/scanning.md): the ways to run the scanner.
+- [Data sources](docs/data-sources.md): where prices, cards and pictures come from, in full.
 
 ## Development
 

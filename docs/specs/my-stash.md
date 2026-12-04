@@ -82,7 +82,8 @@ binders and sharing have their own specs.
     ignored.
 23. Before it's applied, the import shows how the file's quantities compare with the stash. Applying sets
     each line's quantity to the file's, records who imported, and puts purchase prices into one Spending
-    entry. Lowering quantities and removing lines missing from the file are choices.
+    entry. Lowering quantities and removing lines missing from the file are choices; only an admin can remove.
+    A backup is made first when the import removes cards or lowers any quantity (#123).
 24. Every match is remembered, so importing the same file again lines up without fixing rows again.
 25. The stash, or one binder, downloads as a CSV in dexSTASH's own columns or in Collectr's (so it can go back
     into Collectr or be imported here again), with a byte order mark so spreadsheet apps read Japanese and
@@ -94,6 +95,7 @@ binders and sharing have their own specs.
 - A line's quantity is always at least one; a line with none is deleted.
 - An import only touches the stash when it's applied.
 - Damaged copies count at nothing in the stash's worth (see [prices](prices.md)).
+- On phones under 360 px wide, Spending's amount, date and Save each take a row (#124).
 
 ## Interfaces
 

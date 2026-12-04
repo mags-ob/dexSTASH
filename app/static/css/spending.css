@@ -10,3 +10,8 @@
   .sp-line span.ic { width:40px; height:40px; display:grid; place-items:center; border-radius:8px; background:var(--accent-soft); font-size:18px; }
   .sp-line span.ic .card-img, .sp-line span.ic img { width:32px; max-height:44px; object-fit:contain; }
   .sp-line .num { font-variant-numeric:tabular-nums; font-weight:600; text-align:right; }
+  .sp-before { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center; }
+  @media (max-width:359px) {  /* small phones: amount, date and Save each get a row */
+    .sp-before { grid-template-columns:1fr; }
+    .sp-before button { justify-self:start; }
+  }

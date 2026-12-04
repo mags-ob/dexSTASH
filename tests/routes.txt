@@ -10,6 +10,7 @@ GET /sprites/{species_id}.png sprite
 GET /sprites/shiny/{species_id}.png sprite_shiny
 POST /account/theme account_theme
 POST /account/mode account_mode
+GET /account/pokemon-choices pokemon_choices
 GET /themes/palette/{species_id} theme_palette
 GET /review review_page
 POST /prices/refresh refresh_prices

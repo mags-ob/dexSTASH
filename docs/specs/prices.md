@@ -114,7 +114,8 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 
 ### Value over time and movers
 
-27. The value chart shows the cards you have today at each day's prices, so adding a card isn't a rise.
+27. The value chart (the Value page) shows the cards you have today at each day's prices, so adding a card isn't a
+    rise. One line under it says when its history starts and that it fills in each night (#124).
     Today's point uses the price shown everywhere else. Ranges: 1M, 3M (the default), 1Y and All.
 28. A card's price chart shows one printing's average over the range with its daily low and high.
 29. Top movers compare each printing you have with its own history from the same source its price comes

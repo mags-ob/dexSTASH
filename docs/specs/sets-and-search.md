@@ -37,7 +37,11 @@ it on a page that says what it is, what you have of it and what it's worth.
    search by itself.
 6. Filters: set, rarity, kind (Pokémon, Trainer, Energy), owned or not, tag, who added it. Sorts: best match
    (the default), Number, Name, Price high to low, Price low to high, Newest set, Oldest set.
-7. Results show 24 at a time, up to 400.
+7. Results show 24 at a time, up to 400. A rarity or kind filter, or a smart word that needs each card's
+   details, asks TCGdex about at most 96 cards that aren't stored here (newest sets first), with the page's quick
+   try. When that left cards out, scrolling to the end of the results checks 96 more each time, up to 4 steps (#123).
+   When TCGdex can't be reached, Find says "Couldn't reach TCGdex. Try again in a minute." and the detail goes
+   to the Activity log.
 8. A search can be saved with a name (up to 30 per login) and runs again from a chip under the Find box. A
    saved search keeps the words, language, set, filters and sort.
 9. Once a language's whole card list is in Find's card catalog (fetched in the background the first time
@@ -45,7 +49,8 @@ it on a page that says what it is, what you have of it and what it's worth.
    answered locally. Until then Find asks TCGdex. `DEXSTASH_CARD_INDEX=0` always asks TCGdex.
    Each card's artist, Pokémon and rarity come with its set when TCGdex's GraphQL answers; when it doesn't
    (since Nov 2026 it fails sets with a missing field, and has no Japanese or Taiwan sets), they're fetched one
-   card at a time in the background, once, and kept when the set is fetched again. Taiwan cards take their
+   card at a time in the background, once, and kept when the set is fetched again. A field GraphQL refuses
+   (rarity, since Dec 2026) is left out of set requests for a day, so a set still comes in one more request. Taiwan cards take their
    Japanese twin's Pokémon, else the one their Chinese name names. Arts are grouped again when that finishes (#95).
 10. Prices on results come from stored prices only; a page never fetches one (see [prices](prices.md)).
     An empty Find shows Recently viewed, the cards opened last, as picture and name only, with no price line
@@ -104,6 +109,7 @@ it on a page that says what it is, what you have of it and what it's worth.
 
 ## Rules and limits
 
+- A set with no logo shows its code once. On phones under 360 px wide, a set page's sort switch takes its own row (#124).
 - Searches and page loads come before background work.
 - Japanese, Chinese and Korean text never goes into a search on another site; links out use the English name
   or the number.

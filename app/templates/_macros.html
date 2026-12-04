@@ -87,9 +87,9 @@
 
 {# A card's picture from a list of (address, label) to try in order: its own, TCGplayer's, your link's,
    the English or Japanese version, your photo. A borrowed picture says where it's from; with none, the set tile shows. #}
-{% macro card_picture(pics, name, number, logo_url=None, big=False, small=False, caption=True) -%}
+{% macro card_picture(pics, name, number, logo_url=None, big=False, small=False, caption=True, alt=None) -%}
 {%- set radius = "8px" if big else "4px" -%}
-{%- if pics %}<img src="{{ big_url(pics) if big else pics[0][0] }}" data-pics="{{ pics[1:] | tojson | forceescape }}" alt="{{ name }}" loading="lazy" style="width:100%;border-radius:{{ radius }};display:block" data-fail="next">
+{%- if pics %}<img src="{{ big_url(pics) if big else pics[0][0] }}" data-pics="{{ pics[1:] | tojson | forceescape }}" alt="{{ name if alt is none else alt }}" loading="lazy" style="width:100%;border-radius:{{ radius }};display:block" data-fail="next">
 {%- if caption %}<span class="pic-label"{% if not pics[0][1] %} hidden{% endif %}>{{ pics[0][1] }}</span>{% endif %}{% endif -%}
 <div class="card-ph{% if small %} small{% endif %}"{% if pics %} hidden{% endif %} style="border-radius:{{ radius }}{% if big %};font-size:15px{% endif %}">
   {%- set spr = sprite_for(name) %}
@@ -137,7 +137,7 @@
 <div class="ctile{% if owned %} owned{% elif star %} chased{% endif %}"{% if pic_id %} data-pic-id="{{ pic_id }}"{% endif %}{% if pending %} data-price-pending="{{ pending }}"{% endif %}>
   {% if caller %}{{ caller() }}{% endif %}
   <a href="{{ href }}"{% if title %} title="{{ title }}"{% endif %}>
-    <span class="pic">{{ card_picture(pics, number=number, name=name | striptags, logo_url=logo, caption=False) }}
+    <span class="pic">{{ card_picture(pics, number=number, name=name | striptags, logo_url=logo, caption=False, alt="") }}{# the name is under it #}
       {% if owned %}<span class="own-ck" aria-label="You have it">{{ icon("check", 14) }}</span>{% endif %}
       {% if star %}<span class="star-ck" aria-label="Chasing">{{ icon("heart-on", 13) }}</span>{% endif %}
       {% if lang_tag %}<span class="lang-tag">{{ lang_tag }}</span>{% endif %}

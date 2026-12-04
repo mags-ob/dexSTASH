@@ -1,0 +1,4 @@
+{% extends "public_base.html" %}
+{# A shared card opened in its own tab: the pop-up's card, with the page around it. #}
+{% block title %}{{ r.name }}{% endblock %}
+{% block content %}{% set whole = true %}{% include "_public_card.html" %}{% endblock %}

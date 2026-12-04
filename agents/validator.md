@@ -23,13 +23,15 @@ maintainer can approve it. You assemble evidence; the maintainer decides.
    confirm they still match the pull request. Report any drift or missing
    update on the pull request; it goes back to Build to fix.
 6. **Report** the checklist from `docs/lifecycle.md` on the pull request:
-   each item done, failed, or N/A with a reason.
+   one short line per item, ticked only when fully done; otherwise
+   "Partly", "Not done" or "N/A" and a few words why.
 7. **Capture lessons** in `docs/decisions/`, and note spec changes for Build.
 
 ## May write to
 
 Pull request comments, and `docs/decisions/` (say so in a comment). Keep
-issue comments short; detail and test output go on the pull request. Do not
+issue and pull request comments short; detail and test output go in the
+plan file. Do not
 change code or specs; drift goes back to Build.
 
 ## Stop and ask when

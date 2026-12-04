@@ -15,7 +15,9 @@
 {% block filters %}{% if view.rarities %}{% include "_set_filters.html" %}{% endif %}{% endblock %}
 {% block content %}
 <div class="set-intro">{{ set_image(set.set_id, set.logo_url, set.symbol_url) }}
-  <div class="muted" style="font-size:13px">{% if set.name not in set_label(set.set_id, set.name) %}{{ set.name }} &middot; {% endif %}{{ set_code(set.set_id) }}</div></div>
+  {# With no logo the picture already shows the set code, so it isn't said twice. #}
+  {% set other_name = set.name not in set_label(set.set_id, set.name) %}
+  {% if other_name or set.logo_url or set.symbol_url %}<div class="muted" style="font-size:13px">{% if other_name %}{{ set.name }}{% endif %}{% if other_name and (set.logo_url or set.symbol_url) %} &middot; {% endif %}{% if set.logo_url or set.symbol_url %}{{ set_code(set.set_id) }}{% endif %}</div>{% endif %}</div>
 {% with have=summary.owned_main if summary else 0, total=(set.printed_total or cards | length), percent=summary.percent if summary else 0,
         extra_line=("+" ~ summary.owned_extra ~ " of " ~ summary.extra_total ~ " secret") if summary and summary.extra_total else "",
         value=summary.owned_value if summary else None, logo=set.logo_url %}

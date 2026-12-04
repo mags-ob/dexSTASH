@@ -84,6 +84,14 @@ def in_page() -> bool:
     return getattr(_page, "on", False)
 
 
+def mark_page() -> None:
+    """A page's helper thread (jobs.pool): its TCGdex requests get the page's quick try too."""
+    _page.on = True
+
+
+UNREACHABLE = "Couldn't reach TCGdex. Try again in a minute."  # shown on pages; the detail goes to the log
+
+
 class Unreachable(httpx.TransportError):
     """TCGdex timed out for a page a moment ago, so this page doesn't try."""
 
@@ -153,6 +161,50 @@ DISK = DiskCache()
 # One GraphQL request for a whole set's card details. TCGdex's GraphQL has no prices.
 GRAPHQL_FIELDS = ("id localId name image rarity illustrator dexId types stage suffix trainerType "
                   "variants { normal reverse holo firstEdition } variants_detailed { type foil }")
+
+
+REFUSED_FOR = 24 * 3600  # a field TCGdex's GraphQL refused is left out of set requests this long (seconds)
+NEVER_LEFT_OUT = {"id", "localId", "name"}  # what callers match cards by
+_refused: dict[str, float] = {}  # field -> when GraphQL last refused it (time.monotonic)
+_REFUSED_FIELD = re.compile(r"non-nullable field Card\.(\w+)")
+
+
+def _without(fields: str, left_out: set[str]) -> str:
+    """fields with the plain (not nested) field names in left_out taken out."""
+    for f in left_out:
+        fields = re.sub(rf"(?<![\w{{]){re.escape(f)}\b(?!\s*\{{)\s*", "", fields)
+    return fields.strip()
+
+
+def graphql_set(client, lang: str, set_id: str, fields: str) -> tuple[list[dict] | None, set[str] | None]:
+    """A set's cards from TCGdex's GraphQL, and the fields left out of them. GraphQL fails the whole set when one
+    card has no value for a required field (Dec 2026: rarity, on every card), so a field it names that way is
+    asked for no more for a day: the set is asked again without it, in one more request. (None, ...) when the
+    set doesn't come, and (None, None) when GraphQL hasn't got the set at all (it has no Japanese or Taiwan sets),
+    so asking again with other fields is no use; a failed request raises."""
+    now = time.monotonic()
+    left_out = {f for f, at in _refused.items() if now - at < REFUSED_FOR}
+    for _ in range(2):
+        query = f'{{ set(id: "{set_id}") {{ cards {{ {_without(fields, left_out)} }} }} }}'
+        resp = client.post(f"{BASE_URL}/graphql", params={"lang": lang}, json={"query": query})
+        resp.raise_for_status()
+        body = resp.json()
+        cards = ((body.get("data") or {}).get("set") or {}).get("cards")
+        errors = body.get("errors")
+        if not errors and isinstance(cards, list):
+            return cards, {f for f in left_out if re.search(rf"\b{re.escape(f)}\b", fields)}
+        if not errors:
+            log.info("GraphQL has no set %s in %s", set_id, lang)
+            return None, None
+        refused = set(_REFUSED_FIELD.findall(str(errors))) - left_out
+        if not refused or refused & NEVER_LEFT_OUT:
+            break
+        log.info("TCGdex's GraphQL can't send %s; sets are asked without it for a day", ", ".join(sorted(refused)))
+        for f in refused:
+            _refused[f] = now
+        left_out |= refused
+    log.info("GraphQL for set %s gave no cards: %s", set_id, str(errors)[:200])
+    return None, left_out
 
 
 def _worth_retrying(e: Exception) -> bool:
@@ -303,7 +355,8 @@ class TCGdex:
             stale = have is None or time.monotonic() - self._sets_at > SETS_MAX_AGE
             if stale and have is not None and not self._sets_fetching:
                 self._sets_fetching = True
-                threading.Thread(target=self._fetch_sets, name="tcgdex-sets", daemon=True).start()
+                from . import jobs
+                jobs.thread(self._fetch_sets, "tcgdex-sets")
         if have is None:
             with self._sets_first:  # one first fetch at a time; the others wait for it
                 if self._sets is None:
@@ -353,20 +406,13 @@ class TCGdex:
         return data
 
     def set_cards(self, set_id: str) -> list[dict] | None:
-        """Every card of a set with its details, in one GraphQL request; None when that doesn't work
-        (the caller then asks card by card)."""
+        """Every card of a set with its details, in one GraphQL request (two when TCGdex refuses a field, see
+        graphql_set: a card then comes without that field); None when that doesn't work (the caller then asks
+        card by card)."""
         if not re.fullmatch(r"[A-Za-z0-9._-]+", set_id or ""):
             return None
-        query = f'{{ set(id: "{set_id}") {{ cards {{ {GRAPHQL_FIELDS} }} }} }}'
         try:
-            resp = self.client.post(f"{BASE_URL}/graphql", params={"lang": self.lang}, json={"query": query})
-            resp.raise_for_status()
-            body = resp.json()
-            cards = ((body.get("data") or {}).get("set") or {}).get("cards")
-            if body.get("errors") or not isinstance(cards, list):
-                log.info("GraphQL for set %s gave no cards: %s", set_id, str(body.get("errors"))[:200])
-                return None
-            return cards
+            return graphql_set(self.client, self.lang, set_id, GRAPHQL_FIELDS)[0]
         except Exception as e:
             log.info("GraphQL for set %s failed: %s", set_id, e)
             return None

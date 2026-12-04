@@ -10,7 +10,7 @@
     async function show(i) {
       if (i < 0 || i >= tiles.length) return;
       at = i;
-      const resp = await fetch(tiles[i].dataset.card, {credentials: "same-origin"});
+      const resp = await fetch(tiles[i].dataset.card, {credentials: "same-origin", headers: {"X-Card-Part": "1"}});
       big.innerHTML = resp.ok ? await resp.text() : "<p style='padding:20px'>Couldn't open that card.</p>";
       big.querySelector("[data-prev]")?.toggleAttribute("disabled", i === 0);
       big.querySelector("[data-next]")?.toggleAttribute("disabled", i === tiles.length - 1);
