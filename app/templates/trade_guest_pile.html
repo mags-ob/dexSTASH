@@ -12,16 +12,17 @@
 <div class="panel tg-list">
   {% for r in rows %}{% set s = r.s %}{% set g = r.g %}
   {% set mine_to_review = side == "theirs" and r.pile in ("review", "matched") and invite.can_add %}
+  {% set viewable = side == "mine" and r.pile in ("review", "matched", "added") %}
   <div class="tg-row">
     {% if s.photo %}<a class="tg-photo" href="/t/{{ token }}/photo/{{ s.id }}" aria-label="Photo"><img src="/t/{{ token }}/photo/{{ s.id }}" alt="Photo" loading="lazy"></a>{% else %}<span class="tg-photo"></span>{% endif %}
-    {% if mine_to_review %}<a class="tg-main" href="/t/{{ token }}/item/{{ s.id }}?open=1&amp;pile={{ r.pile }}">{% else %}<div class="tg-main">{% endif %}
+    {% if mine_to_review %}<a class="tg-main" href="/t/{{ token }}/item/{{ s.id }}?open=1&amp;pile={{ r.pile }}">{% elif viewable %}<a class="tg-main" href="/t/{{ token }}/view/{{ s.id }}?pile={{ r.pile }}">{% else %}<div class="tg-main">{% endif %}
       {% if r.pile == "reading" %}<b>Reading&hellip;</b>
       {% elif not g %}<b>No match yet</b><span class="muted">{{ "Tap to find it" if mine_to_review else "Waiting for " ~ (guest if side == "theirs" else owner) }}</span>
       {% else %}
       <b class="one">{{ en_name(g.name, g.lang or "en").en }} <span class="muted cno">#{{ g.number }}</span></b>
       <span class="muted one">{% if r.tile %}{{ r.tile.label or "" }} &middot; {{ r.tile.condition }}{% if r.tile.quantity > 1 %} &middot; &times;{{ r.tile.quantity }}{% endif %}{% endif %}{% if r.pile == "review" %} &middot; <span class="tg-amber">to review</span>{% endif %}</span>
       {% endif %}
-    {% if mine_to_review %}</a>{% else %}</div>{% endif %}
+    {% if mine_to_review or viewable %}</a>{% else %}</div>{% endif %}
     <span class="tg-price">{% if r.tile and r.tile.price is not none %}{{ (r.tile.price * r.tile.quantity) | money }}{% if r.tile.trade_price %}<small class="muted tg-tp">trade price</small>{% endif %}{% elif r.tile and r.tile.known %}<span class="muted">No price</span>{% endif %}</span>
   </div>
   {% if add_price and r.g %}
@@ -37,4 +38,4 @@
 </div>
 {% if add_price %}<p class="muted tg-note">A price you add counts in this trade only, until a price source has one for the card.</p>{% endif %}
 {% endblock %}
-{% block footer %}<footer>Shared from {{ app_name }}. Only this trade is shared.</footer>{% endblock %}
+{% block footer %}{% include "_guest_footer.html" %}{% endblock %}

@@ -36,6 +36,24 @@ def _scan_or_404(user, scan_id: int) -> dict:
     return scan
 
 
+def guest_has(scan: dict, batch: dict | None = None) -> bool:
+    """A trade's photo on the other person's side while their phone has the trade open (the Live dot): theirs to
+    change (#62, 4 Dec). Once they close it, you can drive both sides again."""
+    if scans.side_of(scan) != "theirs":
+        return False
+    batch = batch or scans.get_batch(conn, scan["collection_id"], scan["batch_id"])
+    return bool(batch and scans.is_trade(batch) and trade_link.connected(trade_link.open_for(conn, batch["id"])))
+
+
+def _changeable_or_409(user, scan_id: int) -> dict:
+    """The photo, if you may change it now: not one of the other person's while they're on the trade."""
+    scan = _scan_or_404(user, scan_id)
+    if guest_has(scan):
+        batch = scans.get_batch(conn, scan["collection_id"], scan["batch_id"])
+        raise HTTPException(409, f"{batch['trade_with']} is on the trade now, so their cards are theirs to change.")
+    return scan
+
+
 def _scan_item_context(user, scan: dict, batch: dict, message: str | None = None) -> dict:
     return {"user": user, "s": scan, "batch": batch, "languages": LANGUAGES, "scan_languages": tcgdex.SCAN_CHOICES,
             "scan_tags": scans.SCAN_LANGS, "slang": scans.lang_of(scan or {}, batch),  # The photo's own language
@@ -92,7 +110,7 @@ def scans_start_trade(trading_with: str = Form(""), user=Depends(current_user)):
 @router.post("/scans/item/{scan_id}/language")
 def scan_language(request: Request, scan_id: int, lang: str = Form(...), user=Depends(current_user)):
     """The row's language tag, changed by hand. The card is looked up again in that language."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if scans.set_language(conn, scan, lang):
         web.scan_worker.start()
     return _after_scan_action(request, user, scans.get_scan(conn, user["collection_id"], scan_id))
@@ -132,7 +150,7 @@ def scan_add(
 ):
     """Adds the scan's card. Without a printing, condition or quantity, it uses
     what was picked in Text search, else Near Mint, 1, the first TCGplayer printing."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if not 0 <= pick < len(scan["guesses"]):
         raise HTTPException(400, "Pick one of the cards, or use Find it.")
     guess = scan["guesses"][pick]
@@ -158,7 +176,7 @@ def scan_batch_origin_of(scan: dict) -> str | None:
 def scan_skip(request: Request, scan_id: int, back: str = Form(""), pile: str = Form(""), user=Depends(current_user)):
     """Remove photo from batch: it moves to Removed (Put back still works). From the review page (pile), the next
     photo in that pile opens; a ✕ in Duplicates (back) returns there."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     following = scans.step(conn, scan, batch, pile) if pile else None
     scans.skip(conn, scan)
@@ -170,7 +188,7 @@ def scan_skip(request: Request, scan_id: int, back: str = Form(""), pile: str = 
 @router.post("/scans/item/{scan_id}/put-back")
 def scan_put_back(request: Request, scan_id: int, back: str = Form(""), user=Depends(current_user)):
     """Removed › Put back."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if scans.put_back(conn, scan):
         status = scans.get_scan(conn, user["collection_id"], scan_id)["status"]
         if status == "waiting":
@@ -183,7 +201,7 @@ def scan_put_back(request: Request, scan_id: int, back: str = Form(""), user=Dep
 @router.post("/scans/item/{scan_id}/retry")
 def scan_retry(request: Request, scan_id: int, user=Depends(current_user)):
     """Read again. From the review page it goes back to the batch, which shows the photo in Reading (#62)."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if scans.retry(conn, scan):
         web.scan_worker.start()
     return _after_scan_action(request, user, scan)
@@ -228,7 +246,7 @@ def scan_use(scan_id: int, card_id: str = Form(...), set_id: str = Form(...), la
              user=Depends(current_user)):
     """A card found by hand (card_id and set_id are TCGdex ids in lang) becomes the scan's pick; its review page
     opens, where Use match or Save answers it."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if scan["status"] not in scans.OPEN:
         raise HTTPException(400, "This photo was already dealt with.")
     our_card_id = _ensure_card(lang, set_id, card_id)
@@ -300,7 +318,7 @@ def scan_set_suggestions(request: Request, scan_id: int, code: str = "", user=De
 def scan_found_pick(request: Request, scan_id: int, card_id: str = Form(...), set_id: str = Form(...), lang: str = Form("en"),
                     pile: str = Form(""), user=Depends(current_user)):
     """Use in Find this card: the card becomes the photo's match (Skip or back still put the old one back)."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if scan["status"] not in scans.OPEN:
         raise HTTPException(400, "This photo was already dealt with.")
     our_card_id = _ensure_card(lang, set_id, card_id)
@@ -329,7 +347,7 @@ def scan_batch_name(request: Request, batch_id: int, name: str = Form(""), note:
 @router.post("/scans/item/{scan_id}/picture")
 def scan_send_to_pictures(request: Request, scan_id: int, back: str = Form(""), user=Depends(current_user)):
     """Moves the photo into the Picture search queue."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     if not _pictures_ready():
         raise HTTPException(400, "Enhanced Search isn't turned on. An admin can turn it on in Data sources.")
     if scans.send_to_pictures(conn, scan):
@@ -604,6 +622,15 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
     Skip / Use match; from Matched, Save. fresh: just opened, so Skip and back have something to go back to."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
+    if guest_has(scan, batch):  # theirs to change while they're on the trade: View
+        pile = _pile_name(pile or scans.pile_of(scan))
+        ctx = trade_view_context(scan, batch, "theirs", pile, templates.env.globals["card_pics"],
+                                 lambda i: f"/scans/item/{i}/details?pile={pile}")
+        return templates.TemplateResponse(request, "scan_view_page.html", {
+            **ctx, "user": user, "batch": batch, "owner_label": batch["trade_with"],
+            "photo_src": f"/scans/photo/{scan['id']}?v={scan['photo'][:12]}" if scan["photo"] else None,
+            "close_href": f"/scans/{batch['id']}?side=theirs",
+            "note": f"{batch['trade_with']} is on the trade now, so their cards are theirs to change. You can look."})
     if fresh and scan["status"] in scans.OPEN:
         scans.snapshot(conn, scan)
         scan = _scan_or_404(user, scan_id)
@@ -638,6 +665,27 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
     if request.headers.get("HX-Request"):
         return templates.TemplateResponse(request, "_scan_details.html", ctx)
     return templates.TemplateResponse(request, "scan_details_page.html", ctx)
+
+
+def trade_view_context(scan: dict, batch: dict, side: str, pile: str, pics, url) -> dict:
+    """What a View page shows (#62, 4 Dec): the photo's match, its price, sources and links, and how it's set, as
+    text; where it sits in its pile on that side; url(scan_id) for Back and Next. pics(card_id, image) gives the
+    pictures this phone may load. Nothing about anyone's stash."""
+    options = _scan_options(scan, scans.lang_of(scan, batch))
+    current = options[0] if options else None
+    offer = _offer(current["lang"], current["id"]) if current else None
+    variant = scan["variant"] if scan["variant"] in inventory.VARIANTS else (offer["default"] if offer else None)
+    info = _match_info(None, current["lang"], current["id"], current["name"], current["number"],
+                       current.get("set_name", ""), offer, variant) if current else None
+    ids = scans.pile_ids(conn, batch, pile, side)
+    at = ids.index(scan["id"]) + 1 if scan["id"] in ids else 0
+    summary = " · ".join(x for x in (inventory.VARIANTS.get(variant, ""),
+                                     inventory.CONDITION_LABELS.get(scan["condition"] or "NM", scan["condition"] or "NM"),
+                                     f"{scan['quantity'] or 1} cop{'y' if (scan['quantity'] or 1) == 1 else 'ies'}") if x) if current else ""
+    return {"current": current, "info": info, "summary": summary, "at": at, "total": len(ids),
+            "cp": pics(catalog.local_id(current.get("lang") or "en", current["id"]) if ":" not in current["id"] else current["id"],
+                       current.get("image")) if current else [],
+            "back_href": url(ids[at - 2]) if at > 1 else None, "next_href": url(ids[at]) if 0 < at < len(ids) else None}
 
 
 def _undo_offer(request: Request, undo: str) -> dict | None:
@@ -701,7 +749,7 @@ def scan_use_match(request: Request, scan_id: int, src: str = Form("guess"), pic
                    user=Depends(current_user)):
     """Tapping another guess or Enhanced Search match: it takes the match's place ("Picked by you"); only Use match
     or Save answers, and Skip or back put the old one back."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     try:
         if src == "picture":
             if not 0 <= pick < len(scan["matches"]) or scan["status"] not in scans.OPEN:
@@ -731,7 +779,7 @@ def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition
     card will be added, and it's answered (checked). In the binder is only on the form when the batch has a binder;
     otherwise the card keeps its setting. On a trade, from_line is which of your copies a photo of your card
     trades away."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     keep_in = in_binder == "1" if in_binder_shown else bool(scan["in_binder"])
     before = scan.get("undo_json")
@@ -754,7 +802,7 @@ def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition
 @router.post("/scans/item/{scan_id}/undo")
 def scan_undo(request: Request, scan_id: int, user=Depends(current_user)):
     """Undo after Use match: the photo goes back to how it was before that answer, and opens again."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     kept = request.session.pop("scan_undo", None) or {}
     if kept.get("id") == scan_id and kept.get("before"):
         scans.restore(conn, {**scan, "undo_json": kept["before"], "status": scan["status"]})
@@ -764,7 +812,7 @@ def scan_undo(request: Request, scan_id: int, user=Depends(current_user)):
 @router.post("/scans/item/{scan_id}/pass")
 def scan_pass(scan_id: int, pile: str = Form(""), user=Depends(current_user)):
     """Skip: the photo stays as it was (a match tapped meanwhile is put back) and the next one in the pile opens."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     scans.restore(conn, scan)
     return _review_next(scan, batch, _pile_name(pile), scans.step(conn, scan, batch, _pile_name(pile)))
@@ -791,7 +839,7 @@ def scan_cancel(request: Request, scan_id: int, to: str = Form(""), pile: str = 
 def scan_line(scan_id: int, variant: str = Form(""), condition: str = Form(""), quantity: int = Form(0),
               paid: str | None = Form(None), user=Depends(current_user)):
     """One card's printing, condition, quantity or price paid (kept for old pages; the card view saves with Save)."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     price = None if paid is None else (_price(paid) if paid.strip() else -1.0)
     try:
         scans.set_line(conn, scan, variant or None, condition or None, quantity or None, price)
@@ -1246,7 +1294,7 @@ def scan_typed_price(scan_id: int, price: str = Form(""), remove: str = Form("")
     """Add price on a trade's No price list: a price for this card in this trade only (#62). It counts in the trade
     total while no source has a price, then the source's price takes over; it isn't the price paid. remove takes
     it away."""
-    scan = _scan_or_404(user, scan_id)
+    scan = _changeable_or_409(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     back = f"/scans/{batch['id']}/pile/no_price?side={scans.side_of(scan)}"
     if not scans.matched(scan):

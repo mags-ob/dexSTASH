@@ -102,4 +102,4 @@
 .tg-shared { display:flex; align-items:center; gap:8px; }
 .tg-live { margin-left:auto; display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-weight:600; }
 .tg-live i { width:8px; height:8px; border-radius:50%; background:currentColor; }
-.tg-foot { text-align:center; font-size:13px; margin:20px 0 110px; }
+.tg-brand { display:flex; align-items:center; justify-content:center; gap:8px; margin:24px 0 110px; font-size:16px; font-weight:600; }

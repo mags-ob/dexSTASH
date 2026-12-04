@@ -7,4 +7,4 @@
   <span class="muted" style="font-size:15px">{{ text }}</span>
 </div>
 {% endblock %}
-{% block footer %}<footer>Shared from {{ app_name }}.</footer>{% endblock %}
+{% block footer %}{% include "_guest_footer.html" %}{% endblock %}

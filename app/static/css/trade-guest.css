@@ -94,3 +94,6 @@ body:has(.tg-foot) main { padding-bottom:110px; }
 .tg-add-price input { flex:1; min-width:96px; font-size:16px; }
 @media (max-width:379px) { .tg-add-price { padding-left:0; } }
 .tg-tp { display:block; font-size:11px; font-weight:400; text-align:right; }
+
+/* The app's logo and name at the end of each page (4 Dec). */
+.tg-brand { display:flex; align-items:center; justify-content:center; gap:8px; margin:24px 0 16px; font-size:16px; font-weight:600; }

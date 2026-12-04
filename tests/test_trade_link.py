@@ -412,3 +412,46 @@ def test_a_trade_price_can_be_changed_or_removed_on_either_phone(client, monkeyp
     assert "Change" in page and 'name="remove"' in page
     client.post(f"/scans/item/{mine}/price", data={"remove": "1"})
     assert main.conn.execute("SELECT trade_price FROM scans WHERE id = ?", (mine,)).fetchone()[0] is None
+
+
+def test_the_guest_views_your_cards_to_look_only(client, monkeypatch):
+    """Amended 4 Dec: on their phone, your cards open View: the photo and match, price and links, printing and
+    condition as text, Back and Next, and nothing to change. Their pages end with the logo and the app's name."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _prices(monkeypatch, {"t1-1": 1.0, "t1-2": 2.0})
+    first = _row(batch, card="t1-1", side="mine", checked=1)
+    second = _row(batch, card="t1-2", side="mine", checked=1)
+    theirs = _row(batch, card="t1-2", side="theirs", checked=1)
+    guest = _guest(token, code)
+    pile = guest.get(f"/t/{token}/pile/matched?side=mine").text
+    assert f"/t/{token}/view/{first}?pile=matched" in pile and 'class="tg-brand"' in pile and "Only this trade" not in pile
+    view = guest.get(f"/t/{token}/view/{first}?pile=matched").text
+    assert "<h1>View</h1>" in view and "1 of 2" in view and "Bulbasaur" in view
+    assert f"/t/{token}/view/{second}?pile=matched" in view and "TCGplayer &#8599;" in view.replace("Search ", "")
+    assert "<form" not in view.split("<main>")[1] and "In your stash" not in view
+    assert guest.get(f"/t/{token}/view/{theirs}").status_code == 404  # their own cards are reviewed, not viewed
+    assert 'class="tg-brand"' in guest.get(f"/t/{token}").text
+
+
+def test_while_the_guest_is_on_their_cards_are_theirs_to_change(client, monkeypatch):
+    """Amended 4 Dec: while their screen is open (the Live dot), your phone shows their cards as View and refuses
+    changes to them; your own side is as usual. Once they've gone, you can change both sides again."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _prices(monkeypatch, {"t1-1": 1.0, "t1-2": 2.0})
+    theirs = _row(batch, card="t1-2", side="theirs")
+    mine = _row(batch, card="t1-1", side="mine")
+    guest = _guest(token, code)
+    guest.get(f"/t/{token}/live?since=0")
+    view = client.get(f"/scans/item/{theirs}/details?open=1&pile=matched").text
+    assert "<h1>View</h1>" in view and "is on the trade now" in view and 'id="cv-save"' not in view
+    r = client.post(f"/scans/item/{theirs}/save", data={"variant": "normal", "condition": "DMG", "quantity": 1})
+    assert r.status_code == 409 and scans.get_scan(main.conn, owner, theirs)["condition"] != "DMG"
+    assert client.post(f"/scans/item/{theirs}/price", data={"price": "3"}).status_code == 409
+    assert 'id="cv-save"' in client.get(f"/scans/item/{mine}/details?open=1&pile=matched").text
+    main.conn.execute("UPDATE trade_invites SET seen_at = ? WHERE batch_id = ?",
+                      (clock.since(trade_link.timedelta(seconds=20)), batch["id"]))
+    main.conn.commit()
+    assert 'id="cv-save"' in client.get(f"/scans/item/{theirs}/details?open=1&pile=matched").text
+    r = client.post(f"/scans/item/{theirs}/save", data={"variant": "normal", "condition": "LP", "quantity": 1},
+                    follow_redirects=False)
+    assert r.status_code == 303 and scans.get_scan(main.conn, owner, theirs)["condition"] == "LP"

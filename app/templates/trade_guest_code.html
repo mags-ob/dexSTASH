@@ -20,4 +20,4 @@
 </form>
 <script src="{{ asset("js/trade-guest-code.js") }}"></script>
 {% endblock %}
-{% block footer %}<footer>Shared from {{ app_name }}.</footer>{% endblock %}
+{% block footer %}{% include "_guest_footer.html" %}{% endblock %}

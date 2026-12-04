@@ -474,6 +474,26 @@ def _next(token: str, scan: dict, batch: dict, pile: str, kept: dict, undo: int 
                  token, kept)
 
 
+@router.get("/t/{token}/view/{scan_id}")
+def trade_guest_view(request: Request, token: str, scan_id: int, pile: str = "matched"):
+    """View (#62, 4 Dec): one of the owner's cards on the guest's phone, to look at only, with Back and Next
+    through that pile on the owner's side."""
+    invite, batch, refusal = _guest(request, token)
+    if refusal == "code":
+        return _code_page(request, token, batch)
+    if refusal:
+        return refusal
+    scan = _trade_scan(batch, scan_id, side="mine")
+    pile = pile if pile in scans.PILES else "matched"
+    ctx = scan_pages.trade_view_context(scan, batch, "mine", pile, lambda card_id, image: _pics(card_id, image, token),
+                                        lambda i: f"/t/{token}/view/{i}?pile={pile}")
+    owner = _owner_name(batch)
+    return _public(request, "trade_guest_view.html", {
+        **ctx, "token": token, "batch": batch, "owner": owner, "owner_label": owner, "note": None,
+        "photo_src": f"/t/{token}/photo/{scan['id']}" if scan["photo"] else None,
+        "close_href": f"/t/{token}?side=mine"})
+
+
 @router.get("/t/{token}/item/{scan_id}")
 def trade_guest_item(request: Request, token: str, scan_id: int, pile: str = "review", open: str = "", via: str = "",
                      src: str = "guess", pick: int = 0, undo: str = ""):

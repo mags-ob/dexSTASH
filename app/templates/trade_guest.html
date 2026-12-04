@@ -16,7 +16,7 @@
     <button type="button" id="open-cam" class="bt-cam s-theirs" aria-label="Take photos of your cards" title="Take photos"{% if not guest.can_add %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>
 </div>
 {% include "_scan_camera.html" %}
-<footer class="muted tg-foot">Shared from {{ app_name }}. Only this trade is shared.</footer>
+{% include "_guest_footer.html" %}
 <script src="/static/photo-queue.js"></script>
 <script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": "trade-" ~ guest.token, "toAdd": 0, "unchecked": [], "delIcon": icon("x", 12) | string, "sentIcon": icon("upload", 12) | string, "camera": false, "side": side, "camSide": "theirs", "rev": rev, "noPrice": 0, "urls": {"piles": "/t/" ~ guest.token ~ "/live", "photos": "/t/" ~ guest.token ~ "/photos", "remove": "/t/" ~ guest.token ~ "/photos/remove", "report": none}} | tojson | forceescape }}"></script>
 {% endblock %}
