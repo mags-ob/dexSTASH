@@ -284,6 +284,21 @@ screens don't exist yet, so they aren't captures of the running app. Dark mode i
 - Trade spec 21 to 25: Your cards / <name>'s cards tabs, the difference worded from your side, Finish only on
   your phone. Now named sides, a totals bar, agreement by both.
 
+### Answers and go (3 Dec, 11 PM)
+
+Go on this amendment without the live link: Invite shows greyed out until the live link has its own architecture
+review. All decisions in this section stand; condition chips are text (NM, LP, MP, HP, DMG).
+
+- **Added** is a pile under Matched (count, value, opens the list of added cards). **Removed** is a row at the bottom
+  with Put back, shown only when something was removed. Empty piles are hidden everywhere, trades too.
+- A batch is **Completed** when every photo is added or removed (today's "Finished").
+- The review page's footer is Skip / Use match when opened from To review, and one Save when opened from Matched or
+  Added.
+- **Add price** saves a typed price for that printing (`typed_prices`, the store the card page uses). It counts in
+  the trade total and the card's value; it isn't the price paid. No database step.
+- Text names people ("Brock scans their own cards" style, or just the name), never he/his.
+- PR #138 was closed; the build lands in a new draft pull request.
+
 ### Found while drawing
 
 - `.bt-name` in `base.css` styles both the tile's name label (position absolute) and the batch name form, so the
