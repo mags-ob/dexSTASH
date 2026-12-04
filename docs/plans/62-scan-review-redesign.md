@@ -183,3 +183,13 @@ Asked on the issues; answers go here.
   isn't in `cards` yet still gets kept and priced; run the job again when a match changes. No price check on Add.
 - 2 Dec: the Add to My Stash sheet warns when cards still have no price ("N cards have no price yet"). The
   trade's Finish sheet keeps its "N cards have no price" warning.
+
+## Amendment (3 Dec): testing feedback
+
+Criteria 15 to 18 on the issue. Needs a go before code.
+
+- **Duplicates (15).** `scans.duplicates` stops filtering on `checked = 0`; a key with two or more photos is a duplicate set while any photo in it is unchecked. All checked: the set goes to Reviewed. Saved tiles keep `data-checked` and the ✓. `next_open` still skips checked photos. Saving or picking a match bumps the rev of the set's other photos so their tiles move without a reload.
+- **Batch list (16, 17).** `scans.html`: the New batch panel becomes two buttons, Start Scan and ⇄ Start Trade (same forms). Each line: weekday and date on top, value at the right (`_batch_value`, or the trade's two sides on their own line), note under it, then time, photos and who. The value for many batches needs one query per list, not one per batch.
+- **Note (18).** The existing `scan_batches.name` (60 characters) becomes the note: no database step. The batch screen shows the date as its title and a note box under "Started"; the list shows the note under the date. Trades keep "⇄ Trade with <name>" on the note line.
+- Mockups: wireframes 5, 6 and 7 (320 px).
+- Tests: a saved duplicate stays in the group; a new photo of a reviewed card pulls it in; all saved leaves the group; the list shows the weekday, value and note; Start Scan and Start Trade start the right kind.
