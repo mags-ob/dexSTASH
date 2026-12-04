@@ -184,13 +184,125 @@ Asked on the issues; answers go here.
 - 2 Dec: the Add to My Stash sheet warns when cards still have no price ("N cards have no price yet"). The
   trade's Finish sheet keeps its "N cards have no price" warning.
 
-## Amendment (3 Dec): testing feedback
+## Amendment (3 Dec): review redesign
 
-Criteria 15 to 18 on the issue. Needs a go before code.
+Testing feedback, a design review and several rounds of mockups replaced the 3 Dec amendment (criteria 15 to 21)
+with the design below. The issue's criteria need rewriting to match, and the whole amendment needs a go before
+code. Wireframes 6 to 12 are drawn mockups at 320 px, light mode, in the app's font, colours and demo cards; the new
+screens don't exist yet, so they aren't captures of the running app. Dark mode isn't drawn.
 
-- **Duplicates (15).** `scans.duplicates` stops filtering on `checked = 0`; a key with two or more photos is a duplicate set while any photo in it is unchecked. All checked: the set goes to Reviewed. Saved tiles keep `data-checked` and the ✓. `next_open` still skips checked photos. Saving or picking a match bumps the rev of the set's other photos so their tiles move without a reload.
-- **Batch list (16, 17).** `scans.html`: the New batch panel becomes two buttons, Start Scan and ⇄ Start Trade (same forms). Each line: weekday and date on top, value at the right (`_batch_value`, or the trade's two sides on their own line), note under it, then time, photos and who. The value for many batches needs one query per list, not one per batch.
-- **Note (18).** The existing `scan_batches.name` (60 characters) becomes the note: no database step. The batch screen shows the date as its title and a note box under "Started"; the list shows the note under the date. Trades keep "⇄ Trade with <name>" on the note line.
-- Mockups: wireframes 5, 6 and 7 (320 px).
-- Tests: a saved duplicate stays in the group; a new photo of a reviewed card pulls it in; all saved leaves the group; the list shows the weekday, value and note; Start Scan and Start Trade start the right kind.
-- **Card view (19, 20, 21), added the same evening.** Other likely matches: at most 4 plus Search, a 5-column grid with no scroller. Condition chips show an icon each (new LP, MP and HP icons in app/icons.py: a card with 1, 2 and 3 wear marks) and no text, in one 5-column row (full name as the chip's title and aria-label, and after the "Condition" label once picked). Search becomes a full-screen sheet over the card view, built like the filter panel: header "Find this card" with ✕, the three boxes, set suggestions, results, Not there?, and a pinned "Use <card>" button: tapping a result only selects it. No photo in the sheet: the compare button on each result already shows it. Mockups 8 and 9.
+### Scan tab (wireframe 6)
+
+- Start Scan (with a camera icon) and ⇄ Start Trade, then two groups: **To review** (being read or something
+  left to review) and **Completed**.
+- Each line: the note as its title (the date when there's no note), then the date and photo count; the value at
+  the right with "5 to review" in amber, or nothing more once completed. A trade line shows "Misty $30.10 · Brock
+  $28.40" on its own line. A spinner while photos are being read, an amber ring while something is left to review,
+  a green check when completed.
+- Delete batch moves into the batch's ⋯ menu. The Korean hint stays on Data sources only.
+
+### Batch screen (wireframe 7)
+
+- Top bar "Batch" with ⋯. The note is the title, editable in place (pencil); the date, time and who under it.
+  `scan_batches.name` (60 characters) is the note: no database step.
+- One panel: **Batch value · Matched · No price** side by side, with From · Binder as its last row. From · Binder
+  opens the same sheet as today (where they came from, which binder, Done), without the help line.
+- The cards as piles, each the same row: a stack sized by its count, the name, the count, and a value or a button:
+  **To review** (no match or an unsure match; Review), **Matched** (sure matches; its value; opens the list of
+  matched cards with printing, condition and price, each opening the review screen), **Duplicates** (Compare).
+- **Reading** is its own panel under the piles while photos are read: a spinner, "15 of 21" and a bar. It goes
+  when all are read.
+- **Duplicates only appears once every photo in the batch is read**, so what it shows is final.
+- Footer: **Add N to My Stash** (filled) and a round dark-teal camera button to its right. Add adds every card
+  with a match straight away, unsure ones as their best guess, as today; review is optional. Photos with no match
+  stay in the batch.
+
+### Review (wireframe 8; search is wireframe 9)
+
+- One page, opened by Review on the batch screen or by a card in Matched. Top bar: back (the previous photo),
+  "Review · To review · 3 of 5", ✕; a progress bar under it.
+- Your photo and the match side by side, centred and large, on a grey mat, with "Your photo" and the match word
+  ("Possible match") under them. Then the card: name, set, number, printing and condition, the price at the right.
+- Then the price panel: the source and its range, and the TCGplayer, PriceCharting, CardTrader and eBay sold links.
+  Prices come before anything that changes the card.
+- Further down the same page: printing (each with its price), condition (NM, LP, MP, HP, DMG as text), quantity,
+  paid each, "Not this card? Other matches" (at most 4 plus Search), Remove photo from batch. No Details step.
+- Tapping another match puts it in the match's place ("Picked by you"); only **Use match** answers and moves to
+  the next photo. Search opens the Find this card sheet (wireframe 9, as polished earlier on 3 Dec).
+- Footer: **Skip** (leaves it in To review and moves on) and **Use match**. After each answer an Undo bar shows
+  for 5 seconds; the back arrow returns to the previous photo.
+
+### Duplicates (wireframe 10)
+
+- A duplicate set is every photo in this batch matched to the same card (name, set, number, printing), however
+  many. **A photo whose card was already added from this batch counts too**, marked "Added".
+- Compare shows one set at a time ("1 of 2 cards"): the match and every photo. ✕ on a photo drops it as a repeat
+  snap (undo on the same spot). **Keep N** keeps the rest as that quantity, counting any already added.
+  **Not this card** sends a wrongly matched photo to To review.
+
+### Trades (wireframes 11 and 12)
+
+- Top bar "Trade" with the other person's name and the note, and a QR button (Invite).
+- A totals bar on top for both people: each name and total (with "1 no price" under a total when a card has no
+  price), a bar split in each person's colour with a centre line, and who's ahead in names ("Misty +$1.70"). No
+  "you give / you get" anywhere.
+- A switch with both names and card counts ("Misty 6 | Brock 6") replaces Your cards / Brock's cards. The side
+  shown has the same rows as a batch: **To review**, **Matched**, **No price** (Add price, a typed price that
+  counts in the total), **Duplicates** once all are read, and **Reading**.
+- The camera adds to the side shown, in that person's colour. On the other person's side the camera only shows
+  while they aren't connected to add their own (below); when they disconnect, it comes back.
+- **Review and agree** stays off while anything on either side is being read or left to review; the button says
+  what it's waiting for ("2 cards still reading", "1 to review").
+- Agree and finish: both sides with their totals and who's ahead, each person's Agreed mark, then for your stash
+  where the other person's cards go, which of yours leave (as today) and how many have no price. Finish trade
+  unlocks once both have agreed. Agreement is cleared when any card changes. Without a live link both agree on the
+  one phone.
+
+### Live link for the other person (wireframes 11 and 12; joined to this amendment, not its own issue)
+
+- Invite (QR button): a QR code, a 4-digit code, a "<name> can add to his side" switch (on by default), Copy
+  link. The link ends when the trade is finished or deleted.
+- The other person opens it on their own phone with no login: the same trade screen, live, headed "Trade with
+  <owner>", "shared by <owner>". They can scan only to their own side and review their own cards; they see both
+  sides and every price and price link, and agree on their phone.
+- Built on binder sharing's link-plus-code pass (`app/shared.py`, the `Lockout` limit on wrong codes): a pass for
+  one trade only, nothing from the stash beyond the trade's cards.
+- Needs decisions before building: how many photos a guest may send and how fast (they use the server's reader);
+  where a guest's photos go when the trade is deleted; that the server must be reachable from where the trade
+  happens. This likely needs a database step (the trade's link, code, switch and each side's agreement), so the
+  pull request will say so at the top.
+
+### Decisions this reverses (each needs the maintainer's go)
+
+- 1 Dec: no Keep both on duplicates. Now Keep N.
+- 2 Dec: only unsaved photos in this batch are duplicates. Now added ones count.
+- 1 and 2 Dec: groups as headings Needs attention, Possible duplicates, Needs review, Being read, Reviewed. Now
+  rows To review, Matched, Duplicates, Reading; `concepts.md` names change.
+- 1 Dec: prices and links at the top of the card view, a separate card view. Now the review page, prices first.
+- 3 Dec: a note box and a date title on the batch screen; the Save / Save & next footer; Find this card picked
+  with Use only. Now the note as title, Skip / Use match.
+- Trade spec 21 to 25: Your cards / <name>'s cards tabs, the difference worded from your side, Finish only on
+  your phone. Now named sides, a totals bar, agreement by both.
+
+### Found while drawing
+
+- `.bt-name` in `base.css` styles both the tile's name label (position absolute) and the batch name form, so the
+  name field doesn't show on the batch screen today. The note uses that field, so the build fixes it.
+- The card view once showed Lapras twice among the other matches, likely the same card as a text guess and an
+  Enhanced Search match. Not reproduced with demo data; the build checks the row has no repeats.
+
+### Tests
+
+- Scan tab groups To review and Completed; a trade line shows both names and totals.
+- Batch: the three figures match the piles; Duplicates is absent while any photo is being read; Add adds every
+  matched card, unsure ones as their best guess, and leaves photos with no match.
+- Review: Use match answers and moves on; tapping another match doesn't answer; Skip keeps the photo in To review;
+  Undo puts the last answer back; back returns to the previous photo.
+- Duplicates: a set of three photos; ✕ then Keep 2 gives quantity 2; an added card's new photo joins a set; Not
+  this card moves a photo to To review.
+- Trade: Review and agree is off while reading or to review; No price with a typed price joins the total; Finish
+  needs both agreements and clears them when a card changes; the camera hides on the other side only while they're
+  connected with adding on.
+- Live link: a wrong code is limited like binder codes; the pass reaches only this trade; a guest can add only to
+  their side; the link stops working after Finish.
+- The full suite and ruff before push.
