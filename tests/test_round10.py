@@ -123,7 +123,7 @@ def test_sort_is_the_first_filter_group(client):
 
 # --- step 6: scan details -------------------------------------------------------------------
 
-def test_review_page_back_left_close_right_search_and_full_screen(client, monkeypatch):
+def test_review_page_close_left_back_in_footer_search_and_full_screen(client, monkeypatch):
     from app import scans
     from test_app import JPEG, _scan_setup
     owner, batch_id, worker, _ = _scan_setup(client, monkeypatch)
@@ -131,9 +131,10 @@ def test_review_page_back_left_close_right_search_and_full_screen(client, monkey
     worker.start(wait=True)
     url = f"/scans/item/{scan_id}/details"
     d = with_assets(client.get(url, headers={"HX-Request": "true"}).text)
-    # #62: the review page's top bar: back on the left, ✕ on the right
+    # #62 (amended 4 Dec): ✕ on the left of the top bar closes the review; Back is in the footer
     head = d[d.index('<div class="rv-top">'):d.index('<div class="rv-prog"')]
-    assert head.index('form="rv-back"') < head.index("<b>Review</b>") < head.index('form="rv-close"')
+    assert head.index('form="rv-close"') < head.index("<b>Review</b>") and 'form="rv-back"' not in head
+    assert 'form="rv-back"' in d[d.index('<div class="rv-foot">'):]
     assert "View card" not in d and 'target="_blank"><img' not in d and "data-lightbox=" in d
     links = d.index('class="rv-links"')
     assert d.index("data-open-find", links) > d.index("PriceCharting", links)  # Search after the prices and links

@@ -1,7 +1,7 @@
-{# The review page (#62; it replaced the card view): a top bar with back (the previous photo), the pile and where
-   you are in it, and ✕; your photo next to the match; the card and its price; the prices and links; then how it
-   will be added, other matches with Search, and Remove photo. From To review the footer is Skip / Use match; from
-   Matched or Added, Save. Nothing is kept until Use match or Save: a match picked here is put back by Skip, back
+{# The review page (#62; it replaced the card view): a top bar with ✕ (leave the review), the pile and where you
+   are in it; your photo next to the match; the card and its price; the prices and links; other matches with
+   Search, then Not there?; how it will be added, and Remove photo. The footer is Back (the previous photo), then
+   Skip / Use match from To review, or Save from Matched or Added. Nothing is kept until Use match or Save: a match picked here is put back by Skip, back
    and ✕. Search opens the Find this card sheet. #}
 {% from "_macros.html" import card_picture, enhanced_icon, x_close, printing_chips, qty_stepper %}
 {% set searching = s.status in ("picture_waiting", "picture_searching") %}
@@ -10,10 +10,42 @@
 {% set leave_label = "Back to the " ~ pile_title ~ " list" if pile in ("matched", "added") else "Back to the batch" %}
 <form id="rv-back" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="to" value="prev"><input type="hidden" name="pile" value="{{ pile }}"></form>
 <form id="rv-close" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="pile" value="{{ pile }}"></form>
+{# Other matches, then Not there? (#62, 4 Dec): right under the price links, so fixing a match is close at hand. #}
+{% macro match_help() %}
+  {% if s.status in ("ready", "nomatch", "failed", "picture_ready", "picture_waiting", "picture_searching") %}
+  {# At most four other matches, then Search; the row never runs past the screen. #}
+  {% set others = [] %}{% for o in options if not (current and o.src == current.src and o.pick == current.pick) %}{% set _ = others.append(o) %}{% endfor %}
+  <div class="cv-label">{% if current %}Not this card? Other matches{% else %}Find this card{% endif %}</div>
+  <div class="rv-others">
+    {% for o in others[:4] %}
+    <button type="button" class="rv-other" hx-post="{{ item }}/match" hx-vals='{"src": "{{ o.src }}", "pick": {{ o.pick }}, "pile": "{{ pile }}"}' hx-target="#ts" hx-swap="innerHTML"
+            aria-label="Use {{ o.name }} #{{ o.number }}">
+      <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), o.name, o.number, small=True, caption=False) }}</span>
+      <span class="rv-no">#{{ o.number }}</span><span class="rv-nm one">{{ en_name(o.name, o.lang or slang).en }}</span>
+    </button>
+    {% endfor %}
+    <button type="button" class="rv-other rv-search" data-open-find aria-haspopup="dialog">{{ icon("search", 22) }}<span>Search</span></button>
+  </div>
+  {% if searching %}<p class="muted" style="font-size:14px;margin:8px 0 0"><span class="spin"></span> Enhanced Search is looking for pictures like your photo&hellip;</p>{% endif %}
+  {% if s.status == "picture_ready" and not s.matches %}<p class="muted" style="font-size:13px;margin:8px 0 0">Enhanced Search found no close pictures.</p>{% endif %}
+
+  <div class="cv-label">Not there?</div>
+    <div class="sd-not rv-not">
+      {% if searching %}
+        <span class="muted"><span class="spin"></span> Enhanced Search is looking</span>
+      {% elif pictures_ready and s.photo and s.status in ("ready", "nomatch", "failed", "picture_ready") %}
+        <form method="post" action="{{ item }}/picture"><button class="quiet">{{ enhanced_icon(16) }} Enhanced Search</button></form>
+      {% else %}
+        <button type="button" class="quiet" disabled title="An admin can turn it on in Data sources.">{{ enhanced_icon(16) }} Enhanced is off</button>
+      {% endif %}
+      <form method="post" action="{{ item }}/retry"><button class="quiet">{{ icon("refresh", 16) }} Read again</button></form>
+      <a class="btn quiet" href="/cards/new?lang={{ slang }}&code={{ (s.reading.code or '') | urlencode }}&number={{ ((s.reading.number or '') ~ ('/' ~ s.reading.total if s.reading.total else '')) | urlencode }}&name={{ (s.reading.name or '') | urlencode }}&scan={{ s.id }}">{{ icon("pencil", 16) }} Add by hand</a>
+    </div>
+  {% endif %}
+{% endmacro %}
 <div class="rv-top">
-  <button type="submit" form="rv-back" class="rv-icon" aria-label="{{ 'Previous photo' if prev_id else leave_label }}">{{ icon("back", 22) }}</button>
-  <div class="rv-title"><b>Review</b><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
   <button type="submit" form="rv-close" class="rv-icon" aria-label="{{ leave_label }}">{{ icon("x", 22) }}</button>
+  <div class="rv-title"><b>Review</b><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
 </div>
 <div class="rv-prog" aria-hidden="true"><span style="width:{{ ((at / total * 100) | round(1)) if total else 0 }}%"></span></div>
 <div class="rv-body">
@@ -62,6 +94,7 @@
       {% if info.ebay_url %}<a href="{{ info.ebay_url }}" target="_blank" rel="noopener">eBay sold &#8599;</a>{% endif %}
     </div>
   </div>
+  {{ match_help() }}
   {# On return from a link, check it (or paste the right one), saved on this card. #}
   {% for site, label, kind in (("tcgplayer", "TCGplayer", info.tcg_check), ("pricecharting", "PriceCharting", info.pc_check)) if kind %}
   <div class="sd-lc" id="sd-lc-{{ site }}" hidden>
@@ -78,6 +111,7 @@
   {% elif s.message %}
   <p class="muted" style="font-size:14px">{{ s.message }}</p>
   {% endif %}
+  {% if not current %}{{ match_help() }}{% endif %}
 
   {% if applied %}
   <form id="cv-save" class="cv-choices" method="post" action="{{ item }}/save">
@@ -110,25 +144,9 @@
   {% endif %}
 
   {% if s.status in ("ready", "nomatch", "failed", "picture_ready", "picture_waiting", "picture_searching") %}
-  {# At most four other matches, then Search; the row never runs past the screen. #}
-  {% set others = [] %}{% for o in options if not (current and o.src == current.src and o.pick == current.pick) %}{% set _ = others.append(o) %}{% endfor %}
-  <div class="cv-label">{% if current %}Not this card? Other matches{% else %}Find this card{% endif %}</div>
-  <div class="rv-others">
-    {% for o in others[:4] %}
-    <button type="button" class="rv-other" hx-post="{{ item }}/match" hx-vals='{"src": "{{ o.src }}", "pick": {{ o.pick }}, "pile": "{{ pile }}"}' hx-target="#ts" hx-swap="innerHTML"
-            aria-label="Use {{ o.name }} #{{ o.number }}">
-      <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), o.name, o.number, small=True, caption=False) }}</span>
-      <span class="rv-no">#{{ o.number }}</span><span class="rv-nm one">{{ en_name(o.name, o.lang or slang).en }}</span>
-    </button>
-    {% endfor %}
-    <button type="button" class="rv-other rv-search" data-open-find aria-haspopup="dialog">{{ icon("search", 22) }}<span>Search</span></button>
-  </div>
-  {% if searching %}<p class="muted" style="font-size:14px;margin:8px 0 0"><span class="spin"></span> Enhanced Search is looking for pictures like your photo&hellip;</p>{% endif %}
-  {% if s.status == "picture_ready" and not s.matches %}<p class="muted" style="font-size:13px;margin:8px 0 0">Enhanced Search found no close pictures.</p>{% endif %}
-
   <form method="post" action="{{ item }}/skip" class="rv-remove">
     <input type="hidden" name="pile" value="{{ pile }}">
-    <button type="submit" class="link-danger" data-cv-remove>Remove photo from batch</button>
+    <button type="submit" class="rv-danger" data-cv-remove>Remove photo from batch</button>
   </form>
   {% endif %}
 </div>
@@ -166,6 +184,7 @@
 </dialog>
 
 <div class="rv-foot">
+  <button type="submit" form="rv-back" class="quiet rv-back" aria-label="{{ 'Previous photo' if prev_id else leave_label }}">{{ icon("back", 16) }} Back</button>
   {% if reviewing %}
   <form method="post" action="{{ item }}/pass" style="display:contents"><input type="hidden" name="pile" value="{{ pile }}"><button class="quiet rv-skip">Skip</button></form>
   <button type="submit" form="cv-save" name="next" value="1" class="rv-go"{% if not applied %} disabled{% endif %}>Use match</button>

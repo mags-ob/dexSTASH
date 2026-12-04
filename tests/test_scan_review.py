@@ -338,18 +338,25 @@ def _two_guesses(batch, sure=False):
 
 
 def test_review_page_order_and_footer(client, monkeypatch):
-    """AC6: photo and match, the card and its price, prices and links, then printing, condition as text, quantity,
-    paid, at most 4 other matches plus Search, Remove photo. From To review: Skip / Use match; from Matched: Save."""
+    """AC6 (amended 4 Dec): photo and match, the card and its price, prices and links, at most 4 other matches plus
+    Search, Not there?, then printing, condition as text, quantity, paid, Remove photo (a button). ✕ at the top;
+    the footer is Back, then Skip / Use match from To review, or Save from Matched."""
     owner, batch = _batch(client)
     _prices(monkeypatch, {})
     scan_id = _two_guesses(batch)
     page = client.get(f"/scans/{batch['id']}/review?pile=review")
     assert page.url.path == f"/scans/item/{scan_id}/details"
     view = page.text
-    steps = [view.index(k) for k in ('class="rv-mat"', 'class="rv-who"', 'class="rv-prices"', ">Printing<",
-                                     'name="condition" value="NM"', 'name="quantity"', 'name="paid"',
-                                     "Not this card? Other matches", 'class="rv-remove"')]
+    steps = [view.index(k) for k in ('class="rv-mat"', 'class="rv-who"', 'class="rv-prices"', "Not this card? Other matches",
+                                     'class="sd-not rv-not"', ">Printing<", 'name="condition" value="NM"', 'name="quantity"',
+                                     'name="paid"', 'class="rv-remove"')]
     assert steps == sorted(steps)
+    page_not = view[view.index('class="sd-not rv-not"'):view.index(">Printing<")]
+    assert "Read again" in page_not and "Add by hand" in page_not and 'class="rv-danger"' in view
+    top = view[view.index('class="rv-top"'):view.index('class="rv-prog"')]
+    assert 'form="rv-close"' in top and 'form="rv-back"' not in top
+    foot = view[view.index('class="rv-foot"'):]
+    assert foot.index('form="rv-back"') < foot.index(">Skip</button>") < foot.index(">Use match</button>")
     assert "Review" in view and "To review &middot; 1 of 1" in view
     assert all(f'>{c}</label>' in view for c in ("NM", "LP", "MP", "HP", "DMG"))
     others = view[view.index('class="rv-others"'):view.index('class="rv-remove"')]
@@ -357,7 +364,7 @@ def test_review_page_order_and_footer(client, monkeypatch):
     assert ">Skip</button>" in view and 'class="rv-go">Use match</button>' in view and 'class="rv-go">Save' not in view
     client.post(f"/scans/item/{scan_id}/save", data={"variant": "normal", "condition": "NM", "quantity": 1})
     view = client.get(f"/scans/item/{scan_id}/details?open=1&pile=matched").text
-    assert 'class="rv-go">Save</button>' in view and ">Skip</button>" not in view
+    assert 'class="rv-go">Save</button>' in view and ">Skip</button>" not in view and "Back</button>" in view
 
 
 def test_use_match_answers_moves_on_and_undo_puts_it_back(client, monkeypatch):
