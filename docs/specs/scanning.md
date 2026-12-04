@@ -125,8 +125,9 @@ for a person to check and add them, all on the household's own server with no cl
     photo goes to the side it was taken for, even when the phone sends it later.
 22. A totals bar shows each person's name and total (the prices in the piles times quantity, with "N no price"),
     a bar split in each person's colour, and who's ahead by name ("Brock +$1.70"). Each side has the same piles
-    as a batch plus **No price**: Add price saves a typed price for that printing (the card page's typed
-    prices), which counts in the total and the card's value; it isn't the price paid. Invite opens the invite sheet (item 26).
+    as a batch plus **No price**: Add price keeps a trade price for that card in this trade only (never the card
+    page's typed prices). It counts in the total, marked "trade price", until a price source has a price for the
+    card, which then takes over; it isn't the price paid. The other person can add one for their own cards. Invite opens the invite sheet (item 26).
 23. A photo of your card says which copy leaves on its review page: the only one, or, when you have the card
     more than one way (printing, condition), a warning and a choice. Finishing waits until each is picked.
 24. Review and agree stays off while anything on either side is being read or left to review, saying what it
@@ -137,8 +138,9 @@ for a person to check and add them, all on the household's own server with no cl
     have joined (item 29). A change to the trade's cards since an agreement clears it, a price update included.
 25. Finish takes Your cards out of the stash (history: in a trade; copies leave Not in a binder first, then
     the fullest binder) and adds the other person's cards (From: Trade) to the binders picked. A card of yours
-    that isn't in the stash is skipped. History entries say "Traded to <name>" and "Added from a trade with
-    <name>"; the name isn't kept on the copies. Photos still being read or with no match stay in the batch.
+    that isn't in the stash is skipped. History entries say "Traded to <name> at $4.20" and "Added from a trade
+    with <name> at $3.10 (trade price)", with each card's price in the trade; the name isn't kept on the copies.
+    A card received at a trade price keeps it as its value (source: Trade price) until a source has a price. Photos still being read or with no match stay in the batch.
 
 ### The live link (the other person's phone)
 
@@ -183,13 +185,13 @@ for a person to check and add them, all on the household's own server with no cl
 - Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `piles`, `pile/{pile}`,
   `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `agree/status`, `invite`,
   `invite/add`, `invite/qr.svg`, `name`, `from`, `add`, `finish` and `delete` routes; `/t/{token}` (the other
-  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `pile/{pile}`, `agree`, `review`, `item/{id}` and its match, save,
+  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `pile/{pile}`, `agree`, `item/{id}/price`, `review`, `item/{id}` and its match, save,
   undo, pass, remove, cancel, find and found routes); `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
   pass, cancel, skip, put-back, retry, picture, price, found, sets and link routes; `/scans-finished/clear`;
   `/account/data/scanning`.
 - Code: `app/scans.py`, `app/scanner.py`, `app/scan_worker.py`, `app/scanning.py`, `app/pictures.py`,
   `app/settings.py` (`scanner_mode`), `app/routes/scans.py`, `app/trade_link.py`, `app/routes/trade_link.py`.
-- Tables: `scan_batches`, `scans` (`by_guest`), `trade_invites`, `trade_agreed`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
+- Tables: `scan_batches`, `scans` (`by_guest`, `trade_price`), `trade_invites`, `trade_agreed`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
 - Settings: `DEXSTASH_SCANNER`, `COMPOSE_PROFILES`, `DEXSTASH_APP_MEMORY`, `DEXSTASH_PICTURE_MODEL_URL` (see
   [deploy](deploy.md)).
 - Related specs: [architecture](architecture.md), [My Stash](my-stash.md), [prices](prices.md),

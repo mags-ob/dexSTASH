@@ -90,7 +90,8 @@ def tcgplayer_picture(product_id: int | None) -> str | None:
     return f"https://tcgplayer-cdn.tcgplayer.com/product/{product_id}_in_400x400.jpg" if product_id else None
 
 
-KINDS = ("manual", "pricecharting")  # A typed price: your own, or the one you saw on PriceCharting
+KINDS = ("manual", "pricecharting", "trade")  # A typed price: your own, the one you saw on PriceCharting, or a trade's
+TRADE_KIND = "trade"  # a card's price in a trade (#62): stands in only while no source has a price
 
 
 def save(conn: sqlite3.Connection, card_id: str, by: int | None, *, tcgplayer_url: str | None = None,
@@ -149,6 +150,16 @@ def set_typed(conn: sqlite3.Connection, card_id: str, variant: str, kind: str, p
                     ON CONFLICT(card_id, variant, kind) DO UPDATE SET price = excluded.price, currency = excluded.currency,
                       typed_at = excluded.typed_at, typed_by = excluded.typed_by, was_read = 0""",
                  (card_id, variant, kind, new, fx.setting(), _now(), by))
+
+
+def set_trade_price(conn: sqlite3.Connection, card_id: str, variant: str, usd: float, by: int | None) -> None:
+    """A card received in a trade with a trade price (#62): that price, in dollars, stands in for the printing until
+    any source has a price (prices.resolve leaves it out then). An older one is replaced. Doesn't commit."""
+    conn.execute("""INSERT INTO typed_prices (card_id, variant, kind, price, currency, typed_at, typed_by, was_read)
+                    VALUES (?, ?, ?, ?, 'USD', ?, ?, 0)
+                    ON CONFLICT(card_id, variant, kind) DO UPDATE SET price = excluded.price, currency = 'USD',
+                      typed_at = excluded.typed_at, typed_by = excluded.typed_by""",
+                 (card_id, variant, TRADE_KIND, round(usd, 2), _now(), by))
 
 
 def typed_rows(conn: sqlite3.Connection, card_id: str) -> list[dict]:

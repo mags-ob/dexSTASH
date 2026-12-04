@@ -503,25 +503,31 @@ def test_trade_screen_totals_named_sides_and_invite_opens(client, monkeypatch):
     assert 'class="bt-cam s-theirs"' in client.get(f"/scans/{batch['id']}?side=theirs").text
 
 
-def test_no_price_on_a_trade_takes_a_typed_price_that_counts(client, monkeypatch):
-    """AC8: a matched card with no price is in No price; Add price saves a typed price that counts in the total."""
+def _source_price(monkeypatch, price):
+    """The real tile, with every card known to the price sources at price (None: known, but no price yet)."""
+    monkeypatch.setattr(scan_routes.tile_prices, "get", lambda lang, card_id, batch_id: {"default": "normal"})
+    monkeypatch.setattr(scan_routes, "_offer_price", lambda offer, variant, condition: price)
+
+
+def test_no_price_on_a_trade_takes_a_trade_price_until_a_source_has_one(client, monkeypatch):
+    """AC8 as amended 4 Dec: a matched card with no price is in No price; Add price keeps a price for that card in
+    this trade only (no typed price for the printing). It counts in the total until a source has a price, which then
+    takes over."""
     owner, batch = _trade(client)
     scan_id = _row(batch, card="t1-1", side="theirs", checked=1)
-    def tile(scan, b):
-        if not scans.matched(scan):
-            return None
-        row = main.conn.execute("SELECT price FROM typed_prices WHERE card_id = 't1-1'").fetchone()
-        return {"known": True, "price": row[0] if row else None, "variant": "normal", "label": "Normal",
-                "condition": "NM", "quantity": 1}
-    monkeypatch.setattr(scan_routes, "_tile", tile)
+    _source_price(monkeypatch, None)
     page = client.get(f"/scans/{batch['id']}?side=theirs").text
     assert "Add price" in _pile(page, "p-noprice")
     lst = client.get(f"/scans/{batch['id']}/pile/no_price?side=theirs").text
-    assert f'/scans/item/{scan_id}/price' in lst
+    assert f'/scans/item/{scan_id}/price' in lst and "counts in this trade only" in lst
     r = client.post(f"/scans/item/{scan_id}/price", data={"price": "7.50"}, follow_redirects=False)
     assert r.status_code == 303
     assert scan_routes._trade_totals(batch)["theirs"]["total"] == 7.5
+    assert main.conn.execute("SELECT COUNT(*) FROM typed_prices").fetchone()[0] == 0
     assert _pile(client.get(f"/scans/{batch['id']}?side=theirs").text, "p-noprice") == ""
+    assert "trade price" in client.get(f"/scans/{batch['id']}/pile/matched?side=theirs").text
+    _source_price(monkeypatch, 9.0)  # a source's price came in: it takes over
+    assert scan_routes._trade_totals(batch)["theirs"]["total"] == 9.0
 
 
 def test_review_and_agree_waits_for_reading_and_review(client, monkeypatch):

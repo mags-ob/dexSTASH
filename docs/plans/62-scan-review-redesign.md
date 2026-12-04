@@ -368,6 +368,16 @@ review. All decisions in this section stand; condition chips are text (NM, LP, M
   the card outline (`_scan_camera.html`, `scan-batch.js` sending to `/t/<token>/photos`). Each shot carries the
   phone's id, so a repeat is ignored and ✕ takes it back out. A pile opens a list on `/t/<token>/pile/<pile>`.
 - The code is typed into six boxes with a dash, like the owner's sheet; the dash is only looks.
+
+### Trade price (designer's decisions, 4 Dec)
+
+- Add price on either phone keeps a trade price on that photo (`scans.trade_price`, database step 22, US dollars
+  per copy), never a typed price for the printing. The tile uses it only while no source has a price; a source's
+  price then takes over. The other person can add one for their own side only.
+- Finish writes each card's price in the trade into its history line ("Traded to Brock at $4.20", "Added from a
+  trade with Brock at $3.10 (trade price)").
+- After Finish (designer, 4 Dec): a card received at a trade price keeps it as a stand-in, a typed price of kind
+  `trade` in dollars that `prices.resolve` drops as soon as anything else prices the printing.
 - A background price update bumps the trade's rev too, so it clears an agreement like any other change.
 - The guest's Find allows 30 searches a minute per invite.
 

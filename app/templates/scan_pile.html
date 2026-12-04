@@ -25,7 +25,7 @@
   {% endmacro %}
   {% if pile == "matched" %}
   <a class="pl-row" href="/scans/item/{{ s.id }}/details?open=1&pile=matched">{{ body() }}
-    <span class="pl-price">{% if t and t.price is not none %}{{ (t.price * t.quantity) | money }}{% elif t and not t.known %}<span class="muted">&hellip;</span>{% else %}<span class="muted">No price</span>{% endif %} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
+    <span class="pl-price">{% if t and t.price is not none %}{{ (t.price * t.quantity) | money }}{% if t.trade_price %} <small class="muted">trade price</small>{% endif %}{% elif t and not t.known %}<span class="muted">&hellip;</span>{% else %}<span class="muted">No price</span>{% endif %} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
   {% elif pile == "added" %}
   <a class="pl-row" href="/cards/{{ s.card_id }}">{{ body() }}
     <span class="pl-price">{% if t and t.price is not none %}{{ (t.price * t.quantity) | money }}{% else %}<span class="muted">No price</span>{% endif %} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
@@ -41,5 +41,5 @@
   {% endfor %}
   {% if not rows %}<p class="muted" style="margin:8px 0">Nothing here now.</p>{% endif %}
 </div>
-{% if pile == "no_price" %}<p class="muted pl-help">A price you type counts in the trade total and the card's value. It isn't what you paid.</p>{% endif %}
+{% if pile == "no_price" %}<p class="muted pl-help">A price you type counts in this trade only, until a price source has one for the card. It isn't what you paid.</p>{% endif %}
 {% endblock %}

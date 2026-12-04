@@ -271,6 +271,46 @@ def test_finishing_swaps_the_cards_and_notes_the_history(client, monkeypatch):
     assert "Trade finished" not in client.get(f"/scans/{batch_id}?finished=1").text  # #62: no banners up top
 
 
+def test_finishing_keeps_the_price_each_card_was_traded_at(client, monkeypatch):
+    """Amended 4 Dec: each history line keeps the card's price in the trade, a typed trade price marked as one."""
+    owner = _setup_with_set(client)
+    _own(owner, "t1-1", 1)
+    batch_id = _trade(client)
+    _photo(batch_id, "t1-1", "mine")
+    theirs = _photo(batch_id, "t1-2", "theirs")
+    by_card = {"t1-1": 4.2, "t1-2": None}
+    monkeypatch.setattr(scan_routes.tile_prices, "get", lambda lang, card_id, b: {"default": "normal", "id": card_id})
+    monkeypatch.setattr(scan_routes, "_offer_price", lambda offer, variant, condition: by_card[offer["id"]])
+    scans.set_trade_price(main.conn, {"id": theirs}, 3.1)
+    r = client.post(f"/scans/{batch_id}/finish", data=_agreed(batch_id), follow_redirects=False)
+    assert "finished=1" in r.headers["location"], r.headers["location"]
+    notes = [r[0] for r in main.conn.execute("SELECT note FROM inventory_log WHERE note IS NOT NULL ORDER BY id")]
+    assert notes == ["Traded to Brock at $4.20", "Added from a trade with Brock at $3.10 (trade price)"]
+
+
+def test_a_trade_price_stands_in_after_finish_until_a_source_has_one(client, monkeypatch):
+    """Designer, 4 Dec: a card received at a trade price keeps it as its value after Finish, marked Trade price;
+    once any source has a price for that printing, the regular price takes over."""
+    from app import prices
+    owner = _setup_with_set(client)
+    batch_id = _trade(client)
+    theirs = _photo(batch_id, "t1-2", "theirs")
+    main.conn.execute("DELETE FROM price_quotes WHERE card_id = 't1-2'")
+    monkeypatch.setattr(scan_routes.tile_prices, "get", lambda lang, card_id, b: {"default": "normal", "id": card_id})
+    monkeypatch.setattr(scan_routes, "_offer_price", lambda offer, variant, condition: None)
+    scans.set_trade_price(main.conn, {"id": theirs}, 3.1)
+    r = client.post(f"/scans/{batch_id}/finish", data=_agreed(batch_id), follow_redirects=False)
+    assert "finished=1" in r.headers["location"], r.headers["location"]
+    shown = {(r["variant"], r["price"], r["origin"]) for r in prices.card_prices(main.conn, "t1-2")}
+    assert ("normal", 3.1, "trade") in shown
+    main.conn.execute("INSERT INTO price_quotes (card_id, variant, source, price, currency, basis, updated_at) "
+                      "VALUES ('t1-2', 'normal', 'tcgplayer', 5.0, 'USD', 'market', '2026-12-05')")
+    with db.transaction(main.conn):
+        prices.resolve(main.conn, "t1-2")
+    assert {(r["variant"], r["price"], r["origin"]) for r in prices.card_prices(main.conn, "t1-2")
+            if r["variant"] == "normal"} == {("normal", 5.0, "tcgplayer")}
+
+
 def test_their_cards_go_in_no_binder_unless_picked(client, monkeypatch):
     owner = _setup_with_set(client)
     binders.create(main.conn, owner, "Trades", owner)

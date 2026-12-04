@@ -9,8 +9,8 @@ from urllib.parse import quote, unquote, urlsplit
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import catalog, display, extras, inventory, prices, scans, search, spending
-from .. import binders, celebrate, jobs, sync, tcgdex, trade_link
+from .. import catalog, db, display, extras, inventory, prices, scans, search, spending
+from .. import binders, celebrate, fx, jobs, sync, tcgdex, trade_link
 from ..tcgdex import LANGUAGES
 from .. import web
 from .imports import import_match_row
@@ -496,7 +496,10 @@ def _tile(scan: dict, batch: dict) -> dict | None:
     offer = tile_prices.get(g.get("lang") or scans.lang_of(scan, batch), g["id"], batch["id"])
     variant = scan["variant"] if scan["variant"] in inventory.VARIANTS else (offer["default"] if offer else None)
     condition = scan["condition"] or "NM"
-    return {"known": offer is not None, "price": _offer_price(offer, variant, condition) if offer and variant else None,
+    price = _offer_price(offer, variant, condition) if offer and variant else None
+    # A trade price (#62) counts only while no source has a price; a source's price takes over once it comes.
+    traded = price is None and scan.get("trade_price") is not None
+    return {"known": offer is not None or traded, "price": scan["trade_price"] if traded else price, "trade_price": traded,
             "variant": variant, "label": inventory.VARIANTS.get(variant or ""), "condition": condition,
             "quantity": scan["quantity"] or 1}
 
@@ -988,12 +991,19 @@ async def scan_finish_trade(request: Request, batch_id: int, user=Depends(curren
                            "in_binder": True})
         if not theirs and not scans.trade_scans(conn, batch, "mine"):
             return fail("No cards have a match yet.")
+        # A card received at a trade price keeps it as a stand-in until a source has a price (designer, 4 Dec)
+        stand_in = [(line["card_id"], line["variant"], tile["price"]) for line in theirs
+                    if (tile := _tile(line["scan"], batch)) and tile.get("trade_price")]
         try:
             scans.finish_trade(conn, user["collection_id"], user["id"], batch, theirs,
-                               lambda scan: picked.get(scan["id"]), _store_price)
+                               lambda scan: picked.get(scan["id"]), _store_price, price_note=trade_price_note(batch))
         except ValueError as e:
             conn.rollback()
             return fail(str(e))
+        for card_id, variant, usd in stand_in:
+            with db.transaction(conn):
+                extras.set_trade_price(conn, card_id, variant, usd, user["id"])
+            extras.apply_price(conn, card_id)
         trade_link.end(conn, batch_id, "finished")
         log.info("trade %s finished", batch_id)
         return RedirectResponse(f"/scans/{batch_id}?side=theirs&finished=1", status_code=303)
@@ -1202,26 +1212,39 @@ def scan_pile_list(request: Request, batch_id: int, pile: str, side: str = "", u
         "total": round(total, 2), "thumb": lambda s: _thumb(s, batch), "error": request.query_params.get("error")})
 
 
+def trade_price_from(text: str) -> float:
+    """A price typed on a trade's No price list, in the app's currency, as US dollars per copy."""
+    value = _price(text)
+    if value is None:
+        raise ValueError("Type a price.")
+    return fx.to_usd(value, fx.setting())
+
+
+def trade_price_note(batch: dict):
+    """The price each card was traded at, for its history line at Finish: " at $4.20" (" (trade price)" when it was
+    typed in the trade), or nothing for a card with no price."""
+    def note(scan: dict) -> str:
+        tile = _tile(scan, batch)
+        if not tile or tile["price"] is None:
+            return ""
+        return f" at {display.money(tile['price'])}" + (" (trade price)" if tile.get("trade_price") else "")
+    return note
+
+
 @router.post("/scans/item/{scan_id}/price")
 def scan_typed_price(scan_id: int, price: str = Form(""), user=Depends(current_user)):
-    """Add price on a trade's No price list: a typed price for the card's printing (as on the card page). It counts
-    in the trade total and the card's value; it isn't the price paid."""
+    """Add price on a trade's No price list: a price for this card in this trade only (#62). It counts in the trade
+    total while no source has a price, then the source's price takes over; it isn't the price paid."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     back = f"/scans/{batch['id']}/pile/no_price?side={scans.side_of(scan)}"
     if not scans.matched(scan):
         raise HTTPException(400, "Pick the card first.")
-    g = scan["guesses"][0]
-    our = _ensure_card(g.get("lang") or scans.lang_of(scan, batch), g["set_id"], g["id"])
-    tile = _tile(scan, batch)
     try:
-        extras.set_typed(conn, our, (tile or {}).get("variant") or _first_printing(our), "manual", _price(price), user["id"])
-        extras.apply_price(conn, our)
-        conn.commit()
+        with trade_link.lock:
+            scans.set_trade_price(conn, scan, trade_price_from(price))
     except (ValueError, HTTPException) as e:
         return RedirectResponse(f"{back}&error={quote(e.detail if isinstance(e, HTTPException) else str(e))}", status_code=303)
-    conn.execute("UPDATE scans SET rev = rev WHERE id = ?", (scan_id,))  # the batch screen redraws its piles
-    conn.commit()
     return RedirectResponse(back, status_code=303)
 
 

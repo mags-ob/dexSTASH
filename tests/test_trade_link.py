@@ -304,3 +304,27 @@ def test_code_page_shows_six_boxes_with_the_dash(client, monkeypatch):
     page = TestClient(main.app).get(f"/t/{token}").text
     assert page.count("<span></span>") == 6 and 'class="tg-dash"' in page and "trade-guest-code.js" in page
     assert _guest(token, code.replace("-", "").lower())
+
+
+def test_step_22_adds_the_trade_price(tmp_path):
+    conn = db.connect(tmp_path / "new.db")
+    db.init(conn)
+    assert db.LATEST >= 22 and "trade_price" in {r[1] for r in conn.execute("PRAGMA main.table_info(scans)")}
+
+
+def test_guest_adds_a_trade_price_for_their_own_cards_only(client, monkeypatch):
+    """Amended 4 Dec: the other person can add a price for one of their cards with no price, as a trade price."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    monkeypatch.setattr(link_pages.scan_pages.tile_prices, "get", lambda lang, card_id, b: {"default": "normal"})
+    monkeypatch.setattr(link_pages.scan_pages, "_offer_price", lambda offer, variant, condition: None)
+    theirs = _row(batch, card="t1-2", side="theirs", checked=1)
+    mine = _row(batch, card="t1-1", side="mine", checked=1)
+    guest = _guest(token, code)
+    page = guest.get(f"/t/{token}/pile/no_price?side=theirs").text
+    assert f"/t/{token}/item/{theirs}/price" in page
+    assert "/price" not in guest.get(f"/t/{token}/pile/no_price?side=mine").text
+    r = guest.post(f"/t/{token}/item/{theirs}/price", data={"price": "2.50"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert main.conn.execute("SELECT trade_price FROM scans WHERE id = ?", (theirs,)).fetchone()[0] == 2.5
+    assert guest.post(f"/t/{token}/item/{mine}/price", data={"price": "1"}).status_code == 404
+    assert main.conn.execute("SELECT COUNT(*) FROM typed_prices").fetchone()[0] == 0

@@ -47,7 +47,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 7. A downloaded price more than 20 times and more than $20 above TCGplayer's for that printing (or above the
    lowest, with no TCGplayer price) is left out of the average and listed as left out. A typed price always
    counts. CardTrader also skips such a listing before it's stored.
-8. A typed PriceCharting price wins over the PriceCharting API's for the same printing.
+8. A typed PriceCharting price wins over the PriceCharting API's for the same printing. A **trade price** (a
+   card received in a trade at a price added there, #62) is the printing's price only while nothing else prices
+   it; once any source or typed price has one, the regular price takes over.
 9. A printing you have or chase with no price of its own borrows the closest printing's (for Normal: Reverse
    Holo, then Holo; for Master Ball: Poké Ball, then Reverse Holo, and so on). It's shown marked "≈ another
    printing" and counts in the stash's worth. Printings nobody has or chases don't borrow.

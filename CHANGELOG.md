@@ -4,7 +4,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ## Unreleased
 
-**After updating:** a database step adds trade invites (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites and trade prices (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 ### Added
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
@@ -12,7 +12,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
 - **A review page** (#62): your photo beside the match, its prices and links, then printing, condition, quantity and paid, up to four other matches and Search. Skip or Use match moves to the next photo, with Undo for 5 seconds, and back retraces the photos you were on. Find this card is a sheet where you tap a card, then Use.
 - **Duplicates you can settle** (#62): once every photo is read, photos of the same card (cards already added included) show side by side; drop repeat snaps, Keep N, or say Not this card.
-- **Trades with named sides** (#62): a totals bar with who's ahead, No price with Add price, and an Agree page where both people agree before Finish trade.
+- **Trades with named sides** (#62): a totals bar with who's ahead, No price with Add price, and an Agree page where both people agree before Finish trade. Add price keeps a trade price for that card in the trade only, until a price source has one; a card you receive keeps it as its value until then, and each card's history says what it was traded at.
 - **Invite the other person to a trade** (#62): a QR code, link and 6-character code let them join on their own phone with no login. They see both sides live, take photos and review their own cards, and agree on their phone. Each invite works on one phone and ends after 4 hours, at Finish or Delete, or after 10 wrong codes. To keep the rest of the app at home, see [Letting a trade partner in](docs/deploy.md#letting-a-trade-partner-in).
 
 ### Fixed

@@ -110,3 +110,7 @@ body:has(.tg-foot) main { padding-bottom:110px; }
                 font-size:24px; font-weight:700; }
 .tg-code span.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
 .tg-code .tg-dash { width:10px; border:0; background:none; color:var(--muted); font-weight:400; }
+/* Add price on the No price list (#62): a trade price for that card in this trade only. */
+.tg-add-price { display:flex; gap:8px; padding:0 0 12px 64px; margin:0; }
+.tg-add-price input { flex:1; min-width:0; font-size:16px; }
+.tg-tp { display:block; font-size:11px; font-weight:400; text-align:right; }

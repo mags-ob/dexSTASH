@@ -9,6 +9,7 @@ worked out from the text read on it; batches from older versions give their rows
 
 import io
 import json
+import math
 import logging
 import re
 import sqlite3
@@ -239,12 +240,12 @@ def add_lines(conn: sqlite3.Connection, collection_id: int, user_id: int, lines:
     """Add each checked line to the stash, as Add N to My Stash does: the card, its price paid (as a purchase's pull
     when purchase_id is given), and its copies into the binder binder_for(scan) gives (None for no binder).
     Each line is {scan, card_id, variant, condition, quantity, paid, paid_currency, in_binder}. after(card_id) runs
-    once each card is added; note goes on each history entry. Raises ValueError and keeps nothing more once a line can't be added.
+    once each card is added; note (or the line's own note) goes on each history entry. Raises ValueError and keeps nothing more once a line can't be added.
     Gives back how many lines were added."""
     for line in lines:
         scan, card_id = line["scan"], line["card_id"]
         variant, condition, quantity = line["variant"], line["condition"], line["quantity"]
-        add_card(conn, scan, user_id, card_id, variant, condition, quantity, origin, note=note)
+        add_card(conn, scan, user_id, card_id, variant, condition, quantity, origin, note=line.get("note") or note)
         if purchase_id is not None:
             spending.record_pull(conn, purchase_id, card_id, variant, condition, quantity, line["paid"], line["paid_currency"])
         elif line["paid"] is not None:
@@ -658,6 +659,15 @@ def set_from_line(conn: sqlite3.Connection, scan: dict, batch: dict, line_id: in
     conn.commit()
 
 
+def set_trade_price(conn: sqlite3.Connection, scan: dict, usd: float | None) -> None:
+    """Add price on a trade (#62): a price for this photo's card in this trade only, US dollars per copy (None
+    takes it away). It counts while the card has no price from a source, and never changes the card's own prices."""
+    if usd is not None and not (math.isfinite(usd) and usd > 0):
+        raise ValueError("Type a price above 0.")
+    conn.execute("UPDATE scans SET trade_price = ? WHERE id = ?", (None if usd is None else round(usd, 4), scan["id"]))
+    conn.commit()
+
+
 def trade_scans(conn: sqlite3.Connection, batch: dict, side: str) -> list[dict]:
     """A trade's matched photos on one side that aren't done yet."""
     return [s for s in to_review(conn, batch["id"]) if side_of(s) == side]
@@ -673,10 +683,11 @@ def trade_problems(conn: sqlite3.Connection, batch: dict) -> list[str]:
 
 
 def finish_trade(conn: sqlite3.Connection, collection_id: int, user_id: int, batch: dict, theirs: list[dict],
-                 binder_for=None, after=None, folder: Path | None = None) -> dict:
+                 binder_for=None, after=None, folder: Path | None = None, price_note=None) -> dict:
     """Finish trade: your cards leave the stash (history: traded away), then their cards join it as add_lines
-    does (From: Trade). History notes say "Traded to <name>" and "Added from a trade with <name>". A card of yours that isn't in the stash is
-    skipped. Gives back {removed, skipped (names), added}."""
+    does (From: Trade). History notes say "Traded to <name>" and "Added from a trade with <name>", with the price
+    price_note(scan) gives (" at $4.20"). A card of yours that isn't in the stash is skipped. Gives back
+    {removed, skipped (names), added}."""
     problems = trade_problems(conn, batch)
     if problems:
         raise ValueError(problems[0])
@@ -690,12 +701,15 @@ def finish_trade(conn: sqlite3.Connection, collection_id: int, user_id: int, bat
             else:
                 take = min(s["quantity"] or 1, line["quantity"])
                 inventory.set_quantity(conn, collection_id, card_id, line["variant"], line["condition"],
-                                       line["quantity"] - take, by=user_id, source="trade", note=gave)
+                                       line["quantity"] - take, by=user_id, source="trade",
+                                       note=gave + (price_note(s) if price_note else ""))
                 removed += take
             _drop_photo(conn, s, folder)
             conn.execute("UPDATE scans SET status = 'added', card_id = ?, added_by = ?, message = NULL, "
                          "done_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (card_id, user_id, s["id"]))
     binders.tidy(conn, collection_id)  # copies that left come out of their binders
+    if price_note:
+        theirs = [{**line, "note": got + price_note(line["scan"])} for line in theirs]
     added = add_lines(conn, collection_id, user_id, theirs, "trade", binder_for=binder_for, after=after, note=got)
     return {"removed": removed, "skipped": skipped, "added": added}
 

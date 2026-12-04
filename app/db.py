@@ -651,6 +651,12 @@ def _step_21(conn) -> None:
     _add_columns(conn, ("scans", "by_guest", "INTEGER NOT NULL DEFAULT 0"))
 
 
+def _step_22(conn) -> None:
+    """A trade price (#62): Add price on a trade keeps a price on that photo only, in US dollars per copy. It counts
+    while the card has no price from a source; the history at Finish keeps what each card was traded at."""
+    _add_columns(conn, ("scans", "trade_price", "REAL"))
+
+
 def _time_defaults(conn) -> None:
     """A table made before 0.19 keeps its old default time (datetime('now'): a space, no Z), as SQLite can't change
     a default. A trigger rewrites a time filled in that way as it's saved."""
@@ -667,8 +673,8 @@ def _time_defaults(conn) -> None:
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
-               (20, _step_20), (21, _step_21)]
-LATEST = 21
+               (20, _step_20), (21, _step_21), (22, _step_22)]
+LATEST = 22
 
 
 def init(conn: sqlite3.Connection) -> None:

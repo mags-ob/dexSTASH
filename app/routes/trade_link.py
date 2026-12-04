@@ -292,7 +292,28 @@ def trade_guest_pile(request: Request, token: str, pile: str, side: str = ""):
         rows = [r for r in rows if r["pile"] == pile]
     return _public(request, "trade_guest_pile.html", {
         "token": token, "batch": batch, "side": side, "rows": rows, "title": names[pile], "invite": invite,
-        "owner": _owner_name(batch), "guest": batch["trade_with"]})
+        "owner": _owner_name(batch), "guest": batch["trade_with"], "error": request.query_params.get("error", "")[:200],
+        "add_price": pile == "no_price" and side == GUEST_SIDE and bool(invite["can_add"])})
+
+
+@router.post("/t/{token}/item/{scan_id}/price")
+def trade_guest_price(request: Request, token: str, scan_id: int, price: str = Form("")):
+    """Add price for one of their own cards with no price: a trade price, in this trade only, until a price
+    source has one (as on the owner's phone)."""
+    invite, batch, refusal = _guest(request, token, adding=True)
+    if refusal:
+        return refusal if refusal != "code" else RedirectResponse(f"/t/{token}", status_code=303)
+    scan = _trade_scan(batch, scan_id)
+    back = f"/t/{token}/pile/no_price?side={GUEST_SIDE}"
+    if not scans.matched(scan):
+        raise HTTPException(400, "Pick the card first.")
+    try:
+        with trade_link.lock:
+            scans.set_trade_price(conn, scan, scan_pages.trade_price_from(price))
+    except (ValueError, HTTPException) as e:
+        return RedirectResponse(f"{back}&error={quote(e.detail if isinstance(e, HTTPException) else str(e))}", status_code=303)
+    log.info("trade %s: the other person added a price", batch["id"])
+    return RedirectResponse(back, status_code=303)
 
 
 @router.post("/t/{token}/photos")

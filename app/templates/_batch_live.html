@@ -61,7 +61,7 @@
   {% endif %}
   {% if no_price_rows %}
   <a class="pile p-noprice" href="{{ base }}/pile/no_price{{ q }}">{{ stack([]) }}
-    <span class="pile-main"><b>No price</b><span class="amber">{{ no_price_rows | length }}</span></span>{% if guest %}<span class="muted" aria-hidden="true">&rsaquo;</span>{% else %}<span class="btn quiet pile-act">Add price</span>{% endif %}</a>
+    <span class="pile-main"><b>No price</b><span class="amber">{{ no_price_rows | length }}</span></span>{% if guest and not guest_reviews %}<span class="muted" aria-hidden="true">&rsaquo;</span>{% else %}<span class="btn quiet pile-act">Add price</span>{% endif %}</a>
   {% endif %}
   {% if dup_sets and not guest %}
   <a class="pile p-dups" href="/scans/{{ batch.id }}/duplicates{{ q }}">{{ stack([]) }}

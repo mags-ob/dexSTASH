@@ -1,6 +1,6 @@
 /* #62 The review page: phone width first. The top bar and the footer stay put; the page scrolls between. */
 body:has(.rv-page) .page-head { display:none; }
-.rv-page { margin:-8px 0 0; }
+.rv-page { margin:-16px 0 0; }  /* the top bar meets the top of the page, with no strip above it */
 .rv-top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:6px; padding:6px 0; background:var(--surface);
           margin:0 -16px; padding-inline:8px; }
 .rv-icon { width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none;

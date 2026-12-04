@@ -8,6 +8,7 @@
   <a class="tg-icon" href="/t/{{ token }}?side={{ side }}" aria-label="Back to the trade">&larr;</a>
   <div class="tg-title"><b>{{ title }}</b><span class="muted">{{ guest if side == "theirs" else owner }} &middot; Trade with {{ owner }}</span></div>
 </div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <div class="panel tg-list">
   {% for r in rows %}{% set s = r.s %}{% set g = r.g %}
   {% set mine_to_review = side == "theirs" and r.pile in ("review", "matched") and invite.can_add %}
@@ -21,11 +22,17 @@
       <span class="muted one">{% if r.tile %}{{ r.tile.label or "" }} &middot; {{ r.tile.condition }}{% if r.tile.quantity > 1 %} &middot; &times;{{ r.tile.quantity }}{% endif %}{% endif %}{% if r.pile == "review" %} &middot; <span class="tg-amber">to review</span>{% endif %}</span>
       {% endif %}
     {% if mine_to_review %}</a>{% else %}</div>{% endif %}
-    <span class="tg-price">{% if r.tile and r.tile.price is not none %}{{ (r.tile.price * r.tile.quantity) | money }}{% elif r.tile and r.tile.known %}<span class="muted">No price</span>{% endif %}</span>
+    <span class="tg-price">{% if r.tile and r.tile.price is not none %}{{ (r.tile.price * r.tile.quantity) | money }}{% if r.tile.trade_price %}<small class="muted tg-tp">trade price</small>{% endif %}{% elif r.tile and r.tile.known %}<span class="muted">No price</span>{% endif %}</span>
   </div>
+  {% if add_price and r.g %}
+  <form method="post" action="/t/{{ token }}/item/{{ s.id }}/price" class="tg-add-price">
+    <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="Price for {{ en_name(r.g.name, r.g.lang or 'en').en }}" required>
+    <button>Add price</button></form>
+  {% endif %}
   {% else %}
   <p class="muted tg-empty">Nothing here now.</p>
   {% endfor %}
 </div>
+{% if add_price %}<p class="muted tg-note">A price you add counts in this trade only, until a price source has one for the card.</p>{% endif %}
 {% endblock %}
 {% block footer %}<footer>Shared from {{ app_name }}. Only this trade is shared.</footer>{% endblock %}

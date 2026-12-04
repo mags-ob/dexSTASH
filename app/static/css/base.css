@@ -21,7 +21,9 @@
     /* iPhone home-screen app: on a page shorter than the screen, iOS can pin fixed bars (the tab bar, Add, the camera
        button) to the bottom of the content instead of the screen. Filling the screen keeps them at the real bottom. */
     html { -webkit-text-size-adjust: 100%; min-height:100%; }
-    body { min-height:100vh; }
+    /* The visible height: with the normal status bar (#140) iOS counts 100vh from the top of the screen, so a short
+       page could still scroll by the bar's height. */
+    body { min-height:100vh; min-height:100dvh; }
     /* Nunito, shipped with the app so no page asks Google for it. SIL Open Font License: /static/fonts/OFL.txt.
        Japanese and Chinese text falls back to the phone's own fonts. */
     @font-face { font-family:"Nunito"; font-style:normal; font-display:swap; font-weight:200 1000; src:url(/static/fonts/nunito-latin-ext.woff2) format("woff2");
