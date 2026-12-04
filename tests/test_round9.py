@@ -324,7 +324,7 @@ def test_use_this_on_find_picks_the_card_for_the_photo(client, monkeypatch):
     page = client.get(f"/search?q=bulbasaur&scan={scan_id}").text
     assert 'action="/find/use"' in page and f'name="scan" value="{scan_id}"' in page
     r = client.post("/find/use", data={"ref": "/cards/t1-1", "scan": str(scan_id)}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/scans/{batch_id}#scan-{scan_id}"
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/scans/item/{scan_id}/details?pile=")
     picked = json.loads(main.conn.execute("SELECT guesses_json FROM scans WHERE id = ?", (scan_id,)).fetchone()[0])[0]
     assert picked["id"] == "t1-1" and picked["by_hand"]
     # Anything but a card link, or no photo or row to use it for, is refused.

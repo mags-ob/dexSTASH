@@ -1,0 +1,70 @@
+{% extends "public_base.html" %}
+{# The live trade link (#62): the other person reviews one of their own photos. Like your review page: ✕ at the
+   top, their photo beside the match, the price, other matches and Search, printing, condition and quantity, Remove
+   photo; Back, then Skip / Use match from To review, or Save from Matched. Nothing about your stash shows here. #}
+{% from "_macros.html" import qty_stepper %}
+{% block title %}Review &middot; Trade with {{ owner }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}">{% endblock %}
+{% block content %}
+{% set item = "/t/" ~ token ~ "/item/" ~ s.id %}
+{% set reviewing = pile == "review" %}
+{# Other matches and Search: right under the prices (4 Dec), or under the photos with no match. #}
+{% macro others_html() %}
+<p class="tg-label">{{ "Not this card? Other matches" if current else "Find it" }}</p>
+<div class="tg-others">
+  {% for o in options[1:5] if o.src == "guess" %}
+  <form method="post" action="{{ item }}/match"><input type="hidden" name="pick" value="{{ o.pick }}"><input type="hidden" name="pile" value="{{ pile }}">
+    <button class="tg-other" aria-label="Use {{ en_name(o.name, o.lang or 'en').en }} #{{ o.number }}{{ (', ' ~ scan_set(o.set_id, o.set_name, o.lang)) if o.set_id }}">{% set op = pics(our_card_id(o.id, o.lang or "en"), o.image) %}{% if op %}<img src="{{ op[0][0] }}" alt="">{% else %}<span class="tg-ph">?</span>{% endif %}<span class="cno">#{{ o.number }}</span></button></form>
+  {% endfor %}
+  <a class="tg-other tg-search" href="{{ item }}/find?pile={{ pile }}">Search</a>
+</div>
+{% endmacro %}
+<form id="rv-back" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="to" value="prev"><input type="hidden" name="pile" value="{{ pile }}"></form>
+<form id="rv-close" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="pile" value="{{ pile }}"></form>
+<div class="tg-top">
+  <button type="submit" form="rv-close" class="tg-icon" aria-label="Back to the trade">&times;</button>
+  <div class="tg-title"><h1>Review</h1><span class="muted">{{ pile_title }}{% if at %} &middot; {{ at }} of {{ total }}{% endif %}</span></div>
+</div>
+{% if undo %}
+<form method="post" action="/t/{{ token }}/item/{{ undo.id }}/undo" class="tg-undo"><span>{{ undo.text }}</span><button class="quiet">Undo</button></form>
+{% endif %}
+<div class="tg-mat">
+  <figure>{% if s.photo %}<img src="/t/{{ token }}/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="Your photo">{% else %}<div class="tg-ph">?</div>{% endif %}<figcaption>Your photo</figcaption></figure>
+  <figure>
+    {% if current %}{% set cp = pics(our_card_id(current.id, current.lang or "en"), current.image) %}
+    {% if cp %}<img src="{{ cp[0][0] }}" alt="{{ en_name(current.name, current.lang or "en").en }}">{% else %}<div class="tg-ph">#{{ current.number }}</div>{% endif %}
+    <figcaption>{% if current.by_hand and current.src == "guess" %}<span class="w-ok">Picked by you</span>{% elif current.word %}<span class="w-{{ word_class[current.word] }}">{{ current.word }}</span>{% else %}Another guess{% endif %}</figcaption>
+    {% else %}<div class="tg-ph">?</div><figcaption>No match yet</figcaption>{% endif %}
+  </figure>
+</div>
+{% if not current %}{{ others_html() }}{% endif %}
+{% if current %}
+<div class="tg-who">
+  <div><h2>{{ en_name(current.name, current.lang or "en").en }}</h2>
+    <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
+  <div class="tg-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
+</div>
+{% if info and info.lines %}
+<div class="panel tg-lines">{% for l in info.lines %}<div class="tg-line"><span>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}{% if l.note %} <span class="muted">{{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}</div>
+{% endif %}
+{{ others_html() }}
+<form method="post" action="{{ item }}/save" id="tg-save" class="tg-form">
+  <input type="hidden" name="pile" value="{{ pile }}">
+  <p class="tg-label">Printing</p>
+  <div class="tg-chips">{% for key in offered %}<label class="tg-chip"><input type="radio" name="variant" value="{{ key }}"{% if key == variant %} checked{% endif %}>{{ variants[key] }}</label>{% endfor %}</div>
+  <p class="tg-label">Condition</p>
+  <div class="tg-chips tg-conds">{% for c in ("NM", "LP", "MP", "HP", "DMG") %}<label class="tg-chip"><input type="radio" name="condition" value="{{ c }}"{% if c == condition %} checked{% endif %}>{{ c }}</label>{% endfor %}</div>
+  <p class="tg-label">How many</p>
+  {{ qty_stepper("quantity", quantity) }}
+</form>
+{% endif %}
+<form method="post" action="{{ item }}/remove" class="tg-remove"><input type="hidden" name="pile" value="{{ pile }}"><button class="tg-danger">Remove photo</button></form>
+<div class="tg-foot">
+  <button type="submit" form="rv-back" class="quiet tg-skip" aria-label="{{ 'Previous photo' if back_to else 'Back to the trade' }}">&larr; Back</button>
+  {% if reviewing %}
+  <form method="post" action="{{ item }}/pass"><input type="hidden" name="pile" value="{{ pile }}"><button class="quiet tg-skip">Skip</button></form>
+  {% if current %}<button form="tg-save" name="next" value="1" class="tg-go">Use match</button>{% endif %}
+  {% elif current %}<button form="tg-save" class="tg-go">Save</button>{% endif %}
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

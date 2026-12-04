@@ -1,0 +1,99 @@
+/* #62 The live trade link: the other person's pages (no login). Phone width first; light or dark from their phone. */
+:root { --ok:#1f7a3a; --amber:#a86200; --danger-text:#c0261b; }
+@media (prefers-color-scheme: dark) { :root { --ok:#5cc27a; --amber:#f0a83c; --danger-text:#ff6b5e; } }
+main { max-width:560px; }
+.one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tg-note { margin:6px 2px; font-size:14px; }
+.tg-amber { color:var(--amber); }
+.tg-list { padding:2px 14px; }
+.tg-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.tg-row:first-child { border-top:0; }
+.tg-photo { flex:none; width:52px; aspect-ratio:3/4; border-radius:6px; overflow:hidden; background:var(--bar); }
+.tg-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.tg-main { flex:1; min-width:0; display:grid; line-height:1.3; color:inherit; text-decoration:none; }
+.tg-main .muted { font-size:13px; }
+.tg-price { flex:none; font-weight:600; font-variant-numeric:tabular-nums; }
+.tg-empty { margin:12px 0; }
+.tg-go { width:100%; min-height:50px; font-size:17px; }
+/* Review */
+.tg-top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:6px; margin:-16px -16px 8px; padding:6px 8px;
+          background:var(--surface); border-bottom:1px solid var(--line); }
+.tg-icon { width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none;
+           background:none; color:var(--fg); font-size:24px; text-decoration:none; font-weight:400; }
+.tg-title { flex:1; min-width:0; display:grid; line-height:1.25; }
+.tg-title h1 { margin:0; font-size:18px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tg-title .muted { font-size:13px; }
+.tg-undo { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; margin-bottom:8px; border-radius:12px;
+           background:var(--accent-soft); }
+.tg-mat { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px; border-radius:16px; background:var(--bar); }
+.tg-mat figure { margin:0; display:grid; gap:6px; justify-items:center; align-content:start; text-align:center; font-size:13px; color:var(--muted); }
+.tg-mat img { width:100%; max-height:38dvh; object-fit:contain; border-radius:8px; }
+.tg-ph { display:grid; place-items:center; width:100%; aspect-ratio:63/88; border:1px solid var(--line); border-radius:8px; background:var(--surface);
+         color:var(--muted); font-weight:600; }
+.w-close, .w-ok { color:var(--ok); font-weight:600; }
+.w-maybe { color:var(--amber); font-weight:600; }
+.w-long { color:var(--muted); font-weight:600; }
+.tg-who { display:flex; justify-content:space-between; gap:10px; align-items:flex-end; margin-top:14px; }
+.tg-who h2 { margin:0; font-size:21px; }
+.tg-who .muted { font-size:14px; }
+.tg-who .tg-price strong { font-size:24px; }
+.tg-lines { margin-top:12px; padding:2px 14px; }
+.tg-line { display:flex; justify-content:space-between; gap:8px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
+.tg-line:first-child { border-top:0; }
+.tg-label { margin:16px 0 6px; font-weight:600; }
+.tg-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.tg-conds { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
+.tg-chip { position:relative; display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 12px; border-radius:12px;
+           border:1px solid var(--line); background:var(--surface); font-weight:500; cursor:pointer; }
+.tg-chip input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+.tg-chip:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 1px var(--accent); }
+.stepper { display:inline-flex; gap:6px; align-items:center; }
+.stepper input { width:64px; text-align:center; }
+.stepper button { width:44px; padding:0; }
+.tg-others { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+.tg-others form { margin:0; display:contents; }
+.tg-other { display:grid; gap:2px; justify-items:center; align-content:start; min-width:0; min-height:0; padding:4px 3px 6px; border:1px solid var(--line);
+            border-radius:10px; background:var(--surface); color:var(--fg); font-size:12px; font-weight:400; text-decoration:none; }
+.tg-other img { width:100%; border-radius:4px; }
+.tg-search { align-content:center; color:var(--ink); background:var(--accent-soft); border-color:transparent; font-weight:600; }
+.tg-remove { margin:20px 0 8px; }
+.tg-danger { width:100%; min-height:46px; background:var(--surface); color:var(--danger-text); font-weight:600;
+             border:1px solid color-mix(in srgb, var(--danger-text) 45%, var(--line)); }
+/* Buttons look like buttons and press in when tapped (4 Dec). */
+.tg-other, .tg-danger, .tg-skip { box-shadow:0 1px 0 var(--line), 0 1px 3px rgba(0,0,0,.08); transition:transform 100ms ease, box-shadow 100ms; }
+.tg-other:active, .tg-danger:active, .tg-skip:active { transform:translateY(1px) scale(.97); box-shadow:none; }
+@media (prefers-reduced-motion: reduce) { .tg-other:active, .tg-danger:active, .tg-skip:active { transform:none; } }
+.tg-foot { position:fixed; z-index:6; left:0; right:0; bottom:0; display:flex; gap:10px; justify-content:center;
+           padding:12px 16px max(12px, env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); }
+.tg-foot form { margin:0; display:contents; }
+.tg-skip { flex:1 1 0; min-width:0; max-width:150px; min-height:50px; background:var(--surface); color:var(--fg); border:1px solid var(--line); }
+.tg-foot .tg-go { flex:1.4 1 0; min-width:0; max-width:360px; width:auto; }
+body:has(.tg-foot) main { padding-bottom:110px; }
+/* Find */
+.tg-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tg-fields label { display:grid; gap:4px; font-size:14px; min-width:0; }
+.tg-fields label:first-of-type { grid-column:1 / -1; }
+.tg-fields input { width:100%; font-size:16px; }
+.tg-fields button { grid-column:1 / -1; }
+.tg-results { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:12px; }
+.tg-results form { margin:0; display:contents; }
+.tg-result { display:grid; gap:2px; text-align:left; min-width:0; padding:6px; border-radius:10px; border:1px solid var(--line);
+             background:var(--surface); color:var(--fg); font-weight:400; font-size:13px; }
+.tg-result img { width:100%; border-radius:4px; }
+/* The code: six boxes with a dash, like the owner's Invite sheet; the real box sits over them unseen. */
+.tg-code-wrap { position:relative; }
+.tg-code-input { width:100%; font-size:22px; letter-spacing:3px; text-align:center; }
+.tg-code-input.over { position:absolute; inset:0; opacity:0; font-size:16px; caret-color:transparent; }
+.tg-code { display:flex; gap:6px; justify-content:center; align-items:center; }
+.tg-code span { width:40px; height:52px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--bar);
+                font-size:24px; font-weight:700; }
+.tg-code span.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.tg-code .tg-dash { width:10px; border:0; background:none; color:var(--muted); font-weight:400; }
+/* Add price on the No price list (#62): a trade price for that card in this trade only. */
+.tg-add-price { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:0 0 12px 64px; margin:0; }
+.tg-add-price input { flex:1; min-width:96px; font-size:16px; }
+@media (max-width:379px) { .tg-add-price { padding-left:0; } }
+.tg-tp { display:block; font-size:11px; font-weight:400; text-align:right; }
+
+/* The app's logo and name at the end of each page (4 Dec). */
+.tg-brand { display:flex; align-items:center; justify-content:center; gap:8px; margin:24px 0 16px; font-size:16px; font-weight:600; }

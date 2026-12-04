@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Duplicates · {{ app_name }}{% endblock %}
+{% block heading %}Duplicates{% endblock %}
+{% set q = ("side=" ~ side) if side else "" %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ ("?" ~ q if q else ""), "the batch", up=True) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/scan-duplicates.css") }}">
+{% include "_duplicates.html" %}
+{% endblock %}

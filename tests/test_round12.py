@@ -97,18 +97,20 @@ def test_an_unsure_photo_takes_the_batch_usual_language(client, monkeypatch):
 def test_a_new_batch_has_one_button_and_rows_get_a_language_tag(client, monkeypatch):
     owner, batch_id, worker, reader = _scan_setup(client, monkeypatch)
     page = client.get("/scans").text
-    assert "lang_chips" not in page and 'name="lang"' not in page and "tap the photo's language tag" in page
+    assert "lang_chips" not in page and 'name="lang"' not in page
+    assert "tap the photo's language tag" in client.get("/account/data").text  # #62: the Korean hint is on Data sources
     assert scans.get_batch(main.conn, owner, batch_id)["language"] == "auto"
     client.post(f"/scans/{batch_id}/photos", files=[("photos", ("a.jpg", JPEG, "image/jpeg"))])
     worker.start(wait=True)
     [scan_id] = [r[0] for r in main.conn.execute("SELECT id FROM scans WHERE batch_id = ?", (batch_id,))]
     scan = scans.get_scan(main.conn, owner, scan_id)
     assert (scan["language"], scan["language_sure"], scan["status"]) == ("en", 1, "ready")
-    page = client.get(f"/scans/{batch_id}").text
-    assert 'class="bt-lang"' in page and '<option value="en" selected>EN</option>' in page and "Scanning cards" in page
+    assert "Scanning cards" in client.get(f"/scans/{batch_id}").text
+    page = client.get(f"/scans/item/{scan_id}/details").text  # #62: the tag is on the photo on its review page
+    assert 'class="bt-lang"' in page and '<option value="en" selected>EN</option>' in page
     # Picking another language looks the card up again in it.
-    r = client.post(f"/scans/item/{scan_id}/language", data={"lang": "ja"}, headers={"HX-Request": "true"})
-    assert r.status_code == 200
+    r = client.post(f"/scans/item/{scan_id}/language", data={"lang": "ja"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/scans/{batch_id}"  # the batch shows it in Reading
     worker.start(wait=True)  # read again, in Japanese this time
     scan = scans.get_scan(main.conn, owner, scan_id)
     assert (scan["language"], scan["language_sure"]) == ("ja", 1) and scan["status"] in ("ready", "nomatch")
@@ -120,7 +122,8 @@ def test_an_unsure_tag_shows_a_question_mark(client, monkeypatch):
     owner, batch_id, worker, _ = _scan_setup(client, monkeypatch, boxes=scans_boxes_unsure())
     client.post(f"/scans/{batch_id}/photos", files=[("photos", ("a.jpg", JPEG, "image/jpeg"))])
     worker.start(wait=True)
-    page = client.get(f"/scans/{batch_id}").text
+    scan_id = main.conn.execute("SELECT MAX(id) FROM scans WHERE batch_id = ?", (batch_id,)).fetchone()[0]
+    page = client.get(f"/scans/item/{scan_id}/details").text
     assert 'class="bt-lang unsure"' in page and ">EN ?</option>" in page
 
 

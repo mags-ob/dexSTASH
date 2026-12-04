@@ -1,140 +1,80 @@
 {% extends "base.html" %}
 {% block title %}Scan batch · {{ app_name }}{% endblock %}
-{% block heading %}{{ "Trade" if trade else "Cards" }}{% endblock %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches") }}{% endblock %}
+{% block heading %}{{ "Trade" if trade else "Batch" }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches", up=True) }}{% endblock %}
 {% block header_actions %}
-<details class="cv-menu bt-menu"><summary aria-label="More">{{ icon("more", 20) }}</summary>
-  <div class="cv-menu-list"><button form="delete-batch" type="submit">Delete Batch</button></div>
-</details>
+{% if trade %}<button type="button" class="head-btn bt-invite{% if guest_connected %} on{% endif %}" data-open-sheet="invite-sheet" aria-label="Invite {{ trade.with }}" title="Invite {{ trade.with }}">{{ icon("link", 20) }}</button>{% endif %}
 {% endblock %}
 {% block content %}
-{% from "_macros.html" import lang_tag, x_close, condition_chips %}
-{# One batch screen. The grid of photos in the order they were taken, the From · Binder line,
-   Set for all, the card view (_scan_details.html) and Add N to My Stash. #}
-{# Tap the name to change it; empty shows the date again. #}
-<form class="bt-name" method="post" action="/scans/{{ batch.id }}/name" hx-post="/scans/{{ batch.id }}/name" hx-trigger="change" hx-swap="none" data-no-busy>
-  <input name="name" value="{{ batch.name or '' }}" placeholder="{{ batch.created_at | long_date }}" maxlength="60" aria-label="Batch name"
-         enterkeyhint="done" autocomplete="off" data-enter-blur>
-  {{ icon("pencil", 16) }}
-</form>
+{% from "_macros.html" import lang_tag, x_close %}
+{% set came = batch.came or "none" %}
+{# One batch screen (#62): the note as its title, the figures (or a trade's totals and sides), the piles To review,
+   Matched, Added, Duplicates and Reading, then Add N to My Stash (or Review and agree) and the camera. #}
 <link rel="stylesheet" href="{{ asset("css/scan-batch.css") }}">
-<p class="muted bt-line">{% if trade %}<span>&#8644; Trade with <b>{{ trade.with }}</b> &middot;</span> {% endif %}{% if batch.language != "auto" %}{{ lang_tag(batch.language) }} {% endif %}Started {{ batch.created_at | when }}{% if batch.created_by_name %} &middot; {{ batch.created_by_name }}{% endif %}</p>
+{# The note: tap it or Edit to change it; empty shows the date again. The box is named note, not name, so the
+   phone doesn't offer to fill in a contact. #}
+<form class="bt-note" method="post" action="/scans/{{ batch.id }}/name" hx-post="/scans/{{ batch.id }}/name" hx-trigger="change" hx-swap="none" data-no-busy>
+  <input name="note" value="{{ batch.name or '' }}" placeholder="{{ batch.created_at | weekday_date }}" maxlength="60" aria-label="Note for this batch"
+         enterkeyhint="done" autocomplete="off" autocorrect="off" data-enter-blur>
+  <button type="button" class="bt-edit" data-edit-note aria-label="Edit the note">{{ icon("pencil", 18) }}</button>
+  <button type="button" class="bt-done" data-done-note aria-label="Done">{{ icon("check", 20) }}</button>
+  <button type="button" class="bt-edit bt-del" data-show="delete-dialog" aria-label="Delete this batch">{{ icon("trash", 18) }}</button>
+</form>
+<p class="muted bt-line">{% if trade %}&#8644; <b>{{ trade.with }}</b> &middot; {% endif %}{% if batch.language != "auto" %}{{ lang_tag(batch.language) }} {% endif %}{{ batch.created_at | weekday_date }} &middot; {{ batch.created_at | clock }}{% if batch.created_by_name %} &middot; {{ batch.created_by_name }}{% endif %}</p>
 {% if problem %}<p class="banner">{{ problem }}</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-{% if added %}<p class="banner ok-banner">Added to your cards.</p>{% endif %}
-{% if finished %}<p class="banner ok-banner">Trade finished. Your stash is up to date.</p>{% endif %}
-{% if trade %}{% include "_trade_sum.html" %}{% endif %}
-
-{% set purchase = purchases | selectattr("id", "equalto", batch.purchase_id) | first if batch.purchase_id else None %}
-{% set binder = binders | selectattr("id", "equalto", (batch.binder | int) if batch.binder and batch.binder != "new" else -1) | first %}
-{% set came = batch.came or "none" %}
-{% if not trade %}
-<button type="button" class="bt-from" data-open-sheet="from-sheet">
-  <span>From: <b>{% if came == "add" and purchase %}{{ purchase.label }}{% elif came == "new" %}New purchase{% if batch.new_label %} &middot; {{ batch.new_label }}{% endif %}{% else %}Not a purchase{% endif %}</b></span>
-  <span>&middot; Binder: <b>{% if batch.binder == "new" %}{{ batch.new_binder }} (new){% elif binder %}{{ binder.name }}{% else %}none{% endif %}</b></span>
-  <span class="muted">&rsaquo;</span>
-</button>
-
-<div class="bt-sum">
-  <span><span data-sum>{{ counts.photos }} photo{{ "s" if counts.photos != 1 }} &middot; {{ counts.checked }} checked</span>
-    <span class="amber" data-needs{% if not counts.needs_match %} hidden{% endif %}>&middot; {{ counts.needs_match }} need{{ "s" if counts.needs_match == 1 }} a match</span></span>
-  <button type="button" class="linkish" data-open-sheet="all-sheet">Set for all &rsaquo;</button>
-</div>
-{% endif %}
-
 <noscript>
   <form method="post" action="/scans/{{ batch.id }}/photos" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap">
     <input type="file" name="photos" accept="image/*" multiple required><button>Upload</button>
   </form>
 </noscript>
-<p id="upload-status" class="muted" style="font-size:13px;min-height:1.4em;margin:4px 0"></p>
+<p id="upload-status" class="muted bt-status"></p>
+<div id="bt-live" data-rev="{{ rev }}"{% if trade %} class="side-{{ side }}"{% endif %}>{% include "_batch_live.html" %}</div>
+{% if trade %}<p class="vh" role="status" id="bt-said"></p>{% endif %}
 
-{% set grid = items | selectattr("status", "in", ("waiting", "reading", "picture_waiting", "picture_searching", "ready", "nomatch", "failed", "picture_ready")) | list %}
-{% set done = items | selectattr("status", "equalto", "added") | list %}
-{% set deleted = items | selectattr("status", "equalto", "skipped") | list %}
-<div id="scan-list" data-rev="{{ rev }}"{% if trade %} data-show="{{ trade.side }}"{% endif %}>
-  <div class="bgrid" id="grid">{% for s in grid %}{% include "_scan_item.html" %}{% endfor %}</div>
-  <p class="muted" id="scan-empty"{% if grid %} hidden{% endif %}>No photos yet. Tap the camera button to start.</p>
-  <details class="bfold" id="fold-added"{% if not done %} hidden{% endif %}>
-    <summary>Added &middot; <span data-n>{{ done | length }}</span> <span class="muted">&rsaquo;</span></summary>
-    <div class="bfold-rows" id="rows-added">{% for s in done %}{% include "_scan_item.html" %}{% endfor %}</div>
-  </details>
-  <details class="bfold" id="fold-deleted"{% if not deleted %} hidden{% endif %}>
-    <summary>Deleted scans &middot; <span data-n>{{ deleted | length }}</span> <span class="muted">&rsaquo;</span></summary>
-    <div class="bfold-rows" id="rows-deleted">{% for s in deleted %}{% include "_scan_item.html" %}{% endfor %}</div>
-  </details>
-</div>
-
-<form method="post" action="/scans/{{ batch.id }}/delete" id="delete-batch" hidden
-      data-confirm="Delete this batch? Photos you haven't added, and deleted scans, are deleted. Cards you already added stay."
-     ></form>
+{# Delete: the trash beside the pencil asks first (4 Dec). #}
+<dialog class="ds-dialog" id="delete-dialog" aria-labelledby="delete-h" data-backdrop-close>
+  <div class="dlg-ic danger">{{ icon("trash", 24) }}</div>
+  <h2 id="delete-h">Delete this batch?</h2>
+  <p>Photos you haven't added go, and so do its deleted scans. Cards you already added stay in My Stash.</p>
+  <form method="post" action="/scans/{{ batch.id }}/delete" id="delete-batch" class="dlg-acts"><button class="danger">Delete batch</button><button type="button" class="quiet" data-dialog-close>Cancel</button></form>
+</dialog>
 <form method="post" action="/scans/{{ batch.id }}/add" id="add-form" hidden></form>
 
-{# Scan more is a round camera button above the tab bar. #}
-<button type="button" id="open-cam" class="cam-fab" aria-label="Scan more" title="Scan more">{{ icon("camera", 26) }}</button>
-<dialog class="ds-dialog" id="leave-dialog" aria-labelledby="leave-h">
-  <div class="dlg-ic warn">{{ icon("warning", 24) }}</div>
-  <h2 id="leave-h" data-leave-n>Photos are still sending</h2>
-  <p>They're saved on this phone. If you leave, they'll finish sending the next time you open this batch.</p>
-  <div class="dlg-acts"><button type="button" data-stay>Stay until done</button><button type="button" class="quiet" data-go>Leave, finish later</button></div>
-</dialog>
 <div class="review-bar bt-bar" id="review-bar">
-  <div class="rb-acts">
-    {% if trade %}
-    <button type="button" class="go pop" data-open-sheet="finish-sheet"{% if not (trade.mine or trade.theirs) %} disabled{% endif %}>Finish trade</button>
-    {% else %}
-    <button type="submit" form="add-form" class="go pop" data-add-all data-heavy="Adding {{ counts.to_add }} card{{ 's' if counts.to_add != 1 }} to your collection…"{% if not counts.to_add %} disabled{% endif %}>Add {{ counts.to_add }} to My Stash</button>
-    {% endif %}
-  </div>
+  <div class="rb-acts"><span id="bt-foot">{% include "_batch_foot.html" %}</span>
+    <button type="button" id="open-cam" class="bt-cam{% if trade %} s-{{ side }}{% endif %}" aria-label="Scan more" title="Scan more"{% if trade and side == "theirs" and guest_adding %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>
 </div>
 
 {% if trade %}
-{% from "_macros.html" import condition_badge %}
-{# Compare both sides: each side's cards with their prices, and the difference. #}
-<dialog class="sheet" id="compare-sheet" aria-label="Compare both sides">
-  <div class="sheet-head"><h2>Trade with {{ trade.with }}</h2>{{ x_close("this.closest('dialog').close()") }}</div>
+{# Invite (#62, wireframe 13): the other person joins on their own phone with the QR code and the code. #}
+<dialog class="sheet invite-sheet" id="invite-sheet" aria-label="Invite {{ trade.with }}"{% if open_invite %} data-open{% endif %}>
+  <div class="sheet-head"><h2>Invite {{ trade.with }}</h2>{{ x_close("this.closest('dialog').close()") }}</div>
   <div class="sheet-body">
-    {% for key, label, rows in (("mine", "Your cards", trade.mine), ("theirs", trade.with ~ "'s cards", trade.theirs)) %}
-    {% set x = trade.totals[key] %}
-    <div class="panel tr-list" style="padding:8px 14px">
-      <div class="tr-head" style="border:0;padding:0"><b>{{ label }} &middot; {{ x.cards }}</b><b>{{ x.total | money }}{% if x.no_price %} <span class="amber" style="font-size:12px">+ {{ x.no_price }} no price</span>{% endif %}</b></div>
-      {% for r in rows %}{% set g = r.guesses[0] %}
-      <div><span><b>{{ en_name(g.name, g.lang or "en").en }}</b><div class="muted" style="font-size:12px">{{ g.set_name }} #{{ g.number }}{% if r.tile and r.tile.label %} &middot; {{ r.tile.label }}{% endif %} &middot; {{ r.condition or "NM" }}{% if (r.quantity or 1) > 1 %} &middot; &times;{{ r.quantity }}{% endif %}</div>
-        {% if key == "mine" %}<div class="muted" style="font-size:12px">{% if r.owned %}In stash &times;{{ r.owned }}{% else %}Not in your stash{% endif %}</div>{% endif %}</span>
-        <span>{% if r.tile and r.tile.price is not none %}{{ (r.tile.price * r.tile.quantity) | money }}{% elif r.tile and r.tile.known %}No price{% else %}&hellip;{% endif %}</span></div>
-      {% else %}<p class="muted" style="margin:6px 0">No cards yet.</p>{% endfor %}
-    </div>
-    {% endfor %}
-    {% set d = trade.totals.difference %}
-    <p style="margin:0;text-align:center">{% if d > 0 %}{{ trade.with }}'s cards are worth <b>{{ d | money }} more</b>{% elif d < 0 %}{{ trade.with }}'s cards are worth <b>{{ (-d) | money }} less</b>{% else %}Both sides are worth the same{% endif %}</p>
-    <button type="button" class="go pop" data-open-sheet="finish-sheet" data-dialog-close>Finish trade</button>
+    {% if invite %}
+    <img class="iv-qr" src="/scans/{{ batch.id }}/invite/qr.svg?i={{ invite.id }}" alt="QR code for the invite link" width="200" height="200">
+    {% if invite_code %}
+    <p class="muted iv-help">{{ trade.with }} scans this, then types the code</p>
+    <div class="iv-code" aria-label="Code {{ invite_code }}">{% for ch in invite_code %}{% if ch == "-" %}<span class="iv-dash">-</span>{% else %}<span>{{ ch }}</span>{% endif %}{% endfor %}</div>
+    {% else %}
+    <p class="muted iv-help">The code shows only on the phone that made the invite. Make a new invite to see a code here.</p>
+    {% endif %}
+    <form method="post" action="/scans/{{ batch.id }}/invite/add" class="iv-row">
+      <label class="iv-switch"><span>{{ trade.with }} can add to their side</span>
+        <input type="checkbox" name="on" value="1" role="switch"{% if invite.can_add %} checked{% endif %} data-autosubmit></label>
+      <noscript><button>Save</button></noscript>
+    </form>
+    <div class="iv-row"><span class="muted">{{ trade.with }}</span>
+      <span data-guest-state>{% if guest_connected %}<i class="iv-dot on"></i>Connected{% elif guest_joined %}<i class="iv-dot"></i>Joined, not looking now{% else %}<i class="iv-dot"></i>Not joined yet{% endif %}</span></div>
+    <p class="muted iv-help">Works on one phone. Ends at {{ invite.expires_at | clock }}, or when the trade is finished or deleted.</p>
+    <button type="button" class="quiet iv-wide" data-copy-link="{{ invite_link }}">Copy link</button>
+    <form method="post" action="/scans/{{ batch.id }}/invite" data-confirm="Make a new invite? This one stops, and {{ trade.with }} needs the new code."><button class="link-danger iv-wide">New invite (this one stops)</button></form>
+    {% else %}
+    <p class="iv-help">{{ trade.with }} joins on their own phone: they scan a QR code and type a 6-character code. They see both sides, every price and the photos taken, add their own cards and agree. It works on one phone for 4 hours.</p>
+    <p class="muted iv-help">Their phone needs to reach this app over the internet.</p>
+    <form method="post" action="/scans/{{ batch.id }}/invite"><button class="iv-wide">Make an invite</button></form>
+    {% endif %}
   </div>
-</dialog>
-
-{# Finish trade: a warning when cards have no price, a binder for each of their cards (None unless picked),
-   and how many of your cards leave the stash. #}
-<dialog class="sheet" id="finish-sheet" aria-label="Finish trade">
-  <form method="post" action="/scans/{{ batch.id }}/finish" data-heavy="Finishing the trade…">
-    <div class="sheet-head"><h2>Finish trade with {{ trade.with }}</h2></div>
-    <div class="sheet-body">
-      {% set no_price = trade.totals.mine.no_price + trade.totals.theirs.no_price %}
-      {% if no_price %}<p class="banner tr-warn">{{ icon("warning", 16) }} <b>{{ no_price }} card{{ "s have" if no_price != 1 else " has" }} no price</b></p>{% endif %}
-      {% for p in trade.problems %}<p class="error" style="margin:0">{{ p }}</p>{% endfor %}
-      {% if trade.theirs %}
-      <div><b>{{ trade.with }}'s {{ trade.theirs | length }} card{{ "s" if trade.theirs | length != 1 }} join your stash.</b> <span class="muted" style="font-size:13px">Pick a binder for each, or leave None.</span>
-        <label class="tr-binder tr-all"><span class="muted">All of them</span>
-          <select data-binder-all aria-label="Binder for all of them"><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
-        {% for r in trade.theirs %}{% set g = r.guesses[0] %}
-        <label class="tr-binder"><span><b>{{ en_name(g.name, g.lang or "en").en }}</b> <span class="muted" style="font-size:12px">#{{ g.number }}</span></span>
-          <select name="binder-{{ r.id }}" aria-label="Binder for {{ g.name }}"><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
-        {% endfor %}
-      </div>
-      {% endif %}
-      <p style="margin:0;font-size:14px"><b>Cards leaving your stash: {{ trade.leaving }}</b></p>
-      <div class="cam-sheet-acts"><button type="button" class="quiet" data-dialog-close>Back</button>
-        <button{% if trade.problems or not (trade.theirs or trade.mine) %} disabled{% endif %}>Finish</button></div>
-    </div>
-  </form>
 </dialog>
 {% endif %}
 
@@ -166,79 +106,25 @@
           <label class="chip"><input type="radio" name="to_binder" value="new"{% if batch.binder == "new" %} checked{% endif %}>+ New binder</label>
         </div>
         <input name="new_binder" maxlength="40" value="{{ batch.new_binder or '' }}" placeholder="New binder name" aria-label="New binder name" data-new-binder{% if batch.binder != "new" %} hidden{% endif %} style="margin-top:8px;width:100%">
-        <p class="muted" style="font-size:13px;margin:6px 0 0">Every card added goes in it. A card can be left out with In the binder in its card view.</p>
       </div>
       <button>Done</button>
     </div>
   </form>
 </dialog>
 
-{# Set for all #}
-<dialog class="sheet" id="all-sheet" aria-label="Set for all">
-  <form method="post" action="/scans/{{ batch.id }}/set-all" hx-post="/scans/{{ batch.id }}/set-all" hx-swap="none">
-    <div class="sheet-head"><h2>Set for all</h2>{{ x_close("this.closest('dialog').close()") }}</div>
-    <div class="sheet-body">
-      <p class="muted" style="margin:0;font-size:14px">For every card with a match that isn't added yet. Leave one blank to keep each card's own.</p>
-      <div><b>Condition</b>{{ condition_chips(conditions, "") }}</div>
-      <label><b>Paid each</b> <input name="paid" placeholder="Not set" inputmode="decimal" style="width:8em"></label>
-      <button>Set for all</button>
-    </div>
-  </form>
-</dialog>
-
-{# Add N with cards that haven't been checked #}
+{# Add N with cards that haven't been answered, or that have no price yet #}
 <dialog class="sheet" id="unchecked-sheet" aria-label="Cards not checked">
   <div class="sheet-head"><h2>Add to My Stash</h2>{{ x_close("this.closest('dialog').close()") }}</div>
   <div class="sheet-body">
     <p style="margin:0" data-unchecked-text></p>
-    <div class="bt-mini" data-unchecked-pics></div>
-    <div class="cam-sheet-acts"><button type="button" class="quiet" data-check-first>Check them first</button><button type="submit" form="add-form" data-add-anyway>Yes, add all</button></div>
+    <div class="cam-sheet-acts"><a class="btn quiet" href="/scans/{{ batch.id }}/review?pile=review" data-check-first>Review them first</a><button type="submit" form="add-form" data-add-anyway>Yes, add all</button></div>
   </div>
 </dialog>
 
-<dialog id="ts" class="ts cvf" aria-label="Card"></dialog>
+{% if undo %}{% include "_undo_bar.html" %}{% endif %}
 
-{# The camera: stays open between shots. Photos stay on the phone until "Add to batch". #}
-<div id="cam" class="cam" hidden role="dialog" aria-label="Camera">
-  <div class="cam-top">
-    {{ x_close("", "Close the camera", "data-cam-close") }}
-    {% if trade %}
-    <span class="seg cam-sides" role="group" aria-label="Which side you're scanning">
-      <button type="button" data-cam-side="mine"{% if trade.side == "mine" %} class="on"{% endif %}>Your cards</button>
-      <button type="button" data-cam-side="theirs"{% if trade.side == "theirs" %} class="on"{% endif %}>{{ trade.with }}'s cards</button></span>
-    {% else %}
-    <span class="cam-lang">Scanning cards</span>
-    {% endif %}
-    <button type="button" class="cam-round" data-torch aria-label="Flash" hidden>{{ icon("flash", 20) }}</button>
-  </div>
-  <div class="cam-view">
-    <video playsinline muted autoplay></video>
-    <div class="cam-guide" aria-hidden="true"></div>
-    <div class="cam-off" data-cam-off-box hidden><p data-cam-off></p>
-      <button type="button" class="pop" data-cam-phone hidden>{{ icon("camera", 18) }} Take photos with the phone camera</button>
-      <button type="button" class="pop" data-cam-retry hidden>{{ icon("camera", 18) }} Turn on the camera</button>
-      <p class="cam-how" data-cam-how hidden>On iPhone: Settings &rsaquo; Apps &rsaquo; Safari &rsaquo; Camera &rsaquo; Allow. On other phones, allow the camera for this site in the browser's settings.</p></div>
-  </div>
-  <p class="cam-hint">Fill the frame. Tilt a little if you see glare.</p>
-  <div class="cam-shots" data-shots></div>
-  <div class="cam-sum"><span><b data-count>0</b> photos taken</span><span data-sum-hint hidden>Tap {{ icon("x", 14) }} to delete and retake</span></div>
-  <div class="cam-bar">
-    <button type="button" class="cam-round lib" data-library aria-label="Add photos from your library">{{ icon("image", 20) }}</button>
-    <button type="button" class="shutter" data-shutter aria-label="Take a photo"></button>
-    <button type="button" class="cam-next" data-add disabled>Add to batch</button>
-  </div>
-  <input type="file" accept="image/*" multiple hidden data-library-input>
-  <input type="file" accept="image/*" capture="environment" hidden data-camera-input>
-  <div class="cam-sheet" data-big hidden>
-    <img alt="Your photo">
-    <div class="cam-sheet-acts"><button type="button" class="quiet" data-big-delete>Delete and retake</button><button type="button" data-big-close>Done</button></div>
-  </div>
-  <div class="cam-sheet ask" data-ask hidden>
-    <p><strong data-ask-text></strong><br><span class="muted">They haven't been added to the batch.</span></p>
-    <div class="cam-sheet-acts"><button type="button" class="quiet danger" data-ask-discard>Discard</button><button type="button" data-ask-keep>Keep taking</button></div>
-  </div>
-</div>
+{% include "_scan_camera.html" %}
 
 <script src="/static/photo-queue.js"></script>
-<script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": batch.id, "toAdd": counts.to_add, "unchecked": counts.unchecked, "delIcon": icon("x", 12) | string, "camera": true if camera else false, "side": trade.side if trade else None} | tojson | forceescape }}"></script>
+<script src="{{ asset("js/scan-batch.js") }}" data-page="{{ {"batch": batch.id, "toAdd": counts.to_add, "unchecked": counts.unchecked, "delIcon": icon("x", 12) | string, "sentIcon": icon("upload", 12) | string, "camera": true if camera else false, "side": side, "rev": rev, "noPrice": value.no_price} | tojson | forceescape }}"></script>
 {% endblock %}

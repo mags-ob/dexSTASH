@@ -1,0 +1,7 @@
+{# #62: the Set box's suggestions; tapping one puts its code in the box and searches again. #}
+{% for st in sets %}
+<button type="button" class="sd-set" data-set-code="{{ st.code }}">
+  <span class="one"><b>{{ st.name }}</b></span>
+  <span class="muted">{{ st.code }}{% if st.lang != "en" %} &middot; {{ st.lang | upper }}{% endif %}{% if st.year %} &middot; {{ st.year }}{% endif %}</span>
+</button>
+{% endfor %}

@@ -94,6 +94,23 @@ If Caddy runs straight on the server rather than in Docker, use `reverse_proxy 1
 
 Then reload Caddy (`sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile`) and open your domain.
 
+### Letting a trade partner in
+
+A trade's Invite link only works if the other person's phone can reach your domain, usually over mobile data. If
+you'd rather keep the rest of the app to your home network, let only the trade pages and the files they load
+through, like this (inside your site's block, before `reverse_proxy`):
+
+```
+@outside {
+    not remote_ip private_ranges
+    not path /t/* /static/*
+}
+respond @outside 403
+```
+
+The trade pages show no part of your stash beyond that trade's cards, and each invite works on one phone for at
+most 4 hours.
+
 ### Home Screen app
 
 On a phone: open it in Safari or Chrome and use **Add to Home Screen** (Account › Add to Home Screen has the steps for each). It opens full screen with the dexSTASH icon and a launch screen.

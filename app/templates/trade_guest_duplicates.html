@@ -1,0 +1,13 @@
+{% extends "public_base.html" %}
+{# The live trade link (#62, 4 Dec): Compare on the other person's phone. Their own sets they settle; yours are look
+   only. #}
+{% block title %}Duplicates &middot; Trade with {{ owner }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/trade-guest.css") }}"><link rel="stylesheet" href="{{ asset("css/scan-duplicates.css") }}">{% endblock %}
+{% block content %}
+<div class="tg-top">
+  <a class="tg-icon" href="/t/{{ token }}?side={{ side }}" aria-label="Back to the trade">&times;</a>
+  <div class="tg-title"><h1>Duplicates</h1><span class="muted">{{ who }}'s cards</span></div>
+</div>
+{% include "_duplicates.html" %}
+{% endblock %}
+{% block footer %}{% include "_guest_footer.html" %}{% endblock %}
