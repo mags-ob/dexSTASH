@@ -13,10 +13,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ app_name }}">
-  {#- The page paints under the clock in both looks, so switching Light / Dark never shows the wrong bar. -#}
-  {# Round 27: Light gets iOS's light status bar (dark clock on white); Dark keeps the see-through one (white clock).
-     iOS reads this when the app is added to the Home Screen, so after switching looks, add it again. #}
-  <meta name="apple-mobile-web-app-status-bar-style" content="{{ 'default' if mode == 'light' else 'black-translucent' }}">
+  {#- The normal status bar in both looks: the page starts below the clock. iOS 26 and later blur the top of a Home Screen
+     app unless a solid bar sits at the very top, and with the see-through bar (black-translucent) the blur always stays,
+     over our header too (#140). iOS reads this when the app is added to the Home Screen, so add it again after a change. -#}
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="/manifest.webmanifest?v={{ asset_version("icon-512.png") }}{% if mode == 'light' %}&amp;mode=light{% endif %}">
   <link rel="preload" href="/static/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="{{ asset("favicon-32.png") }}" type="image/png" sizes="32x32">
