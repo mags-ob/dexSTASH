@@ -57,13 +57,17 @@ main { max-width:560px; }
 .tg-other img { width:100%; border-radius:4px; }
 .tg-search { align-content:center; color:var(--ink); background:var(--accent-soft); border-color:transparent; font-weight:600; }
 .tg-remove { margin:20px 0 8px; }
-.tg-remove summary { color:var(--danger-text); font-weight:500; cursor:pointer; padding:8px 0; }
-.tg-danger { background:var(--danger-text); }
+.tg-danger { width:100%; min-height:46px; background:var(--surface); color:var(--danger-text); font-weight:600;
+             border:1px solid color-mix(in srgb, var(--danger-text) 45%, var(--line)); }
+/* Buttons look like buttons and press in when tapped (4 Dec). */
+.tg-other, .tg-danger, .tg-skip { box-shadow:0 1px 0 var(--line), 0 1px 3px rgba(0,0,0,.08); transition:transform 100ms ease, box-shadow 100ms; }
+.tg-other:active, .tg-danger:active, .tg-skip:active { transform:translateY(1px) scale(.97); box-shadow:none; }
+@media (prefers-reduced-motion: reduce) { .tg-other:active, .tg-danger:active, .tg-skip:active { transform:none; } }
 .tg-foot { position:fixed; z-index:6; left:0; right:0; bottom:0; display:flex; gap:10px; justify-content:center;
            padding:12px 16px max(12px, env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); }
 .tg-foot form { margin:0; display:contents; }
-.tg-skip { flex:0 0 34%; max-width:180px; min-height:50px; }
-.tg-foot .tg-go { flex:1; max-width:360px; width:auto; }
+.tg-skip { flex:1 1 0; min-width:0; max-width:150px; min-height:50px; background:var(--surface); color:var(--fg); border:1px solid var(--line); }
+.tg-foot .tg-go { flex:1.4 1 0; min-width:0; max-width:360px; width:auto; }
 body:has(.tg-foot) main { padding-bottom:110px; }
 /* Find */
 .tg-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
