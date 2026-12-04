@@ -1307,35 +1307,64 @@ def scan_typed_price(scan_id: int, price: str = Form(""), remove: str = Form("")
     return RedirectResponse(back, status_code=303)
 
 
-@router.get("/scans/{batch_id}/duplicates")
-def scan_duplicates(request: Request, batch_id: int, side: str = "", n: int = 0, user=Depends(current_user)):
-    """Compare (#62): one duplicate set at a time, the match and every photo of it. The batch when none are left."""
-    batch = _scan_batch_or_404(user, batch_id)
-    sets = scans.duplicate_sets(conn, batch, _side(batch, side))
+def duplicates_context(batch: dict, side: str | None, n: int) -> dict | None:
+    """Compare's page (#62) for one side: the set at n with its match, photos, dropped photos and Keep N. None when
+    no sets are left. Shared by your phone and the other person's."""
+    sets = scans.duplicate_sets(conn, batch, side)
     if not sets:
-        return RedirectResponse(_batch_url(batch) + (f"?side={_side(batch, side)}" if scans.is_trade(batch) else ""),
-                                status_code=303)
+        return None
     n = max(0, min(n, len(sets) - 1))
     members = sets[n]
     first = next(s for s in members if s["status"] in scans.OPEN)
-    tile = _tile(first, batch)
-    removed = [s for s in scans.pile_rows(conn, batch, _side(batch, side))["removed"]
+    removed = [s for s in scans.pile_rows(conn, batch, side)["removed"]
                if scans.match_card_id(s, batch) == scans.match_card_id(first, batch)]
+    return {"members": members, "removed": removed, "n": n, "sets": len(sets), "first": first,
+            "tile": _tile(first, batch), "side": side, "thumb": _thumb(first, batch),
+            "numbers": {s["id"]: i + 1 for i, s in enumerate(scans.batch_scans(conn, batch["id"]))},
+            "keep": sum((s["quantity"] or 1) for s in members if s["status"] == "added")
+                    + sum(1 for s in members if s["status"] in scans.OPEN)}
+
+
+def _guest_on(batch: dict, side: str | None) -> bool:
+    """The other person's side while they're on the trade: theirs to settle (4 Dec)."""
+    return side == "theirs" and scans.is_trade(batch) and trade_link.connected(trade_link.open_for(conn, batch["id"]))
+
+
+def _dups_or_409(user, batch_id: int, side: str) -> dict:
+    batch = _scan_batch_or_404(user, batch_id)
+    if _guest_on(batch, _side(batch, side)):
+        raise HTTPException(409, f"{batch['trade_with']} is on the trade now, so their cards are theirs to change.")
+    return batch
+
+
+@router.get("/scans/{batch_id}/duplicates")
+def scan_duplicates(request: Request, batch_id: int, side: str = "", n: int = 0, user=Depends(current_user)):
+    """Compare (#62): one duplicate set at a time, the match and every photo of it. The batch when none are left.
+    The other person's side is look only while they're on the trade."""
+    batch = _scan_batch_or_404(user, batch_id)
+    side = _side(batch, side)
+    ctx = duplicates_context(batch, side, n)
+    if ctx is None:
+        return RedirectResponse(_batch_url(batch) + (f"?side={side}" if scans.is_trade(batch) else ""),
+                                status_code=303)
+    locked = _guest_on(batch, side)
+    dp = {"base": f"/scans/{batch_id}/duplicates", "photo": "/scans/photo/", "change": not locked,
+          "note": f"{batch['trade_with']} is on the trade now, so their cards are theirs to change. You can look."
+                  if locked else None,
+          "keep": f"/scans/{batch_id}/duplicates/keep", "doubt": f"/scans/{batch_id}/duplicates/doubt",
+          "drop": lambda i: f"/scans/item/{i}/skip", "put_back": lambda i: f"/scans/item/{i}/put-back"}
     return templates.TemplateResponse(request, "scan_duplicates.html", {
-        **_scan_item_context(user, None, batch), "members": members, "removed": removed, "n": n, "sets": len(sets),
-        "first": first, "tile": tile, "side": _side(batch, side), "thumb": _thumb(first, batch),
-        "numbers": {s["id"]: i + 1 for i, s in enumerate(scans.batch_scans(conn, batch_id))},
-        "keep": sum((s["quantity"] or 1) for s in members if s["status"] == "added")
-                + sum(1 for s in members if s["status"] in scans.OPEN)})
+        **_scan_item_context(user, None, batch), **ctx, "dp": dp})
 
 
 @router.post("/scans/{batch_id}/duplicates/keep")
 def scan_duplicates_keep(batch_id: int, ids: str = Form(...), keep: int = Form(...), side: str = Form(""), n: int = Form(0),
                          user=Depends(current_user)):
     """Keep N: the set becomes that many copies, counting any already added; the other photos move to Removed."""
-    _scan_batch_or_404(user, batch_id)
+    batch = _dups_or_409(user, batch_id, side)
     wanted = {int(i) for i in ids.split(",") if i.isdigit()}
-    members = [s for s in scans.batch_scans(conn, batch_id) if s["id"] in wanted]
+    members = [s for s in scans.batch_scans(conn, batch_id) if s["id"] in wanted
+               and (not scans.is_trade(batch) or scans.side_of(s) == _side(batch, side))]
     if not members or keep < 1:
         raise HTTPException(400, "Keep at least one.")
     scans.keep_copies(conn, members, keep)
@@ -1347,7 +1376,7 @@ def scan_duplicates_doubt(batch_id: int, scan: int = Form(...), side: str = Form
                           user=Depends(current_user)):
     """Not this card: the photo picked in the set goes to To review; back to the duplicates."""
     _scan_batch_or_404(user, batch_id)
-    found = _scan_or_404(user, scan)
+    found = _changeable_or_409(user, scan)
     if found["batch_id"] != batch_id:
         raise HTTPException(404)
     scans.doubt(conn, found)

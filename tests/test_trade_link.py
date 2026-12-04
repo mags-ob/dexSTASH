@@ -455,3 +455,107 @@ def test_while_the_guest_is_on_their_cards_are_theirs_to_change(client, monkeypa
     r = client.post(f"/scans/item/{theirs}/save", data={"variant": "normal", "condition": "LP", "quantity": 1},
                     follow_redirects=False)
     assert r.status_code == 303 and scans.get_scan(main.conn, owner, theirs)["condition"] == "LP"
+
+
+def test_the_guest_settles_their_own_duplicates_and_looks_at_yours(client, monkeypatch):
+    """Amended 4 Dec: Duplicates shows on their phone. They drop a repeat snap, put it back, say Not this card and
+    Keep N on their own side; your side's sets are look only for them and refuse their changes."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _prices(monkeypatch, {"t1-1": 1.0, "t1-2": 2.0})
+    a, b, c = (_row(batch, card="t1-2", side="theirs") for _ in range(3))
+    m1, m2 = (_row(batch, card="t1-1", side="mine") for _ in range(2))
+    main.conn.execute("UPDATE scans SET photo = 'abcdef0123456789.jpg' WHERE batch_id = ?", (batch["id"],))
+    main.conn.commit()  # a photo, so a dropped one can be put back
+    guest = _guest(token, code)
+    live = guest.get(f"/t/{token}/live?since=0").json()["html"]
+    assert f'href="/t/{token}/duplicates?side=theirs"' in live and "Duplicates" in live
+    page = guest.get(f"/t/{token}/duplicates?side=theirs").text
+    assert "Same card, 3 photos" in page and "Keep 3" in page and f"/t/{token}/photo/{a}?v=" in page
+    assert "/scans/" not in page.replace(f"/t/{token}", "")
+    here = f"/t/{token}/duplicates?n=0&side=theirs"
+    assert guest.post(f"/t/{token}/duplicates/drop", data={"scan": c}, follow_redirects=False).headers["location"] == here
+    assert scans.get_scan(main.conn, owner, c)["status"] == "skipped"
+    guest.post(f"/t/{token}/duplicates/put-back", data={"scan": c})
+    assert scans.get_scan(main.conn, owner, c)["status"] != "skipped"
+    guest.post(f"/t/{token}/duplicates/doubt", data={"scan": c})
+    assert scans.pile_of(scans.get_scan(main.conn, owner, c)) == "review"
+    guest.post(f"/t/{token}/duplicates/keep", data={"ids": f"{a},{b}", "keep": 2})
+    assert scans.get_scan(main.conn, owner, a)["quantity"] == 2 and scans.get_scan(main.conn, owner, b)["status"] == "skipped"
+    mine = guest.get(f"/t/{token}/duplicates?side=mine").text
+    assert "Same card, 2 photos" in mine and "Keep 2" not in mine and "duplicates/drop" not in mine
+    assert guest.post(f"/t/{token}/duplicates/drop", data={"scan": m1}).status_code == 404
+    guest.post(f"/t/{token}/duplicates/keep", data={"ids": f"{m1},{m2}", "keep": 1})
+    assert scans.get_scan(main.conn, owner, m2)["status"] != "skipped"
+
+
+def test_while_the_guest_is_on_their_duplicates_are_look_only_for_you(client, monkeypatch):
+    """Amended 4 Dec: while they're on, your Compare page for their side is look only and refuses changes."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _prices(monkeypatch, {"t1-2": 2.0})
+    a, b = (_row(batch, card="t1-2", side="theirs") for _ in range(2))
+    guest = _guest(token, code)
+    guest.get(f"/t/{token}/live?since=0")
+    page = client.get(f"/scans/{batch['id']}/duplicates?side=theirs").text
+    assert "is on the trade now" in page and "Keep 2" not in page and "/skip" not in page
+    r = client.post(f"/scans/{batch['id']}/duplicates/keep", data={"ids": f"{a},{b}", "keep": 1, "side": "theirs"})
+    assert r.status_code == 409 and scans.get_scan(main.conn, owner, b)["status"] != "skipped"
+    assert client.post(f"/scans/{batch['id']}/duplicates/doubt", data={"scan": a, "side": "theirs"}).status_code == 409
+    main.conn.execute("UPDATE trade_invites SET seen_at = ? WHERE batch_id = ?",
+                      (clock.since(trade_link.timedelta(seconds=20)), batch["id"]))
+    main.conn.commit()
+    assert "Keep 2" in client.get(f"/scans/{batch['id']}/duplicates?side=theirs").text
+
+
+def test_a_chinese_or_japanese_match_shows_its_set_in_english_or_by_code(client, monkeypatch):
+    """4 Dec: scan and trade pages show a Japanese or Chinese card's set by its English name (as the names setting
+    says) or else its printed code, never its own name alone unless Original only is picked."""
+    from app import english
+    owner, batch, token, code = _invite(client, monkeypatch)
+    main.conn.execute("INSERT OR REPLACE INTO sets (set_id, language, name, printed_total, total, english_name) VALUES ('zh-cn:CS5aC', 'zh-cn', '凤王之羽', 1, 1, 'Ho-Oh Feathers')")
+    main.conn.commit()
+    monkeypatch.setattr(english, "_labels", None)  # put back afterwards, so later tests start fresh
+    assert web._scan_set("CS5aC", "凤王之羽", "zh-cn") == "Ho-Oh Feathers · 凤王之羽"
+    english.set_shown(main.conn, "english")
+    assert web._scan_set("CS5aC", "凤王之羽", "zh-cn") == "Ho-Oh Feathers"
+    assert web._scan_set("SV9a", "熱風のアリーナ", "ja") == "SV9a"
+    assert web._scan_set("CSV2C", "无名", "zh-cn") == "Scarlet & Violet 2C"
+    english.set_shown(main.conn, "original")
+    assert web._scan_set("SV9a", "熱風のアリーナ", "ja") == "熱風のアリーナ"
+    english.set_shown(main.conn, "english")
+    _prices(monkeypatch, {})
+    scan = _row(batch, card="t1-2", side="theirs")
+    guesses = [{"id": "CS5aC-001", "number": "001", "name": "凤王", "image": None, "set_id": "CS5aC",
+                "set_name": "凤王之羽", "score": 5, "sure": True, "lang": "zh-cn"}]
+    main.conn.execute("UPDATE scans SET guesses_json = ? WHERE id = ?", (web.json.dumps(guesses), scan))
+    main.conn.commit()
+    guest = _guest(token, code)
+    page = guest.get(f"/t/{token}/item/{scan}?open=1&pile=matched").text
+    assert "Ho-Oh Feathers" in page and "凤王之羽" not in page
+
+
+def test_the_guest_sees_a_mainland_chinese_match_picture_for_this_trade_only(client, monkeypatch):
+    """4 Dec: a mainland Chinese card's picture reaches the guest through their own link, only for a card matched
+    to a photo in this trade."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    _prices(monkeypatch, {})
+    main.conn.execute("INSERT OR REPLACE INTO sets (set_id, language, name, printed_total, total) "
+                      "VALUES ('zh-cn:CSV1C', 'zh-cn', '精灵球礼盒', 24, 24)")
+    main.conn.execute("INSERT OR REPLACE INTO cards (id, set_id, name, number, image_url, sort_number, is_main_set) "
+                      "VALUES ('zh-cn:CSV1C-007', 'zh-cn:CSV1C', '帝牙卢卡', '007', '/chs-img/12/345', 7, 1)")
+    main.conn.commit()
+    scan = _row(batch, card="t1-2", side="theirs")
+    guesses = [{"id": "CSV1C-007", "number": "007", "name": "帝牙卢卡", "image": "/chs-img/12/345", "set_id": "CSV1C",
+                "set_name": "精灵球礼盒", "score": 5, "sure": True, "lang": "zh-cn"}]
+    main.conn.execute("UPDATE scans SET guesses_json = ? WHERE id = ?", (web.json.dumps(guesses), scan))
+    main.conn.commit()
+    sent = []
+
+    async def fake(collection_id, number, keep):
+        sent.append((collection_id, number))
+        return b"\xff\xd8jpeg"
+    monkeypatch.setattr(link_pages.picture_pages, "_chs_download", fake)
+    guest = _guest(token, code)
+    page = guest.get(f"/t/{token}/item/{scan}?open=1&pile=matched").text
+    assert f'src="/t/{token}/chs-img/12/345"' in page
+    assert guest.get(f"/t/{token}/chs-img/12/345").status_code == 200 and sent == [("12", "345")]
+    assert guest.get(f"/t/{token}/chs-img/12/999").status_code == 404

@@ -42,7 +42,7 @@
       <summary class="ag-line"><span class="muted">A binder for each card</span><span class="muted">&rsaquo;</span></summary>
       {% for r in theirs %}{% set g = r.guesses[0] %}
       <label class="ag-card"><span class="one"><b>{{ en_name(g.name, g.lang or "en").en }}</b> <span class="muted">#{{ g.number }}</span></span>
-        <select name="binder-{{ r.id }}" aria-label="Binder for {{ g.name }}"><option value="">Same as all</option><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+        <select name="binder-{{ r.id }}" aria-label="Binder for {{ en_name(g.name, g.lang or "en").en }}"><option value="">Same as all</option><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
       {% endfor %}
     </details>
     {% endif %}

@@ -16,8 +16,9 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import auth, card_pictures, inventory, scans, settings, trade_link
+from .. import auth, card_pictures, catalog, inventory, scans, settings, trade_link
 from ..web import _Route, _ensure_card, _in_thread, _picture_reply, conn, current_user, log, SECRET_KEY, templates
+from . import pictures as picture_pages
 from . import scans as scan_pages
 
 router = APIRouter(route_class=_Route)
@@ -110,6 +111,8 @@ def _guest_url(url: str | None, token: str | None) -> str | None:
         return url
     if token and (url or "").startswith(SAVED_PICTURES):
         return f"/t/{token}/card-picture/{url[len(SAVED_PICTURES):]}"
+    if token and re.fullmatch(r"/chs-img/\d+/\d+", url or ""):  # a mainland Chinese card's picture (4 Dec)
+        return f"/t/{token}{url}"
     return None
 
 
@@ -431,6 +434,21 @@ def trade_guest_card_picture(request: Request, token: str, name: str):
     return _picture_reply(path, {"Cache-Control": "private, max-age=86400"})
 
 
+@router.get("/t/{token}/chs-img/{collection_id}/{number}")
+async def trade_guest_chs_picture(request: Request, token: str, collection_id: str, number: str):
+    """A mainland Chinese card's picture, only for a card matched to a photo in this trade."""
+    invite, batch, refusal = _guest(request, token)
+    url = f"/chs-img/{collection_id}/{number}"
+    if refusal or not re.fullmatch(r"\d+", collection_id) or not re.fullmatch(r"\d+", number):
+        raise HTTPException(404)
+    ids = {g["id"] if ":" in g["id"] else catalog.local_id(g.get("lang") or scans.lang_of(s, batch), g["id"])
+           for s in scans.batch_scans(conn, batch["id"]) for g in s["guesses"] if g.get("id")}
+    if not ids or conn.execute(f"SELECT 1 FROM cards WHERE image_url = ? AND id IN ({','.join('?' * len(ids))})",
+                               (url, *ids)).fetchone() is None:
+        raise HTTPException(404)
+    return await picture_pages.chs_picture(collection_id, number, user=None)
+
+
 @router.post("/t/{token}/agree")
 def trade_guest_agree(request: Request, token: str, rev: int = Form(0)):
     """The other person agrees to the trade as they saw it. A change since (rev) asks them to look again."""
@@ -444,6 +462,95 @@ def trade_guest_agree(request: Request, token: str, rev: int = Form(0)):
         trade_link.agree(conn, batch["id"], GUEST_SIDE, rev)
     log.info("trade %s: the other person agreed", batch["id"])
     return RedirectResponse(f"/t/{token}", status_code=303)
+
+
+# --- guest side: duplicates -------------------------------------------------------------
+
+def _dups_url(token: str, side: str, n: int) -> str:
+    return f"/t/{token}/duplicates?n={n}&side={side}"
+
+
+@router.get("/t/{token}/duplicates")
+def trade_guest_duplicates(request: Request, token: str, side: str = "", n: int = 0):
+    """Compare on the other person's phone (#62, 4 Dec): they settle their own side's duplicates; yours are look
+    only. The trade when none are left."""
+    invite, batch, refusal = _guest(request, token)
+    if refusal == "code":
+        return _code_page(request, token, batch)
+    if refusal:
+        return refusal
+    side = side if side in scans.SIDES else GUEST_SIDE
+    ctx = scan_pages.duplicates_context(batch, side, n)
+    if ctx is None:
+        return RedirectResponse(f"/t/{token}?side={side}", status_code=303)
+    ctx["thumb"] = _guest_thumb(ctx["thumb"], token)
+    base = f"/t/{token}/duplicates"
+    change = side == GUEST_SIDE and bool(invite["can_add"])
+    dp = {"base": base, "photo": f"/t/{token}/photo/", "change": change, "note": None,
+          "keep": f"{base}/keep", "doubt": f"{base}/doubt",
+          "drop": lambda i: f"{base}/drop", "put_back": lambda i: f"{base}/put-back"}
+    return _public(request, "trade_guest_duplicates.html", {
+        **ctx, "dp": dp, "batch": batch, "token": token, "owner": _owner_name(batch),
+        "who": batch["trade_with"] if side == GUEST_SIDE else _owner_name(batch),
+        "slang": scans.lang_of({}, batch)})
+
+
+def _guest_dup(request: Request, token: str, scan_id: int):
+    """(batch, scan) for a change on the guest's Compare page: their own side only, with "can add" on."""
+    invite, batch, refusal = _guest(request, token, adding=True)
+    if refusal:
+        return None, None, (refusal if refusal != "code" else RedirectResponse(f"/t/{token}", status_code=303))
+    return batch, _trade_scan(batch, scan_id), None
+
+
+@router.post("/t/{token}/duplicates/keep")
+def trade_guest_dups_keep(request: Request, token: str, ids: str = Form(...), keep: int = Form(...), n: int = Form(0)):
+    """Keep N on one of their own sets."""
+    invite, batch, refusal = _guest(request, token, adding=True)
+    if refusal:
+        return refusal if refusal != "code" else RedirectResponse(f"/t/{token}", status_code=303)
+    wanted = {int(i) for i in ids.split(",") if i.isdigit()}
+    members = [s for s in scans.batch_scans(conn, batch["id"]) if s["id"] in wanted and scans.side_of(s) == GUEST_SIDE]
+    if not members or keep < 1:
+        raise HTTPException(400, "Keep at least one.")
+    with trade_link.lock:
+        scans.keep_copies(conn, members, keep)
+    log.info("trade %s: the other person settled a duplicate", batch["id"])
+    return RedirectResponse(_dups_url(token, GUEST_SIDE, n), status_code=303)
+
+
+@router.post("/t/{token}/duplicates/doubt")
+def trade_guest_dups_doubt(request: Request, token: str, scan: int = Form(...), n: int = Form(0)):
+    """Not this card: their photo goes back to To review."""
+    batch, found, refusal = _guest_dup(request, token, scan)
+    if refusal:
+        return refusal
+    with trade_link.lock:
+        scans.doubt(conn, found)
+    return RedirectResponse(_dups_url(token, GUEST_SIDE, n), status_code=303)
+
+
+@router.post("/t/{token}/duplicates/drop")
+def trade_guest_dups_drop(request: Request, token: str, scan: int = Form(...)):
+    """✕: their photo is a repeat snap and leaves the trade (the arrow puts it back)."""
+    batch, found, refusal = _guest_dup(request, token, scan)
+    if refusal:
+        return refusal
+    with trade_link.lock:
+        scans.skip(conn, found)
+    log.info("trade %s: the other person removed a photo", batch["id"])
+    return RedirectResponse(_dups_url(token, GUEST_SIDE, 0), status_code=303)
+
+
+@router.post("/t/{token}/duplicates/put-back")
+def trade_guest_dups_put_back(request: Request, token: str, scan: int = Form(...)):
+    """The arrow on a dropped photo: it's back in the set."""
+    batch, found, refusal = _guest_dup(request, token, scan)
+    if refusal:
+        return refusal
+    with trade_link.lock:
+        scans.put_back(conn, found)
+    return RedirectResponse(_dups_url(token, GUEST_SIDE, 0), status_code=303)
 
 
 # --- guest side: reviewing their own photos ---------------------------------------------

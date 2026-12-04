@@ -19,8 +19,8 @@
   <div class="rv-others">
     {% for o in others[:4] %}
     <button type="button" class="rv-other" hx-post="{{ item }}/match" hx-vals='{"src": "{{ o.src }}", "pick": {{ o.pick }}, "pile": "{{ pile }}"}' hx-target="#ts" hx-swap="innerHTML"
-            aria-label="Use {{ o.name }} #{{ o.number }}">
-      <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), o.name, o.number, small=True, caption=False) }}</span>
+            aria-label="Use {{ en_name(o.name, o.lang or slang).en }} #{{ o.number }}">
+      <span data-pic-id="{{ our_card_id(o.id, o.lang or slang) }}" style="display:contents">{{ card_picture(card_pics(our_card_id(o.id, o.lang or slang), o.image), en_name(o.name, o.lang or slang).en, o.number, small=True, caption=False) }}</span>
       <span class="rv-no">#{{ o.number }}</span><span class="rv-nm one">{{ en_name(o.name, o.lang or slang).en }}</span>
     </button>
     {% endfor %}
@@ -65,7 +65,7 @@
       {% if current %}
         {% set cp = card_pics(our_card_id(current.id, current.lang or slang), current.image) %}
         <button type="button" class="sd-zoom" data-lightbox="{{ big_url(cp) if cp else '' }}" aria-label="Show the card full screen"{% if not cp %} disabled{% endif %}>
-          {{ card_picture(cp, current.name, current.number, caption=False) }}</button>
+          {{ card_picture(cp, en_name(current.name, current.lang or slang).en, current.number, caption=False) }}</button>
         <figcaption>{% if current.by_hand and current.src == "guess" %}<span class="w-ok">Picked by you</span>{% elif current.word %}<span class="w-{{ word_class[current.word] }}">{{ current.word }}</span>{% else %}Another guess{% endif %}</figcaption>
       {% else %}
         <div class="card-ph"><strong>?</strong></div>
@@ -78,7 +78,7 @@
   <div class="rv-who">
     <div style="min-width:0">
       <h2 class="one">{{ en_name(current.name, current.lang or slang).en }}</h2>
-      <div class="muted rv-sub">{{ set_label(current.set_id, current.set_name) }} &middot; <span class="cno">#{{ current.number }}</span>{% if applied %}{% if variant %} &middot; <span data-cv-variant>{{ variants.get(variant, variant) }}</span>{% endif %} &middot; <span data-cv-cond>{{ condition }}</span>{% endif %}</div>
+      <div class="muted rv-sub">{{ scan_set(current.set_id, current.set_name, current.lang or slang) }} &middot; <span class="cno">#{{ current.number }}</span>{% if applied %}{% if variant %} &middot; <span data-cv-variant>{{ variants.get(variant, variant) }}</span>{% endif %} &middot; <span data-cv-cond>{{ condition }}</span>{% endif %}</div>
       {% if info.owned %}<div class="muted rv-sub">In your stash: {{ info.owned }}</div>{% endif %}
     </div>
     <div class="rv-price" data-cv-price>{% if info.price is not none %}<strong>{{ (info.price * (0 if condition == "DMG" else 1)) | money }}</strong>{% else %}<span class="muted">{{ "Checking prices…" if info.checking else "No price found yet" }}</span>{% endif %}</div>

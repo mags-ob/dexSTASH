@@ -108,6 +108,10 @@ for a person to check and add them, all on the household's own server with no cl
     one set at a time ("1 of 2 cards"): ✕ drops a photo as a repeat snap (the arrow puts it back), Keep N keeps
     the rest as that many copies counting any already added, and Not this card sends the photo picked to To
     review.
+16b. A Japanese or Chinese match shows its set by its English name (as Data sources › Names on Japanese and
+    Chinese cards says) or else its printed code ("CSV1C"), never its own name alone unless Original only is
+    picked; its card name is in English when the Pokémon's is known. This holds on every scan and trade page,
+    both phones.
 17. While a photo waits in review its matched card's prices are fetched (a short price run for those sets),
     so the price shows before Add; the piles, Batch value and a trade's totals update when that run ends. A
     Chinese card is priced this way once its set is stored here. A price for the whole card (CardTrader's) goes on the printing the scan
@@ -172,7 +176,10 @@ for a person to check and add them, all on the household's own server with no cl
     closes, the owner can change both sides again. Their own review page has the same layout as the owner's
     (✕, Back, Skip, Use match, other matches and Search under the prices, a Remove photo button); Enhanced
     Search, Read again and Add by hand need a login, so they aren't there. Tapping one of the owner's cards
-    opens the same View page, look only. Each of their pages ends with the app's logo and name.
+    opens the same View page, look only. Each of their pages ends with the app's logo and name. Duplicates shows on their phone too: they settle their own side's sets (✕, put back, Not this card,
+    Keep N) and see yours look only; while they're on, your Compare page for their side is look only and refuses
+    changes. A mainland Chinese card's picture reaches them through their own link, only for a card matched in
+    this trade.
 29. They agree on their phone; the Agree page then shows "On their phone" or "Agreed" for them instead of a tick.
     An agreement counts only while the trade hasn't changed since. Finish and every change they make take turns,
     so a change at the same moment as Finish clears the agreement instead of slipping through.
@@ -199,7 +206,7 @@ for a person to check and add them, all on the household's own server with no cl
 - Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `piles`, `pile/{pile}`,
   `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `agree/status`, `invite`,
   `invite/add`, `invite/qr.svg`, `name`, `from`, `add`, `finish` and `delete` routes; `/t/{token}` (the other
-  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `card-picture/{name}`, `pile/{pile}`, `agree`, `item/{id}/price`, `view/{id}`, `review`, `item/{id}` and its match, save,
+  person's pages: `code`, `live`, `photos`, `photos/remove`, `photo/{id}`, `card-picture/{name}`, `pile/{pile}`, `agree`, `item/{id}/price`, `view/{id}`, `duplicates` and its keep, doubt, drop and put-back routes, `chs-img/{collection}/{number}`, `review`, `item/{id}` and its match, save,
   undo, pass, remove, cancel, find and found routes); `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
   pass, cancel, skip, put-back, retry, picture, price, found, sets and link routes; `/scans-finished/clear`;
   `/account/data/scanning`.

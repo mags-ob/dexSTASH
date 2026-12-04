@@ -14,7 +14,7 @@
 <div class="tg-others">
   {% for o in options[1:5] if o.src == "guess" %}
   <form method="post" action="{{ item }}/match"><input type="hidden" name="pick" value="{{ o.pick }}"><input type="hidden" name="pile" value="{{ pile }}">
-    <button class="tg-other" aria-label="Use {{ en_name(o.name, o.lang or 'en').en }} #{{ o.number }}{{ (', ' ~ o.set_name) if o.set_name }}">{% set op = pics(our_card_id(o.id, o.lang or "en"), o.image) %}{% if op %}<img src="{{ op[0][0] }}" alt="">{% else %}<span class="tg-ph">?</span>{% endif %}<span class="cno">#{{ o.number }}</span></button></form>
+    <button class="tg-other" aria-label="Use {{ en_name(o.name, o.lang or 'en').en }} #{{ o.number }}{{ (', ' ~ scan_set(o.set_id, o.set_name, o.lang)) if o.set_id }}">{% set op = pics(our_card_id(o.id, o.lang or "en"), o.image) %}{% if op %}<img src="{{ op[0][0] }}" alt="">{% else %}<span class="tg-ph">?</span>{% endif %}<span class="cno">#{{ o.number }}</span></button></form>
   {% endfor %}
   <a class="tg-other tg-search" href="{{ item }}/find?pile={{ pile }}">Search</a>
 </div>
@@ -32,7 +32,7 @@
   <figure>{% if s.photo %}<img src="/t/{{ token }}/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="Your photo">{% else %}<div class="tg-ph">?</div>{% endif %}<figcaption>Your photo</figcaption></figure>
   <figure>
     {% if current %}{% set cp = pics(our_card_id(current.id, current.lang or "en"), current.image) %}
-    {% if cp %}<img src="{{ cp[0][0] }}" alt="{{ current.name }}">{% else %}<div class="tg-ph">#{{ current.number }}</div>{% endif %}
+    {% if cp %}<img src="{{ cp[0][0] }}" alt="{{ en_name(current.name, current.lang or "en").en }}">{% else %}<div class="tg-ph">#{{ current.number }}</div>{% endif %}
     <figcaption>{% if current.by_hand and current.src == "guess" %}<span class="w-ok">Picked by you</span>{% elif current.word %}<span class="w-{{ word_class[current.word] }}">{{ current.word }}</span>{% else %}Another guess{% endif %}</figcaption>
     {% else %}<div class="tg-ph">?</div><figcaption>No match yet</figcaption>{% endif %}
   </figure>
@@ -41,7 +41,7 @@
 {% if current %}
 <div class="tg-who">
   <div><h2>{{ en_name(current.name, current.lang or "en").en }}</h2>
-    <span class="muted">{{ current.set_name or "" }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
+    <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
   <div class="tg-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
 </div>
 {% if info and info.lines %}

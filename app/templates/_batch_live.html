@@ -44,7 +44,7 @@
 </div>
 {% endif %}
 
-{% set has_piles = piles.review.count or piles.matched.count or piles.added.count or (dup_sets and not guest) or no_price_rows %}
+{% set has_piles = piles.review.count or piles.matched.count or piles.added.count or dup_sets or no_price_rows %}
 {% if has_piles %}
 <div class="panel piles">
   {% if piles.review.count %}
@@ -63,8 +63,8 @@
   <a class="pile p-noprice" href="{{ base }}/pile/no_price{{ q }}">{{ stack([]) }}
     <span class="pile-main"><b>No price</b><span class="amber">{{ no_price_rows | length }}</span></span>{% if guest and not guest_reviews %}<span class="muted" aria-hidden="true">&rsaquo;</span>{% else %}<span class="btn quiet pile-act">Add price</span>{% endif %}</a>
   {% endif %}
-  {% if dup_sets and not guest %}
-  <a class="pile p-dups" href="/scans/{{ batch.id }}/duplicates{{ q }}">{{ stack([]) }}
+  {% if dup_sets %}
+  <a class="pile p-dups" href="{{ base }}/duplicates{{ q }}">{{ stack([]) }}
     <span class="pile-main"><b>Duplicates</b><span class="muted">{{ dup_sets | length }}</span></span><span class="btn quiet pile-act">Compare</span></a>
   {% endif %}
 </div>

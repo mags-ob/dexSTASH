@@ -4,64 +4,6 @@
 {% set q = ("side=" ~ side) if side else "" %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ ("?" ~ q if q else ""), "the batch", up=True) }}{% endblock %}
 {% block content %}
-{# #62 Compare (wireframe 10): one duplicate set at a time, the match and every photo of it. ✕ drops a photo as a
-   repeat snap (the arrow puts it back); Keep N keeps the rest as that many copies, counting any already added;
-   Not this card sends the photo picked to To review. #}
-{% from "_macros.html" import card_picture %}
 <link rel="stylesheet" href="{{ asset("css/scan-duplicates.css") }}">
-{% set here = "/scans/" ~ batch.id ~ "/duplicates?n=" ~ n ~ ("&" ~ q if q else "") %}
-{% set g = first.guesses[0] %}
-<div class="dp-pos"><span class="muted">{{ n + 1 }} of {{ sets }} card{{ "s" if sets != 1 }}</span>
-  {% if sets > 1 %}<span class="dp-nav">
-    {% if n > 0 %}<a class="btn quiet" href="/scans/{{ batch.id }}/duplicates?n={{ n - 1 }}{{ '&' ~ q if q }}" aria-label="Previous card">&lsaquo;</a>{% endif %}
-    {% if n + 1 < sets %}<a class="btn quiet" href="/scans/{{ batch.id }}/duplicates?n={{ n + 1 }}{{ '&' ~ q if q }}" aria-label="Next card">&rsaquo;</a>{% endif %}
-  </span>{% endif %}
-</div>
-<p class="muted dp-h">Same card, {{ members | length + removed | length }} photos</p>
-<div class="panel dp-set">
-  <div class="dp-who">
-    <div style="min-width:0"><b>{{ en_name(g.name, g.lang or slang).en }}</b> <span class="muted">{{ set_label(g.set_id, g.set_name) }} &middot; #{{ g.number }}{% if tile and tile.label %} &middot; {{ tile.label }}{% endif %}</span></div>
-    <b class="dp-price">{% if tile and tile.price is not none %}{{ tile.price | money }}{% endif %}</b>
-  </div>
-  <div class="dp-grid">
-    <figure class="dp-tile dp-match"><span class="dp-pic">{% if thumb.pics %}{{ card_picture(thumb.pics, thumb.name, thumb.number, small=True, caption=False) }}{% endif %}</span><figcaption>Match</figcaption></figure>
-    {% for s in members %}
-    <figure class="dp-tile">
-      {% if s.status == "added" %}
-      <span class="dp-pic">{% if s.photo %}<img src="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="Photo {{ numbers[s.id] }}">{% endif %}</span>
-      <figcaption class="dp-added">Added</figcaption>
-      {% else %}
-      <label class="dp-pic dp-pick"><input type="radio" name="scan" value="{{ s.id }}" form="dp-doubt" required aria-label="Photo {{ numbers[s.id] }}">
-        {% if s.photo %}<img src="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="">{% endif %}</label>
-      <button type="submit" form="dp-drop-{{ s.id }}" class="dp-x" aria-label="Drop photo {{ numbers[s.id] }}, a repeat snap">{{ icon("x", 14) }}</button>
-      <figcaption>Photo {{ numbers[s.id] }}</figcaption>
-      {% endif %}
-    </figure>
-    {% endfor %}
-    {% for s in removed %}
-    <figure class="dp-tile dp-dropped">
-      <span class="dp-pic">{% if s.photo %}<img src="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="">{% endif %}</span>
-      <button type="submit" form="dp-back-{{ s.id }}" class="dp-x dp-undo" aria-label="Put photo {{ numbers[s.id] }} back">{{ icon("undo", 14) }}</button>
-      <figcaption>Photo {{ numbers[s.id] }} &middot; dropped</figcaption>
-    </figure>
-    {% endfor %}
-  </div>
-  <p class="muted dp-hint">Tap a photo, then Not this card, if it's a different card.</p>
-  <div class="dp-acts">
-    <button type="submit" form="dp-doubt" class="quiet">Not this card</button>
-    <form method="post" action="/scans/{{ batch.id }}/duplicates/keep" style="display:contents">
-      <input type="hidden" name="ids" value="{{ members | map(attribute='id') | join(',') }}">
-      <input type="hidden" name="keep" value="{{ keep }}"><input type="hidden" name="side" value="{{ side or '' }}"><input type="hidden" name="n" value="{{ n }}">
-      <button class="dp-keep">Keep {{ keep }}{% if tile and tile.price is not none %} &middot; {{ (tile.price * keep) | money }}{% endif %}</button>
-    </form>
-  </div>
-</div>
-<form id="dp-doubt" method="post" action="/scans/{{ batch.id }}/duplicates/doubt" hidden>
-  <input type="hidden" name="side" value="{{ side or '' }}"><input type="hidden" name="n" value="{{ n }}"></form>
-{% for s in members if s.status != "added" %}
-<form id="dp-drop-{{ s.id }}" method="post" action="/scans/item/{{ s.id }}/skip" hidden><input type="hidden" name="back" value="{{ here }}"></form>
-{% endfor %}
-{% for s in removed %}
-<form id="dp-back-{{ s.id }}" method="post" action="/scans/item/{{ s.id }}/put-back" hidden><input type="hidden" name="back" value="{{ here }}"></form>
-{% endfor %}
+{% include "_duplicates.html" %}
 {% endblock %}

@@ -27,3 +27,4 @@
 .dp-acts { display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:12px; }
 .dp-acts button { min-height:48px; }
 .dp-acts .quiet { background:var(--surface); color:var(--fg); border:1px solid var(--line); }
+.dp-note { margin:0 0 10px; font-size:14px; }

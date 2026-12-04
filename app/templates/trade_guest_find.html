@@ -21,7 +21,7 @@
     <input type="hidden" name="card_id" value="{{ c.id }}"><input type="hidden" name="set_id" value="{{ c.set_id }}">
     <input type="hidden" name="lang" value="{{ c.lang or lang }}"><input type="hidden" name="pile" value="{{ pile }}">
     <button class="tg-result">{% set cp = pics(our_card_id(c.id, c.lang or lang), c.image) %}{% if cp %}<img src="{{ cp[0][0] }}" alt="" loading="lazy">{% else %}<span class="tg-ph">#{{ c.number }}</span>{% endif %}
-      <b class="one">{{ en_name(c.name, c.lang or lang).en }}</b><span class="muted cno">#{{ c.number }}</span><span class="muted one">{{ c.set_name or "" }}</span></button>
+      <b class="one">{{ en_name(c.name, c.lang or lang).en }}</b><span class="muted cno">#{{ c.number }}</span><span class="muted one">{{ scan_set(c.set_id, c.set_name, c.lang or lang) }}</span></button>
   </form>
   {% endfor %}
 </div>

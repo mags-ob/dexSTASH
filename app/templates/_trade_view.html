@@ -11,13 +11,13 @@
 {% if note %}<p class="banner tv-note"><span class="tv-dot" aria-hidden="true"></span>{{ note }}</p>{% endif %}
 <div class="tv-mat">
   <figure>{% if photo_src %}<img src="{{ photo_src }}" alt="{{ owner_label }}'s photo">{% else %}<div class="tv-ph">?</div>{% endif %}<figcaption>{{ owner_label }}'s photo</figcaption></figure>
-  <figure>{% if current %}{% if cp %}<img src="{{ cp[0][0] }}" alt="{{ current.name }}">{% else %}<div class="tv-ph">#{{ current.number }}</div>{% endif %}<figcaption>The match</figcaption>
+  <figure>{% if current %}{% if cp %}<img src="{{ cp[0][0] }}" alt="{{ en_name(current.name, current.lang or "en").en }}">{% else %}<div class="tv-ph">#{{ current.number }}</div>{% endif %}<figcaption>The match</figcaption>
     {% else %}<div class="tv-ph">?</div><figcaption>No match yet</figcaption>{% endif %}</figure>
 </div>
 {% if current %}
 <div class="tv-who">
   <div style="min-width:0"><h2 class="one">{{ en_name(current.name, current.lang or "en").en }}</h2>
-    <span class="muted">{{ current.set_name or "" }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
+    <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
   <div class="tv-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
 </div>
 {% if info %}

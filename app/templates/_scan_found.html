@@ -18,15 +18,15 @@
     <input type="hidden" name="card_id" value="{{ c.id }}"><input type="hidden" name="set_id" value="{{ c.set_id }}">
     <input type="hidden" name="lang" value="{{ c.lang or lang }}"><input type="hidden" name="pile" value="{{ pile }}">
     <button type="button" class="ts-card" data-find-pick data-name="{{ en_name(c.name, c.lang or lang).en }} #{{ c.number }}" aria-pressed="false"
-            aria-label="{{ c.name }} #{{ c.number }}">
-      {{ card_picture(tp, c.name, c.number, small=True, caption=False) }}
+            aria-label="{{ en_name(c.name, c.lang or lang).en }} #{{ c.number }}">
+      {{ card_picture(tp, en_name(c.name, c.lang or lang).en, c.number, small=True, caption=False) }}
       <strong class="one">{{ en_name(c.name, c.lang or lang).en }}</strong>
       <span class="muted"><span class="cno">#{{ c.number }}</span></span>
-      <span class="muted one">{% if c.lang == "zh-tw" %}TW &middot; {% endif %}{{ set_label(c.set_id, c.set_name) }}</span>
+      <span class="muted one">{% if c.lang == "zh-tw" %}TW &middot; {% endif %}{{ scan_set(c.set_id, c.set_name, c.lang or lang) }}</span>
     </button>
   </form>
   {% if tp %}<button type="button" class="ts-zoom" data-compare="{{ big_url(tp) }}"{% if s.photo %} data-photo="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}"{% endif %}
-          aria-label="Compare {{ c.name }} #{{ c.number }} with your photo" title="Compare with your photo">{{ icon("search", 16) }}</button>{% endif %}
+          aria-label="Compare {{ en_name(c.name, c.lang or lang).en }} #{{ c.number }} with your photo" title="Compare with your photo">{{ icon("search", 16) }}</button>{% endif %}
   </div>
   {% endfor %}
 </div>
