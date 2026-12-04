@@ -952,8 +952,9 @@
                    background:var(--surface); border-top:1px solid var(--line); }
     .psheet-foot button { min-width:120px; min-height:48px; }
     /* Page loads: a small spinner at the top, only when a page takes longer than 300 ms. (Round 25: it was a bar that
-       always slid to 85%, whatever happened.) */
-    .ds-load { position:fixed; z-index:100; left:50%; top:calc(env(safe-area-inset-top) + 4px); width:18px; height:18px; margin-left:-9px;
+       always slid to 85%, whatever happened.) It starts 12px down: iOS looks 4px down for the solid bar that stops its
+       top-edge blur, and a small item there hides the header from it (#140). */
+    .ds-load { position:fixed; z-index:100; left:50%; top:calc(env(safe-area-inset-top) + 12px); width:18px; height:18px; margin-left:-9px;
                border-radius:50%; border:2px solid var(--bar); border-top-color:var(--accent); opacity:0; pointer-events:none; }
     .ds-load.go { opacity:1; transition:opacity 0s .3s; animation:spin .8s linear infinite; }
     .card-ph.looking::after { content:""; width:16px; height:16px; margin-top:4px; border-radius:50%; border:2px solid var(--line);
