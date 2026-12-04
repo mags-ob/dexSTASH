@@ -132,7 +132,7 @@ def test_chinese_batch_searches_mainland_then_taiwan_pictures(monkeypatch):
     assert [m["lang"] for m in pictures.search(main.conn, None, None, batch_lang="ja")] == ["ja"]
 
 
-def test_chinese_batch_tabs_list_mainland_before_taiwan_and_translate_names():
+def test_chinese_batch_results_list_mainland_before_taiwan_and_translate_names():
     from app import scans
 
     class Lookup(scans.CardLookup):
@@ -151,8 +151,7 @@ def test_chinese_batch_tabs_list_mainland_before_taiwan_and_translate_names():
         def search_number(self, number, lang="en"):
             return self.search_name("", lang)
 
-    tabs = scans.batch_tabs(Lookup(), "zh-cn", name="Pikachu", number="141")
-    first = tabs[0]["cards"]
+    first = scans.batch_results(Lookup(), "zh-cn", name="Pikachu", number="141")
     assert [(c["id"], c["lang"]) for c in first] == [("zh-cn-1", "zh-cn"), ("zh-tw-1", "zh-tw")]
 
 
@@ -243,11 +242,12 @@ def test_deleted_scan_can_be_put_back_until_add_all(client, monkeypatch):
     first, second, third = (scans.add_photo(main.conn, batch, owner, JPEG) for _ in range(3))
     worker.start(wait=True)
     details = client.get(f"/scans/item/{first}/details").text
-    assert "Remove from batch" in details and "128465" not in details
+    assert "Remove photo from batch" in details and "128465" not in details
     for scan_id in (first, second):
         client.post(f"/scans/item/{scan_id}/skip")
     page = client.get(f"/scans/{batch_id}").text
-    assert "Deleted scans" in page and page.count("Put back") == 2 and "Delete Batch" in page
+    assert "Removed <span class=\"muted\">2</span>" in page and "Delete batch" in page  # #62: the Removed row
+    assert client.get(f"/scans/{batch_id}/pile/removed").text.count(">Put back</button>") == 2
     # Put back: the photo returns to To confirm with what was read.
     client.post(f"/scans/item/{first}/put-back", headers={"HX-Request": "true"})
     back = scans.get_scan(main.conn, owner, first)
@@ -287,7 +287,10 @@ def test_enhanced_search_has_its_own_row(client, monkeypatch):
     main.conn.execute("UPDATE scans SET status = 'picture_ready', picture_json = ? WHERE id = ?", (json.dumps([match]), scan_id))
     main.conn.commit()
     page = client.get(f"/scans/item/{scan_id}/details").text
-    assert page.index('sd-label">Other guesses') < page.index('sd-label">Enhanced Search')
+    # #62: one row of other matches: the reading's guesses, then Enhanced Search's, then Search
+    row = page[page.index('class="rv-others"'):]
+    row = row[:row.index('rv-search')]
+    assert row.index('"src": "guess"') < row.index('"src": "picture"')
 
 
 def test_cards_to_review_lists_only_cards_with_no_price(client):
@@ -316,8 +319,7 @@ def test_english_batch_name_box_changes_the_name_tab(client, monkeypatch):
     worker.start(wait=True)
     for name, number in (("Bulbasaur", "1"), ("Ivysaur", "2")):
         page = client.get(f"/scans/item/{scan_id}/found", params={"name": name, "number": "", "code": "", "edited": "name"}).text
-        assert re.findall(r'aria-selected="true"[^>]*>([^<]*)', page)[0].strip() == "Name + Number"
-        assert re.findall(r'aria-label="Use ([^"]+)"', page)[0] == f"{name} #{number}"
+        assert re.findall(r'data-name="([^"]+)"', page)[0] == f"{name} #{number}"
 
 
 # --- step 8 and 10.1: card pictures ----------------------------------------------

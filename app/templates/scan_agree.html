@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Agree · {{ app_name }}{% endblock %}
+{% block heading %}Agree{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id, "the trade", up=True) }}{% endblock %}
+{% block content %}
+{# #62 Agree and finish (wireframe 12): both sides with their totals and who's ahead, each person's Agreed, then
+   for your stash where the other person's cards go, which of yours leave and how many have no price. Until the
+   live link, both people agree on this phone. Finish trade unlocks once both have; any change to the trade's cards
+   since this page opened clears it (the server checks). #}
+<link rel="stylesheet" href="{{ asset("css/scan-agree.css") }}">
+{% set t = trade.totals %}
+<p class="muted ag-sub">Trade with {{ trade.with }}{% if batch.name and batch.name != "Trade with " ~ trade.with %} &middot; {{ batch.name }}{% endif %}</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% for p in trade.problems %}<p class="error">{{ p }}</p>{% endfor %}
+<form method="post" action="/scans/{{ batch.id }}/finish" id="agree-form" data-heavy="Finishing the trade…" data-status="/scans/{{ batch.id }}/agree/status" data-rev="{{ rev }}">
+  <input type="hidden" name="rev" value="{{ rev }}">
+  <h2 class="ag-h">The trade</h2>
+  <div class="panel ag-panel">
+    {% for key, name, n in (("mine", trade.me, mine | length), ("theirs", trade.with, theirs | length)) %}
+    <label class="ag-row">
+      <span class="av s-{{ key }}">{{ name[:1] | upper }}</span>
+      <span class="ag-main"><b>{{ name }} gives {{ n }} card{{ "s" if n != 1 }}</b><span class="muted">{{ t[key].total | money }}{% if t[key].no_price %} &middot; {{ t[key].no_price }} no price{% endif %}</span></span>
+      {% if key == "theirs" and guest_joined %}{# they agree on their own phone (the live link) #}
+      <span class="ag-ok ag-remote"><input type="checkbox" disabled data-agree data-remote{% if theirs_agreed %} checked{% endif %}><span class="ag-box">{{ icon("check", 16) }} <span data-agree-word data-remote-word>{{ "Agreed" if theirs_agreed else "On their phone" }}</span></span></span>
+      {% else %}
+      <span class="ag-ok"><input type="checkbox" name="agree_{{ key }}" value="1" required data-agree><span class="ag-box">{{ icon("check", 16) }} <span data-agree-word>Agree</span></span></span>
+      {% endif %}
+    </label>
+    {% endfor %}
+    <div class="ag-ahead">{% if t.difference < 0 %}{{ trade.me }} +{{ (-t.difference) | money }}{% elif t.difference > 0 %}{{ trade.with }} +{{ t.difference | money }}{% else %}Even{% endif %}</div>
+  </div>
+
+  <h2 class="ag-h">For your stash</h2>
+  <div class="panel ag-panel">
+    {% if theirs %}
+    {% if theirs %}
+    <label class="ag-line"><span class="muted">{{ trade.with }}'s cards go to</span>
+      <select name="binder_all" aria-label="Binder for all of them" data-binder-all><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+    {% if binders and theirs | length > 1 %}
+    <details class="ag-more">
+      <summary class="ag-line"><span class="muted">A binder for each card</span><span class="muted">&rsaquo;</span></summary>
+      {% for r in theirs %}{% set g = r.guesses[0] %}
+      <label class="ag-card"><span class="one"><b>{{ en_name(g.name, g.lang or "en").en }}</b> <span class="muted">#{{ g.number }}</span></span>
+        <select name="binder-{{ r.id }}" aria-label="Binder for {{ en_name(g.name, g.lang or "en").en }}"><option value="">Same as all</option><option value="none">None</option>{% for b in binders %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+      {% endfor %}
+    </details>
+    {% endif %}
+    {% endif %}
+    <details class="ag-more">
+      <summary class="ag-line"><span class="muted">Leaving your stash</span><span>{{ leaving }} card{{ "s" if leaving != 1 }} &rsaquo;</span></summary>
+      {% for r in mine %}{% set g = r.guesses[0] %}
+      <div class="ag-card"><span class="one"><b>{{ en_name(g.name, g.lang or "en").en }}</b> <span class="muted">#{{ g.number }}</span></span>
+        <span class="muted">{% if r.leaving %}{{ r.leaving.variant_label }} &middot; {{ r.leaving.condition }}{% else %}Not in your stash{% endif %}</span></div>
+      {% endfor %}
+    </details>
+    <div class="ag-line"><span class="muted">No price</span><span>{{ t.mine.no_price + t.theirs.no_price }}</span></div>
+  </div>
+</form>
+<div class="review-bar bt-bar ag-bar"><div class="rb-acts">
+  <button type="submit" form="agree-form" class="go pop" data-finish disabled{% if trade.problems %} data-blocked{% endif %}>Both people agree first</button></div></div>
+<script src="{{ asset("js/scan-agree.js") }}"></script>
+{% endblock %}

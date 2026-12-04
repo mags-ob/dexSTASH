@@ -202,7 +202,7 @@ def test_home_screen_app_manifest_splash_and_offline_page(client):
     assert [s["url"] for s in m["shortcuts"]][-2:] == ["/search", "/collection"]
     page = client.get("/").text
     assert page.count('rel="apple-touch-startup-image"') == 17 and 'sizes="167x167"' in page
-    assert '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' in page
+    assert '<meta name="apple-mobile-web-app-status-bar-style" content="default">' in page
     static = Path(main.__file__).parent / "static"
     for href in __import__("re").findall(r'apple-touch-startup-image" media="[^"]+" href="/static/([^"?]+)', page):
         assert (static / href).exists(), href

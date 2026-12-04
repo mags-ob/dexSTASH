@@ -158,6 +158,7 @@ templates.env.filters["guess_view"] = lambda g, scan_id: {
 templates.env.filters["ago"] = display.ago            # 'today', '3 days ago', '12 Oct'
 templates.env.filters["when"] = display.when            # 'Oct 10, 2026, 4:00 AM'
 templates.env.filters["long_date"] = display.long_date  # 'October 10, 2026'
+templates.env.filters["weekday_date"] = display.weekday_date  # 'Thu, Dec 3'
 templates.env.filters["short_date"] = display.short_date  # 'Oct 10, 2026'
 templates.env.filters["clock"] = display.clock          # '11:51 AM'
 templates.env.filters["when_unix"] = lambda t: display.when(clock.from_unix(t))
@@ -195,6 +196,30 @@ def _card_set(set_id: str | None, name: str | None, lang: str | None = None) -> 
 
 
 templates.env.globals["card_set"] = _card_set
+
+
+def _scan_set(set_id: str | None, name: str | None, lang: str | None = None) -> str:
+    """A scanned or traded card's set (#62, 4 Dec): its English name when there is one, shown as Data sources ›
+    Names on Japanese and Chinese cards says; with no English name, its printed code (readable in any language),
+    and its own name only for Original only. A scan's match keeps TCGdex's set id and its language apart, so
+    they're joined here to find the set as stored."""
+    from . import english
+    lang = set_id.split(":", 1)[0] if ":" in (set_id or "") else (lang or "en")
+    if lang not in english.LANGS or not set_id:
+        return _set_label(set_id, name)
+    local = set_id if ":" in set_id else catalog.local_id(lang, set_id)
+    code = display.printed_code(local)
+    got = english.labels(conn)
+    named = got["names"].get(local) or (display.english_set_name(code) if lang == "zh-cn" else None)
+    if got["how"] == "original":
+        return name or code
+    if not named:
+        return code
+    first, second = english.names(name, named, got["how"])
+    return f"{first} · {second}" if second else first
+
+
+templates.env.globals["scan_set"] = _scan_set
 templates.env.globals["set_code_line"] = display.set_code_line
 templates.env.globals["set_where"] = display.set_where
 templates.env.globals["words_used"] = lambda: pokemon_words.suggestions(conn)

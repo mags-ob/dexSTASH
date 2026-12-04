@@ -380,7 +380,7 @@ def test_page_fills_the_screen_so_bottom_bars_stay_down():
     # iPhone home-screen app: on a short page, fixed bars floated up to the end of the content.
     css = (APP / "static" / "css" / "base.css").read_text()
     assert "html { -webkit-text-size-adjust: 100%; min-height:100%; }" in css
-    assert "body { min-height:100vh; }" in css
+    assert "body { min-height:100vh; min-height:100dvh; }" in css  # the visible height where the phone knows it (#140)
 
 
 def test_cardtrader_skips_a_parked_listing_far_above_tcgplayer(client):

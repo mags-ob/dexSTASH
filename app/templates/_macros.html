@@ -121,8 +121,10 @@
 
 {# The floating back button: ← (or ✕ on a screen over a list). It always goes back one page, like the
    phone's back; with nothing to go back to (a link opened fresh) it goes Home. href only matters without JavaScript. #}
-{% macro back_to(href, label, close=False, smart="") -%}
-<a class="back-fab" href="{{ href }}" data-back-link
+{# up: a step in a workflow (the scan batch's piles, Compare, Agree): Back goes to href, the screen it belongs to,
+   not to whatever page was open before (a review page just saved, #62). #}
+{% macro back_to(href, label, close=False, smart="", up=False) -%}
+<a class="back-fab" href="{{ href }}" data-back-link{% if up %} data-up{% endif %}
    aria-label="{{ 'Close' if close else 'Back' }}" title="{{ 'Close' if close else 'Back' }}">{{ icon("x" if close else "back", 22) }}<span class="lbl">{{ 'Close' if close else 'Back' }}</span></a>
 {%- endmacro %}
 

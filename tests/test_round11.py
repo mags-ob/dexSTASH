@@ -38,13 +38,13 @@ def test_search_boxes_select_on_first_tap_and_paste_buttons(client):
 
 
 def test_scan_review_back_and_close():
-    from pathlib import Path
-    t = Path(main.__file__).parent / "templates"
-    page = template_with_assets("scan_details_page.html")
-    assert 'addEventListener("scan-picked", () => location.replace(batch))' in page  # N1: ✕ / Cancel / last Save
-    assert "a.back-fab" in page and "cancel.click()" in page  # N1: the header Back cancels too
+    """#62: the review page is its own page; back opens the previous photo and ✕ the batch, each putting back a
+    match picked but not answered. Plain posts, so the phone's back steps through pages as usual."""
+    page = template_with_assets("_scan_details.html")
+    assert '<form id="rv-back" method="post" action="{{ item }}/cancel" hidden><input type="hidden" name="to" value="prev">' in page
+    assert '<form id="rv-close" method="post" action="{{ item }}/cancel" hidden>' in page
     pop = template_with_assets("scan_batch.html")
-    assert 'history.pushState({ts: 1}, "")' in pop and "history.back()" in pop and 'addEventListener("popstate"' in pop  # N2
+    assert "history.pushState" not in pop and 'addEventListener("popstate"' not in pop  # no card view over the batch
 
 
 def test_find_pokemon_box_star_set_link_sprite_and_folded_tags(client, monkeypatch):

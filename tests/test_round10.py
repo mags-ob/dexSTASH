@@ -123,7 +123,7 @@ def test_sort_is_the_first_filter_group(client):
 
 # --- step 6: scan details -------------------------------------------------------------------
 
-def test_scan_details_close_left_change_match_and_full_screen(client, monkeypatch):
+def test_review_page_close_left_back_in_footer_search_and_full_screen(client, monkeypatch):
     from app import scans
     from test_app import JPEG, _scan_setup
     owner, batch_id, worker, _ = _scan_setup(client, monkeypatch)
@@ -131,16 +131,16 @@ def test_scan_details_close_left_change_match_and_full_screen(client, monkeypatc
     worker.start(wait=True)
     url = f"/scans/item/{scan_id}/details"
     d = with_assets(client.get(url, headers={"HX-Request": "true"}).text)
-    head = d[d.index('<div class="ts-head'):d.index("</div>", d.index('<div class="ts-head'))]
-    assert head.index("x-close") < head.index("<h2")  # ✕ on the left
+    # #62 (amended 4 Dec): ✕ on the left of the top bar closes the review; Back is in the footer
+    head = d[d.index('<div class="rv-top">'):d.index('<div class="rv-prog"')]
+    assert head.index('form="rv-close"') < head.index("<b>Review</b>") and 'form="rv-back"' not in head
+    assert 'form="rv-back"' in d[d.index('<div class="rv-foot">'):]
     assert "View card" not in d and 'target="_blank"><img' not in d and "data-lightbox=" in d
-    links = d.index('class="sd-links"')
-    assert d.index("data-cv-change", links) > d.index("PriceCharting", links)  # Change match after the links
-    assert 'aria-expanded="false"' in d and "<div data-cv-search hidden>" in d and '<form id="cv-save" class="cv-choices" method="post" action="/scans/item/%d/save">' % scan_id in d
-    # back from Enhanced search: the panel is open and the fields are hidden until a card is picked
-    d = with_assets(client.get(url + "?change=1", headers={"HX-Request": "true"}).text)
-    assert 'aria-expanded="true"' in d and "<div data-cv-search>" in d and "/save\" hidden>" in d
-    assert "dsLightbox" in with_assets(client.get(f"/scans/{batch_id}").text)
+    links = d.index('class="rv-links"')
+    assert d.index("data-open-find", links) > d.index("PriceCharting", links)  # Search after the prices and links
+    assert '<dialog class="sheet find-sheet" id="find-sheet"' in d  # Search opens the Find this card sheet
+    assert '<form id="cv-save" class="cv-choices" method="post" action="/scans/item/%d/save">' % scan_id in d
+    assert "dsLightbox" in d
 
 
 # --- step 8: batch names --------------------------------------------------------------------

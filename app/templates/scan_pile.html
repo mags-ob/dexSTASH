@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ app_name }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% set q = ("?side=" ~ side) if trade else "" %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ q, "the batch", up=True) }}{% endblock %}
+{% block content %}
+{# #62: a pile opened from the batch screen. Matched: each card opens its review page. Added: each opens its card
+   page. Removed: Put back. No price (a trade): a price box for each card, which counts in the total. #}
+{% from "_macros.html" import card_picture %}
+<link rel="stylesheet" href="{{ asset("css/scan-pile.css") }}">
+<p class="muted pl-sum">{{ rows | length }} card{{ "s" if rows | length != 1 }}{% if pile in ("matched", "added") %} &middot; {{ total | money }}{% endif %}{% if trade %} &middot; {{ trade.me if side == "mine" else trade.with }}{% endif %}</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% set back = "/scans/" ~ batch.id ~ "/pile/" ~ pile ~ q %}
+<div class="panel pl-list">
+  {% for s in rows %}
+  {% set t = tiles.get(s.id) %}
+  {% set th = thumb(s) %}
+  {% set g = s.guesses[0] if s.guesses else None %}
+  {% set name = (s.card.name if s.card else (g.name if g else "No match")) %}
+  {% set number = (s.card.number if s.card else (g.number if g else "")) %}
+  {% macro body() %}
+    <span class="pl-pic">{% if th.pics %}{{ card_picture(th.pics, th.name, th.number, small=True, caption=False) }}{% elif th.photo %}<img src="{{ th.photo }}" alt="">{% endif %}</span>
+    <span class="pl-main"><b class="one">{{ en_name(name, (g.lang if g else None) or slang).en if name else "No match" }}</b>
+      <span class="muted one">{% if number %}#{{ number }}{% endif %}{% if t and t.label %} &middot; {{ t.label }}{% endif %}{% if t %} &middot; {{ t.condition }}{% if t.quantity > 1 %} &middot; &times;{{ t.quantity }}{% endif %}{% endif %}</span></span>
+  {% endmacro %}
+  {% if pile == "matched" %}
+  <a class="pl-row" href="/scans/item/{{ s.id }}/details?open=1&pile=matched">{{ body() }}
+    <span class="pl-price">{% if t and t.price is not none %}{{ (t.price * t.quantity) | money }}{% if t.trade_price %} <small class="muted">trade price</small>{% endif %}{% elif t and not t.known %}<span class="muted">&hellip;</span>{% else %}<span class="muted">No price</span>{% endif %} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
+  {% elif pile == "added" %}
+  <a class="pl-row" href="/cards/{{ s.card_id }}">{{ body() }}
+    <span class="pl-price">{% if t and t.price is not none %}{{ (t.price * t.quantity) | money }}{% else %}<span class="muted">No price</span>{% endif %} <span class="muted" aria-hidden="true">&rsaquo;</span></span></a>
+  {% elif pile == "removed" %}
+  <div class="pl-row">{{ body() }}
+    <form method="post" action="/scans/item/{{ s.id }}/put-back"><input type="hidden" name="back" value="{{ back }}"><button class="quiet">Put back</button></form></div>
+  {% else %}
+  <div class="pl-row pl-price-row">{{ body() }}
+    {% if t and t.trade_price %}<span class="pl-price">{{ t.price | money }} <small class="muted">trade price</small></span>{% endif %}
+    <form method="post" action="/scans/item/{{ s.id }}/price" class="pl-add">
+      <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="{{ "New price" if t and t.trade_price else "Price" }} for {{ name }}" required>
+      <button>{{ "Change" if t and t.trade_price else "Add price" }}</button>
+      {% if t and t.trade_price %}<button class="quiet" name="remove" value="1" formnovalidate aria-label="Remove the trade price for {{ name }}">Remove</button>{% endif %}</form></div>
+  {% endif %}
+  {% endfor %}
+  {% if not rows %}<p class="muted" style="margin:8px 0">Nothing here now.</p>{% endif %}
+</div>
+{% if pile == "no_price" %}<p class="muted pl-help">A price you type counts in this trade only, until a price source has one for the card. It isn't what you paid.</p>{% endif %}
+{% endblock %}
