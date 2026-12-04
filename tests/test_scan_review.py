@@ -154,8 +154,39 @@ def test_scan_tab_has_start_scan_and_trade_then_to_review_and_completed(client, 
     assert "2 to review" in page
     assert page.index(f'href="/scans/{done["id"]}"') > completed
     assert "Brock" in page and "$2.00" in page and "$3.00" in page
-    assert f'/scans/{batch["id"]}/delete' not in page  # Delete batch is in the batch's ⋯ menu
-    assert f'/scans/{batch["id"]}/delete' in client.get(f"/scans/{batch['id']}").text
+    # Amended 4 Dec: each batch has a trash button that asks first (a dialog), and no status circle.
+    row = page[page.index(f'id="batch-{batch["id"]}"'):page.index("</dialog>", page.index(f'id="batch-{batch["id"]}"'))]
+    assert f'data-show="del-{batch["id"]}"' in row and f'action="/scans/{batch["id"]}/delete"' in row
+    assert "Delete this batch?" in row and "Cards you already added stay" in row
+    assert 'class="st ' not in page
+    view = client.get(f"/scans/{batch['id']}").text  # the batch: a trash beside the pencil, no ⋯ menu
+    note = view[view.index('class="bt-note"'):view.index("</form>", view.index('class="bt-note"'))]
+    assert 'data-edit-note' in note and 'data-show="delete-dialog"' in note and "bt-menu" not in view
+    assert 'id="delete-dialog"' in view and f'action="/scans/{batch["id"]}/delete"' in view
+
+
+def test_untouched_batches_go_under_inactive_until_changed(client, monkeypatch):
+    """Amended 4 Dec: a batch with photos left that nothing changed in for 24 hours is under Inactive batches;
+    any change (here the note, then a photo answered) brings it back to To review. Completed ones stay Completed."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {"t1-1": 2.0})
+    scans.set_batch_name(main.conn, batch["id"], "Old binder")
+    scan_id = _row(batch, card="t1-1", sure=False)
+    old = "2026-01-01T00:00:00Z"
+    main.conn.execute("UPDATE scan_batches SET touched_at = ? WHERE id = ?", (old, batch["id"]))
+    main.conn.commit()
+    page = client.get("/scans").text
+    assert page.index(">Inactive batches<") < page.index("Old binder")
+    assert ">To review<" not in page
+    scans.set_batch_name(main.conn, batch["id"], "Old binder, page 2")
+    page = client.get("/scans").text
+    assert ">Inactive batches<" not in page and page.index(">To review<") < page.index("Old binder, page 2")
+    main.conn.execute("UPDATE scan_batches SET touched_at = ? WHERE id = ?", (old, batch["id"]))
+    main.conn.commit()
+    assert ">Inactive batches<" in client.get("/scans").text
+    main.conn.execute("UPDATE scans SET checked = 1 WHERE id = ?", (scan_id,))
+    main.conn.commit()
+    assert ">Inactive batches<" not in client.get("/scans").text
 
 
 # --- AC2, AC3: the batch screen and its piles ------------------------------------------------------------------

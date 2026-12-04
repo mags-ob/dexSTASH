@@ -9,6 +9,7 @@
                        border:1px solid var(--line); background:var(--surface); color:var(--fg); }
   .bt-done { display:none; background:var(--accent); border-color:var(--accent); color:var(--on-accent, #fff); }
   .bt-note:focus-within .bt-edit { display:none; }
+  .bt-del { color:var(--danger-text); }
   .bt-note:focus-within .bt-done { display:grid; }
   .bt-line { margin:2px 0 10px; font-size:13px; }
   .bt-figs { padding:0; overflow:hidden; }

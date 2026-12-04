@@ -1,4 +1,5 @@
 """Scans pages."""
+from datetime import timedelta
 from html import escape
 import re
 import sqlite3
@@ -10,7 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import catalog, db, display, extras, inventory, prices, scans, search, spending
-from .. import binders, celebrate, fx, jobs, sync, tcgdex, trade_link
+from .. import binders, celebrate, clock, fx, jobs, sync, tcgdex, trade_link
 from ..tcgdex import LANGUAGES
 from .. import web
 from .imports import import_match_row
@@ -43,18 +44,28 @@ def _scan_item_context(user, scan: dict, batch: dict, message: str | None = None
             "conditions": inventory.CONDITIONS, "origins": inventory.ORIGINS, "message": message}
 
 
+INACTIVE_AFTER = timedelta(hours=24)
+
+
+def _inactive(batch: dict, quiet_since: str) -> bool:
+    """Nothing in the batch changed since quiet_since (24 hours ago); a photo still being read keeps it active."""
+    return not batch["reading"] and (batch.get("touched_at") or batch["created_at"]) < quiet_since
+
+
 @router.get("/scans")
 def scans_view(request: Request, user=Depends(current_user)):
-    """The Scan tab (#62): Start Scan and Start Trade, then the batches To review and Completed. A batch is
-    Completed once every photo is added or removed."""
+    """The Scan tab (#62): Start Scan and Start Trade, then the batches To review, Inactive and Completed. A batch is
+    Completed once every photo is added or removed; Inactive when it isn't and nothing in it changed for 24 hours."""
     batches = scans.batches(conn, user["collection_id"])
+    quiet_since = clock.since(INACTIVE_AFTER)
     for b in batches:
         b["review"] = scans.review_count(conn, b["id"]) if b["to_confirm"] else 0
         b["totals"] = _trade_totals(b) if scans.is_trade(b) else None
         b["value"] = None if b["totals"] else _batch_value(b)
     return templates.TemplateResponse(request, "scans.html", {
         "user": user, "origins": inventory.ORIGINS,
-        "to_review": [b for b in batches if b["reading"] or b["to_confirm"]],
+        "to_review": [b for b in batches if (b["reading"] or b["to_confirm"]) and not _inactive(b, quiet_since)],
+        "inactive": [b for b in batches if (b["reading"] or b["to_confirm"]) and _inactive(b, quiet_since)],
         "completed": [b for b in batches if not b["reading"] and not b["to_confirm"]],  # as Clear completed sees it
         "languages": LANGUAGES, "scan_languages": tcgdex.SCAN_CHOICES, "error": request.query_params.get("error"),
         "problem": _scan_problem() if web.scan_worker.available() else "The photo reader isn't installed yet. "

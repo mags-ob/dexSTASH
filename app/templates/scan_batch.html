@@ -4,9 +4,6 @@
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches", up=True) }}{% endblock %}
 {% block header_actions %}
 {% if trade %}<button type="button" class="head-btn bt-invite{% if guest_connected %} on{% endif %}" data-open-sheet="invite-sheet" aria-label="Invite {{ trade.with }}" title="Invite {{ trade.with }}">{{ icon("link", 20) }}</button>{% endif %}
-<details class="cv-menu bt-menu"><summary aria-label="More">{{ icon("more", 20) }}</summary>
-  <div class="cv-menu-list"><button form="delete-batch" type="submit">Delete batch</button></div>
-</details>
 {% endblock %}
 {% block content %}
 {% from "_macros.html" import lang_tag, x_close %}
@@ -21,6 +18,7 @@
          enterkeyhint="done" autocomplete="off" autocorrect="off" data-enter-blur>
   <button type="button" class="bt-edit" data-edit-note aria-label="Edit the note">{{ icon("pencil", 18) }}</button>
   <button type="button" class="bt-done" data-done-note aria-label="Done">{{ icon("check", 20) }}</button>
+  <button type="button" class="bt-edit bt-del" data-show="delete-dialog" aria-label="Delete this batch">{{ icon("trash", 18) }}</button>
 </form>
 <p class="muted bt-line">{% if trade %}&#8644; <b>{{ trade.with }}</b> &middot; {% endif %}{% if batch.language != "auto" %}{{ lang_tag(batch.language) }} {% endif %}{{ batch.created_at | weekday_date }} &middot; {{ batch.created_at | clock }}{% if batch.created_by_name %} &middot; {{ batch.created_by_name }}{% endif %}</p>
 {% if problem %}<p class="banner">{{ problem }}</p>{% endif %}
@@ -34,9 +32,13 @@
 <div id="bt-live" data-rev="{{ rev }}"{% if trade %} class="side-{{ side }}"{% endif %}>{% include "_batch_live.html" %}</div>
 {% if trade %}<p class="vh" role="status" id="bt-said"></p>{% endif %}
 
-<form method="post" action="/scans/{{ batch.id }}/delete" id="delete-batch" hidden
-      data-confirm="Delete this batch? Photos you haven't added, and deleted scans, are deleted. Cards you already added stay."
-     ></form>
+{# Delete: the trash beside the pencil asks first (4 Dec). #}
+<dialog class="ds-dialog" id="delete-dialog" aria-labelledby="delete-h" data-backdrop-close>
+  <div class="dlg-ic danger">{{ icon("trash", 24) }}</div>
+  <h2 id="delete-h">Delete this batch?</h2>
+  <p>Photos you haven't added go, and so do its deleted scans. Cards you already added stay in My Stash.</p>
+  <form method="post" action="/scans/{{ batch.id }}/delete" id="delete-batch" class="dlg-acts"><button class="danger">Delete batch</button><button type="button" class="quiet" data-dialog-close>Cancel</button></form>
+</dialog>
 <form method="post" action="/scans/{{ batch.id }}/add" id="add-form" hidden></form>
 
 <div class="review-bar bt-bar" id="review-bar">

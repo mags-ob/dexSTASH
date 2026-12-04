@@ -9,18 +9,15 @@
 </div>
 {% from "_macros.html" import x_close %}
 {# #62: one line per batch. The note (or the date) as its title, the weekday and date and photo count under it,
-   the value at the right with "N to review". A trade shows both people's totals. Delete is in the batch's ⋯. #}
-{% macro status_icon(b) -%}
-{% if b.reading %}<span class="st st-read" title="Being read"><span class="spin"></span></span>
-{% elif b.to_confirm %}<span class="st st-ring" title="To review"></span>
-{% else %}<span class="st st-done" title="Completed">{{ icon("check", 14) }}</span>{% endif %}
-{%- endmacro %}
+   the value at the right with "N to review", and a trash button that asks first. A trade shows both people's
+   totals. A batch still being read says so under its title. #}
 {% macro batch_line(b) -%}
-<a class="batch-line" id="batch-{{ b.id }}" href="/scans/{{ b.id }}">
-  {{ status_icon(b) }}
+{% set title %}{% if b.trade_with %}&#8644; {{ b.trade_with }}{% if b.name and b.name != "Trade with " ~ b.trade_with %} &middot; {{ b.name }}{% endif %}{% else %}{{ b.name or (b.created_at | weekday_date) }}{% endif %}{% endset %}
+<div class="bl-row" id="batch-{{ b.id }}">
+<a class="batch-line" href="/scans/{{ b.id }}">
   <span class="bl-main">
-    <strong class="one">{% if b.trade_with %}&#8644; {{ b.trade_with }}{% if b.name and b.name != "Trade with " ~ b.trade_with %} &middot; {{ b.name }}{% endif %}{% else %}{{ b.name or (b.created_at | weekday_date) }}{% endif %}</strong>
-    <span class="muted bl-sub">{% if b.name or b.trade_with %}{{ b.created_at | weekday_date }} &middot; {% endif %}{{ b.photos }} photo{{ "s" if b.photos != 1 }}</span>
+    <strong class="one">{{ title }}</strong>
+    <span class="muted bl-sub">{% if b.name or b.trade_with %}{{ b.created_at | weekday_date }} &middot; {% endif %}{{ b.photos }} photo{{ "s" if b.photos != 1 }}{% if b.reading %} &middot; <span class="spin"></span> reading{% endif %}</span>
     {% if b.totals %}<span class="muted bl-sub">{{ b.created_by_name or "You" }} {{ b.totals.mine.total | money }} &middot; {{ b.trade_with }} {{ b.totals.theirs.total | money }}</span>{% endif %}
   </span>
   <span class="bl-end">
@@ -28,6 +25,14 @@
     {% if b.review %}<span class="amber bl-review">{{ b.review }} to review</span>{% endif %}
   </span>
 </a>
+<button type="button" class="bl-del" data-show="del-{{ b.id }}" aria-label="Delete {{ title | striptags }}">{{ icon("trash", 18) }}</button>
+<dialog class="ds-dialog" id="del-{{ b.id }}" aria-labelledby="del-h-{{ b.id }}" data-backdrop-close>
+  <div class="dlg-ic danger">{{ icon("trash", 24) }}</div>
+  <h2 id="del-h-{{ b.id }}">Delete this batch?</h2>
+  <p>{{ title | striptags }}: {{ b.photos }} photo{{ "s" if b.photos != 1 }}. Cards you already added stay in My Stash.</p>
+  <form method="post" action="/scans/{{ b.id }}/delete" class="dlg-acts"><button class="danger">Delete batch</button><button type="button" class="quiet" data-dialog-close>Cancel</button></form>
+</dialog>
+</div>
 {%- endmacro %}
 <link rel="stylesheet" href="{{ asset("css/scans.css") }}">
 {% if problem %}<p class="banner">{{ problem }}</p>{% endif %}
@@ -54,6 +59,12 @@
 <div class="panel sc-list"{% if to_review | selectattr("reading") | list %} data-reading{% endif %}>{% for b in to_review %}{{ batch_line(b) }}{% endfor %}</div>
 {% endif %}
 
+{% if inactive %}
+<h2 class="sc-h">Inactive batches</h2>
+<p class="muted sc-note">Not changed for 24 hours. Open one and change anything to move it back to To review.</p>
+<div class="panel sc-list">{% for b in inactive %}{{ batch_line(b) }}{% endfor %}</div>
+{% endif %}
+
 {% if completed %}
 <h2 class="sc-h">Completed</h2>
 <div class="panel sc-list">{% for b in completed %}{{ batch_line(b) }}{% endfor %}</div>
@@ -61,7 +72,7 @@
   <button class="quiet">Clear completed batches</button>
 </form>
 {% endif %}
-{% if not (to_review or completed) %}<p class="muted">No batches yet. Start Scan to take photos of your cards.</p>{% endif %}
+{% if not (to_review or inactive or completed) %}<p class="muted">No batches yet. Start Scan to take photos of your cards.</p>{% endif %}
 {% if to_review | selectattr("reading") | list %}
 <script src="{{ asset("js/scans.js") }}"></script>
 {% endif %}

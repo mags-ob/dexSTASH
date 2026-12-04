@@ -670,11 +670,28 @@ def _time_defaults(conn) -> None:
                          f"UPDATE \"{table}\" SET {name} = strftime('{clock.FORMAT}', NEW.{name}) WHERE rowid = NEW.rowid; END")
 
 
+def _step_23(conn) -> None:
+    """Inactive batches (#62, 4 Dec): each batch keeps when anything in it last changed (a photo read or answered,
+    the note, Add), so the Scan tab can put batches untouched for 24 hours under Inactive batches."""
+    _add_columns(conn, ("scan_batches", "touched_at", "TEXT"))
+    conn.execute("UPDATE scan_batches SET touched_at = COALESCE((SELECT MAX(created_at) FROM scans s WHERE s.batch_id = "
+                 "scan_batches.id), created_at) WHERE touched_at IS NULL")
+    stamp = f"strftime('{clock.FORMAT}', 'now')"
+    for event in ("INSERT", "UPDATE"):
+        conn.execute(f"""CREATE TRIGGER IF NOT EXISTS scans_touch_batch_{event.lower()} AFTER {event} ON scans BEGIN
+                             UPDATE scan_batches SET touched_at = {stamp} WHERE id = NEW.batch_id;
+                         END""")
+    conn.execute(f"""CREATE TRIGGER IF NOT EXISTS scan_batches_touch AFTER UPDATE ON scan_batches
+                     WHEN NEW.touched_at IS OLD.touched_at BEGIN
+                         UPDATE scan_batches SET touched_at = {stamp} WHERE id = NEW.id;
+                     END""")
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
-               (20, _step_20), (21, _step_21), (22, _step_22)]
-LATEST = 22
+               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23)]
+LATEST = 23
 
 
 def init(conn: sqlite3.Connection) -> None:

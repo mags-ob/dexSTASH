@@ -543,7 +543,6 @@
     .bfold summary { list-style:none; cursor:pointer; padding:12px 2px; font-weight:600; font-size:15px; }
     .bfold summary::-webkit-details-marker { display:none; }
     .bt-bar button[disabled] { opacity:.45; }
-    .bt-menu summary { color:inherit; }
     .bt-mini { display:flex; gap:6px; overflow-x:auto; }
     .bt-mini > * { width:56px; flex:none; border-width:0; }
     dialog.sheet .chips { flex-wrap:wrap; overflow:visible; }
@@ -898,6 +897,8 @@
     dialog.ds-dialog::backdrop { background:rgba(0,0,0,.45); }
     .ds-dialog .dlg-ic { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--accent-tint); color:var(--ink); margin-bottom:12px; }
     .ds-dialog .dlg-ic.warn { background:#fff1d6; color:#9a5b00; }
+    .ds-dialog .dlg-ic.danger { background:color-mix(in srgb, var(--danger-text) 12%, transparent); color:var(--danger-text); }
+    .ds-dialog .dlg-acts button.danger { background:var(--danger-text); color:#fff; border-color:transparent; }
     .ds-dialog h2 { margin:0 0 6px; font-size:20px; }
     .ds-dialog p { margin:0 0 16px; color:var(--muted); }
     .ds-dialog .dlg-acts { display:grid; gap:8px; }

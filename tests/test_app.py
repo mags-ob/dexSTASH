@@ -1368,10 +1368,10 @@ def test_scan_list_sections_and_clearing(client, monkeypatch):
     batch = scans.get_batch(main.conn, owner, batch_id)
     scans.add_photo(main.conn, batch, owner, JPEG)
     page = client.get("/scans").text
-    assert 'class="st st-read"' in page and "data-reading" in page  # being read: a spinner, and the tab updates
+    assert '<span class="spin"></span> reading' in page and "data-reading" in page  # being read: a spinner, and the tab updates
     worker.start(wait=True)
     page = client.get("/scans").text
-    assert 'class="st st-read"' not in page and ">To review<" in page
+    assert '<span class="spin"></span> reading' not in page and ">To review<" in page
     page = client.get(f"/scans/{batch_id}").text  # #62: the piles open lists and reviews; the camera from its button
     assert f"/scans/{batch_id}/review?pile=review" in page and 'id="cam"' in page and "Scan more" in page
     assert 'id="zoom"' not in page and "data-match-menu" not in page
@@ -1379,7 +1379,7 @@ def test_scan_list_sections_and_clearing(client, monkeypatch):
     page = client.get("/scans").text
     assert ">Completed<" in page and "Clear completed batches" in page and 'name="lang"' not in page  # round 12: no language chips
     assert "Where they came from" not in page
-    assert f'action="/scans/{done}/delete"' not in page  # #62: Delete batch is in the batch's ⋯ menu
+    assert f'action="/scans/{done}/delete"' in page  # #62, 4 Dec: each batch has its own delete, asked first
     client.post("/scans-finished/clear")
     assert [r[0] for r in main.conn.execute("SELECT id FROM scan_batches")] == [batch_id]
     assert "Cards are in" not in client.get(f"/scans/{batch_id}").text  # the language is set when it starts
