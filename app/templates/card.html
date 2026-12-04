@@ -275,6 +275,13 @@
     <button style="width:100%;margin-top:6px">Save price</button>
   </form>
   {{ typed_list("manual", "manual_price") }}
+  {% if typed.trade %}
+  <div class="ml-saved">{% for v, t in typed.trade.items() %}
+    <form method="post" action="/cards/{{ card.id }}/extras" class="ml-link">
+      <input type="hidden" name="trade_remove" value="1"><input type="hidden" name="variant" value="{{ v }}">
+      <span>{{ variants.get(v, v) }}: {{ t.price | money(t.currency) }} <span class="muted" style="font-size:12px">trade price {{ t.typed_at | short_date }}, until a source has one</span></span>
+      <button class="quiet">Remove</button></form>{% endfor %}
+  </div>{% endif %}
 </dialog>
 
 <dialog id="mod-links" class="cv-add">

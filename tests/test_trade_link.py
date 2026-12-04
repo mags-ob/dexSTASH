@@ -392,3 +392,23 @@ def test_a_trade_price_goes_when_the_match_changes_and_comes_back_on_undo(client
     assert scan["trade_price"] == 3.1 and scan["guesses"][0]["id"] == "t1-1"
     scans.use_guess(main.conn, {**scan, "guesses": scan["guesses"] + [{**scan["guesses"][0], "id": "t1-2"}]}, 1)
     assert scans.get_scan(main.conn, owner, scan_id)["trade_price"] is None
+
+
+def test_a_trade_price_can_be_changed_or_removed_on_either_phone(client, monkeypatch):
+    """Code review: a card priced in the trade stays on the No price list with Change and Remove."""
+    owner, batch, token, code = _invite(client, monkeypatch)
+    monkeypatch.setattr(link_pages.scan_pages.tile_prices, "get", lambda lang, card_id, b: {"default": "normal"})
+    monkeypatch.setattr(link_pages.scan_pages, "_offer_price", lambda offer, variant, condition: None)
+    theirs = _row(batch, card="t1-2", side="theirs", checked=1)
+    mine = _row(batch, card="t1-1", side="mine", checked=1)
+    guest = _guest(token, code)
+    guest.post(f"/t/{token}/item/{theirs}/price", data={"price": "2.50"})
+    page = guest.get(f"/t/{token}/pile/no_price?side=theirs").text
+    assert "Change" in page and 'name="remove"' in page
+    guest.post(f"/t/{token}/item/{theirs}/price", data={"remove": "1"})
+    assert main.conn.execute("SELECT trade_price FROM scans WHERE id = ?", (theirs,)).fetchone()[0] is None
+    client.post(f"/scans/item/{mine}/price", data={"price": "4"})
+    page = client.get(f"/scans/{batch['id']}/pile/no_price?side=mine").text
+    assert "Change" in page and 'name="remove"' in page
+    client.post(f"/scans/item/{mine}/price", data={"remove": "1"})
+    assert main.conn.execute("SELECT trade_price FROM scans WHERE id = ?", (mine,)).fetchone()[0] is None

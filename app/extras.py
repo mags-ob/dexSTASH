@@ -162,6 +162,13 @@ def set_trade_price(conn: sqlite3.Connection, card_id: str, variant: str, usd: f
                  (card_id, variant, TRADE_KIND, round(usd, 2), _now(), by))
 
 
+def remove_trade_price(conn: sqlite3.Connection, card_id: str, variant: str) -> None:
+    """Remove on a trade price kept for a received card: the card's price is worked out again without it."""
+    conn.execute("DELETE FROM typed_prices WHERE card_id = ? AND variant = ? AND kind = ?", (card_id, variant, TRADE_KIND))
+    apply_price(conn, card_id)
+    conn.commit()
+
+
 def typed_rows(conn: sqlite3.Connection, card_id: str) -> list[dict]:
     """The prices typed for a card, one per printing and kind, in the usual printing order:
     {variant, kind, price, currency, typed_at, typed_by, was_read}."""

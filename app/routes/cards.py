@@ -215,7 +215,7 @@ async def card_extras(
     request: Request, card_id: str, tcgplayer_url: str | None = Form(None), pricecharting_url: str | None = Form(None),
     manual_price: str | None = Form(None), remove_photo: str = Form(""), photo: UploadFile | None = File(None),
     link: str | None = Form(None), remove: str = Form(""), pc_price: str = Form(""), pc_form: str = Form(""),
-    variant: str = Form(""), user=Depends(current_user),
+    variant: str = Form(""), trade_remove: str = Form(""), user=Depends(current_user),
 ):
     """A link, a price typed in, or your own photo, for any card. It stays with
     the card, owned or not, until "Back to what TCGdex has". Each Modify pop-up
@@ -226,6 +226,9 @@ async def card_extras(
     data = await photo.read(handmade.MAX_BYTES + 1) if photo is not None and photo.filename else b""
     if link is not None or remove:
         return await _in_thread(_card_link_save, card_id, user, link, remove)
+    if trade_remove:  # a trade price kept from a trade (#62)
+        await _in_thread(extras.remove_trade_price, conn, card_id, variant)
+        return RedirectResponse(f"/cards/{quote(card_id)}?extra_saved={quote('Removed the trade price.')}#fix", status_code=303)
     if variant and manual_price is None and "manual_price" in await request.form():
         manual_price = ""  # an empty box (or a typed price's Remove): that printing's price goes
     if pc_form:  # The PriceCharting price box (empty removes the price)

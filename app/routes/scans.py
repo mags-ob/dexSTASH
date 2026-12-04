@@ -1111,13 +1111,15 @@ def _piles(batch: dict, side: str | None) -> dict:
         return round(sum(t["price"] * t["quantity"] for s in rows[key] if (t := tiles.get(s["id"])) and t["price"] is not None), 2)
     no_price = [s for key in ("review", "matched") for s in rows[key]
                 if (t := tiles.get(s["id"])) and t["known"] and t["price"] is None]
+    trade_priced = [s for key in ("review", "matched") for s in rows[key] if (t := tiles.get(s["id"])) and t.get("trade_price")]
     shown = sum(len(rows[k]) for k in ("reading", "review", "matched", "added"))
     return {"piles": {key: {"rows": rows[key], "count": len(rows[key]), "value": value(key) if key != "review" else None,
                             "thumbs": [_thumb(s, batch) for s in rows[key][:4]]} for key in ("review", "matched", "added")},
             "reading": {"count": len(rows["reading"]), "done": shown - len(rows["reading"]), "total": shown,
                         "thumbs": [_thumb(s, batch) for s in rows["reading"][:4]]},
             "removed": rows["removed"], "dup_sets": scans.duplicate_sets(conn, batch, side),
-            "no_price_rows": no_price if scans.is_trade(batch) else [], "tiles": tiles}
+            "no_price_rows": no_price if scans.is_trade(batch) else [],
+            "trade_priced_rows": trade_priced if scans.is_trade(batch) else [], "tiles": tiles}
 
 
 def _batch_context(user, batch: dict, side: str = "mine") -> dict:
@@ -1202,8 +1204,8 @@ def scan_pile_list(request: Request, batch_id: int, pile: str, side: str = "", u
     ctx = _batch_context(user, batch, side)
     if pile == "removed":
         rows = ctx["removed"]
-    elif pile == "no_price":
-        rows = ctx["no_price_rows"]
+    elif pile == "no_price":  # with the cards priced in this trade, so a typed price can be changed or taken away
+        rows = ctx["no_price_rows"] + ctx["trade_priced_rows"]
     else:
         rows = ctx["piles"][pile]["rows"]
     total = sum(t["price"] * t["quantity"] for s in rows if (t := ctx["tiles"].get(s["id"])) and t["price"] is not None)
@@ -1232,9 +1234,10 @@ def trade_price_note(batch: dict):
 
 
 @router.post("/scans/item/{scan_id}/price")
-def scan_typed_price(scan_id: int, price: str = Form(""), user=Depends(current_user)):
+def scan_typed_price(scan_id: int, price: str = Form(""), remove: str = Form(""), user=Depends(current_user)):
     """Add price on a trade's No price list: a price for this card in this trade only (#62). It counts in the trade
-    total while no source has a price, then the source's price takes over; it isn't the price paid."""
+    total while no source has a price, then the source's price takes over; it isn't the price paid. remove takes
+    it away."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     back = f"/scans/{batch['id']}/pile/no_price?side={scans.side_of(scan)}"
@@ -1242,7 +1245,7 @@ def scan_typed_price(scan_id: int, price: str = Form(""), user=Depends(current_u
         raise HTTPException(400, "Pick the card first.")
     try:
         with trade_link.lock:
-            scans.set_trade_price(conn, scan, trade_price_from(price))
+            scans.set_trade_price(conn, scan, None if remove else trade_price_from(price))
     except (ValueError, HTTPException) as e:
         return RedirectResponse(f"{back}&error={quote(e.detail if isinstance(e, HTTPException) else str(e))}", status_code=303)
     return RedirectResponse(back, status_code=303)

@@ -26,8 +26,10 @@
   </div>
   {% if add_price and r.g %}
   <form method="post" action="/t/{{ token }}/item/{{ s.id }}/price" class="tg-add-price">
-    <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="Price for {{ en_name(r.g.name, r.g.lang or 'en').en }}" required>
-    <button>Add price</button></form>
+    {% set priced = r.tile and r.tile.trade_price %}
+    <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="{{ "New price" if priced else "Price" }} for {{ en_name(r.g.name, r.g.lang or 'en').en }}" required>
+    <button>{{ "Change" if priced else "Add price" }}</button>
+    {% if priced %}<button class="quiet" name="remove" value="1" formnovalidate aria-label="Remove the trade price for {{ en_name(r.g.name, r.g.lang or 'en').en }}">Remove</button>{% endif %}</form>
   {% endif %}
   {% else %}
   <p class="muted tg-empty">Nothing here now.</p>

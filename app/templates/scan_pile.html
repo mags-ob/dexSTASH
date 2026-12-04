@@ -34,9 +34,11 @@
     <form method="post" action="/scans/item/{{ s.id }}/put-back"><input type="hidden" name="back" value="{{ back }}"><button class="quiet">Put back</button></form></div>
   {% else %}
   <div class="pl-row pl-price-row">{{ body() }}
+    {% if t and t.trade_price %}<span class="pl-price">{{ t.price | money }} <small class="muted">trade price</small></span>{% endif %}
     <form method="post" action="/scans/item/{{ s.id }}/price" class="pl-add">
-      <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="Price for {{ name }}" required>
-      <button>Add price</button></form></div>
+      <input name="price" inputmode="decimal" placeholder="{{ currency_symbol() }}0.00" aria-label="{{ "New price" if t and t.trade_price else "Price" }} for {{ name }}" required>
+      <button>{{ "Change" if t and t.trade_price else "Add price" }}</button>
+      {% if t and t.trade_price %}<button class="quiet" name="remove" value="1" formnovalidate aria-label="Remove the trade price for {{ name }}">Remove</button>{% endif %}</form></div>
   {% endif %}
   {% endfor %}
   {% if not rows %}<p class="muted" style="margin:8px 0">Nothing here now.</p>{% endif %}

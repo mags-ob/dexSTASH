@@ -311,6 +311,21 @@ def test_a_trade_price_stands_in_after_finish_until_a_source_has_one(client, mon
             if r["variant"] == "normal"} == {("normal", 5.0, "tcgplayer")}
 
 
+def test_a_kept_trade_price_shows_on_the_card_page_and_can_be_removed(client, monkeypatch):
+    """Code review: the stand-in from a trade is listed under Modify price with its own Remove."""
+    from app import extras, prices
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes WHERE card_id = 't1-2'")
+    extras.set_trade_price(main.conn, "t1-2", "normal", 3.1, None)
+    extras.apply_price(main.conn, "t1-2")
+    main.conn.commit()
+    page = client.get("/cards/t1-2").text
+    assert 'name="trade_remove"' in page and "trade price" in page
+    r = client.post("/cards/t1-2/extras", data={"trade_remove": "1", "variant": "normal"}, follow_redirects=False)
+    assert r.status_code == 303 and "Removed" in r.headers["location"]
+    assert not [r for r in prices.card_prices(main.conn, "t1-2") if r["origin"] == "trade"]
+
+
 def test_their_cards_go_in_no_binder_unless_picked(client, monkeypatch):
     owner = _setup_with_set(client)
     binders.create(main.conn, owner, "Trades", owner)
