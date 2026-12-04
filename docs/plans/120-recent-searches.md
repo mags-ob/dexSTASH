@@ -29,10 +29,10 @@ searches, item 10 Recently viewed, item 13 artists).
 - `app/routes/search.py`: after the results are worked out, record the search when something was found; pass
   `recent_searches` to the template on an empty Find. `POST /search/recent/remove` and `/search/recent/clear`.
 - `app/routes/sets.py` and the set preview: record a Set tile.
-- Recently viewed per login: database step 21 adds `user_id` to `card_views` (key becomes user and card).
+- Recently viewed per login: database step 24 adds `user_id` to `card_views` (key becomes user and card).
   Existing views are copied to every login, so nobody starts with an empty list. `recent.record` and
   `recent.latest` take the login. The pull request says so at the top and has a `Host:` line.
-- The same step 21 also adds an index on `scan_matches(card_id)` (agreed 1 Dec 2026, from the #123 review),
+- The same step 24 also adds an index on `scan_matches(card_id)` (agreed 1 Dec 2026, from the #123 review),
   so scan price lookups (`prices.scanned_printing`) stay fast on big batches. One database step instead of two.
 - Spelling: `spelling.best` and `spelling.suggest` already take any list of names. Find passes set names
   (English names too for Japanese and Chinese sets) and artist names (`tcgdex.artist_names()`, the illustrator list already
@@ -59,8 +59,8 @@ Found in the technical and architecture review, before the go:
   ("pikachu paledea evolvd" is kept as Pikachu in Paldea Evolved), and the language actually used.
 - **"Did you mean" with several close names** (a Pokémon, a set and an artist): an exact name first, then the
   highest score; a Pokémon wins a tie. One suggestion, with its kind.
-- **The database step.** SQLite can't change a table's key in place, so step 21 builds a new `card_views` with
-  `user_id`, copies the old rows to every login, and swaps it in. Its index is made in step 21, not in
+- **The database step.** SQLite can't change a table's key in place, so step 24 builds a new `card_views` with
+  `user_id`, copies the old rows to every login, and swaps it in. Its index is made in step 24, not in
   `schema.sql`, which runs before the steps and would fail on an older database. Keep-50 trimming is per login;
   `tests/test_round11.py` changes to match. The step is also tested on the old-database test file.
 - **Removed accounts.** SQLite can give a removed account's id to the next account made, which would then see the
@@ -70,9 +70,10 @@ Found in the technical and architecture review, before the go:
 - **After #130 (merged 3 Dec 2026, branch updated from main).** Find now loads more cards as you scroll with
   `deeper=` and `after=` on the same address, and returns early for those. Only the first load of a search is
   kept: never one with `after`, and `deeper` is left out of what a tile remembers. `prices.scanned_printing`
-  looks up `scan_matches` by `card_id` on every price for a card waiting on a scan, so the index in step 21 is
-  still needed; #130 added no database step, so step 21 is still the next one. Open PR #138 (scan batch
-  review) adds no database step and doesn't touch Find.
+  looks up `scan_matches` by `card_id` on every price for a card waiting on a scan, so the index in step 24 is
+  still needed. 
+- **After #139 (scan batch review, merged 4 Dec 2026).** It added database steps 21 to 23, so this plan's
+  step is now step 24 (`LATEST = 24`). It doesn't touch Find, recently viewed or `remove_user`.
 - Timing of the suggestions as you type, with the full set and artist lists, is measured in a test.
 
 ## Tests
