@@ -38,7 +38,7 @@ def change(conn: sqlite3.Connection, collection_id: int, today: date | None = No
     since = min(days, key=lambda d: (abs((date.fromisoformat(d) - target).days), d))
     then = now = 0.0
     for r in conn.execute(
-        """SELECT i.quantity, i.condition, p.price AS now,
+        """SELECT i.quantity, i.condition, p.price AS now, p.by_condition,
                   COALESCE((SELECT ps.price FROM price_snapshots ps WHERE ps.card_id = i.card_id AND ps.variant = i.variant
                      AND ps.source = 'average' AND date(ps.captured_at) <= :since
                    ORDER BY ps.captured_at DESC LIMIT 1),
@@ -50,7 +50,7 @@ def change(conn: sqlite3.Connection, collection_id: int, today: date | None = No
            WHERE i.user_id = :cid""", {"cid": collection_id, "since": since}):
         if r["then_price"] is None:
             continue
-        share = prices.share(r["condition"])
+        share = prices.share(r["condition"], r["now"], r["by_condition"])
         then += r["then_price"] * r["quantity"] * share
         now += r["now"] * r["quantity"] * share
     amount = round(now - then, 2)

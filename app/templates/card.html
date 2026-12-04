@@ -109,6 +109,10 @@
           {% if pm.lines | length > 1 %}<tr><th colspan="2" class="muted">{{ variants.get(v, v) }}</th></tr>{% endif %}
           {% for l in ls %}<tr{% if l.left_out %} class="is-left-out"{% endif %}><td>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}<br><span class="muted">{{ l.note }}</span></td>
             <td class="num">{{ l.amount }}{% if l.at %}<br><span class="muted">{{ l.at | short_date }}</span>{% endif %}</td></tr>{% endfor %}
+          {% set mine = holdings | selectattr("variant", "eq", v) | map(attribute="condition") | list %}
+          {% if pm.conditions and pm.conditions.get(v) %}<tr><th colspan="2" class="muted cv-cond-h">By condition</th></tr>
+          {% for c in pm.conditions[v] %}<tr{% if c.condition in mine %} class="is-mine"{% endif %}><td>{{ c.label }}{% if c.condition in mine %} <span class="muted">&middot; yours</span>{% endif %}{% if c.note %}<br><span class="muted">{{ c.note }}</span>{% endif %}</td>
+            <td class="num">{{ c.amount }}</td></tr>{% endfor %}{% endif %}
         </tbody>
         {% endfor %}
       </table>
@@ -200,7 +204,7 @@
   <article class="copy">
     <div class="copy-head"><b>{{ h.variant_label }} &times; {{ h.quantity }}</b>{{ condition_badge(h.condition) }}</div>
     <div class="copy-body">
-      <div>{% if h.price is not none %}{% if h.chip and h.chip.approx %}&asymp; {{ h.price | money }} each &middot; {{ h.chip.text[2:] }}{% else %}{{ h.price | money }} each{% endif %}{% if not h.counted %} (damaged, not counted){% endif %}{% else %}No price{% endif %}
+      <div>{% if h.price is not none %}{% if h.chip and h.chip.approx %}&asymp; {{ h.price | money }} each &middot; {{ h.chip.text[2:] }}{% else %}{{ h.price | money }} each{% endif %}{% else %}No price{% endif %}
         {%- if h.origin_label %} &middot; {{ h.origin_label }}{% endif %} &middot; {{ h.where }}</div>
       {% if h.acquired_price is not none %}<div class="muted">paid {{ h.acquired_price | money(h.acquired_currency) }} each</div>{% endif %}
       {% if h.methods or h.first_added %}<div class="muted">{{ h.methods | map(attribute="label") | join(" · ") }}{% if h.methods and h.first_added %} &middot; {% endif %}{% if h.first_added %}{{ h.first_added | short_date }}{% endif %}</div>{% endif %}

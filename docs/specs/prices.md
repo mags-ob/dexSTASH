@@ -20,8 +20,11 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
    - **TCGplayer through TCGdex**: only for the printings TCGCSV has no price for (Poké Ball and Master Ball
      printings among them). TCGCSV's own prices are never replaced by TCGdex's.
    - **CardTrader** (the host's token): the median of Near Mint (or Mint) listings in the card's language,
-     graded and sealed listings left out. A listing that doesn't say its language is left out and counted. A
-     printing with no Near Mint listing gets no CardTrader price. Poké Ball, Master Ball and mainland Chinese
+     graded and sealed listings left out, and the median of each other condition's listings (Slightly Played is
+     Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
+     the card's middle listing (any condition; the lower middle one for an even count) are left out and counted.
+     A listing that doesn't say its language or condition is left out and counted. A printing with no Near Mint
+     listing gets no CardTrader price. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
    - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. A card's product
      is matched weekly by English name, set and number, and only when exactly one product fits each printing.
@@ -51,7 +54,11 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 9. A printing you have or chase with no price of its own borrows the closest printing's (for Normal: Reverse
    Holo, then Holo; for Master Ball: Poké Ball, then Reverse Holo, and so on). It's shown marked "≈ another
    printing" and counts in the stash's worth. Printings nobody has or chases don't borrow.
-10. Every condition counts at the full price in the stash's worth, except Damaged, which counts at nothing.
+10. Each copy counts at its printing's price for its condition, in the stash's worth, set values, Home and My
+    Stash. For each source, its own price for that condition (CardTrader's) or its Near Mint price times the
+    condition share (Lightly Played 80%, Moderately Played 60%, Heavily Played 30%, Damaged 25%); the condition's
+    price is their average. The card page shows your copy's condition price, and Every price lists each
+    condition with where it came from.
 
 ### Currency
 

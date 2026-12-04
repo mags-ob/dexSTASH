@@ -875,13 +875,13 @@ def _card_view_extras(request: Request, card, lang: str, card_prices: list[dict]
     real = [v for v in price_map if v in prices.real_variants(card_prices)] or prices.listed(_field(card, "pricing_json"))
     extra = extra or {}
     sources = prices.sources(card_prices, extra, (links or {}).get("tcg_url"))
-    for h in holdings:
-        h["price"] = price_map.get(h["variant"])
-        h["source"] = sources.get(h["variant"])
-        h["counted"] = h["price"] is not None and prices.share(h["condition"]) > 0
+    rows = {r["variant"]: r for r in card_prices}
     chips = {r["variant"]: price_chip(r, extra) for r in card_prices}
-    for h in holdings:
-        h["chip"] = chips.get(h["variant"])
+    for h in holdings:  # each copy at its condition's price (#137)
+        row = rows.get(h["variant"]) or {}
+        h["price"] = prices.copy_price(price_map.get(h["variant"]), h["condition"], row.get("by_condition"))
+        h["source"] = sources.get(h["variant"])
+        h["chip"] = _condition_chip(chips.get(h["variant"]), row, h["condition"])
     held = {h["source"]["label"] for h in holdings if h["price"] is not None}
     variant = inventory.default_variant(offered, real, request.session.get("entry_variant"))
     return {
@@ -892,7 +892,7 @@ def _card_view_extras(request: Request, card, lang: str, card_prices: list[dict]
         "held_source": next(iter(held)) if len(held) == 1 else ("several sources" if held else None),
         **(links or {}),
         "owned_count": sum(h["quantity"] for h in holdings),
-        "owned_value": sum(h["quantity"] * (h["price"] or 0) * prices.share(h["condition"]) for h in holdings),
+        "owned_value": sum(h["quantity"] * (h["price"] or 0) for h in holdings),
         "condition_labels": inventory.CONDITION_LABELS,
     }
 
@@ -913,6 +913,17 @@ def price_chip(row: dict, extra: dict | None) -> dict:
     if count > 1:
         out["text"] = f"Average {display.saved(row)} · {count} sources"
     return out
+
+
+def _condition_chip(chip: dict | None, row: dict, condition: str) -> dict | None:
+    """A copy's chip: the printing's for Near Mint; for another condition, that condition's price, its name first."""
+    part = (row.get("by_condition") or {}).get(condition)
+    if not chip or condition == "NM" or chip.get("approx") or not part:
+        return chip
+    label = inventory.CONDITION_LABELS.get(condition, condition)
+    count = len(prices.counted(row))
+    text = f"{label} · {count} sources" if count > 1 else f"{label} · {chip['text']}"
+    return dict(chip, text=text, big=display.saved(dict(part, local_currency=row.get("local_currency")), "source"))
 
 
 def _range_text(row: dict) -> str:
@@ -940,12 +951,33 @@ def _source_line(row: dict, f: dict, extra: dict, links: dict, card_id: str | No
         note, url = ("last read" if f.get("basis") == "read" else "typed by you"), (extra or {}).get("pricecharting_url")
     elif origin == prices.CARDTRADER:
         note = "lowest listing, any condition" if f.get("basis") == "any" else "Near Mint median"
+        if f.get("outliers"):
+            note += f", {f['outliers']} listing{'' if f['outliers'] == 1 else 's'} left out"
     if f.get("left_out"):
         note += " · left out, far above the rest"
     url = url or f.get("url")
     return {"name": prices.source_label(origin), "note": note, "url": url, "left_out": bool(f.get("left_out")),
             "amount": display.saved(dict(f, local_currency=row.get("local_currency")), "source"),
             "at": f.get("updated_at")}
+
+
+CONDITION_NOTES = {"share": "{share}% of Near Mint", "mixed": "from listings and {share}% of Near Mint"}
+
+
+def _condition_lines(row: dict) -> list[dict]:
+    """Every price's By condition part: each condition's price, and where it came from (listings, a share of Near
+    Mint, or both)."""
+    out = []
+    for condition, part in (row.get("by_condition") or {}).items():
+        how, listings = part.get("how"), part.get("listings")
+        share = round(prices.CONDITION_SHARE.get(condition, 1) * 100)
+        if how == "listings":
+            note = f"{listings} listing{'' if listings == 1 else 's'}" if listings else "listings"
+        else:
+            note = CONDITION_NOTES.get(how, "").format(share=share)
+        out.append({"condition": condition, "label": inventory.CONDITION_LABELS.get(condition, condition), "note": note,
+                    "amount": display.saved(dict(part, local_currency=row.get("local_currency")), "source")})
+    return out
 
 
 def _price_more(card, card_prices: list[dict], extra: dict, links: dict, shown: str | None) -> dict:
@@ -957,6 +989,7 @@ def _price_more(card, card_prices: list[dict], extra: dict, links: dict, shown: 
              for r in card_prices}
     lines = {v: ls for v, ls in lines.items() if ls}
     return {"lines": lines, "shown": shown if shown in lines else next(iter(lines), None),
+            "conditions": {r["variant"]: _condition_lines(r) for r in card_prices if r["variant"] in lines},
             "cardtrader": cardtrader.side_line(conn, card_id, shown) if card_id else None,
             "cardtrader_url": cardtrader.card_link(conn, card_id) if card_id else None}
 

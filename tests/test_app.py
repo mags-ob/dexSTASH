@@ -475,7 +475,7 @@ def test_values_and_price_display(client, monkeypatch):
     assert main.conn.execute("SELECT 1 FROM prices WHERE card_id = 't1-2'").fetchone() is None
 
 
-def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
+def test_conditions_count_at_their_share_and_printing_mismatch(client, monkeypatch):
     monkeypatch.setattr(web, "api", FakePricedAPI())
     user_id = _setup_with_set(client)
     _entry(client, "t1", "1", "normal", "LP")
@@ -483,11 +483,11 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     _entry(client, "t1", "1", "masterball")  # ≈ Poké Ball's
     client.post("/cards/t1-1/notes", data={"text": "Bent corner"})
 
-    # Lightly Played counts at the near mint price; Damaged isn't counted.
+    # #137: with no price for its condition, Lightly Played counts at 80% of Near Mint ($0.18) and Damaged at 25%.
     v = prices.collection_value(main.conn, user_id)
-    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)
+    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)  # $0.14 + $0.04 (shown to the cent) + ≈ $2.50
     page = client.get("/collection").text
-    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" in page
+    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" not in page
     # The Master Ball copy has no price, but TCGplayer prices other printings of the card.
     assert "TCGplayer has no Master Ball Reverse price for this card" in page and "Change to Normal" in page
     assert "Cardmarket" not in page
@@ -500,7 +500,7 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     held = {(h["variant"], h["condition"]): h["quantity"] for h in inventory.holdings(main.conn, user_id, "t1-1")}
     assert held == {("normal", "NM"): 1, ("normal", "LP"): 1, ("normal", "DMG"): 1}
     assert main.conn.execute("SELECT variant FROM notes WHERE text = 'Bent corner'").fetchone()[0] is None  # whole card
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36  # $0.18 + $0.14 + $0.04
 
     # Changing the condition merges into the line that's already there.
     client.post("/cards/t1-1/move", data={"variant": "normal", "condition": "LP", "to_variant": "normal",

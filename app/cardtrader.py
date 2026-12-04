@@ -8,9 +8,10 @@ What it does, during the price update:
 - Pokémon expansions (weekly). Each of our sets is matched to one: by code (TCGdex's id lowercased, then without
   a mainland Chinese set's trailing "c"), then by name. A set with no match is listed on Data sources to pick.
 - An expansion's cards (weekly): single cards carry their collector number, which matches our card's number.
-- Listings (each run): one request per expansion, about the cheapest 25 per card. The price kept is the median of
-  the Near Mint (or Mint) listings in the card's language (0.20.1; before, the lowest). A printing with no Near
-  Mint listing gets no price. A listing that doesn't say its language is left out and counted. Graded and
+- Listings (each run): one request per expansion, about the cheapest 25 per card, every condition mixed. Listings
+  far from the card's middle listing are left out and counted (#137). Each condition's price is the median of its
+  listings in the card's language; the Near Mint (or Mint) one is the card's price. A printing with no Near Mint
+  listing gets no price. A listing that doesn't say its language or condition is left out and counted. Graded and
   sealed listings are skipped. Listings marked reverse holo or 1st edition price those printings.
 - Poké Ball and Master Ball printings are their own expansions on CardTrader ("p-pre", "csv8-p"…), as are the
   mainland Chinese reverse holos ("-r"); those give that printing's price.
@@ -37,7 +38,10 @@ POKEMON = 5  # CardTrader's game id
 EXPANSIONS_EVERY = timedelta(days=7)
 BLUEPRINTS_EVERY = timedelta(days=7)
 PAUSE = 1.0  # seconds between requests
-NEAR_MINT = {"mint", "near mint"}
+# CardTrader's conditions -> ours (inventory.CONDITION_LABELS)
+CONDITIONS = {"mint": "NM", "near mint": "NM", "slightly played": "LP", "moderately played": "MP", "played": "HP",
+              "heavily played": "HP", "poor": "DMG"}
+OUTLIER = 3  # a listing over 3 times, or under a third of, the middle one is left out
 # Our language -> the values CardTrader writes in a listing's pokemon_language
 LANGUAGES = {"en": {"en"}, "ja": {"jp", "ja"}, "zh-cn": {"zh-cn"}, "zh-tw": {"zh-tw"}}
 # Expansions that are one printing of another: code pattern -> our variant
@@ -315,15 +319,24 @@ def _printing(props: dict) -> str:
     return ""
 
 
-def near_mint(listings: list[dict], lang: str, printing: str | None = "", skipped: dict | None = None
-              ) -> tuple[float, str, bool] | None:
-    """(price, currency, False): the median of the Near Mint (or Mint) listings in the card's language (the average
-    of the middle two for an even count); graded and sealed ones skipped. The API sends about the cheapest 25
-    listings a card, so it's the median of those. A listing that doesn't say its language is left out and counted
-    in skipped['no_language']. printing: '' the card's own printing, 'reverse' or 'first_ed' the listings CardTrader
-    marks so, None any (a Poké Ball expansion's own cards). None when there's no Near Mint listing."""
+def _median(amounts: list[float]) -> float:
+    """The middle amount (the average of the middle two for an even count). amounts is sorted."""
+    mid = len(amounts) // 2
+    return amounts[mid] if len(amounts) % 2 else (amounts[mid - 1] + amounts[mid]) / 2
+
+
+def condition_prices(listings: list[dict], lang: str, printing: str | None = "", skipped: dict | None = None
+                     ) -> tuple[dict[str, dict], str, int] | None:
+    """({condition: {price, listings}}, currency, listings left out) from a card's listings in its language, graded
+    and sealed ones skipped. Conditions are ours (NM, LP, MP, HP, DMG); each is the median of its listings.
+    First, listings more than OUTLIER times or under 1/OUTLIER of the middle listing of all of them (any condition;
+    the lower middle one for an even count, so two listings far apart can't pull it up) are left out and counted in
+    skipped['outliers']. A listing that doesn't say its language or condition is left out and counted
+    (skipped['no_language'], skipped['no_condition']). printing: '' the card's own printing, 'reverse' or 'first_ed'
+    the listings CardTrader marks so, None any (a Poké Ball expansion's own cards). None when no Near Mint listing
+    is left: the other conditions fall back on Near Mint, so there's nothing to price."""
     wanted = LANGUAGES.get(lang, {lang})
-    offers: list[tuple[float, str]] = []
+    offers: list[tuple[float, str, str]] = []
     for item in listings or []:
         if not isinstance(item, dict) or item.get("graded"):
             continue
@@ -332,8 +345,6 @@ def near_mint(listings: list[dict], lang: str, printing: str | None = "", skippe
             continue
         if printing is not None and _printing(props) != printing:
             continue
-        if str(props.get("condition") or "").lower() not in NEAR_MINT:
-            continue
         language = _listing_language(props)
         if language is None:
             if skipped is not None:
@@ -341,18 +352,43 @@ def near_mint(listings: list[dict], lang: str, printing: str | None = "", skippe
             continue
         if language not in wanted:
             continue
+        said = str(props.get("condition") or "").strip().lower()
+        if not said:
+            if skipped is not None:
+                skipped["no_condition"] = skipped.get("no_condition", 0) + 1
+            continue
+        condition = CONDITIONS.get(said)
+        if condition is None:
+            continue
         price = item.get("price") or {}
         cents = price.get("cents") if isinstance(price, dict) else None
         if not isinstance(cents, (int, float)) or cents <= 0:
             continue
-        offers.append((cents / 100, str(price.get("currency") or "USD").upper()))
+        offers.append((cents / 100, str(price.get("currency") or "USD").upper(), condition))
     if not offers:
         return None
-    currency = max({c for _, c in offers}, key=lambda c: sum(1 for _, x in offers if x == c))  # one currency
-    amounts = sorted(a for a, c in offers if c == currency)
-    mid = len(amounts) // 2
-    median = amounts[mid] if len(amounts) % 2 else (amounts[mid - 1] + amounts[mid]) / 2
-    return round(median, 2), currency, False
+    currency = max({c for _, c, _ in offers}, key=lambda c: sum(1 for _, x, _ in offers if x == c))  # one currency
+    offers = [(a, cond) for a, c, cond in offers if c == currency]
+    amounts = sorted(a for a, _ in offers)
+    middle = amounts[(len(amounts) - 1) // 2]
+    kept = [(a, cond) for a, cond in offers if middle / OUTLIER <= a <= middle * OUTLIER]
+    left_out = len(offers) - len(kept)
+    if left_out and skipped is not None:
+        skipped["outliers"] = skipped.get("outliers", 0) + left_out
+    groups: dict[str, list[float]] = {}
+    for a, cond in kept:
+        groups.setdefault(cond, []).append(a)
+    if "NM" not in groups:
+        return None
+    by = {cond: {"price": round(_median(sorted(each)), 2), "listings": len(each)} for cond, each in groups.items()}
+    return by, currency, left_out
+
+
+def near_mint(listings: list[dict], lang: str, printing: str | None = "", skipped: dict | None = None
+              ) -> tuple[float, str, bool] | None:
+    """(price, currency, False): the Near Mint price from condition_prices(), or None."""
+    found = condition_prices(listings, lang, printing, skipped)
+    return (found[0]["NM"]["price"], found[1], False) if found else None
 
 
 def _believable(conn, card_id: str, variant: str, price: float, currency: str = "USD") -> bool:
@@ -398,7 +434,7 @@ def _kept_by_set(conn) -> dict[tuple[str, str, str], list[dict]]:
     return out
 
 
-LAST_RUN: dict[str, int] = {}  # the last run's counts (no_language, slowed, too_high), for the run summary
+LAST_RUN: dict[str, int] = {}  # the last run's counts (no_language, no_condition, outliers, slowed, too_high), for the run summary
 
 
 def _write(conn, cards: list[dict], read: set[str], found: dict) -> None:
@@ -411,9 +447,10 @@ def _write(conn, cards: list[dict], read: set[str], found: dict) -> None:
         conn.executemany(f"DELETE FROM price_quotes WHERE card_id = ? AND source = 'cardtrader' AND variant IN ({marks})",
                          [(c["id"], *sorted(read)) for c in cards])
         conn.executemany("INSERT OR REPLACE INTO price_quotes (card_id, variant, source, price, currency, basis, ref, "
-                         "updated_at, url) VALUES (?, ?, 'cardtrader', ?, ?, ?, ?, ?, ?)",
-                         [(cid, v, p, cur, "any" if anyc else "nm", bp, now, card_url(bp))
-                          for (cid, v), (p, cur, anyc, bp) in found.items()])
+                         "updated_at, url, conditions) VALUES (?, ?, 'cardtrader', ?, ?, 'nm', ?, ?, ?, ?)",
+                         [(cid, v, by["NM"]["price"], cur, bp, now, card_url(bp),
+                           json.dumps({"by": by, "left_out": left_out}))
+                          for (cid, v), (by, cur, left_out, bp) in found.items()])
 
 
 def run(conn: sqlite3.Connection, get=fetch, sleep=time.sleep, only: set[str] | None = None) -> tuple[int, list[str]]:
@@ -443,7 +480,7 @@ def run(conn: sqlite3.Connection, get=fetch, sleep=time.sleep, only: set[str] | 
             expansion = match_set(conn, set_id, set_name)
             if expansion is None:
                 continue
-            found: dict[tuple[str, str], tuple[float, str, bool, int]] = {}
+            found: dict[tuple[str, str], tuple[dict, str, int, int]] = {}
             read: set[str] = set()  # the printings whose listings were read: only those are replaced
             subset = parent_set(conn, set_id) is not None
             for exp_id, variant in printings_of(conn, expansion):
@@ -476,10 +513,13 @@ def run(conn: sqlite3.Connection, get=fetch, sleep=time.sleep, only: set[str] | 
                     if not blueprint:
                         continue
                     for ours, printing in kinds:
-                        best = near_mint(listings.get(str(blueprint), []), lang, printing, skipped)
-                        if best and _believable(conn, card["id"], ours, best[0], best[1]):
-                            found[(card["id"], ours)] = (*best, blueprint)
-                        elif best:
+                        best = condition_prices(listings.get(str(blueprint), []), lang, printing, skipped)
+                        if not best:
+                            continue
+                        by, currency, left_out = best
+                        if _believable(conn, card["id"], ours, by["NM"]["price"], currency):
+                            found[(card["id"], ours)] = (by, currency, left_out, blueprint)
+                        else:
                             skipped["too_high"] = skipped.get("too_high", 0) + 1
             _write(conn, cards, read, found)
             priced.update(cid for cid, _ in found)

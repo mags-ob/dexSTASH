@@ -28,6 +28,12 @@ comes in it. ([my-stash.md](specs/my-stash.md))
 **Condition**
 TCGplayer's scale: Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged. ([my-stash.md](specs/my-stash.md))
 
+**Condition price**
+What a copy in one condition counts at. A source's own price for that condition (CardTrader's, from its listings)
+when it has one, otherwise its Near Mint price times the **condition share**: Lightly Played 80%, Moderately
+Played 60%, Heavily Played 30%, Damaged 25% (rules of thumb from price guides, not a standard). Averaged over the
+sources like the main price. ([prices.md](specs/prices.md))
+
 **Chase**
 A card, or all cards of a followed Pokémon or artist, the household is looking for. A chase is for the whole
 card, any printing. ([chases.md](specs/chases.md))

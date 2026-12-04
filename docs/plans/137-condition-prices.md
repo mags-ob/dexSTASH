@@ -62,7 +62,7 @@ expression reading the stored condition prices, falling back to price x share.
 Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/card-page-now-and-proposed.png).
 - Card page: when you own the card, the big price is the price for your copy's condition, and the chip says
   the condition. "Every price" gets a "By condition" part: each condition's price, the number of listings or
-  "x% of Near Mint", and your copy's condition marked. A card you don't own shows Near Mint, as now.
+  "x% of Near Mint" (or "from listings and %" when sources mix), and your copy's condition marked. A card you don't own shows Near Mint, as now.
 - CardTrader's line says how many listings were left out.
 - My Stash tiles and lists: no layout change; the value shown is the copy's condition price. "Damaged, not
   counted" and "Every condition but Damaged counts at the card's price" are reworded to say each condition
@@ -104,3 +104,13 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 - AC7: run summary shows the outlier and no-condition counts.
 - AC8: existing site queue tests still pass.
 - Step 21 on a copy of an older database; a newer database still refuses older code.
+
+## Notes
+
+- Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18
+  card's LP copy counts $0.14, not $0.144).
+- Near Mint always counts at the printing's price itself (share 1), so the Home change and value chart read
+  history the same way as before; other conditions use today's condition share on past prices.
+- An older test fixed the old rule (Damaged at $0, LP at full price) and one used €1, €2, €9 listings, where €9 is
+  now an outlier; both were updated to the new rule, not loosened.
+- Phone-width check: card page Every price with a TCGplayer and a CardTrader source, LP copy, dark theme.

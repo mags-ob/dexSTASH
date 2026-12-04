@@ -145,6 +145,14 @@ def no_pocket_again(conn: sqlite3.Connection) -> None:
         chase.regroup(conn, dex, chase.fingerprints(conn, dex, None, art=True))
 
 
+def condition_prices(conn: sqlite3.Connection) -> None:
+    """#137: each printing gets a price per condition, so every card's prices are worked out again. CardTrader's
+    own condition prices and outlier rule come with the next price update."""
+    from . import prices
+    with db.transaction(conn):
+        prices.apply_all(conn)
+
+
 TASKS: list[Task] = [
     Task(1, "Remove TCG Pocket sets", no_pocket),
     Task(2, "Remove pictures saved from English versions", no_english_pictures),
@@ -161,6 +169,7 @@ TASKS: list[Task] = [
     Task(11, "Fetch artists and Pokémon for Find's card catalog", catalog_details, slow=True),
     Task(12, "Fingerprint card illustrations again with a tighter crop", illustrations_again, slow=True),
     Task(13, "Remove TCG Pocket cards from Pokémon sets", no_pocket_again, slow=True),
+    Task(14, "Work out a price for each condition", condition_prices, slow=True),
 ]
 
 

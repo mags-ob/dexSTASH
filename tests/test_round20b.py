@@ -12,7 +12,10 @@ from test_round15d import _quote
 def test_cardtrader_takes_the_near_mint_median_in_the_cards_language():
     eur = [_listing(100, currency="EUR"), _listing(200, currency="EUR"), _listing(900, currency="EUR"),
            _listing(50, "Played", currency="EUR")]
-    assert cardtrader.near_mint(eur, "en") == (2.0, "EUR", False)  # €1, €2, €9 Near Mint; the played one doesn't count
+    # €1, €2, €9 Near Mint and €0.50 Played: since #137 the €9 one is over 3 times the middle listing (€1) and left
+    # out, so it's the median of €1 and €2; the Played one never counts toward Near Mint.
+    assert cardtrader.near_mint(eur, "en") == (1.5, "EUR", False)
+    assert cardtrader.near_mint(eur[1:], "en") == (2.0, "EUR", False)  # €2, €9, €0.50: middle €2, all kept
     assert cardtrader.near_mint(eur[:2], "en") == (1.5, "EUR", False)  # an even count: the middle two
     assert cardtrader.near_mint([_listing(50, "Played")], "en") is None  # no Near Mint: no price
     assert cardtrader.near_mint([_listing(1000), _listing(1200), _listing(400, language="jp")], "en")[0] == 11.0
