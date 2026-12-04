@@ -133,7 +133,6 @@ GET /scans scans_view
 POST /scans scans_start
 POST /scans/trade scans_start_trade
 POST /scans/item/{scan_id}/language scan_language
-GET /scans/item/{scan_id} scan_item
 GET /scans/photo/{scan_id} scan_photo
 POST /scans/item/{scan_id}/add scan_add
 POST /scans/item/{scan_id}/skip scan_skip
@@ -151,6 +150,8 @@ POST /scans/item/{scan_id}/link scan_link
 GET /scans/item/{scan_id}/details scan_details
 POST /scans/item/{scan_id}/match scan_use_match
 POST /scans/item/{scan_id}/save scan_save
+POST /scans/item/{scan_id}/undo scan_undo
+POST /scans/item/{scan_id}/pass scan_pass
 POST /scans/item/{scan_id}/cancel scan_cancel
 POST /scans/item/{scan_id}/line scan_line
 GET /scans/{batch_id}/review scan_review
@@ -159,7 +160,13 @@ POST /scans/{batch_id}/review scan_review_add
 POST /scans/{batch_id}/add scan_review_add
 POST /scans/{batch_id}/finish scan_finish_trade
 GET /scans/{batch_id} scan_batch_view
-GET /scans/{batch_id}/changes scan_batch_changes
+GET /scans/{batch_id}/piles scan_batch_piles
+GET /scans/{batch_id}/pile/{pile} scan_pile_list
+POST /scans/item/{scan_id}/price scan_typed_price
+GET /scans/{batch_id}/duplicates scan_duplicates
+POST /scans/{batch_id}/duplicates/keep scan_duplicates_keep
+POST /scans/{batch_id}/duplicates/doubt scan_duplicates_doubt
+GET /scans/{batch_id}/agree scan_agree
 POST /scans/{batch_id}/photos scan_upload
 POST /scans/{batch_id}/photos/remove scan_upload_remove
 POST /scans/{batch_id}/delete scan_batch_delete

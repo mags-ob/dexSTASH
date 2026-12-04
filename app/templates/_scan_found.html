@@ -1,7 +1,6 @@
-{# The card view's search results (#62): one list, cards matching every box typed first, then two, then one.
-   Tapping a card makes it the match straight away; its magnifier shows it big beside your photo first, with
-   Use this card. #}
-{% from "_macros.html" import card_image, card_picture %}
+{# Find this card's results (#62): one list, cards matching every box typed first, then two, then one. Tapping a
+   card selects it; Use at the foot of the sheet makes it the match. The magnifier shows it big beside your photo. #}
+{% from "_macros.html" import card_picture %}
 {% if load_set %}
 <div class="banner" style="font-size:14px">
   {% if loading %}A Chinese set is loading. Search again in a minute.
@@ -17,8 +16,9 @@
   <div class="ts-item">
   <form method="post" action="/scans/item/{{ s.id }}/found" hx-post="/scans/item/{{ s.id }}/found" hx-target="#ts" hx-swap="innerHTML" style="display:contents">
     <input type="hidden" name="card_id" value="{{ c.id }}"><input type="hidden" name="set_id" value="{{ c.set_id }}">
-    <input type="hidden" name="lang" value="{{ c.lang or lang }}"><input type="hidden" name="back" value="{{ back }}">
-    <button class="ts-card" aria-label="Use {{ c.name }} #{{ c.number }}">
+    <input type="hidden" name="lang" value="{{ c.lang or lang }}"><input type="hidden" name="pile" value="{{ pile }}">
+    <button type="button" class="ts-card" data-find-pick data-name="{{ en_name(c.name, c.lang or lang).en }} #{{ c.number }}" aria-pressed="false"
+            aria-label="{{ c.name }} #{{ c.number }}">
       {{ card_picture(tp, c.name, c.number, small=True, caption=False) }}
       <strong class="one">{{ en_name(c.name, c.lang or lang).en }}</strong>
       <span class="muted"><span class="cno">#{{ c.number }}</span></span>

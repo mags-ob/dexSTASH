@@ -1,144 +1,48 @@
 // This batch's values come from the page (data-page on the script tag).
 const PAGE = JSON.parse(document.currentScript.dataset.page);
 (() => {
-  const panel = document.getElementById("ts");
-  // Tapping a tile loads the card view into the panel, then opens it.
-  // An open card view is one step in history, so the phone's back (or an iPhone swipe) closes it
-  // instead of leaving the batch. ✕, Cancel and Save take that step off again, so Back never needs two tries.
-  let stepped = false;
-  panel.addEventListener("close", () => { if (stepped) { stepped = false; history.back(); } });
-  addEventListener("popstate", () => {
-    if (!stepped) return;
-    stepped = false;
-    const cancel = panel.querySelector("[data-cv-cancel]");
-    if (cancel) cancel.click(); else panel.close();
-  });
-  document.body.addEventListener("htmx:afterSwap", e => {
-    if (e.detail.target === panel && !panel.open) { panel.showModal(); if (!stepped) { history.pushState({ts: 1}, ""); stepped = true; } }
-    if (e.detail.target === panel) panel.querySelector(".ts-body")?.scrollTo(0, 0);
-  });
-  // Save, Cancel and Remove on the last card close it; the grid fetches what changed.
-  document.body.addEventListener("scan-picked", () => { if (panel.open) panel.close(); changes(); });
-  document.body.addEventListener("scan-changed", () => changes());
-  panel.addEventListener("cancel", e => {  // Esc or the phone's back: same as Cancel
-    e.preventDefault();
-    const cancel = panel.querySelector("[data-cv-cancel]");
-    if (cancel) cancel.click(); else panel.close();
-  });
-  const opening = new URLSearchParams(location.search).get("open");
-  if (opening && /^\d+$/.test(opening)) {
-    const change = new URLSearchParams(location.search).get("change") === "1" ? "&change=1" : "";
-    history.replaceState(null, "", location.pathname + location.hash);
-    htmx.ajax("GET", `/scans/item/${opening}/details?open=1${change}`, {target: panel, swap: "innerHTML"});
-  }
-
-  // Sheets: From · Binder.
-  // (A trade's side summary is drawn again as prices arrive, so its Compare button is found when tapped.)
+  // Sheets: From · Binder and the Add question.
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-open-sheet]");
     if (b) document.getElementById(b.dataset.openSheet).showModal();
   });
-  // Finish trade: "All of them" sets every card's binder.
-  document.querySelector("[data-binder-all]")?.addEventListener("change", e => {
-    document.querySelectorAll('#finish-sheet select[name^="binder-"]').forEach(s => { s.value = e.target.value; });
-  });
   document.querySelectorAll("dialog.sheet").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   const from = document.querySelector(".from-form");
-  from.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {
+  from?.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {
     from.querySelectorAll("[data-came]").forEach(d => d.hidden = d.dataset.came !== from.came.value);
   }));
-  from.querySelectorAll("input[name=to_binder]").forEach(r => r.addEventListener("change", () => {
+  from?.querySelectorAll("input[name=to_binder]").forEach(r => r.addEventListener("change", () => {
     const box = from.querySelector("[data-new-binder]");
     box.hidden = from.querySelector("input[name=to_binder]:checked").value !== "new"; box.required = !box.hidden;
   }));
 
-  // #62: tiles sit in their review group (Needs attention, Possible duplicates, Needs review, Being read,
-  // Reviewed), unsure ones first, then in the order taken; added and deleted ones in the folds below.
-  const listEl = document.getElementById("scan-list");
-  const GROUPS = ["attention", "dups", "review", "reading", "reviewed"];
-  const homes = {added: document.getElementById("rows-added"), deleted: document.getElementById("rows-deleted")};
-  for (const g of GROUPS) homes[g] = document.getElementById(`grid-${g}`);
-  const idOf = el => +el.id.split("-")[1];
-  const keyOf = el => [+(el.dataset.order || 1), idOf(el)];
-  const before = (a, b) => { const x = keyOf(a), y = keyOf(b); return x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]); };
-  let dups = new Set(PAGE.dups || []);
-  function sectionOf(el) {  // a matched tile not saved yet is a possible duplicate when the server says so
-    const s = el.dataset.section;
-    return (s === "review" || s === "dups") && dups.has(idOf(el)) ? "dups" : s;
-  }
-  function place(el) {
-    if (!el) return;
-    const home = homes[sectionOf(el)];
-    if (!home) { el.remove(); return; }
-    if (el.parentElement === home && (!el.previousElementSibling || before(el.previousElementSibling, el))
-        && (!el.nextElementSibling || before(el, el.nextElementSibling))) return;
-    const after = [...home.children].find(c => c !== el && before(el, c));
-    home.insertBefore(el, after || null);
-  }
+  // #62: the figures, piles and Reading are drawn on the server. Every few seconds the page asks whether any
+  // photo changed since the rev it has; only then are they drawn again (with the footer's button).
+  const live = document.getElementById("bt-live"), foot = document.getElementById("bt-foot");
   let state = {to_add: PAGE.toAdd, unchecked: PAGE.unchecked, no_price: PAGE.noPrice};
-  const addAll = document.querySelector("[data-add-all]");
-  const shown = el => !PAGE.side || !el.dataset.side || el.dataset.side === (listEl.dataset.show || PAGE.side);
-  function summary(c) {
-    if (c && c.trade_html) document.getElementById("trade-sum").outerHTML = c.trade_html;
-    if (c && c.value_html) document.getElementById("batch-value").outerHTML = c.value_html;
-    if (c && addAll) {  // a trade has no Add button
-      state = {...c, no_price: c.no_price ?? state.no_price};
-      addAll.textContent = `Add ${c.to_add} to My Stash`;
-      addAll.disabled = !c.to_add;
-    }
-    let total = 0;
-    for (const g of GROUPS) {  // each group's count, this side's on a trade; an empty group hides
-      const n = [...homes[g].children].filter(shown).length, box = document.getElementById(`group-${g}`);
-      box.hidden = !n; box.querySelector("[data-n]").textContent = n; total += n;
-    }
-    for (const key of ["added", "deleted"]) {
-      const n = homes[key].children.length, fold = document.getElementById(`fold-${key}`);
-      fold.hidden = !n; fold.querySelector("[data-n]").textContent = n;
-    }
-    document.getElementById("scan-empty").hidden = total > 0;
-  }
-
-  async function changes() {
-    if (document.hidden) return;
+  let busy = false;
+  async function refresh() {
+    if (document.hidden || busy) return;
+    busy = true;
     try {
-      const resp = await fetch(`/scans/${PAGE.batch}/changes?since=${listEl.dataset.rev}${PAGE.side ? `&side=${PAGE.side}` : ""}`, {headers: {"HX-Request": "true"}});
-      if (resp.headers.get("HX-Redirect")) { location = resp.headers.get("HX-Redirect"); return; }
-      if (!resp.ok) return;
+      const resp = await fetch(`/scans/${PAGE.batch}/piles?since=${live.dataset.rev}${PAGE.side ? `&side=${PAGE.side}` : ""}`,
+                               {headers: {"HX-Request": "true"}});
+      if (resp.status !== 200) return;
       const data = await resp.json();
-      for (const row of data.rows) {
-        const old = document.getElementById(`scan-${row.id}`);
-        // A row changes a few times in its first seconds (waiting, reading, matched). Its photo moves into the new
-        // row as it is, so a picture still loading isn't thrown away and started again (it showed only its top).
-        const kept = old ? [...old.querySelectorAll('img[src^="/scans/photo/"]')] : [];
-        if (old) old.outerHTML = row.html;
-        else homes.reading.insertAdjacentHTML("beforeend", row.html);
-        const el = document.getElementById(`scan-${row.id}`);
-        for (const img of el.querySelectorAll('img[src^="/scans/photo/"]')) {
-          const same = kept.find(k => k.getAttribute("src") === img.getAttribute("src") && !k.isConnected);
-          if (same) { same.className = img.className; img.replaceWith(same); kept.splice(kept.indexOf(same), 1); }
-        }
-        htmx.process(el);
-        place(el);
-      }
-      listEl.dataset.rev = Math.max(+listEl.dataset.rev, data.rev);
-      if (data.dups) {  // duplicates depend on other tiles too, so every matched tile is looked at again
-        dups = new Set(data.dups);
-        for (const g of ["review", "dups"]) [...homes[g].children].forEach(place);
-      }
-      summary(data);
+      live.innerHTML = data.html;
+      foot.innerHTML = data.foot;
+      live.dataset.rev = data.rev;
+      state = data;
       if (data.photos != null) { batchPhotos = data.photos; if (camOpen()) drawShots(); }
-    } catch (e) { /* offline for a moment: try again next time */ }
+    } catch (e) { /* offline for a moment: try again next time */ } finally { busy = false; }
   }
-  setInterval(changes, 3000);
-  document.addEventListener("visibilitychange", changes);
-  document.body.addEventListener("htmx:afterSettle", e => {
-    const id = String(e.detail.target?.id);
-    if (id.startsWith("scan-")) { place(document.getElementById(id)); summary(); changes(); }
-  });
+  setInterval(refresh, 3000);
+  document.addEventListener("visibilitychange", refresh);
 
-  // Add N to My Stash: asks first when some cards haven't been checked.
+  // Add N to My Stash: asks first when some cards haven't been checked or have no price yet.
   const unchecked = document.getElementById("unchecked-sheet");
-  addAll?.addEventListener("click", e => {
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-add-all]")) return;
     if (!state.unchecked.length && !state.no_price) return;
     e.preventDefault();
     const n = state.unchecked.length, np = state.no_price || 0;
@@ -147,18 +51,8 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
       ? `${n} of ${state.to_add} card${state.to_add !== 1 ? "s" : ""} ${n === 1 ? "hasn't" : "haven't"} been checked. They'll be added as they show now. Are they all good to add?`
       : "Add them anyway?");
     unchecked.querySelector("[data-check-first]").hidden = !n;
-    unchecked.querySelector("[data-unchecked-pics]").replaceChildren(...state.unchecked.map(id => {
-      const pic = document.querySelector(`#scan-${id} .bt-pic`)?.cloneNode(true) || document.createElement("span");
-      pic.querySelectorAll(".bt-name, .bt-price, .bt-ok").forEach(e => e.remove());
-      pic.className = "bt-pic";
-      return pic;
-    }));
     unchecked.querySelector("[data-add-anyway]").textContent = `Yes, add all ${state.to_add}`;
     unchecked.showModal();
-  });
-  unchecked.querySelector("[data-check-first]").addEventListener("click", () => {
-    unchecked.close();
-    htmx.ajax("GET", `/scans/item/${state.unchecked[0]}/details?open=1`, {target: panel, swap: "innerHTML"});
   });
 
   // --- sending photos ---
@@ -237,7 +131,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
         if (resp.ok || resp.status === 400) {  // in, or not a photo at all: either way it's done with
           dsPhotos.remove(rec.id).catch(() => {});
           if (shot) { shot.state = "sent"; if (shot.removed && resp.ok) unsend(shot); }
-          if (!resp.ok) status.innerHTML = await resp.text(); else changes();
+          if (!resp.ok) status.innerHTML = await resp.text(); else refresh();
         } else stuck.push(rec);
       } catch (e) {
         stuck.push(rec);
@@ -253,7 +147,7 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     try {
       const resp = await fetch(`/scans/${BATCH}/photos/remove`, {method: "POST", body, headers: {"HX-Request": "true"}});
       if (resp.status === 404 && tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000);
-      else changes();
+      else refresh();
     } catch (e) { if (tries < 3) setTimeout(() => unsend(shot, tries + 1), 2000); }
   }
   // Leaving while photos are sending: the browser's own warning on close or reload, and our question on a tap.

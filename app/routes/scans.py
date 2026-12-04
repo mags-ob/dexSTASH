@@ -43,22 +43,20 @@ def _scan_item_context(user, scan: dict, batch: dict, message: str | None = None
             "conditions": inventory.CONDITIONS, "origins": inventory.ORIGINS, "message": message}
 
 
-def _scan_item(request: Request, user, scan_id: int, message: str | None = None):
-    scan = _scan_or_404(user, scan_id)
-    batch = _scan_batch_or_404(user, scan["batch_id"])
-    return templates.TemplateResponse(request, "_scan_item.html", _scan_item_context(user, scan, batch, message))
-
-
 @router.get("/scans")
 def scans_view(request: Request, user=Depends(current_user)):
+    """The Scan tab (#62): Start Scan and Start Trade, then the batches To review and Completed. A batch is
+    Completed once every photo is added or removed."""
     batches = scans.batches(conn, user["collection_id"])
+    for b in batches:
+        b["review"] = scans.review_count(conn, b["id"]) if b["to_confirm"] else 0
+        b["totals"] = _trade_totals(b) if scans.is_trade(b) else None
+        b["value"] = None if b["totals"] else _batch_value(b)
     return templates.TemplateResponse(request, "scans.html", {
         "user": user, "origins": inventory.ORIGINS,
-        "reading": [b for b in batches if b["reading"]],
-        "to_confirm": [b for b in batches if not b["reading"] and b["to_confirm"]],
-        "finished": [b for b in batches if not b["reading"] and not b["to_confirm"]],
+        "to_review": [b for b in batches if b["reading"] or b["to_confirm"]],
+        "completed": [b for b in batches if not b["reading"] and not b["to_confirm"]],  # as Clear completed sees it
         "languages": LANGUAGES, "scan_languages": tcgdex.SCAN_CHOICES, "error": request.query_params.get("error"),
-        "trade_totals": {b["id"]: _trade_totals(b) for b in batches if scans.is_trade(b)},
         "problem": _scan_problem() if web.scan_worker.available() else "The photo reader isn't installed yet. "
                    "Run pip install rapidocr onnxruntime, then restart the app. Photos you take wait until then.",
     })
@@ -89,11 +87,6 @@ def scan_language(request: Request, scan_id: int, lang: str = Form(...), user=De
     return _after_scan_action(request, user, scans.get_scan(conn, user["collection_id"], scan_id))
 
 
-@router.get("/scans/item/{scan_id}")
-def scan_item(request: Request, scan_id: int, user=Depends(current_user)):
-    return _scan_item(request, user, scan_id)
-
-
 @router.get("/scans/photo/{scan_id}")
 def scan_photo(scan_id: int, user=Depends(current_user)):
     path = scans.photo_path(_scan_or_404(user, scan_id))
@@ -102,14 +95,13 @@ def scan_photo(scan_id: int, user=Depends(current_user)):
     return _picture_reply(path, {"Cache-Control": "private, max-age=3600"})
 
 
-def _after_scan_action(request: Request, user, scan: dict, message: str | None = None):
-    # HTMX swaps just this photo's row; a plain form post goes back to the batch.
+def _after_scan_action(request: Request, user, scan: dict, message: str | None = None, back: str = ""):
+    """Back to the batch, or to the page the action came from (back: a path on this site)."""
+    to = back if back.startswith("/scans/") else f"/scans/{scan['batch_id']}"
     if request.headers.get("HX-Request"):
-        response = _scan_item(request, user, scan["id"], message)
-        if celebrate.waiting(user):  # A chased card just added; base-nav.js asks /got
-            response.headers["HX-Trigger"] = "dsGot"
-        return response
-    return RedirectResponse(f"/scans/{scan['batch_id']}#scan-{scan['id']}", status_code=303)
+        trigger = "dsGot" if celebrate.waiting(user) else "scan-changed"  # a chased card just added: /got
+        return Response(status_code=204, headers={"HX-Trigger": trigger})
+    return RedirectResponse(to, status_code=303)
 
 
 def _first_printing(card_id: str) -> str:
@@ -152,21 +144,21 @@ def scan_batch_origin_of(scan: dict) -> str | None:
 
 
 @router.post("/scans/item/{scan_id}/skip")
-def scan_skip(request: Request, scan_id: int, back: str = Form(""), view: str = Form(""), user=Depends(current_user)):
-    """Remove from batch: the photo moves to Deleted scans. From the card view, the next card opens."""
+def scan_skip(request: Request, scan_id: int, back: str = Form(""), pile: str = Form(""), user=Depends(current_user)):
+    """Remove photo from batch: it moves to Removed (Put back still works). From the review page (pile), the next
+    photo in that pile opens; a ✕ in Duplicates (back) returns there."""
     scan = _scan_or_404(user, scan_id)
-    following = scans.next_open(conn, scan, _scan_batch_or_404(user, scan["batch_id"]))
+    batch = _scan_batch_or_404(user, scan["batch_id"])
+    following = scans.step(conn, scan, batch, pile) if pile else None
     scans.skip(conn, scan)
-    if view:
-        return _open_next(request, user, scan, following)
-    if back:
-        return RedirectResponse(_back_to(scan, back), status_code=303)
-    return _after_scan_action(request, user, scan)
+    if pile:
+        return _review_next(scan, batch, pile, following)
+    return _after_scan_action(request, user, scan, back=back)
 
 
 @router.post("/scans/item/{scan_id}/put-back")
-def scan_put_back(request: Request, scan_id: int, user=Depends(current_user)):
-    """Deleted scans › Put back."""
+def scan_put_back(request: Request, scan_id: int, back: str = Form(""), user=Depends(current_user)):
+    """Removed › Put back."""
     scan = _scan_or_404(user, scan_id)
     if scans.put_back(conn, scan):
         status = scans.get_scan(conn, user["collection_id"], scan_id)["status"]
@@ -174,19 +166,16 @@ def scan_put_back(request: Request, scan_id: int, user=Depends(current_user)):
             web.scan_worker.start()
         elif status == "picture_waiting":
             web.picture_worker.start()
-    return _after_scan_action(request, user, scan)
+    return _after_scan_action(request, user, scan, back=back)
 
 
 @router.post("/scans/item/{scan_id}/retry")
-def scan_retry(request: Request, scan_id: int, back: str = Form(""), user=Depends(current_user)):
-    """Read again. From the card view (back) it closes, and the batch shows the photo in Being read (#62)."""
+def scan_retry(request: Request, scan_id: int, user=Depends(current_user)):
+    """Read again. From the review page it goes back to the batch, which shows the photo in Reading (#62)."""
     scan = _scan_or_404(user, scan_id)
     if scans.retry(conn, scan):
         web.scan_worker.start()
-    response = _after_scan_action(request, user, scan)
-    if back and request.headers.get("HX-Request"):
-        response.headers["HX-Trigger"] = "scan-picked"  # closes the card view
-    return response
+    return _after_scan_action(request, user, scan)
 
 
 def _find_ref(ref: str) -> tuple[str, str, str]:
@@ -226,7 +215,8 @@ def find_use(ref: str = Form(...), scan: str = Form(""), fix: str = Form(""), us
 @router.post("/scans/item/{scan_id}/use")
 def scan_use(scan_id: int, card_id: str = Form(...), set_id: str = Form(...), lang: str = Form("en"),
              user=Depends(current_user)):
-    """A card found by hand (card_id and set_id are TCGdex ids in lang) becomes the scan's pick."""
+    """A card found by hand (card_id and set_id are TCGdex ids in lang) becomes the scan's pick; its review page
+    opens, where Use match or Save answers it."""
     scan = _scan_or_404(user, scan_id)
     if scan["status"] not in scans.OPEN:
         raise HTTPException(400, "This photo was already dealt with.")
@@ -236,7 +226,9 @@ def scan_use(scan_id: int, card_id: str = Form(...), set_id: str = Form(...), la
     scans.use_card(conn, scan, {"id": card_id, "set_id": set_id, "lang": lang, "number": card["number"],
                                 "name": card["name"], "image": card["image_url"], "set_name": card["set_name"],
                                 "score": None, "sure": False, "by_hand": True})
-    return RedirectResponse(f"/scans/{scan['batch_id']}#scan-{scan_id}", status_code=303)
+    # Back to its review page as it was left (not opened afresh), so Skip or ✕ still puts the earlier match back.
+    return RedirectResponse(f"/scans/item/{scan_id}/details?pile={_pile_name(scans.pile_of(_scan_or_404(user, scan_id)))}",
+                            status_code=303)
 
 
 _lookup: dict = {}
@@ -275,13 +267,13 @@ def _found_context(user, scan: dict, batch: dict, name: str | None, number: str 
 
 @router.get("/scans/item/{scan_id}/found")
 def scan_found(request: Request, scan_id: int, name: str | None = None, number: str | None = None,
-               code: str | None = None, back: str = "batch", edited: str = "", user=Depends(current_user)):
-    """Scan Details' tabs for what's typed in the three boxes (searched again as you type)."""
+               code: str | None = None, pile: str = "", edited: str = "", user=Depends(current_user)):
+    """Find this card's results for what's typed in the three boxes (searched again as you type)."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     return templates.TemplateResponse(request, "_scan_found.html", {
         **_scan_item_context(user, scan, batch), **_found_context(user, scan, batch, name, number, code, edited),
-        "back": "review" if back == "review" else "batch"})
+        "pile": _pile_name(pile)})
 
 
 @router.get("/scans/item/{scan_id}/sets")
@@ -295,8 +287,8 @@ def scan_set_suggestions(request: Request, scan_id: int, code: str = "", user=De
 
 @router.post("/scans/item/{scan_id}/found")
 def scan_found_pick(request: Request, scan_id: int, card_id: str = Form(...), set_id: str = Form(...), lang: str = Form("en"),
-                    back: str = Form("batch"), user=Depends(current_user)):
-    """Tapping a card in the tabs makes it the photo's match straight away; Scan Details shows it."""
+                    pile: str = Form(""), user=Depends(current_user)):
+    """Use in Find this card: the card becomes the photo's match (Skip or back still put the old one back)."""
     scan = _scan_or_404(user, scan_id)
     if scan["status"] not in scans.OPEN:
         raise HTTPException(400, "This photo was already dealt with.")
@@ -307,8 +299,8 @@ def scan_found_pick(request: Request, scan_id: int, card_id: str = Form(...), se
                                 "name": card["name"], "image": card["image_url"], "set_name": card["set_name"],
                                 "score": None, "sure": False, "by_hand": True})
     if request.headers.get("HX-Request"):
-        return scan_details(request, scan_id, "guess", 0, back, user=user)
-    return RedirectResponse(f"/scans/{scan['batch_id']}?open={scan_id}#scan-{scan_id}", status_code=303)
+        return _card_view(request, user, scan_id, pile=pile)
+    return RedirectResponse(_review_url(scan_id, pile), status_code=303)
 
 
 @router.post("/scans/{batch_id}/name")
@@ -316,7 +308,7 @@ def scan_batch_name(request: Request, batch_id: int, name: str = Form(""), user=
     """Renames a batch from its screen."""
     if scans.get_batch(conn, user["collection_id"], batch_id) is None:
         raise HTTPException(404)
-    scans.set_batch_name(conn, batch_id, name)
+    scans.set_batch_name(conn, batch_id, name)  # #62: the batch's note, its title
     if request.headers.get("HX-Request"):
         return Response(status_code=204)
     return RedirectResponse(f"/scans/{batch_id}", status_code=303)
@@ -330,17 +322,8 @@ def scan_send_to_pictures(request: Request, scan_id: int, back: str = Form(""), 
         raise HTTPException(400, "Enhanced Search isn't turned on. An admin can turn it on in Data sources.")
     if scans.send_to_pictures(conn, scan):
         web.picture_worker.start()
-    # #62: from the card view it closes and the batch shows the photo in Being read until the search is done.
-    if request.headers.get("HX-Request"):
-        response = _scan_item(request, user, scan_id)
-        response.headers["HX-Trigger"] = "scan-picked"  # closes the panel
-        return response
-    return RedirectResponse(f"/scans/{scan['batch_id']}#scan-{scan_id}", status_code=303)
-
-
-def _back_to(scan: dict, back: str) -> str:
-    """Where a card view action returns to: the batch (Review your batch is part of it)."""
-    return f"/scans/{scan['batch_id']}#scan-{scan['id']}"
+    # #62: from the review page it goes back to the batch, which shows the photo in Reading until it's done.
+    return _after_scan_action(request, user, scan)
 
 
 def _offer(lang: str, card_id: str, quiet: bool = True) -> dict:
@@ -516,14 +499,6 @@ def _tile(scan: dict, batch: dict) -> dict | None:
             "quantity": scan["quantity"] or 1}
 
 
-templates.env.globals["scan_tile"] = lambda scan, batch: _tile(scan, batch)  # each tile on the batch page
-templates.env.globals["scan_side"] = scans.side_of
-templates.env.globals["scan_group"] = scans.base_group  # #62: the tile's group (the page moves duplicates)
-templates.env.globals["scan_order"] = scans.tile_order
-templates.env.globals["scan_owned"] = lambda scan, batch: sum(  # On a trade: copies of your card in the stash
-    line["quantity"] for line in scans.owned_lines(conn, scan["collection_id"], scans.match_card_id(scan, batch)))
-
-
 def _scan_options(scan: dict, lang: str) -> list[dict]:
     """Every card the card view can offer for a photo: the text guesses, then
     Enhanced Search's matches, each with its likeness word."""
@@ -546,16 +521,43 @@ def _copy_context(user, scan: dict, batch: dict, applied: bool) -> dict:
             "leaving": scans.leaving_line(conn, scan, batch)}
 
 
+PILE_NAMES = ("review", "matched", "added")
+
+
+def _pile_name(pile: str | None) -> str:
+    return pile if pile in PILE_NAMES else "review"
+
+
+def _review_url(scan_id: int, pile: str = "", undo: int | None = None) -> str:
+    """The review page for one photo, stepping through pile."""
+    return f"/scans/item/{scan_id}/details?open=1&pile={_pile_name(pile)}" + (f"&undo={undo}" if undo else "")
+
+
+def _batch_url(batch: dict, scan: dict | None = None, undo: int | None = None) -> str:
+    """The batch screen; a trade opens on the photo's side."""
+    query = {"side": scans.side_of(scan)} if scan and scans.is_trade(batch) else {}
+    if undo:
+        query["undo"] = undo
+    return f"/scans/{batch['id']}" + ("?" + "&".join(f"{k}={v}" for k, v in query.items()) if query else "")
+
+
+def _review_next(scan: dict, batch: dict, pile: str, following: int | None, undo: int | None = None):
+    """After an answer: the next photo in the pile, or the batch after the last one."""
+    to = _review_url(following, pile, undo) if following else _batch_url(batch, scan, undo)
+    return RedirectResponse(to, status_code=303)
+
+
 def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: int = 0, fresh: bool = False,
-               message: str | None = None):
-    """The card view (it replaced Scan Details): your photo next to the match, how it will be added,
-    Change match, Remove from batch, and Cancel / Save / Save & next. fresh: just opened, so Cancel has
-    something to go back to."""
+               message: str | None = None, pile: str = ""):
+    """The review page (#62; it replaced the card view): your photo next to the match, the card and its prices and
+    links, then how it will be added, other matches and Search, and Remove photo. From To review the footer is
+    Skip / Use match; from Matched, Save. fresh: just opened, so Skip and back have something to go back to."""
     scan = _scan_or_404(user, scan_id)
     batch = _scan_batch_or_404(user, scan["batch_id"])
     if fresh and scan["status"] in scans.OPEN:
         scans.snapshot(conn, scan)
         scan = _scan_or_404(user, scan_id)
+    pile = _pile_name(pile or scans.pile_of(scan))
     options = _scan_options(scan, scans.lang_of(scan, batch))
     current = next((o for o in options if o["src"] == src and o["pick"] == pick), options[0] if options else None)
     applied = bool(current) and scans.matched(scan) and current["src"] == "guess" and current["pick"] == 0
@@ -571,18 +573,27 @@ def _card_view(request: Request, user, scan_id: int, src: str = "guess", pick: i
         info["checking"] = scan_prices_running(batch)
         info["ct_checking"] = info["checking"] and bool(cardtrader.token()) and \
             not any(l["name"] == "CardTrader" for l in info["lines"])
-    at, total = scans.position(conn, scan, batch)
+    at, total = scans.position(conn, scan, batch, pile)
+    undo = request.query_params.get("undo", "")
     ctx = {**_scan_item_context(user, scan, batch, message), "options": options, "current": current, "info": info,
            "applied": applied, "offer": offer, "offered": offered, "variant": variant,
            "condition": (scan["condition"] or "NM") if applied else "NM",
            "quantity": (scan["quantity"] or 1) if applied else 1, "paid": scan["paid"] if applied else None,
-           "at": at, "total": total, "next_id": scans.next_open(conn, scan, batch),
+           "pile": pile, "pile_title": scans.PILE_TITLES[pile], "at": at, "total": total,
+           "prev_id": scans.step(conn, scan, batch, pile, -1), "undo": _undo_offer(request, undo),
            "binder_on": bool(batch.get("binder")) and not scans.is_trade(batch), "word_class": scans.LIKENESS_CLASS,
-           "back": "batch", **_copy_context(user, scan, batch, applied),
-           **_found_context(user, scan, batch, None, None, None)}
+           **_copy_context(user, scan, batch, applied), **_found_context(user, scan, batch, None, None, None)}
     if request.headers.get("HX-Request"):
         return templates.TemplateResponse(request, "_scan_details.html", ctx)
     return templates.TemplateResponse(request, "scan_details_page.html", ctx)
+
+
+def _undo_offer(request: Request, undo: str) -> dict | None:
+    """The Undo bar after an answer: what was answered, while the session still holds how it was before."""
+    kept = request.session.get("scan_undo") or {}
+    if not undo.isdigit() or kept.get("id") != int(undo):
+        return None
+    return {"id": kept["id"], "text": kept.get("text", "Saved"), "pile": kept.get("pile", "review")}
 
 
 @router.post("/scans/camera-problem")
@@ -625,36 +636,18 @@ def scan_link(request: Request, scan_id: int, site: str = Form(...), lang: str =
 
 
 @router.get("/scans/item/{scan_id}/details")
-def scan_details(request: Request, scan_id: int, src: str = "guess", pick: int = 0, back: str = "batch",
+def scan_details(request: Request, scan_id: int, src: str = "guess", pick: int = 0, pile: str = "",
                  open: str = "", user=Depends(current_user)):
-    """The card view. ?open=1 when it's opened from the grid (Cancel goes back to how the card was then)."""
-    return _card_view(request, user, scan_id, src, pick, fresh=bool(open))
-
-
-def _closed(batch_id: int, scan_id: int | None = None, hx: bool = True):
-    """Back to the grid: HTMX closes the card view; a plain form goes to the batch page."""
-    if hx:
-        return Response(status_code=204, headers={"HX-Trigger": "scan-picked"})
-    return RedirectResponse(f"/scans/{batch_id}" + (f"#scan-{scan_id}" if scan_id else ""), status_code=303)
-
-
-def _open_next(request: Request, user, scan: dict, following: int | None):
-    """Save & next or Remove: the next card, or back to the grid after the last one."""
-    hx = bool(request.headers.get("HX-Request"))
-    if following is None:
-        return _closed(scan["batch_id"], scan["id"], hx)
-    if hx:
-        response = _card_view(request, user, following, fresh=True)
-        response.headers["HX-Trigger"] = "scan-changed"  # the grid fetches the tile that changed
-        return response
-    return RedirectResponse(f"/scans/item/{following}/details?open=1", status_code=303)
+    """The review page. ?open=1 when it's opened from the batch or the previous photo (Skip and back go back to
+    how the photo was then); pile is the pile it steps through."""
+    return _card_view(request, user, scan_id, src, pick, fresh=bool(open), pile=pile)
 
 
 @router.post("/scans/item/{scan_id}/match")
-def scan_use_match(request: Request, scan_id: int, src: str = Form("guess"), pick: int = Form(0),
+def scan_use_match(request: Request, scan_id: int, src: str = Form("guess"), pick: int = Form(0), pile: str = Form(""),
                    user=Depends(current_user)):
-    """Picking another guess or Enhanced Search match in the card view: it becomes the match (Cancel puts the old
-    one back), and the choices show again."""
+    """Tapping another guess or Enhanced Search match: it takes the match's place ("Picked by you"); only Use match
+    or Save answers, and Skip or back put the old one back."""
     scan = _scan_or_404(user, scan_id)
     try:
         if src == "picture":
@@ -673,36 +666,68 @@ def scan_use_match(request: Request, scan_id: int, src: str = Form("guess"), pic
     except ValueError as e:
         raise HTTPException(400, str(e))
     if request.headers.get("HX-Request"):
-        return _card_view(request, user, scan_id)
-    return RedirectResponse(f"/scans/item/{scan_id}/details", status_code=303)
+        return _card_view(request, user, scan_id, pile=pile)
+    return RedirectResponse(f"/scans/item/{scan_id}/details?pile={_pile_name(pile)}", status_code=303)
 
 
 @router.post("/scans/item/{scan_id}/save")
 def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition: str = Form("NM"),
               quantity: int = Form(1), paid: str = Form(""), in_binder: str = Form(""), in_binder_shown: str = Form(""),
-              next: str = Form(""), from_line: str = Form(""), user=Depends(current_user)):
-    """Save / Save & next in the card view: how the card will be added, and it's checked (✓).
-    In the binder is only on the form when the batch has a binder; otherwise the card keeps its setting.
-    On a trade, from_line is which of your copies a photo of your card trades away."""
+              next: str = Form(""), pile: str = Form(""), from_line: str = Form(""), user=Depends(current_user)):
+    """Use match (next=1: on to the next photo in the pile, with Undo) or Save (back to the Matched list): how the
+    card will be added, and it's answered (checked). In the binder is only on the form when the batch has a binder;
+    otherwise the card keeps its setting. On a trade, from_line is which of your copies a photo of your card
+    trades away."""
     scan = _scan_or_404(user, scan_id)
+    batch = _scan_batch_or_404(user, scan["batch_id"])
     keep_in = in_binder == "1" if in_binder_shown else bool(scan["in_binder"])
+    before = scan.get("undo_json")
     try:
         scans.save(conn, scan, variant, condition, quantity, _price(paid) if paid.strip() else None, keep_in)
         if from_line.isdigit():
-            scans.set_from_line(conn, _scan_or_404(user, scan_id), _scan_batch_or_404(user, scan["batch_id"]), int(from_line))
+            scans.set_from_line(conn, _scan_or_404(user, scan_id), batch, int(from_line))
     except ValueError as e:
         raise HTTPException(400, str(e))
+    pile = _pile_name(pile)
+    g = scan["guesses"][0]
+    request.session["scan_undo"] = {"id": scan_id, "before": before, "pile": pile,
+                                    "text": f"{g.get('name', '')} #{g.get('number', '')} matched"}
     if next:
-        return _open_next(request, user, scan, scans.next_open(conn, scan, _scan_batch_or_404(user, scan["batch_id"])))
-    return _closed(scan["batch_id"], scan_id, bool(request.headers.get("HX-Request")))
+        return _review_next(scan, batch, pile, scans.step(conn, scan, batch, pile), undo=scan_id)
+    return RedirectResponse(f"/scans/{batch['id']}/pile/{pile}" + (f"?side={scans.side_of(scan)}"
+                            if scans.is_trade(batch) else ""), status_code=303)
+
+
+@router.post("/scans/item/{scan_id}/undo")
+def scan_undo(request: Request, scan_id: int, user=Depends(current_user)):
+    """Undo after Use match: the photo goes back to how it was before that answer, and opens again."""
+    scan = _scan_or_404(user, scan_id)
+    kept = request.session.pop("scan_undo", None) or {}
+    if kept.get("id") == scan_id and kept.get("before"):
+        scans.restore(conn, {**scan, "undo_json": kept["before"], "status": scan["status"]})
+    return RedirectResponse(_review_url(scan_id, kept.get("pile", "review")), status_code=303)
+
+
+@router.post("/scans/item/{scan_id}/pass")
+def scan_pass(scan_id: int, pile: str = Form(""), user=Depends(current_user)):
+    """Skip: the photo stays as it was (a match tapped meanwhile is put back) and the next one in the pile opens."""
+    scan = _scan_or_404(user, scan_id)
+    batch = _scan_batch_or_404(user, scan["batch_id"])
+    scans.restore(conn, scan)
+    return _review_next(scan, batch, _pile_name(pile), scans.step(conn, scan, batch, _pile_name(pile)))
 
 
 @router.post("/scans/item/{scan_id}/cancel")
-def scan_cancel(request: Request, scan_id: int, user=Depends(current_user)):
-    """Cancel (or ✕) in the card view: changes made to this card since it opened are thrown away."""
+def scan_cancel(request: Request, scan_id: int, to: str = Form(""), pile: str = Form(""), user=Depends(current_user)):
+    """✕ (to the batch) or back (to=prev: the previous photo in the pile): changes made to this photo since it
+    opened are thrown away."""
     scan = _scan_or_404(user, scan_id)
+    batch = _scan_batch_or_404(user, scan["batch_id"])
     scans.restore(conn, scan)
-    return _closed(scan["batch_id"], scan_id, bool(request.headers.get("HX-Request")))
+    prev = scans.step(conn, scan, batch, _pile_name(pile), -1) if to == "prev" else None
+    if request.headers.get("HX-Request"):
+        return Response(status_code=204, headers={"HX-Redirect": _review_url(prev, pile) if prev else _batch_url(batch, scan)})
+    return RedirectResponse(_review_url(prev, pile) if prev else _batch_url(batch, scan), status_code=303)
 
 
 @router.post("/scans/item/{scan_id}/line")
@@ -745,10 +770,18 @@ def _review_rows(user, batch: dict) -> list[dict]:
 
 
 @router.get("/scans/{batch_id}/review")
-def scan_review(batch_id: int, user=Depends(current_user)):
-    """Review your batch is part of the batch screen now: old links open the batch."""
-    _scan_batch_or_404(user, batch_id)
-    return RedirectResponse(f"/scans/{batch_id}", status_code=303)
+def scan_review(batch_id: int, pile: str = "review", side: str = "", user=Depends(current_user)):
+    """Review on a pile (#62): its first photo's review page, or the batch when the pile is empty."""
+    batch = _scan_batch_or_404(user, batch_id)
+    ids = scans.pile_ids(conn, batch, _pile_name(pile), _side(batch, side))
+    if not ids:
+        return RedirectResponse(_batch_url(batch), status_code=303)
+    return RedirectResponse(_review_url(ids[0], pile), status_code=303)
+
+
+def _side(batch: dict, side: str | None) -> str | None:
+    """The trade side shown (yours unless theirs is asked for); None on a batch."""
+    return (side if side in scans.SIDES else "mine") if scans.is_trade(batch) else None
 
 
 @router.post("/scans/{batch_id}/from")
@@ -851,8 +884,10 @@ def _trade_totals(batch: dict) -> dict:
     """Each side of a trade: its cards, their total (the prices the tiles show, times quantity), how many have no
     price, and whether some prices are still on their way; and how much more the other side is worth."""
     sides = {side: {"cards": 0, "total": 0.0, "no_price": 0, "pricing": False} for side in scans.SIDES}
-    for s in scans.to_review(conn, batch["id"]):
-        side, tile = sides[scans.side_of(s)], _tile(s, batch)
+    added = [scans._with_details(conn, dict(r)) for r in conn.execute(  # a finished trade keeps its totals
+        "SELECT * FROM scans WHERE batch_id = ? AND status = 'added' AND card_id IS NOT NULL", (batch["id"],))]
+    for s, tile in [(s, _tile(s, batch)) for s in scans.to_review(conn, batch["id"])] + [(s, _added_tile(s, batch)) for s in added]:
+        side = sides[scans.side_of(s)]
         side["cards"] += 1
         if tile is None or not tile["known"]:
             side["pricing"] = True
@@ -874,8 +909,12 @@ async def scan_finish_trade(request: Request, batch_id: int, user=Depends(curren
 
     def work():
         def fail(text: str):
-            return RedirectResponse(f"/scans/{batch_id}?side=theirs&error={quote(text)}", status_code=303)
+            return RedirectResponse(f"/scans/{batch_id}/agree?error={quote(text)}", status_code=303)
 
+        if not (form.get("agree_mine") and form.get("agree_theirs")):
+            return fail("Both people agree before the trade is finished.")
+        if str(form.get("rev") or "") != str(scans.batch_rev(conn, batch_id)):
+            return fail("A card changed since you both agreed. Check the trade and agree again.")
         theirs, picked = [], {}
         for row in _review_rows(user, batch):  # every row checked before anything changes
             s = row["s"]
@@ -883,7 +922,7 @@ async def scan_finish_trade(request: Request, batch_id: int, user=Depends(curren
                 continue
             if "error" in row:
                 return fail(row["error"])
-            choice = str(form.get(f"binder-{s['id']}") or "")
+            choice = str(form.get(f"binder-{s['id']}") or form.get("binder_all") or "")
             if choice and choice != "none":
                 found = binders.get(conn, user["collection_id"], int(choice)) if choice.isdigit() else None
                 if found is None:
@@ -977,33 +1016,56 @@ def _batch_value(batch: dict) -> dict:
     return value
 
 
-def _groups(batch: dict, items: list[dict], side: str | None) -> dict:
-    """The batch page's groups (#62): each group's photos in page order, and the counts (this side's on a trade)."""
-    dups = scans.duplicates(conn, batch)
-    groups = {key: [] for key in scans.GROUPS}
-    for s in items:
-        key = scans.group_of(s, dups)
-        if key:
-            groups[key].append(s)
-    for rows in groups.values():
-        rows.sort(key=lambda s: (scans.tile_order(s), s["id"]))
-    shown = (lambda s: scans.side_of(s) == side) if side else (lambda s: True)
-    return {"groups": groups, "group_keys": scans.GROUPS, "group_titles": scans.GROUP_TITLES, "dups": dups,
-            "group_counts": {key: sum(1 for s in rows if shown(s)) for key, rows in groups.items()}}
+def _card_pics(card_id: str | None, image_url: str | None):
+    return templates.env.globals["card_pics"](card_id, image_url) if card_id else None
+
+
+def _thumb(scan: dict, batch: dict) -> dict:
+    """A small picture for a pile's stack or a list row: the match's card, else the added card, else the photo."""
+    if scans.matched(scan):
+        g = scan["guesses"][0]
+        return {"pics": _card_pics(scans.match_card_id(scan, batch), g.get("image")), "name": g.get("name", ""),
+                "number": g.get("number", "")}
+    if scan.get("card"):
+        return {"pics": _card_pics(scan["card"]["id"], scan["card"]["image_url"]), "name": scan["card"]["name"],
+                "number": scan["card"]["number"]}
+    return {"photo": f"/scans/photo/{scan['id']}?v={scan['photo'][:12]}" if scan.get("photo") else None}
+
+
+def _piles(batch: dict, side: str | None) -> dict:
+    """The batch screen's piles (#62), this side's on a trade: each pile's photos, value and a few pictures for its
+    stack; the duplicate sets (only once every photo is read); how far reading has got; and on a trade the matched
+    cards with no price."""
+    rows = scans.pile_rows(conn, batch, side)
+    tiles = {s["id"]: _tile(s, batch) for key in ("review", "matched") for s in rows[key]}
+    tiles.update({s["id"]: _added_tile(s, batch) for s in rows["added"]})
+
+    def value(key: str) -> float:
+        return round(sum(t["price"] * t["quantity"] for s in rows[key] if (t := tiles.get(s["id"])) and t["price"] is not None), 2)
+    no_price = [s for key in ("review", "matched") for s in rows[key]
+                if (t := tiles.get(s["id"])) and t["known"] and t["price"] is None]
+    shown = sum(len(rows[k]) for k in ("reading", "review", "matched", "added"))
+    return {"piles": {key: {"rows": rows[key], "count": len(rows[key]), "value": value(key) if key != "review" else None,
+                            "thumbs": [_thumb(s, batch) for s in rows[key][:4]]} for key in ("review", "matched", "added")},
+            "reading": {"count": len(rows["reading"]), "done": shown - len(rows["reading"]), "total": shown,
+                        "thumbs": [_thumb(s, batch) for s in rows["reading"][:4]]},
+            "removed": rows["removed"], "dup_sets": scans.duplicate_sets(conn, batch, side),
+            "no_price_rows": no_price if scans.is_trade(batch) else [], "tiles": tiles}
 
 
 def _batch_context(user, batch: dict, side: str = "mine") -> dict:
+    side = _side(batch, side)
     trade = None
     if scans.is_trade(batch):
-        trade = {"side": side if side in scans.SIDES else "mine", "with": batch["trade_with"], "totals": _trade_totals(batch),
-                 "problems": scans.trade_problems(conn, batch),
-                 "theirs": [dict(s, tile=_tile(s, batch)) for s in scans.trade_scans(conn, batch, "theirs")],
-                 "mine": [dict(s, tile=_tile(s, batch), leaving=scans.leaving_line(conn, s, batch),
-                               owned=sum(line["quantity"] for line in scans.owned_lines(conn, user["collection_id"],
-                                                                                         scans.match_card_id(s, batch))))
-                          for s in scans.trade_scans(conn, batch, "mine")]}
-        trade["leaving"] = sum(min(s["quantity"] or 1, s["leaving"]["quantity"]) for s in trade["mine"] if s["leaving"])
-    return {"counts": scans.counts(conn, batch["id"]), "trade": trade, "value": None if trade else _batch_value(batch),
+        totals = _trade_totals(batch)
+        waiting = {"reading": sum(1 for s in scans.batch_scans(conn, batch["id"]) if s["status"] in scans.READING),
+                   "review": scans.review_count(conn, batch["id"])}
+        trade = {"side": side, "with": batch["trade_with"], "me": batch.get("created_by_name") or "You",
+                 "totals": totals, "waiting": waiting, "problems": scans.trade_problems(conn, batch),
+                 "counts": {k: sum(1 for s in scans.batch_scans(conn, batch["id"])
+                                   if scans.side_of(s) == k and s["status"] in scans.PENDING) for k in scans.SIDES}}
+    return {"counts": scans.counts(conn, batch["id"]), "trade": trade, "value": _batch_value(batch),
+            "side": side, **_piles(batch, side),
             "purchases": [p for p in spending.purchase_choices(conn, user["collection_id"]) if p["kind"] != spending.BEFORE],
             "binders": binders.all_for(conn, user["collection_id"])}
 
@@ -1019,37 +1081,142 @@ def scan_batch_view(request: Request, batch_id: int, user=Depends(current_user))
         web.picture_worker.start()
     return templates.TemplateResponse(request, "scan_batch.html", {
         **_scan_item_context(user, None, batch), **_batch_context(user, batch, request.query_params.get("side", "mine")),
-        "items": items, **_groups(batch, items, (request.query_params.get("side") or "mine") if scans.is_trade(batch) else None),
-        "problem": web.scan_worker.problem or _scan_problem(), "error": request.query_params.get("error"), "rev": scans.batch_rev(conn, batch_id),
-        "camera": request.query_params.get("camera"),
+        "problem": web.scan_worker.problem or _scan_problem(), "error": request.query_params.get("error"),
+        "rev": scans.batch_rev(conn, batch_id), "camera": request.query_params.get("camera"),
+        "undo": _undo_offer(request, request.query_params.get("undo", "")),
     })
 
 
-@router.get("/scans/{batch_id}/changes")
-def scan_batch_changes(request: Request, batch_id: int, since: int = 0, user=Depends(current_user)):
-    """Tiles changed since the page last looked, drawn and ready to swap in, and the summary line's counts."""
+@router.get("/scans/{batch_id}/piles")
+def scan_batch_piles(request: Request, batch_id: int, since: int = 0, side: str = "", user=Depends(current_user)):
+    """The batch screen asks every few seconds: nothing (204) when no photo changed since rev, else its figures,
+    piles and reading drawn again, with the new rev and the Add button's count."""
     batch = _scan_batch_or_404(user, batch_id)
     rev = scans.batch_rev(conn, batch_id)
-    changed = scans.batch_scans(conn, batch_id, since) if rev > since else []
     _price_matches_later(batch)
-    if any(s["status"] == "waiting" for s in changed) and not web.scan_worker.running():
+    if rev <= since:
+        return Response(status_code=204)
+    items = scans.batch_scans(conn, batch_id)
+    if any(s["status"] == "waiting" for s in items) and not web.scan_worker.running():
         web.scan_worker.start()
-    if any(s["status"] == "picture_waiting" for s in changed) and not web.picture_worker.running():
+    if any(s["status"] == "picture_waiting" for s in items) and not web.picture_worker.running():
         web.picture_worker.start()
-    row = templates.get_template("_scan_item.html")
-    counts = scans.counts(conn, batch_id)
-    to_confirm = conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? "
-                              "AND status IN ('ready', 'nomatch', 'failed', 'picture_ready')",
-                              (batch_id,)).fetchone()[0]
-    trade_html = templates.get_template("_trade_sum.html").render(
-        {"trade": _batch_context(user, batch, request.query_params.get("side", "mine"))["trade"], "batch": batch}) \
-        if scans.is_trade(batch) else None
-    value = _batch_value(batch) if changed and not scans.is_trade(batch) else None  # prices and matches change a row's rev
-    value_html = templates.get_template("_batch_value.html").render({"value": value}) if value else None
-    return {"rev": rev, "to_confirm": to_confirm, **counts, "trade_html": trade_html, "value_html": value_html,
-            "no_price": value["no_price"] if value else None,
-            "dups": sorted(scans.duplicates(conn, batch)),
-            "rows": [{"id": s["id"], "html": row.render(_scan_item_context(user, s, batch))} for s in changed]}
+    ctx = {**_scan_item_context(user, None, batch), **_batch_context(user, batch, side), "batch": batch}
+    html = templates.get_template("_batch_live.html").render({**ctx, "request": request})
+    return {"rev": rev, "html": html, "to_add": ctx["counts"]["to_add"], "photos": ctx["counts"]["photos"],
+            "unchecked": ctx["counts"]["unchecked"], "no_price": ctx["value"]["no_price"],
+            "foot": templates.get_template("_batch_foot.html").render({**ctx, "request": request})}
+
+
+@router.get("/scans/{batch_id}/pile/{pile}")
+def scan_pile_list(request: Request, batch_id: int, pile: str, side: str = "", user=Depends(current_user)):
+    """Matched, Added, Removed or (on a trade) No price opened: its cards, each with printing, condition and price.
+    A Matched card opens its review page; an added one its card page; a removed one has Put back; No price has a
+    price box for each."""
+    batch = _scan_batch_or_404(user, batch_id)
+    if pile not in ("matched", "added", "removed", "no_price"):
+        raise HTTPException(404)
+    ctx = _batch_context(user, batch, side)
+    if pile == "removed":
+        rows = ctx["removed"]
+    elif pile == "no_price":
+        rows = ctx["no_price_rows"]
+    else:
+        rows = ctx["piles"][pile]["rows"]
+    total = sum(t["price"] * t["quantity"] for s in rows if (t := ctx["tiles"].get(s["id"])) and t["price"] is not None)
+    return templates.TemplateResponse(request, "scan_pile.html", {
+        **_scan_item_context(user, None, batch), **ctx, "pile": pile, "title": scans.PILE_TITLES[pile], "rows": rows,
+        "total": round(total, 2), "thumb": lambda s: _thumb(s, batch), "error": request.query_params.get("error")})
+
+
+@router.post("/scans/item/{scan_id}/price")
+def scan_typed_price(scan_id: int, price: str = Form(""), user=Depends(current_user)):
+    """Add price on a trade's No price list: a typed price for the card's printing (as on the card page). It counts
+    in the trade total and the card's value; it isn't the price paid."""
+    scan = _scan_or_404(user, scan_id)
+    batch = _scan_batch_or_404(user, scan["batch_id"])
+    back = f"/scans/{batch['id']}/pile/no_price?side={scans.side_of(scan)}"
+    if not scans.matched(scan):
+        raise HTTPException(400, "Pick the card first.")
+    g = scan["guesses"][0]
+    our = _ensure_card(g.get("lang") or scans.lang_of(scan, batch), g["set_id"], g["id"])
+    tile = _tile(scan, batch)
+    try:
+        extras.set_typed(conn, our, (tile or {}).get("variant") or _first_printing(our), "manual", _price(price), user["id"])
+        extras.apply_price(conn, our)
+        conn.commit()
+    except (ValueError, HTTPException) as e:
+        return RedirectResponse(f"{back}&error={quote(e.detail if isinstance(e, HTTPException) else str(e))}", status_code=303)
+    conn.execute("UPDATE scans SET rev = rev WHERE id = ?", (scan_id,))  # the batch screen redraws its piles
+    conn.commit()
+    return RedirectResponse(back, status_code=303)
+
+
+@router.get("/scans/{batch_id}/duplicates")
+def scan_duplicates(request: Request, batch_id: int, side: str = "", n: int = 0, user=Depends(current_user)):
+    """Compare (#62): one duplicate set at a time, the match and every photo of it. The batch when none are left."""
+    batch = _scan_batch_or_404(user, batch_id)
+    sets = scans.duplicate_sets(conn, batch, _side(batch, side))
+    if not sets:
+        return RedirectResponse(_batch_url(batch) + (f"?side={_side(batch, side)}" if scans.is_trade(batch) else ""),
+                                status_code=303)
+    n = max(0, min(n, len(sets) - 1))
+    members = sets[n]
+    first = next(s for s in members if s["status"] in scans.OPEN)
+    tile = _tile(first, batch)
+    removed = [s for s in scans.pile_rows(conn, batch, _side(batch, side))["removed"]
+               if scans.match_card_id(s, batch) == scans.match_card_id(first, batch)]
+    return templates.TemplateResponse(request, "scan_duplicates.html", {
+        **_scan_item_context(user, None, batch), "members": members, "removed": removed, "n": n, "sets": len(sets),
+        "first": first, "tile": tile, "side": _side(batch, side), "thumb": _thumb(first, batch),
+        "numbers": {s["id"]: i + 1 for i, s in enumerate(scans.batch_scans(conn, batch_id))},
+        "keep": sum((s["quantity"] or 1) for s in members if s["status"] == "added")
+                + sum(1 for s in members if s["status"] in scans.OPEN)})
+
+
+@router.post("/scans/{batch_id}/duplicates/keep")
+def scan_duplicates_keep(batch_id: int, ids: str = Form(...), keep: int = Form(...), side: str = Form(""), n: int = Form(0),
+                         user=Depends(current_user)):
+    """Keep N: the set becomes that many copies, counting any already added; the other photos move to Removed."""
+    _scan_batch_or_404(user, batch_id)
+    wanted = {int(i) for i in ids.split(",") if i.isdigit()}
+    members = [s for s in scans.batch_scans(conn, batch_id) if s["id"] in wanted]
+    if not members or keep < 1:
+        raise HTTPException(400, "Keep at least one.")
+    scans.keep_copies(conn, members, keep)
+    return RedirectResponse(f"/scans/{batch_id}/duplicates?n={n}" + (f"&side={side}" if side else ""), status_code=303)
+
+
+@router.post("/scans/{batch_id}/duplicates/doubt")
+def scan_duplicates_doubt(batch_id: int, scan: int = Form(...), side: str = Form(""), n: int = Form(0),
+                          user=Depends(current_user)):
+    """Not this card: the photo picked in the set goes to To review; back to the duplicates."""
+    _scan_batch_or_404(user, batch_id)
+    found = _scan_or_404(user, scan)
+    if found["batch_id"] != batch_id:
+        raise HTTPException(404)
+    scans.doubt(conn, found)
+    return RedirectResponse(f"/scans/{batch_id}/duplicates?n={n}" + (f"&side={side}" if side else ""), status_code=303)
+
+
+@router.get("/scans/{batch_id}/agree")
+def scan_agree(request: Request, batch_id: int, user=Depends(current_user)):
+    """Agree and finish (#62): both sides with their totals and who's ahead, each person's Agreed, then where the
+    other person's cards go, which of yours leave and how many have no price. Without the live link both people
+    agree on this phone; Finish trade unlocks once both have."""
+    batch = _scan_batch_or_404(user, batch_id)
+    if not scans.is_trade(batch):
+        raise HTTPException(404)
+    ctx = _batch_context(user, batch)
+    t = ctx["trade"]
+    if t["waiting"]["reading"] or t["waiting"]["review"]:
+        return RedirectResponse(_batch_url(batch), status_code=303)
+    theirs = [dict(s, tile=_tile(s, batch)) for s in scans.trade_scans(conn, batch, "theirs")]
+    mine = [dict(s, tile=_tile(s, batch), leaving=scans.leaving_line(conn, s, batch)) for s in scans.trade_scans(conn, batch, "mine")]
+    return templates.TemplateResponse(request, "scan_agree.html", {
+        **_scan_item_context(user, None, batch), **ctx, "theirs": theirs, "mine": mine,
+        "leaving": sum(min(s["quantity"] or 1, s["leaving"]["quantity"]) for s in mine if s["leaving"]),
+        "rev": scans.batch_rev(conn, batch_id), "error": request.query_params.get("error")})
 
 
 @router.post("/scans/{batch_id}/photos")
@@ -1082,12 +1249,9 @@ async def scan_upload(request: Request, batch_id: int, photos: list[UploadFile] 
     if added:
         web.scan_worker.start()
     if request.headers.get("X-Scan-Upload"):
-        # The page's uploader adds the new rows to the top of the list.
         if error and not added:
             return HTMLResponse(f'<p class="error">{escape(error)}</p>', status_code=400)  # The file name is the phone's text
-        html = "".join(templates.get_template("_scan_item.html").render(
-            _scan_item_context(user, scans.get_scan(conn, user["collection_id"], i), batch)) for i in reversed(added))
-        return HTMLResponse(html)
+        return HTMLResponse("")  # the batch screen asks for its piles again
     target = f"/scans/{batch_id}" + (f"?error={quote(error)}" if error else "")
     return RedirectResponse(target, status_code=303)
 

@@ -373,7 +373,7 @@ def use_guess(conn: sqlite3.Connection, scan: dict, pick: int) -> None:
     if not 0 <= pick < len(scan["guesses"]):
         raise ValueError("Pick one of the guesses.")
     guesses = scan["guesses"][:]
-    guesses.insert(0, guesses.pop(pick))
+    guesses.insert(0, {k: v for k, v in guesses.pop(pick).items() if k != "doubt"})  # picked: no longer in doubt
     conn.execute("UPDATE scans SET guesses_json = ?, status = 'ready', message = NULL, variant = NULL, checked = 0 "
                  "WHERE id = ?", (json.dumps(guesses), scan["id"]))
     pictures.unlearn(conn, scan["id"])
@@ -405,11 +405,12 @@ def to_review(conn: sqlite3.Connection, batch_id: int) -> list[dict]:
 _UNDO_FIELDS = ("status", "guesses_json", "variant", "condition", "quantity", "paid", "in_binder", "checked")
 
 
-# #62: the batch is grouped by review status, in this order. Possible duplicates are matched photos not saved yet
-# that share a card and printing with another such photo in the batch.
-GROUPS = ("attention", "dups", "review", "reading", "reviewed")
-GROUP_TITLES = {"attention": "Needs attention", "dups": "Possible duplicates", "review": "Needs review",
-                "reading": "Being read", "reviewed": "Reviewed"}
+# #62: the batch screen shows the photos as piles. To review: no match, or an unsure one not answered yet.
+# Matched: the rest of the matched photos. Added and Removed: done with. Reading: still being read.
+# Duplicates is a view across them: sets of photos matched to the same card and printing.
+PILES = ("review", "matched", "added")
+PILE_TITLES = {"review": "To review", "matched": "Matched", "added": "Added", "dups": "Duplicates",
+               "reading": "Reading", "removed": "Removed", "no_price": "No price"}
 READING = ("waiting", "reading", "picture_waiting", "picture_searching")
 
 
@@ -419,64 +420,118 @@ def _first_guess(row) -> dict | None:
 
 
 def unsure(guess: dict | None) -> bool:
-    """A best guess worded Possible or Long shot: first in Needs review, with the word on the tile."""
-    return guess_word(guess) in (POSSIBLE, LONG_SHOT)
+    """A best guess worded Possible or Long shot, or one sent back from Duplicates (Not this card)."""
+    return bool(guess and guess.get("doubt")) or guess_word(guess) in (POSSIBLE, LONG_SHOT)
 
 
-def base_group(scan: dict) -> str | None:
-    """A grid photo's group, before duplicates are counted (they come from the whole batch: duplicates())."""
-    if scan["status"] in READING:
+def pile_of(scan: dict) -> str | None:
+    """Which pile a photo is in: reading, review, matched, added or removed (None for an expired one)."""
+    status = scan["status"]
+    if status in READING:
         return "reading"
-    if scan["status"] not in OPEN:
+    if status == "added":
+        return "added"
+    if status == "skipped":
+        return "removed"
+    if status not in OPEN:
         return None
-    guesses = scan["guesses"] if "guesses" in scan else ([g] if (g := _first_guess(scan)) else [])
-    if not guesses:
-        return "attention"
-    return "reviewed" if scan["checked"] else "review"
+    guess = (scan["guesses"] or [None])[0] if "guesses" in scan else _first_guess(scan)
+    if not guess or (unsure(guess) and not scan["checked"]):
+        return "review"
+    return "matched"
 
 
-def duplicates(conn: sqlite3.Connection, batch: dict) -> set[int]:
-    """Possible duplicates: matched photos not saved yet with the same card (name, set, number) and printing
-    as another such photo in this batch. A card already in your stash, or a saved photo, isn't counted."""
-    seen: dict[tuple, list[int]] = {}
-    for r in conn.execute(f"SELECT id, guesses_json, variant, language, side FROM scans WHERE batch_id = ? "
-                          f"AND checked = 0 AND status IN ({','.join('?' * len(OPEN))})", (batch["id"], *OPEN)):
-        g = _first_guess(r)
-        if not g or not g.get("id"):
+def pile_rows(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> dict[str, list[dict]]:
+    """The batch's photos by pile, in the order taken; on a trade, side keeps to that side's photos."""
+    out = {key: [] for key in ("reading", "review", "matched", "added", "removed")}
+    for s in batch_scans(conn, batch["id"]):
+        if side and side_of(s) != side:
             continue
-        key = (r["side"] or "", catalog.local_id(g.get("lang") or lang_of(dict(r), batch), g["id"]), r["variant"] or "")
-        seen.setdefault(key, []).append(r["id"])
-    return {i for ids in seen.values() if len(ids) > 1 for i in ids}
+        key = pile_of(s)
+        if key:
+            out[key].append(s)
+    return out
 
 
-def group_of(scan: dict, dups: set[int]) -> str | None:
-    group = base_group(scan)
-    return "dups" if group == "review" and scan["id"] in dups else group
+def _dup_key(scan: dict, batch: dict) -> tuple | None:
+    """Same side, same card: what a duplicate set has in common (the printing is split out in duplicate_sets)."""
+    if scan["status"] == "added":
+        card = scan.get("card_id")
+    else:
+        guess = (scan["guesses"] or [None])[0]
+        if not guess or not guess.get("id") or guess.get("doubt"):
+            return None
+        card = match_card_id(scan, batch)
+    return (side_of(scan), card) if card else None
 
 
-def tile_order(scan: dict) -> int:
-    """Within a group, unsure matches first, then the order taken (the page sorts by this, then by id)."""
-    return 0 if base_group(scan) == "review" and unsure(_first_guess(scan) if "guesses" not in scan
-                                                         else (scan["guesses"] or [None])[0]) else 1
+def duplicate_sets(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> list[list[dict]]:
+    """Duplicates (#62): sets of two or more photos in this batch matched to the same card and printing, cards
+    already added from this batch included, with at least one photo still open and not answered. Nothing until
+    every photo in the batch is read, so what it shows is final. A photo with no printing picked yet goes with the
+    card's only picked printing (or on its own when there are several)."""
+    rows = batch_scans(conn, batch["id"])
+    if any(s["status"] in READING for s in rows):
+        return []
+    buckets: dict[tuple, list[dict]] = {}
+    for s in rows:
+        if s["status"] not in OPEN + ("added",) or (side and side_of(s) != side):
+            continue
+        key = _dup_key(s, batch)
+        if key:
+            buckets.setdefault(key, []).append(s)
+    sets = []
+    for members in buckets.values():
+        printings = {s["variant"] for s in members if s["variant"]}
+        if len(printings) <= 1:
+            groups = [members]
+        else:
+            groups = [[s for s in members if s["variant"] == v] for v in sorted(printings)]
+        for g in groups:
+            if len(g) > 1 and any(s["status"] in OPEN and not s["checked"] for s in g):
+                sets.append(g)
+    return sorted(sets, key=lambda g: g[0]["id"])
 
 
-def ordered(conn: sqlite3.Connection, batch: dict, side: str | None = None) -> list[tuple[int, str]]:
-    """The batch's grid photos as the page shows them: (id, group) by group, unsure first, then the order taken.
-    On a trade, side keeps to that side's photos."""
-    dups = duplicates(conn, batch)
-    rows = [dict(r) for r in conn.execute(f"SELECT id, status, guesses_json, checked, side FROM scans WHERE batch_id = ? "
-                                          f"AND status IN ({','.join('?' * len(PENDING))}) ORDER BY id",
-                                          (batch["id"], *PENDING))]
-    if side:
-        rows = [r for r in rows if side_of(r) == side]
-    out = [(r["id"], group_of(r, dups), tile_order(r)) for r in rows]
-    out.sort(key=lambda x: (GROUPS.index(x[1]), x[2], x[0]))
-    return [(i, g) for i, g, _ in out]
+def review_count(conn: sqlite3.Connection, batch_id: int) -> int:
+    """How many photos are in To review (the Scan tab's "N to review")."""
+    rows = conn.execute(f"SELECT status, guesses_json, checked FROM scans WHERE batch_id = ? "
+                        f"AND status IN ({','.join('?' * len(OPEN))})", (batch_id, *OPEN)).fetchall()
+    return sum(1 for r in rows if pile_of(dict(r)) == "review")
+
+
+def pile_ids(conn: sqlite3.Connection, batch: dict, pile: str, side: str | None = None) -> list[int]:
+    """The photos the review page steps through for one pile, in the order taken."""
+    return [s["id"] for s in pile_rows(conn, batch, side).get(pile, [])]
+
+
+def doubt(conn: sqlite3.Connection, scan: dict) -> None:
+    """Not this card (Duplicates): the match is kept as a guess, and the photo goes to To review."""
+    if not matched(scan):
+        return
+    guesses = scan["guesses"][:]
+    guesses[0] = {**guesses[0], "doubt": True}
+    conn.execute("UPDATE scans SET guesses_json = ?, checked = 0 WHERE id = ?", (json.dumps(guesses), scan["id"]))
+    conn.commit()
+
+
+def keep_copies(conn: sqlite3.Connection, members: list[dict], keep: int) -> None:
+    """Keep N on a duplicate set: copies already added count first; the first open photo left takes the rest as
+    its quantity (answered), and the other open photos move to Removed."""
+    open_ = [s for s in members if s["status"] in OPEN]
+    left = keep - sum((s["quantity"] or 1) for s in members if s["status"] == "added")
+    for i, s in enumerate(open_):
+        if i == 0 and left > 0:
+            conn.execute("UPDATE scans SET quantity = ?, checked = 1 WHERE id = ?", (min(left, 99), s["id"]))
+        else:
+            conn.execute("UPDATE scans SET prev_status = status, status = 'skipped', "
+                         "done_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (s["id"],))
+    conn.commit()
 
 
 def counts(conn: sqlite3.Connection, batch_id: int) -> dict:
-    """The Add button and its question: photos in the grid, how many cards Add would add, and which of them
-    haven't been saved (checked) yet. Straight from the database, as the page asks every few seconds (#62)."""
+    """The Add button and its question: photos in the batch, how many cards Add would add, and which of them
+    haven't been answered (checked) yet. Straight from the database, as the page asks every few seconds (#62)."""
     marks = ','.join('?' * len(OPEN))
     photos = conn.execute(f"SELECT COUNT(*) FROM scans WHERE batch_id = ? AND status IN ({','.join('?' * len(PENDING))})",
                           (batch_id, *PENDING)).fetchone()[0]
@@ -487,20 +542,22 @@ def counts(conn: sqlite3.Connection, batch_id: int) -> dict:
             "to_add": len(ready), "unchecked": [r["id"] for r in ready if not r["checked"]]}
 
 
-def position(conn: sqlite3.Connection, scan: dict, batch: dict | None = None) -> tuple[int, int]:
-    """"3 of 7": where the photo sits on the page: its side of a trade, by group, then the order taken."""
-    batch = batch or {"id": scan["batch_id"]}
-    ids = [i for i, _ in ordered(conn, batch, side_of(scan) if batch.get("trade_with") else None)]
+def step(conn: sqlite3.Connection, scan: dict, batch: dict, pile: str, by: int = 1) -> int | None:
+    """The review page's next (by=1) or previous (by=-1) photo in the same pile and trade side, skipping this one."""
+    ids = pile_ids(conn, batch, pile, side_of(scan) if is_trade(batch) else None)
+    if scan["id"] in ids:
+        i = ids.index(scan["id"]) + by
+        return ids[i] if 0 <= i < len(ids) else None
+    if by < 0:
+        return None
+    later = [i for i in ids if i > scan["id"]]  # answered and left the pile: the next one taken after it
+    return later[0] if later else (ids[0] if ids else None)
+
+
+def position(conn: sqlite3.Connection, scan: dict, batch: dict, pile: str) -> tuple[int, int]:
+    """"3 of 5": where the photo sits in its pile (this side's, on a trade)."""
+    ids = pile_ids(conn, batch, pile, side_of(scan) if is_trade(batch) else None)
     return (ids.index(scan["id"]) + 1 if scan["id"] in ids else 0), len(ids)
-
-
-def next_open(conn: sqlite3.Connection, scan: dict, batch: dict | None = None) -> int | None:
-    """Save & next: the first photo still to look at on the same side of a trade, in the page's group order
-    (Needs attention, Possible duplicates, Needs review). Saved photos and ones being read are skipped, so after
-    a Save this is always the next one left to do."""
-    batch = batch or {"id": scan["batch_id"]}
-    page = ordered(conn, batch, side_of(scan) if batch.get("trade_with") else None)
-    return next((i for i, g in page if g in ("attention", "dups", "review") and i != scan["id"]), None)
 
 
 def snapshot(conn: sqlite3.Connection, scan: dict) -> None:

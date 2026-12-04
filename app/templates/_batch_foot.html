@@ -1,0 +1,10 @@
+{# #62: the batch screen's main button. A batch: Add N to My Stash. A trade: Review and agree, off (and saying
+   what it's waiting for) while anything on either side is being read or left to review. #}
+{% if trade %}{% set w = trade.waiting %}
+{% if w.reading %}<button type="button" class="go" disabled>{{ w.reading }} card{{ "s" if w.reading != 1 }} still reading</button>
+{% elif w.review %}<button type="button" class="go" disabled>{{ w.review }} to review</button>
+{% elif not (trade.totals.mine.cards or trade.totals.theirs.cards) %}<button type="button" class="go" disabled>No cards yet</button>
+{% else %}<a class="btn go pop" href="/scans/{{ batch.id }}/agree">Review and agree</a>{% endif %}
+{% else %}
+<button type="submit" form="add-form" class="go pop" data-add-all data-heavy="Adding {{ counts.to_add }} card{{ 's' if counts.to_add != 1 }} to your collection…"{% if not counts.to_add %} disabled{% endif %}>Add {{ counts.to_add }} to My Stash</button>
+{% endif %}

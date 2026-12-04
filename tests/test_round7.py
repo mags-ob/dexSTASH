@@ -243,11 +243,12 @@ def test_deleted_scan_can_be_put_back_until_add_all(client, monkeypatch):
     first, second, third = (scans.add_photo(main.conn, batch, owner, JPEG) for _ in range(3))
     worker.start(wait=True)
     details = client.get(f"/scans/item/{first}/details").text
-    assert "Remove from batch" in details and "128465" not in details
+    assert "Remove photo from batch" in details and "128465" not in details
     for scan_id in (first, second):
         client.post(f"/scans/item/{scan_id}/skip")
     page = client.get(f"/scans/{batch_id}").text
-    assert "Deleted scans" in page and page.count("Put back") == 2 and "Delete Batch" in page
+    assert "Removed <span class=\"muted\">2</span>" in page and "Delete batch" in page  # #62: the Removed row
+    assert client.get(f"/scans/{batch_id}/pile/removed").text.count(">Put back</button>") == 2
     # Put back: the photo returns to To confirm with what was read.
     client.post(f"/scans/item/{first}/put-back", headers={"HX-Request": "true"})
     back = scans.get_scan(main.conn, owner, first)
@@ -287,9 +288,9 @@ def test_enhanced_search_has_its_own_row(client, monkeypatch):
     main.conn.execute("UPDATE scans SET status = 'picture_ready', picture_json = ? WHERE id = ?", (json.dumps([match]), scan_id))
     main.conn.commit()
     page = client.get(f"/scans/item/{scan_id}/details").text
-    # #62: one row of other likely matches under the links: the reading's guesses, then Enhanced Search's, then Search
-    row = page[page.index('sd-label">Not this card? Other likely matches'):]
-    row = row[:row.index('sd-search')]
+    # #62: one row of other matches: the reading's guesses, then Enhanced Search's, then Search
+    row = page[page.index('class="rv-others"'):]
+    row = row[:row.index('rv-search')]
     assert row.index('"src": "guess"') < row.index('"src": "picture"')
 
 
@@ -319,7 +320,7 @@ def test_english_batch_name_box_changes_the_name_tab(client, monkeypatch):
     worker.start(wait=True)
     for name, number in (("Bulbasaur", "1"), ("Ivysaur", "2")):
         page = client.get(f"/scans/item/{scan_id}/found", params={"name": name, "number": "", "code": "", "edited": "name"}).text
-        assert re.findall(r'aria-label="Use ([^"]+)"', page)[0] == f"{name} #{number}"
+        assert re.findall(r'data-name="([^"]+)"', page)[0] == f"{name} #{number}"
 
 
 # --- step 8 and 10.1: card pictures ----------------------------------------------

@@ -1,0 +1,29 @@
+/* #62 Duplicates: one set at a time. */
+.dp-pos { display:flex; justify-content:space-between; align-items:center; margin:0 2px; }
+.dp-nav { display:flex; gap:6px; }
+.dp-nav .btn { min-height:36px; padding:2px 14px; font-size:20px; }
+.dp-h { margin:10px 2px 8px; font-size:14px; font-weight:500; }
+.dp-set { padding:14px; }
+.dp-who { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+.dp-who b { font-size:17px; }
+.dp-who .muted { font-size:14px; }
+.dp-price { flex:none; font-size:19px; font-variant-numeric:tabular-nums; }
+.dp-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 8px; margin-top:12px; }
+.dp-tile { position:relative; margin:0; display:grid; gap:4px; justify-items:center; text-align:center; font-size:12px; color:var(--muted); }
+.dp-pic { display:block; width:100%; aspect-ratio:63/88; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bar); }
+.dp-pic img, .dp-pic .card-ph { width:100%; height:100%; object-fit:cover; display:block; }
+.dp-match .dp-pic { background:var(--accent-soft); }
+.dp-match .dp-pic img { object-fit:contain; }
+.dp-pick { cursor:pointer; position:relative; }
+.dp-pick input { position:absolute; opacity:0; pointer-events:none; }
+.dp-pick:has(input:checked) { outline:3px solid #c27a00; outline-offset:1px; }
+.dp-x { position:absolute; top:-8px; right:-6px; width:30px; height:30px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center;
+        background:var(--surface); color:var(--fg); border:1px solid var(--line); box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.dp-x::after { content:""; position:absolute; inset:-7px; }
+.dp-undo { background:#1f2326; color:#fff; border-color:#1f2326; }
+.dp-dropped .dp-pic { opacity:.45; }
+.dp-added { color:var(--ink); font-weight:600; }
+.dp-hint { font-size:13px; margin:12px 0 0; }
+.dp-acts { display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:12px; }
+.dp-acts button { min-height:48px; }
+.dp-acts .quiet { background:var(--surface); color:var(--fg); border:1px solid var(--line); }

@@ -158,6 +158,7 @@ templates.env.filters["guess_view"] = lambda g, scan_id: {
 templates.env.filters["ago"] = display.ago            # 'today', '3 days ago', '12 Oct'
 templates.env.filters["when"] = display.when            # 'Oct 10, 2026, 4:00 AM'
 templates.env.filters["long_date"] = display.long_date  # 'October 10, 2026'
+templates.env.filters["weekday_date"] = display.weekday_date  # 'Thu, Dec 3'
 templates.env.filters["short_date"] = display.short_date  # 'Oct 10, 2026'
 templates.env.filters["clock"] = display.clock          # '11:51 AM'
 templates.env.filters["when_unix"] = lambda t: display.when(clock.from_unix(t))

@@ -1,0 +1,73 @@
+/* #62 The review page: phone width first. The top bar and the footer stay put; the page scrolls between. */
+body:has(.rv-page) .page-head { display:none; }
+.rv-page { margin:-8px -4px 0; }
+.rv-top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:6px; padding:6px 0; background:var(--surface);
+          margin:0 -16px; padding-inline:8px; }
+.rv-icon { width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; flex:none;
+           background:none; border:0; color:var(--fg); }
+.rv-title { flex:1; min-width:0; display:grid; line-height:1.25; }
+.rv-title b { font-size:18px; font-weight:600; }
+.rv-title .muted { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rv-prog { height:4px; margin:0 -16px; background:color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.rv-prog span { display:block; height:100%; background:var(--accent); transition:width .2s; }
+.rv-body { padding-top:12px; }
+.rv-mat { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px; border-radius:var(--radius); background:var(--bar); }
+.rv-mat figure { margin:0; display:grid; gap:6px; justify-items:center; align-content:start; text-align:center; font-size:13px; color:var(--muted); }
+.rv-mat img, .rv-mat .card-ph { width:100%; border-radius:8px; max-height:38dvh; object-fit:contain; }
+.w-close, .w-ok { color:var(--ok); font-weight:600; }
+.w-maybe { color:#a86200; font-weight:600; }
+.w-long { color:var(--muted); font-weight:600; }
+:root[data-mode=dark] .w-maybe { color:#f0a83c; }
+.rv-who { display:flex; justify-content:space-between; gap:10px; align-items:flex-end; margin-top:14px; }
+.rv-who h2 { margin:0; font-size:21px; }
+.rv-sub { font-size:14px; }
+.rv-price { flex:none; text-align:right; font-variant-numeric:tabular-nums; }
+.rv-price strong { font-size:24px; font-weight:600; }
+.rv-prices { margin-top:12px; padding:4px 14px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+.rv-line { display:flex; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px;
+           font-variant-numeric:tabular-nums; }
+.rv-line a { text-decoration:none; white-space:nowrap; color:var(--fg); }
+.rv-links { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; padding-top:6px; }
+.rv-links a { padding:8px 0; font-size:14px; font-weight:500; color:var(--ink); text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rv-use-this { margin-top:12px; }
+/* Condition: NM, LP, MP, HP, DMG on one row. */
+.rv-conds { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+.rv-conds .chip { align-items:center; padding:8px 0; font-weight:500; text-align:center; }
+.cv-two { flex-wrap:nowrap; }
+.cv-two > label:last-child { flex:1; min-width:0; }
+.cv-two input[name=paid] { width:100%; }
+/* At most four other matches and Search, in five equal columns: never wider than the screen. */
+.rv-others { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+.rv-other { display:grid; gap:2px; align-content:start; justify-items:center; min-width:0; min-height:0; padding:4px 3px 6px;
+            border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--fg); font-size:12px; font-weight:400; }
+.rv-other img, .rv-other .card-ph { width:100%; border-radius:4px; }
+.rv-no { font-weight:600; }
+.rv-nm { width:100%; color:var(--muted); }
+.rv-search { align-content:center; color:var(--ink); background:var(--accent-soft); border-color:transparent; font-weight:600; gap:4px; }
+.one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rv-remove { margin:20px 0 8px; }
+.link-danger { background:none; border:0; padding:8px 0; min-height:0; color:var(--danger-text); font:inherit; font-weight:500; }
+/* The footer: Skip / Use match, or Save. */
+.rv-foot { position:fixed; z-index:25; left:0; right:0; bottom:0; display:flex; gap:10px; justify-content:center; padding:12px 16px;
+           background:var(--surface); border-top:1px solid var(--line); }
+.rv-foot button { min-height:50px; font-size:17px; }
+.rv-skip { flex:0 0 34%; max-width:180px; background:var(--surface); color:var(--fg); border:1px solid var(--line); }
+.rv-go { flex:1; max-width:360px; }
+body:has(.rv-foot) main { padding-bottom:calc(var(--tabbar) + 100px + env(safe-area-inset-bottom)); }
+@media (max-width: 819px) { .rv-foot { bottom:calc(var(--tabbar) + env(safe-area-inset-bottom)); } }
+/* Find this card: the boxes at the top, the results, Use pinned at the foot. */
+dialog.find-sheet { display:none; }
+dialog.find-sheet[open] { display:flex; flex-direction:column; max-height:92dvh; }
+dialog.find-sheet .sheet-body { overflow:auto; flex:1; }
+.find-sheet .ts-fields { margin-top:0; }
+.find-sheet .sd-sets { margin-bottom:8px; }
+.find-sheet #sd-found { margin-top:12px; }
+.find-sheet .ts-card[aria-pressed=true] { outline:3px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.find-foot { padding:10px 16px max(12px, env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); }
+.find-foot button { width:100%; min-height:48px; }
+.find-foot button:disabled { opacity:.5; }
+/* On a phone the review's own top bar takes the header's place. */
+@media (max-width: 819px) { body:has(.rv-page) header.top { display:none; } .rv-top { padding-top:max(6px, env(safe-area-inset-top)); } }
+.rv-mat figure:first-child { position:relative; }
+.rv-lang { position:absolute; left:4px; top:4px; margin:0; }
+.rv-lang .bt-lang { position:static; }

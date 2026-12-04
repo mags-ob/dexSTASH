@@ -1,37 +1,68 @@
-  /* A trade batch: the two sides, Compare and Finish trade. */
-  .tr-tabs { margin:10px 0 6px; }
-  .tr-tabs .tr-tab { line-height:1.3; white-space:normal; }
-  .tr-tabs .tr-tab b { font-size:17px; }
-  .tr-tabs .tr-tab.on { background:var(--surface-2); color:var(--fg); }
-  .tr-n { font-size:12px; }
-  .tr-diff { margin:0 2px 8px; font-size:13px; text-align:center; }
-  .tr-diff b { color:var(--fg); }
-  #scan-list[data-show="mine"] [data-side="theirs"], #scan-list[data-show="theirs"] [data-side="mine"] { display:none; }
-  .tr-list > div { display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); }
-  .tr-list > div > span:first-child { flex:1; min-width:0; }
-  .tr-head { display:flex; justify-content:space-between; gap:8px; }
-  .tr-binder { display:flex; align-items:center; gap:8px; padding:4px 0; }
-  .tr-binder > span { flex:1; min-width:0; }
-  .tr-binder select { width:9.5em; }
-  .tr-all { border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:4px; }
-  .tr-warn { margin:0; }
+  /* #62 The batch screen: the note as title, the figures, the piles, Reading and Removed. */
+  .bt-note { display:flex; align-items:center; gap:6px; margin:4px 0 0; color:var(--muted); }
+  .bt-note input { flex:1; min-width:0; border:0; background:none; padding:2px 0; font:inherit; font-size:22px; font-weight:600; color:var(--fg); }
+  .bt-note input:focus { outline:none; border-bottom:2px solid var(--accent); }
+  .bt-line { margin:2px 0 10px; font-size:13px; }
+  .bt-figs { padding:0; overflow:hidden; }
+  .bt-fig-row { display:grid; grid-template-columns:1.5fr 1fr 1fr; }
+  .bt-fig-row > div { display:grid; padding:10px 14px; line-height:1.3; }
+  .bt-fig-row > div + div { border-left:1px solid var(--line); }
+  .bt-fig-row .muted { font-size:12px; }
+  .bt-fig-row b { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .bt-fig-row b.big { font-size:22px; }
+  .bt-from { display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; min-height:44px; padding:8px 14px;
+             border:0; border-top:1px solid var(--line); border-radius:0; background:none; color:var(--fg); font-size:14px; font-weight:400; text-align:left; }
+  .bt-from .one { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .piles { margin-top:10px; padding:0 14px; }
+  .pile { display:flex; align-items:center; gap:14px; min-height:72px; padding:10px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; }
+  .pile:first-child { border-top:0; }
+  .pile-main { flex:1; min-width:0; display:grid; line-height:1.35; }
+  .pile-main b { font-weight:500; }
+  .pile-main span { font-size:14px; }
+  .pile-val { flex:none; font-weight:600; font-variant-numeric:tabular-nums; }
+  .pile-act { flex:none; min-height:38px; padding:6px 14px; font-size:15px; background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:10px; }
+  .pile-stack { position:relative; width:42px; height:52px; flex:none; }
+  .pile-stack .ps { position:absolute; left:0; top:0; width:34px; height:47px; border-radius:4px; overflow:hidden; background:var(--bar);
+                    border:1px solid var(--line); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .pile-stack .ps:nth-child(2) { left:2px; top:2px; } .pile-stack .ps:nth-child(3) { left:4px; top:3px; } .pile-stack .ps:nth-child(4) { left:6px; top:4px; }
+  .pile-stack .ps img, .pile-stack .ps .card-ph { width:100%; height:100%; object-fit:cover; display:block; }
+  .pile-stack.n0 .ps, .pile-stack.n0 { background:none; }
+  .pile-stack.n0::before { content:""; position:absolute; left:2px; top:2px; width:34px; height:47px; border-radius:4px; border:1.5px dashed var(--line); }
+  .p-review .pile-stack.n0::before, .p-noprice .pile-stack::before { border-color:#c27a00; }
+  .bt-reading { margin-top:10px; padding:12px 14px; }
+  .bt-reading-top { display:flex; align-items:center; gap:8px; }
+  .bt-reading-top .muted { font-size:14px; }
+  .bt-reading-bar { height:6px; margin-top:10px; border-radius:3px; background:var(--bar); overflow:hidden; }
+  .bt-reading-bar span { display:block; height:100%; background:var(--accent); transition:width .3s; }
+  .bt-removed { display:flex; justify-content:space-between; align-items:center; min-height:48px; margin-top:10px; padding:0 4px; color:inherit; text-decoration:none; font-size:14px; }
+  .bt-empty { text-align:center; margin:28px 0; }
+  .bt-status:empty { display:none; }
+  /* The footer: Add N to My Stash (or Review and agree) and the round camera. */
+  .bt-bar .rb-acts { grid-template-columns:1fr auto; padding-right:0; align-items:center; }
+  #bt-foot { display:grid; }
+  #bt-foot .go, #bt-foot a.btn { min-height:52px; width:100%; display:inline-flex; align-items:center; justify-content:center; }
+  .bt-cam { width:60px; height:60px; min-height:0 !important; padding:0; border-radius:50%; display:grid; place-items:center;
+            background:var(--c-dark); color:var(--on-dark); box-shadow:0 6px 16px rgba(0,0,0,.25); }
+  .bt-cam.s-theirs { background:var(--pic); color:#fff; }
+  /* A trade: the totals bar, then a switch with both names. Your side is the accent, theirs purple. */
+  .tr-bar { padding:12px 14px; }
+  .tr-top { display:flex; justify-content:space-between; gap:10px; }
+  .tr-top > div { display:grid; line-height:1.3; }
+  .tr-top .r { text-align:right; }
+  .tr-top b { font-size:20px; font-variant-numeric:tabular-nums; }
+  .tr-np { font-size:12px; }
+  .tr-meter { position:relative; display:flex; height:8px; margin:10px 0 6px; border-radius:4px; overflow:hidden; gap:2px; }
+  .tr-meter::after { content:""; position:absolute; left:50%; top:-2px; bottom:-2px; width:2px; background:var(--fg); opacity:.5; }
+  .tr-meter .m { background:var(--accent); } .tr-meter .t { background:var(--pic); }
+  .tr-ahead { text-align:center; font-weight:600; font-size:15px; }
+  .tr-switch { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin:10px 0 0; }
+  .tr-side { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; border-radius:8px; color:var(--muted); text-decoration:none; font-weight:500; min-width:0; }
+  .tr-side.on { background:var(--surface); color:var(--fg); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .tr-side .av { width:24px; height:24px; flex:none; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:600; color:#fff; background:var(--accent); }
+  .tr-side.s-theirs .av { background:var(--pic); }
   .cam-sides { margin:0; padding:3px; display:inline-flex; }
   .cam-sides button { border:0; background:none; color:var(--muted); padding:4px 12px; border-radius:8px; font:inherit; font-size:14px; min-height:32px; }
-  .cam-sides button.on { background:var(--accent); color:var(--on); }
-  /* #62: the Batch value, and the photos grouped by review status. */
-  .bt-value { margin:10px 0 0; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .bt-value-h { font-size:13px; }
-  .bt-value-n { font-size:22px; }
-  .bt-value-sub { font-size:12px; text-align:right; line-height:1.4; }
-  .bgroup { margin-top:14px; }
-  .bgroup[hidden] { display:none; }
-  .bgroup > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:6px; padding:8px 2px;
-                      font-weight:600; font-size:15px; border-top:1px solid var(--line); }
-  .bgroup > summary::-webkit-details-marker { display:none; }
-  .bgroup > summary .n { font-size:13px; border-radius:999px; padding:0 8px; background:var(--bar); color:var(--fg); }
-  .bgroup > summary .chev { margin-left:auto; color:var(--muted); display:inline-flex; transition:transform .15s; }
-  .bgroup:not([open]) > summary .chev { transform:rotate(-90deg); }
-  .g-attention > summary .n, .g-dups > summary .n { background:color-mix(in srgb, #c27a00 18%, transparent); color:#a86200; }
-  :root[data-mode=dark] .g-attention > summary .n, :root[data-mode=dark] .g-dups > summary .n { color:#f0a83c; }
-  .g-reviewed > summary .n { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
-  .bt-word { font-size:11px; padding:0 4px; }
+  .cam-sides button.on.s-mine { background:var(--accent); color:#fff; }
+  .cam-sides button.on.s-theirs { background:var(--pic); color:#fff; }
+  .bt-note input::placeholder { color:var(--fg); opacity:1; }
+  .bt-invite[disabled] { opacity:.4; background:var(--surface); color:var(--muted); cursor:not-allowed; }
