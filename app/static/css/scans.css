@@ -12,7 +12,6 @@
             background:var(--surface); color:var(--danger-text, #c0261b); border:1px solid var(--line); box-shadow:0 1px 0 var(--line); }
   .bl-del:active { transform:translateY(1px) scale(.96); box-shadow:none; }
   .bl-sub .spin { width:10px; height:10px; vertical-align:-1px; }
-  .sc-note { margin:-4px 2px 8px; font-size:13px; }
   .bl-main { flex:1; min-width:0; display:grid; line-height:1.35; }
   .bl-main b { font-weight:600; }
   .bl-sub { font-size:13px; }

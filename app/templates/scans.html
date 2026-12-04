@@ -61,7 +61,6 @@
 
 {% if inactive %}
 <h2 class="sc-h">Inactive batches</h2>
-<p class="muted sc-note">Not changed for 24 hours. Open one and change anything to move it back to To review.</p>
 <div class="panel sc-list">{% for b in inactive %}{{ batch_line(b) }}{% endfor %}</div>
 {% endif %}
 
