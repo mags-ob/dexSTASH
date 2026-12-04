@@ -67,10 +67,12 @@ Found in the technical and architecture review, before the go:
   old recent searches and views. `auth.remove_user` deletes the login's `card_views` and `user_prefs` rows.
 - **More than one collection on a server:** copying the old shared views gives every login the same list, as
   everyone already saw it before. Nothing new is shown.
-- **Overlap with #130.** #130 changes `routes/search.py` and `search.css` too, and holds
-  `prices.scanned_printing`, which the `scan_matches` index is for. Merge #130 first and update this branch from
-  main before building, or build first and #130 updates from main. The index is harmless either way.
-- Database step 21 is the only step in flight: #130 adds none.
+- **After #130 (merged 3 Dec 2026, branch updated from main).** Find now loads more cards as you scroll with
+  `deeper=` and `after=` on the same address, and returns early for those. Only the first load of a search is
+  kept: never one with `after`, and `deeper` is left out of what a tile remembers. `prices.scanned_printing`
+  looks up `scan_matches` by `card_id` on every price for a card waiting on a scan, so the index in step 21 is
+  still needed; #130 added no database step, so step 21 is still the next one. Open PR #138 (scan batch
+  review) adds no database step and doesn't touch Find.
 - Timing of the suggestions as you type, with the full set and artist lists, is measured in a test.
 
 ## Tests
