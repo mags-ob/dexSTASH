@@ -74,6 +74,8 @@ Found in the technical and architecture review, before the go:
   still needed. 
 - **After #139 (scan batch review, merged 4 Dec 2026).** It added database steps 21 to 23, so this plan's
   step is now step 24 (`LATEST = 24`). It doesn't touch Find, recently viewed or `remove_user`.
+- **Step number is not fixed.** Open PR #144 (condition prices) also uses step 24. Whichever of #144 and #120
+  merges second takes the next free number; check `LATEST` on main before building and again before merging.
 - Timing of the suggestions as you type, with the full set and artist lists, is measured in a test.
 
 ## Tests
