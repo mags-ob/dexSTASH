@@ -20,7 +20,8 @@ Issue: [#137](https://github.com/mags-ob/dexSTASH/issues/137)
 (its language and printing, not graded, not sealed), in any condition. The yardstick is the middle listing;
 for an even count, the lower of the two middle ones, so two listings far apart can't pull it up. Listings
 over 3 times or under a third of the yardstick are left out and counted (`LAST_RUN["outliers"]`, shown in the
-price run summary).
+price run summary). Listings with no condition are left out and counted too (`LAST_RUN["no_condition"]`),
+so the run summary shows how often that happens.
 - Umbreon: listings 7.81, 13.47, 15.55, 12,235.29; yardstick 13.47; 12,235.29 left out (over 40.41); the
   rest stay (7.81 is over 4.49).
 - Set aside: the plain median as yardstick. With only two listings ($15.55, $12,235.29) it is $6,125, which
@@ -100,6 +101,6 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 - AC5: two sources, LP copy = average of each source's LP price; stash worth, set values and Home use it;
   a Damaged copy counts at 25%.
 - AC6: sealed listings never counted (existing test kept).
-- AC7: run summary shows the outlier count.
+- AC7: run summary shows the outlier and no-condition counts.
 - AC8: existing site queue tests still pass.
 - Step 21 on a copy of an older database; a newer database still refuses older code.
