@@ -105,9 +105,10 @@ class Repeat(Exception):
 
 
 def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, folder: Path | None = None,
-              client_id: str | None = None, side: str | None = None) -> int:
+              client_id: str | None = None, side: str | None = None, by_guest: bool = False) -> int:
     """Save a photo to the batch, waiting to be read. On a trade it goes on side (yours unless "theirs").
-    Gives back the scan's id."""
+    by_guest: the other person sent it with the trade's live link; a photo the app can't re-save (so its
+    location would be kept) is refused then. Gives back the scan's id."""
     if len(data) > MAX_BYTES:
         raise ValueError("That photo is too big.")
     if not _looks_like_image(data):
@@ -115,13 +116,16 @@ def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, 
     folder = folder or FOLDER
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}.jpg"
-    (folder / name).write_bytes(_shrink(data))
+    shrunk = _shrink(data)
+    if by_guest and shrunk is data:
+        raise ValueError("That photo couldn't be opened. Take it again with the camera.")
+    (folder / name).write_bytes(shrunk)
     try:
         scan_id = conn.execute(
-            "INSERT INTO scans (batch_id, collection_id, created_by, photo, status, client_id, side) "
-            "VALUES (?, ?, ?, ?, 'waiting', ?, ?)",
+            "INSERT INTO scans (batch_id, collection_id, created_by, photo, status, client_id, side, by_guest) "
+            "VALUES (?, ?, ?, ?, 'waiting', ?, ?, ?)",
             (batch["id"], batch["collection_id"], user_id, name, client_id or None,
-             side_of({"side": side}) if is_trade(batch) else None)).lastrowid
+             side_of({"side": side}) if is_trade(batch) else None, int(by_guest))).lastrowid
     except sqlite3.IntegrityError:  # the same photo arrived twice at once
         (folder / name).unlink(missing_ok=True)
         conn.commit()  # The failed insert's transaction mustn't stay open

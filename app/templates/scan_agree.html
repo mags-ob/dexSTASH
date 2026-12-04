@@ -12,7 +12,7 @@
 <p class="muted ag-sub">Trade with {{ trade.with }}{% if batch.name and batch.name != "Trade with " ~ trade.with %} &middot; {{ batch.name }}{% endif %}</p>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% for p in trade.problems %}<p class="error">{{ p }}</p>{% endfor %}
-<form method="post" action="/scans/{{ batch.id }}/finish" id="agree-form" data-heavy="Finishing the trade…">
+<form method="post" action="/scans/{{ batch.id }}/finish" id="agree-form" data-heavy="Finishing the trade…" data-status="/scans/{{ batch.id }}/agree/status" data-rev="{{ rev }}">
   <input type="hidden" name="rev" value="{{ rev }}">
   <h2 class="ag-h">The trade</h2>
   <div class="panel ag-panel">
@@ -20,7 +20,11 @@
     <label class="ag-row">
       <span class="av s-{{ key }}">{{ name[:1] | upper }}</span>
       <span class="ag-main"><b>{{ name }} gives {{ n }} card{{ "s" if n != 1 }}</b><span class="muted">{{ t[key].total | money }}{% if t[key].no_price %} &middot; {{ t[key].no_price }} no price{% endif %}</span></span>
+      {% if key == "theirs" and guest_joined %}{# they agree on their own phone (the live link) #}
+      <span class="ag-ok ag-remote"><input type="checkbox" disabled data-agree data-remote{% if theirs_agreed %} checked{% endif %}><span class="ag-box">{{ icon("check", 16) }} <span data-agree-word data-remote-word>{{ "Agreed" if theirs_agreed else "On their phone" }}</span></span></span>
+      {% else %}
       <span class="ag-ok"><input type="checkbox" name="agree_{{ key }}" value="1" required data-agree><span class="ag-box">{{ icon("check", 16) }} <span data-agree-word>Agree</span></span></span>
+      {% endif %}
     </label>
     {% endfor %}
     <div class="ag-ahead">{% if t.difference < 0 %}{{ trade.me }} +{{ (-t.difference) | money }}{% elif t.difference > 0 %}{{ trade.with }} +{{ t.difference | money }}{% else %}Even{% endif %}</div>

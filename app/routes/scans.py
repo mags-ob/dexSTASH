@@ -7,10 +7,10 @@ import time
 from urllib.parse import quote, unquote, urlsplit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import catalog, display, extras, inventory, prices, scans, search, spending
-from .. import binders, celebrate, jobs, sync, tcgdex
+from .. import binders, celebrate, jobs, sync, tcgdex, trade_link
 from ..tcgdex import LANGUAGES
 from .. import web
 from .imports import import_match_row
@@ -261,7 +261,7 @@ def _found_context(user, scan: dict, batch: dict, name: str | None, number: str 
     q = {"name": (name or "").strip(), "number": (number or "").strip(), "code": (code or "").strip()}
     lang = scans.lang_of(scan, batch)
     return {"q": q, "results": scans.batch_results(_scan_lookup(), lang, **q), "lang": lang, "edited": edited,
-            "load_set": _chinese_set_to_load(lang, q["code"] or reading.code), "owner": _is_owner(user),
+            "load_set": _chinese_set_to_load(lang, q["code"] or reading.code), "owner": bool(user) and _is_owner(user),
             "loading": background.running("chs")}
 
 
@@ -373,7 +373,8 @@ def _match_info(user, lang: str, card_id: str, name: str, number: str, set_name:
     card_id is TCGdex's id in lang. Nothing is stored for a card you don't have."""
     offer = offer or _offer(lang, card_id)
     our = offer["our"]
-    owned = sum(h["quantity"] for h in inventory.holdings(conn, user["collection_id"], our)) if offer["stored"] else 0
+    # user None: the other person on a trade's live link, who never sees what's in your stash
+    owned = sum(h["quantity"] for h in inventory.holdings(conn, user["collection_id"], our)) if offer["stored"] and user else 0
     about = {"id": our, "name": name, "number": number, "set_name": set_name, "twin_name": offer["twin_name"]}
     variant = variant if variant in inventory.VARIANTS else offer["default"]
     price_map = offer["price_map"]
@@ -953,12 +954,21 @@ async def scan_finish_trade(request: Request, batch_id: int, user=Depends(curren
     form = await request.form()
 
     def work():
+        with trade_link.lock:  # a guest's change waits until Finish is done, so the rev checked can't move
+            return finish()
+
+    def finish():
         def fail(text: str):
             return RedirectResponse(f"/scans/{batch_id}/agree?error={quote(text)}", status_code=303)
 
-        if not (form.get("agree_mine") and form.get("agree_theirs")):
+        rev = scans.batch_rev(conn, batch_id)
+        guest = trade_link.open_for(conn, batch_id)
+        # With the live link the other person agrees on their own phone; otherwise both tick it here.
+        theirs_agreed = trade_link.agreed(conn, batch_id, "theirs", rev) if trade_link.joined(guest) \
+            else bool(form.get("agree_theirs"))
+        if not (form.get("agree_mine") and theirs_agreed):
             return fail("Both people agree before the trade is finished.")
-        if str(form.get("rev") or "") != str(scans.batch_rev(conn, batch_id)):
+        if str(form.get("rev") or "") != str(rev):
             return fail("A card changed since you both agreed. Check the trade and agree again.")
         theirs, picked = [], {}
         for row in _review_rows(user, batch):  # every row checked before anything changes
@@ -984,6 +994,8 @@ async def scan_finish_trade(request: Request, batch_id: int, user=Depends(curren
         except ValueError as e:
             conn.rollback()
             return fail(str(e))
+        trade_link.end(conn, batch_id, "finished")
+        log.info("trade %s finished", batch_id)
         return RedirectResponse(f"/scans/{batch_id}?side=theirs&finished=1", status_code=303)
     return await _in_thread(work)
 
@@ -1129,7 +1141,19 @@ def scan_batch_view(request: Request, batch_id: int, user=Depends(current_user))
         "problem": web.scan_worker.problem or _scan_problem(), "error": request.query_params.get("error"),
         "rev": scans.batch_rev(conn, batch_id), "camera": request.query_params.get("camera"),
         "undo": _undo_offer(request, request.query_params.get("undo", "")),
+        **_guest_context(request, batch),
     })
+
+
+def _guest_context(request: Request, batch: dict) -> dict:
+    """A trade's live link on its screen: the Invite sheet, and whether the other person is adding to their side
+    right now (then the camera hides on their side)."""
+    if not scans.is_trade(batch):
+        return {}
+    from .trade_link import invite_context
+    ctx = invite_context(request, batch)
+    return {**ctx, "open_invite": request.query_params.get("invite") == "1",
+            "guest_adding": bool(ctx.get("guest_connected") and ctx["invite"]["can_add"])}
 
 
 @router.get("/scans/{batch_id}/piles")
@@ -1139,8 +1163,11 @@ def scan_batch_piles(request: Request, batch_id: int, since: int = 0, side: str 
     batch = _scan_batch_or_404(user, batch_id)
     rev = scans.batch_rev(conn, batch_id)
     _price_matches_later(batch)
+    # On a trade: whether the other person is adding to their side on their own phone right now (#62)
+    invite = trade_link.open_for(conn, batch_id) if scans.is_trade(batch) else None
+    guest = {"X-Guest": "adding" if trade_link.connected(invite) and invite["can_add"] else "off"}
     if rev <= since:
-        return Response(status_code=204)
+        return Response(status_code=204, headers=guest)
     items = scans.batch_scans(conn, batch_id)
     if any(s["status"] == "waiting" for s in items) and not web.scan_worker.running():
         web.scan_worker.start()
@@ -1148,9 +1175,10 @@ def scan_batch_piles(request: Request, batch_id: int, since: int = 0, side: str 
         web.picture_worker.start()
     ctx = {**_scan_item_context(user, None, batch), **_batch_context(user, batch, side), "batch": batch}
     html = templates.get_template("_batch_live.html").render({**ctx, "request": request})
-    return {"rev": rev, "html": html, "to_add": ctx["counts"]["to_add"], "photos": ctx["counts"]["photos"],
-            "unchecked": ctx["counts"]["unchecked"], "no_price": ctx["value"]["no_price"],
-            "foot": templates.get_template("_batch_foot.html").render({**ctx, "request": request})}
+    return JSONResponse({"rev": rev, "html": html, "to_add": ctx["counts"]["to_add"], "photos": ctx["counts"]["photos"],
+                         "unchecked": ctx["counts"]["unchecked"], "no_price": ctx["value"]["no_price"],
+                         "foot": templates.get_template("_batch_foot.html").render({**ctx, "request": request})},
+                        headers=guest)
 
 
 @router.get("/scans/{batch_id}/pile/{pile}")
@@ -1256,12 +1284,15 @@ def scan_agree(request: Request, batch_id: int, user=Depends(current_user)):
     t = ctx["trade"]
     if t["waiting"]["reading"] or t["waiting"]["review"]:
         return RedirectResponse(_batch_url(batch), status_code=303)
+    guest = trade_link.open_for(conn, batch_id)  # with the live link, the other person agrees on their phone
     theirs = [dict(s, tile=_tile(s, batch)) for s in scans.trade_scans(conn, batch, "theirs")]
     mine = [dict(s, tile=_tile(s, batch), leaving=scans.leaving_line(conn, s, batch)) for s in scans.trade_scans(conn, batch, "mine")]
     return templates.TemplateResponse(request, "scan_agree.html", {
         **_scan_item_context(user, None, batch), **ctx, "theirs": theirs, "mine": mine,
         "leaving": sum(min(s["quantity"] or 1, s["leaving"]["quantity"]) for s in mine if s["leaving"]),
-        "rev": scans.batch_rev(conn, batch_id), "error": request.query_params.get("error")})
+        "rev": scans.batch_rev(conn, batch_id), "error": request.query_params.get("error"),
+        "guest_joined": trade_link.joined(guest),
+        "theirs_agreed": trade_link.agreed(conn, batch_id, "theirs", scans.batch_rev(conn, batch_id))})
 
 
 @router.post("/scans/{batch_id}/photos")
@@ -1317,6 +1348,7 @@ def scan_upload_remove(batch_id: int, client_id: str = Form(""), user=Depends(cu
 def scan_batch_delete(batch_id: int, user=Depends(current_user)):
     _scan_batch_or_404(user, batch_id)
     scans.delete_batch(conn, user["collection_id"], batch_id)
+    trade_link.forget(conn, batch_id)  # the invite stops; the other person's photos went with the batch
     return RedirectResponse("/scans", status_code=303)
 
 

@@ -61,40 +61,42 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="ds" x="286" y="200">templates and filters, sign-in</text>
 <text class="ds" x="286" y="216">checks, the workers, shared</text>
 <text class="ds" x="286" y="232">helpers for several pages</text>
-<text class="t2" x="520" y="84">app/routes/ · 227 routes in 16 modules</text>
+<text class="t2" x="520" y="84">app/routes/ · 247 routes in 17 modules</text>
 <text class="m" x="520" y="108">scans.py</text>
 <text class="lbl" x="662" y="108" text-anchor="end">42</text>
 <text class="m" x="520" y="126">data_sources.py</text>
 <text class="lbl" x="662" y="126" text-anchor="end">36</text>
 <text class="m" x="520" y="144">cards.py</text>
 <text class="lbl" x="662" y="144" text-anchor="end">20</text>
-<text class="m" x="520" y="162">account.py</text>
-<text class="lbl" x="662" y="162" text-anchor="end">18</text>
-<text class="m" x="520" y="180">home.py</text>
-<text class="lbl" x="662" y="180" text-anchor="end">14</text>
-<text class="m" x="520" y="198">pokemon.py</text>
+<text class="m" x="520" y="162">trade_link.py</text>
+<text class="lbl" x="662" y="162" text-anchor="end">20</text>
+<text class="m" x="520" y="180">account.py</text>
+<text class="lbl" x="662" y="180" text-anchor="end">18</text>
+<text class="m" x="520" y="198">home.py</text>
 <text class="lbl" x="662" y="198" text-anchor="end">14</text>
-<text class="m" x="678" y="108">search.py</text>
-<text class="lbl" x="820" y="108" text-anchor="end">13</text>
-<text class="m" x="678" y="126">imports.py</text>
-<text class="lbl" x="820" y="126" text-anchor="end">11</text>
-<text class="m" x="678" y="144">welcome.py</text>
+<text class="m" x="678" y="108">pokemon.py</text>
+<text class="lbl" x="820" y="108" text-anchor="end">14</text>
+<text class="m" x="678" y="126">search.py</text>
+<text class="lbl" x="820" y="126" text-anchor="end">13</text>
+<text class="m" x="678" y="144">imports.py</text>
 <text class="lbl" x="820" y="144" text-anchor="end">11</text>
-<text class="m" x="678" y="162">collection.py</text>
-<text class="lbl" x="820" y="162" text-anchor="end">9</text>
-<text class="m" x="678" y="180">shared.py</text>
+<text class="m" x="678" y="162">welcome.py</text>
+<text class="lbl" x="820" y="162" text-anchor="end">11</text>
+<text class="m" x="678" y="180">collection.py</text>
 <text class="lbl" x="820" y="180" text-anchor="end">9</text>
-<text class="m" x="678" y="198">wants.py</text>
+<text class="m" x="678" y="198">shared.py</text>
 <text class="lbl" x="820" y="198" text-anchor="end">9</text>
-<text class="m" x="836" y="108">binders.py</text>
-<text class="lbl" x="978" y="108" text-anchor="end">6</text>
-<text class="m" x="836" y="126">pictures.py</text>
+<text class="m" x="836" y="108">wants.py</text>
+<text class="lbl" x="978" y="108" text-anchor="end">9</text>
+<text class="m" x="836" y="126">binders.py</text>
 <text class="lbl" x="978" y="126" text-anchor="end">6</text>
-<text class="m" x="836" y="144">spending.py</text>
+<text class="m" x="836" y="144">pictures.py</text>
 <text class="lbl" x="978" y="144" text-anchor="end">6</text>
-<text class="m" x="836" y="162">sets.py</text>
-<text class="lbl" x="978" y="162" text-anchor="end">3</text>
-<text class="ds" x="520" y="220">74 templates in app/templates/ · app/static/ (CSS, JS, htmx, font, logo)</text>
+<text class="m" x="836" y="162">spending.py</text>
+<text class="lbl" x="978" y="162" text-anchor="end">6</text>
+<text class="m" x="836" y="180">sets.py</text>
+<text class="lbl" x="978" y="180" text-anchor="end">3</text>
+<text class="ds" x="520" y="220">80 templates in app/templates/ · app/static/ (CSS, JS, htmx, font, logo)</text>
 <text class="ds" x="520" y="238">Each module has its own APIRouter; app/main.py includes them all.</text>
 <path class="edge" d="M630 252 V270" marker-end="url(#ar)"/>
 <rect class="box " x="270" y="272" width="232" height="114" rx="8"/>
@@ -133,7 +135,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="ds" x="774" y="461">backup · reset · settings</text>
 <text class="ds" x="774" y="478">activity (log) · recent</text>
 <text class="ds" x="774" y="495">welcome (first-run wizard)</text>
-<text class="ds" x="270" y="532">74 Python modules in app/, each taking a database connection</text>
+<text class="ds" x="270" y="532">75 Python modules in app/, each taking a database connection</text>
 <rect class="box " x="270" y="546" width="476" height="100" rx="8"/>
 <text class="t2" x="286" y="572">Job runner · app/jobs.py · one job at a time</text>
 <rect class="k-py" x="678.0" y="557" width="56" height="20" rx="4"/><text class="kt" x="685.0" y="571">Python</text>
@@ -172,7 +174,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="t" x="36" y="366">data/</text>
 <rect class="k-sql" x="162.0" y="351" width="56" height="20" rx="4"/><text class="kt" x="169.0" y="365">SQLite</text>
 <text class="m" x="36" y="386">dexstash.db</text>
-<text class="ds" x="36" y="404">50 tables, WAL mode</text>
+<text class="ds" x="36" y="404">52 tables, WAL mode</text>
 <text class="ds" x="36" y="428">sets · cards · prices</text>
 <text class="ds" x="36" y="445">inventory · notes</text>
 <text class="ds" x="36" y="462">binders · wants · pulls</text>

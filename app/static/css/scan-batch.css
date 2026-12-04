@@ -74,3 +74,25 @@
   .cam-sides button.on.s-theirs { background:var(--pic); color:#fff; }
   .bt-note input::placeholder { color:var(--fg); opacity:1; }
   .bt-invite[disabled] { opacity:.4; background:var(--surface); color:var(--muted); cursor:not-allowed; }
+  /* #62 The Invite sheet: QR, the code, can add, connected, when it ends, Copy link, New invite. */
+  .bt-invite.on { box-shadow:0 0 0 2px var(--ok); }
+  .invite-sheet .sheet-body { justify-items:center; text-align:center; }
+  .iv-qr { width:200px; height:200px; padding:8px; border-radius:12px; background:#fff; image-rendering:pixelated; }
+  .iv-help { margin:0; font-size:14px; width:100%; }
+  .iv-code { display:flex; gap:6px; justify-content:center; align-items:center; }
+  .iv-code span { width:36px; height:46px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--bar);
+                  font-size:22px; font-weight:600; font-family:"IBM Plex Mono", ui-monospace, monospace; }
+  .iv-code .iv-dash { width:10px; border:0; background:none; color:var(--muted); }
+  .iv-row { width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0; padding:10px 0; border-top:1px solid var(--line);
+            text-align:left; }
+  .iv-switch { flex:1; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer; }
+  .iv-switch input { appearance:none; -webkit-appearance:none; flex:none; width:51px; height:31px; min-height:0; padding:0; border:0; border-radius:16px;
+                     background:var(--line); position:relative; cursor:pointer; transition:background .15s; }
+  .iv-switch input::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff;
+                            box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .15s; }
+  .iv-switch input:checked { background:var(--accent); }
+  .iv-switch input:checked::after { left:22px; }
+  .iv-dot { display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:var(--muted); }
+  .iv-dot.on { background:var(--ok); }
+  .iv-wide { width:100%; }
+  .invite-sheet form { width:100%; margin:0; }

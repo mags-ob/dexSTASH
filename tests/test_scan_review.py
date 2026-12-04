@@ -483,9 +483,9 @@ def test_find_this_card_selects_then_use_confirms(client, monkeypatch):
 
 # --- AC8: trades ------------------------------------------------------------------------------------------------
 
-def test_trade_screen_totals_named_sides_and_invite_greyed(client, monkeypatch):
+def test_trade_screen_totals_named_sides_and_invite_opens(client, monkeypatch):
     """AC8: a totals bar for both people with who's ahead, named sides with counts, the camera in that person's
-    colour; Invite shows greyed out."""
+    colour; Invite opens the invite sheet (#62's live link)."""
     owner, batch = _trade(client)
     _prices(monkeypatch, {"t1-1": 5.0, "t1-2": 3.0})
     _row(batch, card="t1-1", side="mine")
@@ -495,7 +495,10 @@ def test_trade_screen_totals_named_sides_and_invite_greyed(client, monkeypatch):
     assert "misty" in bar and "Brock" in bar and "$5.00" in bar and "$3.00" in bar and "misty +$2.00" in bar
     assert "you give" not in page.lower() and "you get" not in page.lower()
     assert 'href="?side=theirs"' in bar
-    assert 'aria-label="Invite (coming later)"' in page and "disabled" in page[page.index("Invite (coming later)") - 80:]
+    invite = page[page.index('class="head-btn bt-invite'):]
+    invite = invite[:invite.index(">")]
+    assert 'data-open-sheet="invite-sheet"' in invite and 'aria-label="Invite Brock"' in invite and "disabled" not in invite
+    assert 'id="invite-sheet"' in page
     assert 'class="bt-cam s-mine"' in page
     assert 'class="bt-cam s-theirs"' in client.get(f"/scans/{batch['id']}?side=theirs").text
 

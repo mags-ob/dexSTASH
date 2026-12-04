@@ -64,6 +64,12 @@ yours (the cards that leave your stash, each pointing at the copy that leaves) a
 it). Both people agree on the Agree page, then **Finish trade** makes the swap; the other person's name is kept
 only in each card's history. ([scanning.md](specs/scanning.md), #81, #62)
 
+**Trade invite (live link)**
+A link (`/t/<token>`) and a 6-character code that let the other person in a trade join on their own phone, with
+no login. The first phone to enter the code is the only one it works on. They see both sides and add, review and
+agree only on their own side. It ends after 4 hours, when the trade is finished or deleted, when a new invite is
+made, or after 10 wrong codes. ([scanning.md](specs/scanning.md), #62)
+
 **Host**
 The person who runs dexSTASH on their own server. The first account is the admin.
 

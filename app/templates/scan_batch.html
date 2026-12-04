@@ -3,7 +3,7 @@
 {% block heading %}{{ "Trade" if trade else "Batch" }}{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans", "All batches") }}{% endblock %}
 {% block header_actions %}
-{% if trade %}<button type="button" class="head-btn bt-invite" disabled aria-label="Invite (coming later)" title="Invite: coming later">{{ icon("link", 20) }}</button>{% endif %}
+{% if trade %}<button type="button" class="head-btn bt-invite{% if guest_connected %} on{% endif %}" data-open-sheet="invite-sheet" aria-label="Invite {{ trade.with }}" title="Invite {{ trade.with }}">{{ icon("link", 20) }}</button>{% endif %}
 <details class="cv-menu bt-menu"><summary aria-label="More">{{ icon("more", 20) }}</summary>
   <div class="cv-menu-list"><button form="delete-batch" type="submit">Delete batch</button></div>
 </details>
@@ -46,8 +46,40 @@
 </dialog>
 <div class="review-bar bt-bar" id="review-bar">
   <div class="rb-acts"><span id="bt-foot">{% include "_batch_foot.html" %}</span>
-    <button type="button" id="open-cam" class="bt-cam{% if trade %} s-{{ side }}{% endif %}" aria-label="Scan more" title="Scan more">{{ icon("camera", 24) }}</button></div>
+    <button type="button" id="open-cam" class="bt-cam{% if trade %} s-{{ side }}{% endif %}" aria-label="Scan more" title="Scan more"{% if trade and side == "theirs" and guest_adding %} hidden{% endif %}>{{ icon("camera", 24) }}</button></div>
 </div>
+
+{% if trade %}
+{# Invite (#62, wireframe 13): the other person joins on their own phone with the QR code and the code. #}
+<dialog class="sheet invite-sheet" id="invite-sheet" aria-label="Invite {{ trade.with }}"{% if open_invite %} data-open{% endif %}>
+  <div class="sheet-head"><h2>Invite {{ trade.with }}</h2>{{ x_close("this.closest('dialog').close()") }}</div>
+  <div class="sheet-body">
+    {% if invite %}
+    <img class="iv-qr" src="/scans/{{ batch.id }}/invite/qr.svg?i={{ invite.id }}" alt="QR code for the invite link" width="200" height="200">
+    {% if invite_code %}
+    <p class="muted iv-help">{{ trade.with }} scans this, then types the code</p>
+    <div class="iv-code" aria-label="Code {{ invite_code }}">{% for ch in invite_code %}{% if ch == "-" %}<span class="iv-dash">-</span>{% else %}<span>{{ ch }}</span>{% endif %}{% endfor %}</div>
+    {% else %}
+    <p class="muted iv-help">The code shows only on the phone that made the invite. Make a new invite to see a code here.</p>
+    {% endif %}
+    <form method="post" action="/scans/{{ batch.id }}/invite/add" class="iv-row">
+      <label class="iv-switch"><span>{{ trade.with }} can add to their side</span>
+        <input type="checkbox" name="on" value="1" role="switch"{% if invite.can_add %} checked{% endif %} data-autosubmit></label>
+      <noscript><button>Save</button></noscript>
+    </form>
+    <div class="iv-row"><span class="muted">{{ trade.with }}</span>
+      <span data-guest-state>{% if guest_connected %}<i class="iv-dot on"></i>Connected{% elif guest_joined %}<i class="iv-dot"></i>Joined, not looking now{% else %}<i class="iv-dot"></i>Not joined yet{% endif %}</span></div>
+    <p class="muted iv-help">Works on one phone. Ends at {{ invite.expires_at | clock }}, or when the trade is finished or deleted.</p>
+    <button type="button" class="quiet iv-wide" data-copy-link="{{ invite_link }}">Copy link</button>
+    <form method="post" action="/scans/{{ batch.id }}/invite" data-confirm="Make a new invite? This one stops, and {{ trade.with }} needs the new code."><button class="link-danger iv-wide">New invite (this one stops)</button></form>
+    {% else %}
+    <p class="iv-help">{{ trade.with }} joins on their own phone: they scan a QR code and type a 6-character code. They see both sides, every price and the photos taken, add their own cards and agree. It works on one phone for 4 hours.</p>
+    <p class="muted iv-help">Their phone needs to reach this app over the internet.</p>
+    <form method="post" action="/scans/{{ batch.id }}/invite"><button class="iv-wide">Make an invite</button></form>
+    {% endif %}
+  </div>
+</dialog>
+{% endif %}
 
 {# From · Binder #}
 <dialog class="sheet" id="from-sheet" aria-label="Where these came from and their binder">

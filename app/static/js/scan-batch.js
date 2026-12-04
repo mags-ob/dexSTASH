@@ -19,6 +19,14 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
       note.blur();
     }
   });
+  // The Invite sheet (#62): opens again after making an invite; Copy link copies its address.
+  document.querySelector("dialog.invite-sheet[data-open]")?.showModal();
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-copy-link]");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copyLink); b.textContent = "Copied"; }
+    catch (err) { window.prompt("Copy this link", b.dataset.copyLink); }
+  });
   document.querySelectorAll("dialog.sheet").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   const from = document.querySelector(".from-form");
   from?.querySelectorAll("input[name=came]").forEach(r => r.addEventListener("change", () => {
@@ -40,6 +48,9 @@ const PAGE = JSON.parse(document.currentScript.dataset.page);
     try {
       const resp = await fetch(`/scans/${PAGE.batch}/piles?since=${live.dataset.rev}${PAGE.side ? `&side=${PAGE.side}` : ""}`,
                                {headers: {"HX-Request": "true"}});
+      // A trade: the camera hides on the other person's side while they add to it on their own phone (#62).
+      const cam = document.getElementById("open-cam"), guest = resp.headers.get("X-Guest");
+      if (cam && guest) cam.hidden = PAGE.side === "theirs" && guest === "adding";
       if (resp.status !== 200) return;
       const data = await resp.json();
       live.innerHTML = data.html;

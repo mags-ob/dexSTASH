@@ -356,6 +356,18 @@ review. All decisions in this section stand; condition chips are text (NM, LP, M
 - The photo's language tag moved from the tile to the photo on the review page.
 - Find from the search page (Use for this photo) returns to the photo's review page, not the batch.
 
+### As built: the live link (4 Dec)
+
+- Database step 21: `trade_invites` (token, code hash, device, switch, wrong codes, seen, ends, why it ended),
+  `trade_agreed` (side, rev) and `scans.by_guest`.
+- `app/trade_link.py` holds the invite, pass and agreement; `app/routes/trade_link.py` the owner's invite routes
+  and the guest's `/t/<token>` pages, which never call `current_user`.
+- The QR code is drawn on the server as SVG with `segno` (pure Python, no dependencies).
+- The guest's camera is the phone's own camera through a file picker, not the owner's live camera; photos send
+  as soon as they're picked.
+- A background price update bumps the trade's rev too, so it clears an agreement like any other change.
+- The guest's Find allows 30 searches a minute per invite.
+
 ### Found while drawing
 
 - `.bt-name` in `base.css` styles both the tile's name label (position absolute) and the batch name form, so the

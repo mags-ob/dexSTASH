@@ -62,7 +62,7 @@ def _prices(monkeypatch, by_card):
 def test_step_20_adds_the_trade_columns(tmp_path):
     conn = db.connect(tmp_path / "new.db")
     db.init(conn)
-    assert db.version(conn) == db.LATEST == 20
+    assert db.version(conn) == db.LATEST and db.LATEST >= 20
     columns = lambda table: {r[1] for r in conn.execute(f"PRAGMA main.table_info({table})")}  # noqa: E731
     assert "trade_with" in columns("scan_batches") and {"side", "from_line"} <= columns("scans")
     assert "note" in columns("inventory_log")

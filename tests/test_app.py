@@ -76,7 +76,7 @@ def client(monkeypatch):
     main.conn.executescript("DELETE FROM scan_matches; DELETE FROM app_meta WHERE key = 'names_shown'; "  # round 27
                             "DELETE FROM ct_sets; DELETE FROM ct_expansions;")
     __import__("app.english").english.changed()
-    main.conn.executescript("DELETE FROM datasets; DELETE FROM scans; DELETE FROM scan_batches; DELETE FROM import_rows; DELETE FROM import_batches; DELETE FROM import_map; "
+    main.conn.executescript("DELETE FROM datasets; DELETE FROM scans; DELETE FROM scan_batches; DELETE FROM trade_invites; DELETE FROM trade_agreed; DELETE FROM import_rows; DELETE FROM import_batches; DELETE FROM import_map; "
                             "DELETE FROM notes; DELETE FROM inventory_log; "
                             "DELETE FROM pulls; DELETE FROM purchases; DELETE FROM wants; DELETE FROM inventory; "
                             "DELETE FROM prices; DELETE FROM price_snapshots; "

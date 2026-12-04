@@ -126,24 +126,47 @@ for a person to check and add them, all on the household's own server with no cl
 22. A totals bar shows each person's name and total (the prices in the piles times quantity, with "N no price"),
     a bar split in each person's colour, and who's ahead by name ("Brock +$1.70"). Each side has the same piles
     as a batch plus **No price**: Add price saves a typed price for that printing (the card page's typed
-    prices), which counts in the total and the card's value; it isn't the price paid. Invite shows greyed out
-    until the live link is built.
+    prices), which counts in the total and the card's value; it isn't the price paid. Invite opens the invite sheet (item 26).
 23. A photo of your card says which copy leaves on its review page: the only one, or, when you have the card
     more than one way (printing, condition), a warning and a choice. Finishing waits until each is picked.
 24. Review and agree stays off while anything on either side is being read or left to review, saying what it
     waits for ("2 cards still reading", "1 to review"). The Agree page shows both sides ("Misty gives 6 cards"
     and the total) with each person's Agree, who's ahead, where the other person's cards go (a binder for all,
     or one per card; None unless picked), which of yours leave your stash, and how many have no price. Finish
-    trade unlocks once both have agreed on this phone; a change to the trade's cards since the page opened
-    clears the agreement.
+    trade unlocks once both have agreed: on this phone, or for the other person on their own phone once they
+    have joined (item 29). A change to the trade's cards since an agreement clears it, a price update included.
 25. Finish takes Your cards out of the stash (history: in a trade; copies leave Not in a binder first, then
     the fullest binder) and adds the other person's cards (From: Trade) to the binders picked. A card of yours
     that isn't in the stash is skipped. History entries say "Traded to <name>" and "Added from a trade with
     <name>"; the name isn't kept on the copies. Photos still being read or with no match stay in the batch.
 
+### The live link (the other person's phone)
+
+26. Invite (the link button at the top of a trade) opens a sheet with a QR code, the link and a 6-character code
+    (K7Q-4ZP; case, spaces and dashes don't matter), when it ends, Copy link, New invite, and a "<name> can add to
+    their side" switch, on by default. The code shows only when the invite is made; only its hash is kept. New
+    invite ends the old one. The button turns on while the other person's screen is open.
+27. The other person opens the link on their own phone with no login and enters the code. The first phone to
+    enter it is the only one the invite works on. The invite ends after 4 hours, when the trade is finished or
+    deleted, when a new invite is made, or after 10 wrong codes in all (kept in the database, so a restart
+    doesn't reset them); each ended invite says why and to ask for a new one.
+28. Their screen is the trade, headed "Trade with <owner>": both sides' cards, printings, conditions, prices,
+    price links and the photos taken, updated every 3 seconds. Never binders, notes, paid prices, other batches
+    or the owner's copies. They take photos only for their own side (300 per trade, 30 a minute; a photo the
+    server can't re-save is refused) and review only their own side's photos (Use match, Skip, Remove, Find,
+    with Undo and back). With the switch off, their camera hides and uploads are refused. While their screen is
+    open, the owner's camera hides on their side.
+29. They agree on their phone; the Agree page then shows "On their phone" or "Agreed" for them instead of a tick.
+    An agreement counts only while the trade hasn't changed since. Finish and every change they make take turns,
+    so a change at the same moment as Finish clears the agreement instead of slipping through.
+30. Their actions show in the Activity log for the owner (invite opened, photo added or removed, match changed,
+    agreed) with the trade and time only: no internet address or device. Deleting the trade deletes their
+    photos and the invite with it. The phone must reach the server over the internet; see
+    [deploy](../deploy.md#letting-a-trade-partner-in).
+
 ### After a restart
 
-26. A restart carries on with scans: photos that were being read are read again, and photos waiting in a
+31. A restart carries on with scans: photos that were being read are read again, and photos waiting in a
     batch stay until someone adds, removes or deletes them.
 
 ## Rules and limits
@@ -157,13 +180,15 @@ for a person to check and add them, all on the household's own server with no cl
 ## Interfaces
 
 - Pages: `/scans`, `/scans/trade`, `/scans/{batch_id}` and its `photos`, `photos/remove`, `piles`, `pile/{pile}`,
-  `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `name`, `from`, `add`, `finish` and
-  `delete` routes; `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
+  `review`, `duplicates`, `duplicates/keep`, `duplicates/doubt`, `agree`, `agree/status`, `invite`,
+  `invite/add`, `invite/qr.svg`, `name`, `from`, `add`, `finish` and `delete` routes; `/t/{token}` (the other
+  person's pages: `code`, `live`, `photos`, `photo/{id}`, `agree`, `review`, `item/{id}` and its match, save,
+  undo, pass, remove, cancel, find and found routes); `/scans/item/{scan_id}/details` (the review page) and its language, use, match, save, undo,
   pass, cancel, skip, put-back, retry, picture, price, found, sets and link routes; `/scans-finished/clear`;
   `/account/data/scanning`.
 - Code: `app/scans.py`, `app/scanner.py`, `app/scan_worker.py`, `app/scanning.py`, `app/pictures.py`,
-  `app/settings.py` (`scanner_mode`), `app/routes/scans.py`.
-- Tables: `scan_batches`, `scans`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
+  `app/settings.py` (`scanner_mode`), `app/routes/scans.py`, `app/trade_link.py`, `app/routes/trade_link.py`.
+- Tables: `scan_batches`, `scans` (`by_guest`), `trade_invites`, `trade_agreed`, `scan_matches`, `jobs`, `picture_lookups`, `app_meta` (heartbeat).
 - Settings: `DEXSTASH_SCANNER`, `COMPOSE_PROFILES`, `DEXSTASH_APP_MEMORY`, `DEXSTASH_PICTURE_MODEL_URL` (see
   [deploy](deploy.md)).
 - Related specs: [architecture](architecture.md), [My Stash](my-stash.md), [prices](prices.md),
