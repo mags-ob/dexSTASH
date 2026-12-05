@@ -1,0 +1,19 @@
+{# The "Why these are one art" sheet's body (#131): every card in the art, its picture, and how it joined. #}
+<p class="muted aw-sub">{% if report.dex %}Pokémon #{{ report.dex }} &middot; {% endif %}{{ report.cards | length }} card{{ "" if report.cards | length == 1 else "s" }} &middot; matched by picture</p>
+{% if report.changed %}<p class="aw-note">The stored art differs from today's grouping. It updates on the next Check for updates.</p>{% endif %}
+<ul class="aw-list">
+{% for c in report.cards %}
+  <li class="aw-row">
+    <span class="lchip aw-lang lchip-{{ 'zh' if c.lang in ('zh-tw', 'zh-cn') else c.lang }}">{{ 'ZH' if c.lang in ('zh-tw', 'zh-cn') else (c.lang or '?') | upper }}</span>
+    <div class="aw-info">
+      <div class="aw-t">{{ c.name or c.card_id }} &middot; {{ c.set or "?" }} <span class="cno">#{{ c.number or "?" }}</span></div>
+      <div class="muted aw-m">{{ c.card_id }} &middot; {{ c.artist or "artist unknown" }}{% if c.rarity %} &middot; {{ c.rarity }}{% endif %} &middot; picture: {{ c.picture or "no picture" }}</div>
+      <div class="aw-why{% if c.far %} aw-far{% endif %}">{% if c.far %}⚠ {% endif %}{{ reason(c) }}</div>
+      {% if c.card_id != report.cover %}<div class="muted aw-m{% if c.far %} aw-bad{% endif %}">{{ pct(c.cover_score) }} like the cover{% if c.far %}, under its bar{% endif %}</div>{% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+<textarea id="art-why-text" hidden readonly>{{ text }}</textarea>
+<button type="button" class="aw-copy" data-copy-report="art-why-text">Copy report</button>
+<p class="muted aw-sub">Paste it in an issue or a chat. It lists every card, where its picture came from and the rule that joined it.</p>

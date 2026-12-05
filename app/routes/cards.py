@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
+from .. import art_report, catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
 from .. import (binders, card_pictures, recent, value as worth, chase_box, chase_pages, pokemon_words,
                 tags, tcgdex)
 from ..tcgdex import LANGUAGES
@@ -122,6 +122,14 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "condition": request.session.get("entry_condition", "NM"),
         "origins": inventory.ORIGINS, "origin": request.session.get("entry_origin", ""),
     })
+
+
+@router.get("/cards/{card_id}/art-report")
+def card_art_report(request: Request, card_id: str, user=Depends(current_user)):
+    """The "Why these are one art" sheet (#131): every card in the card's art and how each joined."""
+    report = art_report.explain(conn, card_id)
+    return templates.TemplateResponse(request, "_art_report.html", {
+        "report": report, "text": art_report.text(report), "reason": art_report.line, "pct": art_report.pct})
 
 
 @router.post("/cards/{card_id}/binder")

@@ -20,6 +20,7 @@ POST /sets/{set_id}/remove remove_set
 GET /sets/{set_id} set_view
 GET /cards/new card_new_form
 GET /cards/{card_id} card_view
+GET /cards/{card_id}/art-report card_art_report
 POST /cards/{card_id}/binder card_binder
 POST /pokemon/{dex}/words/add pokemon_word_add
 POST /pokemon/{dex}/words/remove pokemon_word_remove

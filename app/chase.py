@@ -435,7 +435,7 @@ def twin(card_id: str) -> str | None:
 # --- step 4: arts -------------------------------------------------------------------
 
 def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float = THRESHOLD,
-          art: dict | None = None) -> list[dict]:
+          art: dict | None = None, trace: list | None = None) -> list[dict]:
     """Group cards into arts. cards: {card_id, lang, illustrator, release_date, rarity}.
     vectors: whole-card fingerprints; art: illustration fingerprints. Two cards with both illustrations
     are one art when they score at least art_bar's bar: the same illustrator (a lower bar between
@@ -444,7 +444,8 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
     pair without both illustrations falls back to the whole card: the same illustrator and at least
     threshold. Your fixes win: a card you took out stays on its own, one you added joins that art. A
     card with no picture is its own art. Returns [{cover, cards: {card_id: score}}], arts with the
-    most cards first."""
+    most cards first. trace: when given, each join that changed a group is added to it as {a, b, score,
+    bar, rule} (for the "Why these are one art" report, #131)."""
     import numpy as np
     art = art or {}
     ids = [c["card_id"] for c in cards]
@@ -460,12 +461,15 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
     # The artists in each group, so a card with no artist can't chain two artists' cards into one art.
     artists = {i: ({_norm(by_id[i].get("illustrator"))} - {""}) for i in ids}
 
-    def union(a, b, checked=True):
+    def union(a, b, checked=True, score=None, bar=None, rule=None):
         ra, rb = find(a), find(b)
         if ra == rb or (checked and artists[ra] and artists[rb] and artists[ra] != artists[rb]):
             return
         parent[rb] = ra
         artists[ra] = artists[ra] | artists[rb]
+        if trace is not None:
+            trace.append({"a": a, "b": b, "score": None if score is None else round(float(score), 3),
+                          "bar": bar, "rule": rule})
 
     pinned = {f["card_id"] for f in fixes if f["card_id"] in parent}  # placed by you: no automatic grouping
     free = [c for c in cards if c["card_id"] not in pinned]
@@ -478,9 +482,9 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
         pairs = zip(*np.nonzero(np.triu(scores >= min(RECOLOUR_THRESHOLD, OTHER_LANGUAGE_THRESHOLD, ART_THRESHOLD), 1)))
         # Closest pairs first, so a card with no artist joins the art it's most like.
         for i, j in sorted(pairs, key=lambda p: -scores[p[0], p[1]]):
-            bar = art_bar(drawn[i], drawn[j])
+            bar, rule = art_rule(drawn[i], drawn[j])
             if bar is not None and scores[i, j] >= bar:
-                union(drawn[i]["card_id"], drawn[j]["card_id"])
+                union(drawn[i]["card_id"], drawn[j]["card_id"], score=scores[i, j], bar=bar, rule=rule)
     # Whole cards, for pairs without both illustrations: the same illustrator only, as before.
     by_artist: dict[str, list[str]] = {}
     for c in free:
@@ -494,10 +498,10 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
         for i in range(len(members)):
             for j in range(i + 1, len(members)):
                 if (members[i] not in art or members[j] not in art) and scores[i, j] >= threshold:
-                    union(members[i], members[j])
+                    union(members[i], members[j], score=scores[i, j], bar=threshold, rule="whole card, same artist")
     for f in fixes:
         if f["card_id"] in parent and f.get("join_card_id") in parent:
-            union(f["join_card_id"], f["card_id"], checked=False)  # your fixes win
+            union(f["join_card_id"], f["card_id"], checked=False, rule="your fix")  # your fixes win
 
     groups: dict[str, list[str]] = {}
     for i in ids:
@@ -522,15 +526,23 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
 
 def art_bar(a: dict, b: dict) -> float | None:
     """How alike two cards' illustrations must be to be one art, or None when they never are (different artists)."""
+    return art_rule(a, b)[0]
+
+
+def art_rule(a: dict, b: dict) -> tuple[float | None, str]:
+    """(bar, rule): how alike two cards' illustrations must be to be one art, and the rule in plain words. The bar
+    is None when they never are (different artists)."""
     from .display import rarity_groups
     ia, ib = _norm(a.get("illustrator")), _norm(b.get("illustrator"))
     if ia and ib and ia != ib:
-        return None
+        return None, "different artists"
     if not ia or not ib:
-        return NO_ARTIST_THRESHOLD
+        return NO_ARTIST_THRESHOLD, "artist unknown"
     if "secret" in rarity_groups(a.get("rarity")) or "secret" in rarity_groups(b.get("rarity")):
-        return RECOLOUR_THRESHOLD
-    return OTHER_LANGUAGE_THRESHOLD if a.get("lang") != b.get("lang") else ART_THRESHOLD
+        return RECOLOUR_THRESHOLD, "same artist, rainbow or gold version"
+    if a.get("lang") != b.get("lang"):
+        return OTHER_LANGUAGE_THRESHOLD, "same artist, other language"
+    return ART_THRESHOLD, "same artist, same language"
 
 
 def cover_of(cards: list[dict]) -> str:

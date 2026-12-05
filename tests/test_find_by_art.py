@@ -133,6 +133,7 @@ def test_the_card_page_shows_an_unfollowed_arts_languages_near_the_picture(clien
     assert '<span class="pr-chip lchip lchip-en here have" aria-current="page" aria-label="English, you have it">English</span>' in langs
     assert '<a class="pr-chip lchip lchip-ja" href="/preview/ja/t1-1" aria-label="Japanese">Japanese</a>' in langs  # AC7
     assert "Chinese" not in langs
+    assert 'hx-get="/cards/t1-1/art-report"' in page and "Why these are one art" in page  # #131
     # A preview shows them too, linking back to the stored English card.
     langs = client.get("/preview/ja/t1-1").text.split('aria-label="Languages"')[1].split("</div>")[0]
     assert 'href="/cards/t1-1"' in langs and 'lchip-ja here' in langs

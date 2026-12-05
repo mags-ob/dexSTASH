@@ -23,17 +23,33 @@ def built(conn: sqlite3.Connection) -> bool:
     return conn.execute("SELECT 1 FROM card_arts LIMIT 1").fetchone() is not None
 
 
-def _illustrations() -> dict:
-    """card id -> illustration fingerprint, from every Enhanced Search index (pictures not yet done are left out)."""
+def _illustrations(wanted: set | None = None, sources: dict | None = None) -> dict:
+    """card id -> illustration fingerprint, from every Enhanced Search index (pictures not yet done are left out).
+    wanted: only these cards. sources: when given, filled with card id -> the picture each was made from."""
     from . import pictures
     out = {}
     for lang in pictures.languages():
         index = pictures.index_for(lang)
         with index.lock:
             for row, v in zip(index.rows, index.art):
-                if v.any() and not row["key"].startswith(("hand:", "scan:")):
-                    out.setdefault(row["card"], v)
+                if wanted is not None and row["card"] not in wanted:
+                    continue
+                if v.any() and not row["key"].startswith(("hand:", "scan:")) and row["card"] not in out:
+                    out[row["card"]] = v
+                    if sources is not None:
+                        sources[row["card"]] = row["key"]
     return out
+
+
+def _with_twins(art: dict, sources: dict | None = None) -> dict:
+    """Taiwan cards are the Japanese ones: each takes its Japanese twin's fingerprint."""
+    for card_id in [c for c in list(art) if c.startswith("ja:")]:
+        tw = "zh-tw:" + card_id[3:]
+        if tw not in art:
+            art[tw] = art[card_id]
+            if sources is not None:
+                sources[tw] = "twin:" + card_id
+    return art
 
 
 def _names():
@@ -43,11 +59,13 @@ def _names():
     return names if names.available() else None
 
 
-def _cards(conn: sqlite3.Connection, names=None) -> dict[int, list[dict]]:
-    """Pokédex number -> its cards: {card_id, lang, illustrator, rarity, release_date}."""
+def _cards(conn: sqlite3.Connection, names=None, only: int | None = None) -> dict[int, list[dict]]:
+    """Pokédex number -> its cards: {card_id, lang, illustrator, rarity, release_date}. only: that Pokémon's alone."""
     by_dex: dict[int, list[dict]] = {}
+    where = " AND json_extract(dex_ids, '$[0]') = ?" if only is not None else ""
     for r in conn.execute("SELECT lang, id, rarity, illustrator, dex_ids FROM index_cards "
-                          "WHERE lang IN ('en', 'ja', 'zh-tw') AND dex_ids IS NOT NULL"):
+                          "WHERE lang IN ('en', 'ja', 'zh-tw') AND dex_ids IS NOT NULL" + where,
+                          () if only is None else (only,)):
         dex = json.loads(r["dex_ids"] or "[]")
         if dex:  # the card's main Pokémon, as on a Pokémon's page
             by_dex.setdefault(int(dex[0]), []).append(
@@ -58,7 +76,7 @@ def _cards(conn: sqlite3.Connection, names=None) -> dict[int, list[dict]]:
         for c in conn.execute("""SELECT c.id, c.name, c.twin_name, c.rarity, s.release_date FROM cards c
                                  JOIN sets s ON s.set_id = c.set_id WHERE s.language = 'zh-cn'"""):
             dex = names.species_id(c["twin_name"] or "") or names.species_id(c["name"] or "")
-            if dex:
+            if dex and (only is None or dex == only):
                 by_dex.setdefault(dex, []).append({"card_id": c["id"], "lang": "zh-cn", "illustrator": artists.get(c["id"]),
                                                    "rarity": c["rarity"], "release_date": c["release_date"]})
     return by_dex
@@ -68,9 +86,7 @@ def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
     """Group every Pokémon's cards into arts again, and the followed Pokémon's pages with them. Returns how
     many cards share an art."""
     from .display import rarity_groups
-    art = _illustrations()
-    for card_id in [c for c in list(art) if c.startswith("ja:")]:  # Taiwan cards are the Japanese ones
-        art.setdefault("zh-tw:" + card_id[3:], art[card_id])
+    art = _with_twins(_illustrations())
     by_dex = _cards(conn, names if names is not None else _names())
     rows = []
     for n, (dex, cards) in enumerate(sorted(by_dex.items())):

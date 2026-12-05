@@ -59,3 +59,19 @@
     .cv-left, .cv-right > :not([data-tab]), .cv-right > [data-tab] > * { max-width:600px; margin-left:auto; margin-right:auto; }
     .cv-cards > .copies { grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); align-items:start; }
   }
+  /* "Why these are one art" (#131) */
+  .cv-why { display:block; margin:8px auto 0; font-size:14px; }
+  .aw-sub { font-size:13px; margin:0 0 8px; text-align:left; }
+  .aw-note { font-size:13px; color:var(--aw-warn); margin:0 0 8px; text-align:left; }
+  .aw-list { list-style:none; margin:0; padding:0; }
+  .aw-row { text-align:left; display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); align-items:flex-start; }
+  .aw-lang { font-size:11px; padding:0 6px; border:1px solid; border-radius:6px; flex:none; }
+  .aw-info { min-width:0; overflow-wrap:anywhere; }
+  .aw-t { font-weight:600; }
+  .aw-m { font-size:13px; }
+  .aw-why { font-size:13px; margin-top:2px; }
+  .aw-far { color:var(--aw-warn); }
+  #art-why { --aw-warn:#8a5a00; }
+  :root[data-mode=dark] #art-why { --aw-warn:#e8a33d; }
+  .aw-bad { color:var(--danger-text); }
+  .aw-copy { width:100%; margin-top:12px; }

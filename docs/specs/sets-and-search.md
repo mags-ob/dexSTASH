@@ -77,7 +77,12 @@ it on a page that says what it is, what you have of it and what it's worth.
     in (English, Japanese, Chinese), on every card page and preview, followed Pokémon or not: outlined in the
     language's colour, filled when you have a card in that language, the card's own ringed. A tap opens that
     language's card (the one you have, else English, else Taiwan, else mainland). A card in one language shows its
-    one chip. Korean and other languages show none (#95).
+    one chip. Korean and other languages show none (#95). Under the chips, "Why these are one art" ("Why this
+    card is on its own" for one chip) opens a sheet listing every card in the art: language, set and number,
+    artist, rarity, where the picture it was matched on came from, how alike it is to the card it joined through
+    and to the cover, and the rule and bar that joined it. A card under its bar against the cover is flagged.
+    Copy report copies the same as plain text. It groups the Pokémon again from the stored fingerprints, so it
+    loads only when opened, and says when the stored art differs (#131).
     A tag chip opens Find with every card tagged with it, except the artist's automatic tag, which searches
     Find for the artist's name, the same as typing it (#67). The artist's tag is the automatic tag whose name
     is on TCGdex's illustrator list kept here; the card page never asks TCGdex for it.
