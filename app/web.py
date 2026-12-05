@@ -978,6 +978,9 @@ def _source_line(row: dict, f: dict, extra: dict, links: dict, card_id: str | No
         note = "lowest listing, any condition" if f.get("basis") == "any" else "Near Mint median"
         if f.get("outliers"):
             note += f", {f['outliers']} listing{'' if f['outliers'] == 1 else 's'} left out"
+        if f.get("listed") and f["listed"] > f["price"]:
+            cut = round(100 * (1 - f["price"] / f["listed"]))
+            note += f" · listed {display.money(f['listed'])}, {cut}% off to match TCGplayer's sales"
     if f.get("left_out"):
         note += " · left out, far above the rest"
     url = url or f.get("url")

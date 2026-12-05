@@ -24,7 +24,10 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
      the card's middle listing (any condition; the lower middle one for an even count) are left out and counted.
      A listing that doesn't say its language or condition is left out and counted. A printing with no Near Mint
-     listing gets no CardTrader price. Poké Ball, Master Ball and mainland Chinese
+     listing gets no CardTrader price. Listings are asking prices, so each price update learns how far CardTrader
+     sits above TCGplayer (the median over every printing both price, from at least 20) and lowers every CardTrader
+     price by that much, by no more than half and never up. Every price shows the listed price beside it, and Data
+     sources shows the gap. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
    - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. A card's product
      is matched weekly by English name, set and number, and only when exactly one product fits each printing.
@@ -43,7 +46,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 
 6. `prices.resolve` is the only place a shown price is worked out. For each printing it takes one price from
    each source that has one and stores, in `prices`:
-   - the **price**: the average of the sources counted, used by tiles, sorting, set values, the stash's worth
+   - the **price**: the average of the sources counted, TCGplayer counting twice (its price comes from sales; #137), used by tiles, sorting, set values, the stash's worth
      and history;
    - the **range**: the lowest and highest of them;
    - the **sources**: each one's price, when it was updated, and what it was converted from.

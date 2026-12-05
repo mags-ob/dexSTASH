@@ -259,6 +259,9 @@ def source_order() -> tuple[str, ...]:
 
 
 FAR_TIMES, FAR_DOLLARS = 20, 20.0
+# How much each source counts in a printing's average (#137, 5 Dec): TCGplayer's market price comes from sales, so it
+# counts twice where another source prices the printing too. Every other source counts once.
+WEIGHT = {"tcgplayer": 2}
 # A copy's share of the Near Mint price when a source has no price for its condition (#137; rules of thumb from
 # price guides). In inventory.CONDITION_LABELS order.
 CONDITION_SHARE = {"NM": 1.0, "LP": 0.8, "MP": 0.6, "HP": 0.3, "DMG": 0.25}
@@ -292,7 +295,7 @@ def keep_close(found: list[dict]) -> list[dict]:
     return kept or found
 
 
-SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers")
+SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listed")
 
 
 def combine(found: list[dict]) -> dict | None:
@@ -304,11 +307,12 @@ def combine(found: list[dict]) -> dict | None:
     if not kept:
         return None
     each = [f["price"] for f in kept]
+    weights = [WEIGHT.get(f["origin"], 1) for f in kept]
     first, tcg = kept[0], next((f for f in kept if f["origin"] == TCGPLAYER), {})
     sources = [{k: f[k] for k in SOURCE_KEYS if f.get(k) is not None} for f in kept]
     sources += [dict({k: f[k] for k in SOURCE_KEYS if f.get(k) is not None}, left_out=True)
                 for f in found if not any(f is k for k in kept)]
-    price = round(sum(each) / len(each), 2)
+    price = round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2)
     return {"price": price, "origin": first["origin"], "basis": first.get("basis"),
             "low": tcg.get("low"), "mid": tcg.get("mid"), "range_low": min(each), "range_high": max(each),
             "updated_at": max((f.get("updated_at") or "") for f in kept) or None, "sources": sources,
@@ -323,8 +327,9 @@ def by_condition(kept: list[dict], price: float) -> dict[str, dict]:
     for condition, part in CONDITION_SHARE.items():
         if condition == "NM":
             continue
-        each, hows, listings = [], set(), 0
+        each, weights, hows, listings = [], [], set(), 0
         for f in kept:
+            weights.append(WEIGHT.get(f["origin"], 1))
             own = (f.get("conditions") or {}).get(condition)
             if own:
                 each.append(own["price"])
@@ -333,7 +338,7 @@ def by_condition(kept: list[dict], price: float) -> dict[str, dict]:
             else:
                 each.append(f["price"] * part)
                 hows.add("share")
-        out[condition] = {"price": round(sum(each) / len(each), 2), "how": hows.pop() if len(hows) == 1 else "mixed",
+        out[condition] = {"price": round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2), "how": hows.pop() if len(hows) == 1 else "mixed",
                           **({"listings": listings} if listings else {})}
     return out
 
@@ -397,6 +402,9 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
     for t in extras.typed_rows(conn, card_id):
         usd, was = paid(t["price"], t["currency"])
         add(t["variant"], t["kind"], usd, updated_at=t["typed_at"] or now, paid=was, basis="read" if t["was_read"] else None)
+    from . import cardtrader
+    ct_gap = cardtrader.gap(conn)
+    ct_share = ct_gap["share"] if ct_gap else 1.0
     for q in quotes:
         usd, was = paid(q["price"], q["currency"])
         if q["variant"]:
@@ -406,9 +414,13 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
         else:
             continue  # a price for no one printing isn't spread over them
         conditions, outliers = _conditions(q)
+        listed = None
+        if q["source"] == CARDTRADER and usd and ct_share != 1.0:  # asking prices, lowered by the gap to TCGplayer
+            listed, usd = usd, round(usd * ct_share, 2)
+            conditions = {c: dict(p, price=round(p["price"] * ct_share, 2)) for c, p in (conditions or {}).items()} or None
         for v in onto:
             add(v, q["source"], usd, basis=q["basis"], low=q["low"], mid=q["mid"], updated_at=q["updated_at"], paid=was,
-                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers)
+                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listed=listed)
     # A trade price stands in only while nothing else prices the printing; then the regular price takes over.
     found = {v: [f for f in fs if f["origin"] != TRADE] or fs for v, fs in found.items()}
     shown = {v: row for v, f in found.items() if (row := combine(f))}
@@ -591,6 +603,9 @@ def _history(conn: sqlite3.Connection, card_id: str, rows, now: str) -> None:
 
 
 def apply_all(conn: sqlite3.Connection) -> None:
+    """Work every kept card's prices out again, after learning CardTrader's gap to TCGplayer from today's quotes."""
+    from . import cardtrader
+    cardtrader.learn_gap(conn)
     for (card_id,) in conn.execute(f"SELECT card_id FROM ({KEPT_SQL})").fetchall():
         resolve(conn, card_id)
 

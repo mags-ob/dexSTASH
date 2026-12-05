@@ -216,7 +216,7 @@ def test_the_average_history_keeps_its_low_and_high(client):
         prices.resolve(main.conn, "t1-2")
     row = main.conn.execute("SELECT price, low, low_source, high, high_source, samples FROM price_snapshots "
                             "WHERE card_id = 't1-2' AND source = 'average'").fetchone()
-    assert tuple(row) == (8.0, 6.0, "tcgplayer", 10.0, "cardtrader", 1)
+    assert tuple(row) == (7.33, 6.0, "tcgplayer", 10.0, "cardtrader", 1)  # TCGplayer counts twice (#137)
     pts = value.card_series(main.conn, "t1-2", "holo")["points"]
     assert pts[-1][3:] == (6.0, 10.0)
     chart = value.svg_path([("2026-10-27", 8.0, "Average", 6.0, 10.0), ("2026-10-28", 9.0, "Average", 7.0, 11.0)])

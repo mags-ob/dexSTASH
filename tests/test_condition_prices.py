@@ -95,11 +95,12 @@ def test_cardtrader_and_tcgcsv_average_each_condition(client):
                       (json.dumps({"by": {"NM": {"price": 12.0, "listings": 3}, "LP": {"price": 7.0, "listings": 2}},
                                    "left_out": 1}),))
     by = _conditions("t1-2")["normal"]
-    assert by["NM"]["price"] == 11.0
-    assert (by["LP"]["price"], by["LP"]["how"], by["LP"]["listings"]) == (7.5, "mixed", 2)  # ($7 + $8) / 2
-    assert (by["MP"]["price"], by["MP"]["how"]) == (6.6, "share")  # ($7.20 + $6) / 2
-    # Each copy counts at its condition's price: $7.50 + $6.60.
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 14.1
+    # TCGplayer counts twice: ($10 x 2 + $12) / 3.
+    assert by["NM"]["price"] == 10.67
+    assert (by["LP"]["price"], by["LP"]["how"], by["LP"]["listings"]) == (7.67, "mixed", 2)  # ($8 x 2 + $7) / 3
+    assert (by["MP"]["price"], by["MP"]["how"]) == (6.4, "share")  # ($6 x 2 + $7.20) / 3
+    # Each copy counts at its condition's price: $7.67 + $6.40.
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 14.07
     page = client.get("/cards/t1-2").text
     assert "By condition" in page and "from listings and 80% of Near Mint" in page and "60% of Near Mint" in page
     assert "Near Mint median, 1 listing left out" in page
@@ -129,3 +130,42 @@ def test_step_24_adds_the_condition_columns(tmp_path):
     assert db.version(conn) == db.LATEST >= 24
     assert "by_condition" in {r[1] for r in conn.execute("PRAGMA main.table_info(prices)")}
     assert "conditions" in {r[1] for r in conn.execute("PRAGMA catalog.table_info(price_quotes)")}
+
+
+# --- the gap to TCGplayer (amended 5 Dec) ----------------------------------------------------------------------
+
+def _shared_cards(count, tcg, ct):
+    """count cards priced by both: TCGplayer at tcg, CardTrader at ct (whole card, Normal on TCGplayer)."""
+    for n in range(count):
+        _quote(f"g-{n}", "normal", "tcgplayer", tcg, basis="tcgcsv")
+        _quote(f"g-{n}", "", "cardtrader", ct, basis="nm")
+
+
+def test_cardtrader_is_lowered_by_the_gap_learned_from_shared_cards(client):
+    user_id = _setup_with_set(client)
+    _entry(client, "t1", "2", "normal", "LP")
+    main.conn.execute("DELETE FROM price_quotes")
+    _shared_cards(25, 8.0, 10.0)  # CardTrader asks 25% more than TCGplayer sells for
+    assert cardtrader.learn_gap(main.conn)["share"] == 0.8
+    _quote("t1-2", "", "cardtrader", 20.0, basis="nm")
+    main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE card_id = 't1-2'",
+                      (json.dumps({"by": {"NM": {"price": 20.0, "listings": 2}, "LP": {"price": 15.0, "listings": 1}}}),))
+    with db.transaction(main.conn):
+        prices.resolve(main.conn, "t1-2")
+    row = prices.card_prices(main.conn, "t1-2")[0]
+    ct = next(f for f in row["sources"] if f["origin"] == "cardtrader")
+    assert (row["price"], ct["listed"]) == (16.0, 20.0)
+    assert row["by_condition"]["LP"]["price"] == 12.0  # its own LP listing, lowered too
+    assert prices.collection_value(main.conn, user_id)["value"] == 12.0
+    assert "listed $20.00, 20% off to match TCGplayer" in client.get("/cards/t1-2").text
+
+
+def test_no_gap_with_too_few_shared_cards_and_never_raised(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _shared_cards(cardtrader.GAP_MIN_CARDS - 1, 8.0, 10.0)
+    assert cardtrader.learn_gap(main.conn) is None and cardtrader.gap(main.conn) is None
+    _shared_cards(30, 12.0, 10.0)  # CardTrader cheaper: left as it is
+    assert cardtrader.learn_gap(main.conn)["share"] == 1.0
+    _shared_cards(30, 1.0, 10.0)  # never lowered by more than half
+    assert cardtrader.learn_gap(main.conn)["share"] == 0.5

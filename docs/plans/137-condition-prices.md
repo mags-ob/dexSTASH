@@ -105,6 +105,22 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 - AC8: existing site queue tests still pass.
 - Step 24 on a copy of an older database; a newer database still refuses older code.
 
+## Added 5 Dec: closer to TCGplayer
+
+CardTrader prices sat above TCGCSV's: listings are asking prices, TCGplayer's market price comes from sales. Asked
+for both of these (options picked on 5 Dec; set aside: the lower quarter, the cheapest listing, the cheapest 3):
+- **The gap.** `cardtrader.learn_gap()` runs at the start of `prices.apply_all()` (each price update and the
+  upgrade task): over every printing both price (CardTrader's whole-card quote against the card's one Normal or Holo
+  TCGplayer quote, or the same named printing), the median of TCGplayer / CardTrader in dollars. Needs 20 printings;
+  kept between 0.5 and 1 (never raised). Saved in app_meta `cardtrader_gap`. `resolve` multiplies CardTrader's
+  price and its condition prices by it and keeps the listed price (`listed`) for Every price. The far-too-high check
+  before storing still uses the listed price. CardTrader history follows the lowered price, so it moves a little
+  when the gap does.
+- **TCGplayer counts twice** in a printing's average and in each condition's (`prices.WEIGHT`). The range still
+  shows every source's own price.
+- Screens: text only. Every price's CardTrader line adds "listed $20.00, 20% off to match TCGplayer's sales";
+  Data sources adds one sentence with the gap and how many cards it came from.
+
 ## Notes
 
 - Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18

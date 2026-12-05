@@ -2369,7 +2369,7 @@ def test_card_extras_price_and_pictures(client, monkeypatch):
     # removing the link takes its price away.
     client.post("/cards/t1-1/extras", data={"manual_price": "4"})
     assert _typed("t1-1") == {"normal": 4.0}
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1236.59
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1235.95  # #137: TCGplayer counts twice in the average
     client.post("/cards/t1-1/extras", data={"remove": "pricecharting"})
     assert _typed("t1-1", "pricecharting") == {}
     assert "Your price · today" not in client.get("/cards/t1-1").text  # two sources: the chip is the average

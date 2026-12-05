@@ -547,6 +547,44 @@ def run(conn: sqlite3.Connection, get=fetch, sleep=time.sleep, only: set[str] | 
     return len(priced), errors
 
 
+# The gap (#137): CardTrader's listings are asking prices and sit above TCGplayer's market price, which comes from
+# sales. Each price update compares the cards both price and lowers every CardTrader price by the typical gap.
+GAP_KEY = "cardtrader_gap"
+GAP_MIN_CARDS = 20  # fewer cards priced by both: too few to judge, no change
+GAP_LOWEST = 0.5    # never lowered by more than half, and never raised
+
+
+def learn_gap(conn: sqlite3.Connection) -> dict | None:
+    """Work out and save how far CardTrader sits above TCGplayer: the median of TCGplayer's price over CardTrader's
+    Near Mint price, in dollars, over every printing both price (CardTrader's whole-card price against the card's one
+    Normal or Holo TCGplayer price). Returns {share, cards} (share 1.0 = no change), or None with too few cards."""
+    from . import fx
+    pairs = conn.execute(
+        """SELECT ct.price AS ct, ct.currency, t.price AS tcg FROM price_quotes ct
+           JOIN price_quotes t ON t.card_id = ct.card_id AND t.source = 'tcgplayer'
+            AND (t.variant = ct.variant OR (ct.variant = '' AND t.variant IN ('normal', 'holo')
+                 AND (SELECT COUNT(*) FROM price_quotes o WHERE o.card_id = ct.card_id AND o.source = 'tcgplayer'
+                      AND o.variant IN ('normal', 'holo')) = 1))
+           WHERE ct.source = 'cardtrader' AND t.price > 0""").fetchall()
+    ratios = []
+    for r in pairs:
+        usd, _ = fx.in_usd(r["ct"], r["currency"])
+        if usd:
+            ratios.append(r["tcg"] / usd)
+    gap = None
+    if len(ratios) >= GAP_MIN_CARDS:
+        share = min(1.0, max(GAP_LOWEST, _median(sorted(ratios))))
+        gap = {"share": round(share, 3), "cards": len(ratios), "at": _now()}
+    _set_meta(conn, GAP_KEY, json.dumps(gap) if gap else "")
+    return gap
+
+
+def gap(conn: sqlite3.Connection) -> dict | None:
+    """The saved gap: {share, cards, at}, or None (nothing learned yet, or too few cards)."""
+    saved = _meta(conn, GAP_KEY)
+    return json.loads(saved) if saved else None
+
+
 def status(conn: sqlite3.Connection) -> dict:
     """For Data sources: whether a token is set, whether CardTrader took it, cards priced, last run."""
     last = _meta(conn, STATUS_KEY)
@@ -554,7 +592,7 @@ def status(conn: sqlite3.Connection) -> dict:
     return {"token": bool(token()), "last": last, "refused": bool(token() and last and last.get("refused")),
             "priced": conn.execute("SELECT COUNT(DISTINCT card_id) FROM price_quotes WHERE source = 'cardtrader'").fetchone()[0],
             "matched": conn.execute("SELECT COUNT(*) FROM ct_sets WHERE expansion_id IS NOT NULL").fetchone()[0],
-            "unmatched": unmatched(conn)}
+            "unmatched": unmatched(conn), "gap": gap(conn)}
 
 
 def side_line(conn: sqlite3.Connection, card_id: str, variant: str | None = None) -> dict | None:
