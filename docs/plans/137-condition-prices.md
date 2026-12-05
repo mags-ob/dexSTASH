@@ -125,8 +125,8 @@ what cards sell for, not to copy TCGplayer. Picked on 5 Dec:
 - **Screens** ([wireframe](../specs/wireframes/condition-prices/source-labels-wireframe.png)), no math on screen:
   Every price tags each source Sales / Listings / Estimated sale; the chip says the kinds ("Average $145.26 ·
   1 sales price, 1 listing", "Estimated sale · from CardTrader listings"); trade review shows a small line under
-  each price ("sales + listings", "estimated sale"...). The Find preview is the card page. Data sources: one
-  sentence with the margin and how many cards it came from, linking to the explainer. "listed $X, N% off to
+  each price ("sales + listings", "estimated sale"...). The Find preview is the card page. Data sources: nothing
+  about the margin (too much detail there, 5 Dec); the built gap sentence goes. "listed $X, N% off to
   match TCGplayer's sales" goes. By condition keeps its percentages ("80% of Near Mint") as built.
 - **Explainer** ([docs/how-prices-work.md](../how-prices-work.md)): sources, outlier rule, ranked average,
   shares, margin, weighted average, with the Lugia and Umbreon examples. Kept in step with the spec.

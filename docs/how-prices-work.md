@@ -60,8 +60,7 @@ both a TCGplayer price and a CardTrader price (at least 20 of them):
 
     margin = median of (TCGplayer price / CardTrader price)
 
-It is kept between 0.5 and 1, so it never lowers a price by more than half and never raises one. Data
-sources shows the margin and how many cards it came from.
+It is kept between 0.5 and 1, so it never lowers a price by more than half and never raises one.
 
 The margin is used **only for a printing with no sales price** (most Chinese and some Japanese cards):
 
