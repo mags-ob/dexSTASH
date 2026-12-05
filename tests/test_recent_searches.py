@@ -187,3 +187,19 @@ def test_suggestions_as_you_type_offer_sets_and_artists_without_asking_another_s
 def test_words_in_any_order_score_alike():
     assert spelling._score("Evolved Paldea", "Paldea Evolved", any_order=True) == 1.0
     assert spelling._score("Evolved Paldea", "Paldea Evolved") < 0.85  # Pokémon names keep the old scoring
+
+
+def test_spelling_help_stays_quick_with_long_lists():
+    """The suggestions as you type check every Pokémon, set and artist name on each key, so they must stay quick
+    (thousands of artists). Generous, so a slow machine still passes; before the quick bound this took ~0.25 s."""
+    import random
+    import string
+    import time
+    random.seed(1)
+    word = lambda: "".join(random.choice(string.ascii_lowercase) for _ in range(random.randint(4, 9))).capitalize()
+    artists = [f"{word()} {word()}" for _ in range(3000)] + ["Mitsuhiro Arita"]
+    start = time.perf_counter()
+    for typed in ("Mitsuhiro Arrita", "Arita Mitsuhiro", "pikachoo"):
+        found = spelling.suggest(typed, artists, n=2, any_order=True)
+    assert spelling.suggest("Arita Mitsuhiro", artists, n=2, any_order=True) == ["Mitsuhiro Arita"]
+    assert time.perf_counter() - start < 1.0, found

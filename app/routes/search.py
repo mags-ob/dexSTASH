@@ -403,13 +403,13 @@ def _did_you_mean(q: str, name: str, lang: str, close_sets: list) -> dict | None
         pools.append(("artist", artists))
     best = None
     for kind, names in pools:
-        found = spelling.closest(name, names, any_order=kind != "pokemon")
+        found = spelling.closest(name, names, any_order=kind != "pokemon", floor=0.75)
         if found is None:
             if any(spelling._plain(n) == spelling._plain(name) for n in names):
                 return None  # spelt right as one of these
             continue
         rank = (found[0], kind == "pokemon")
-        if found[0] >= 0.75 and (best is None or rank > best[0]):
+        if best is None or rank > best[0]:
             best = (rank, kind, found[1])
     if best is None:
         return None

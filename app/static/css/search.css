@@ -60,9 +60,9 @@
 .recent-searches { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0 0 14px; }
 .rs-tile { position:relative; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
 .rs-tile > a { display:flex; flex-direction:column; gap:2px; min-height:58px; padding:6px 8px 8px; color:var(--fg); text-decoration:none; }
-.rs-tile .rs-ic { opacity:.6; margin-bottom:2px; }
+.rs-tile .rs-ic { opacity:.6; margin-bottom:4px; flex:none; }  /* the ✕ sits beside the icon, above the words */
 .rs-label { font-size:13px; font-weight:600; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2;
             -webkit-box-orient:vertical; overflow-wrap:anywhere; }
 .rs-sub { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .rs-tile form { position:absolute; top:0; right:0; margin:0; }
-.rs-x { border:0; background:none; color:var(--fg); opacity:.55; padding:8px; line-height:0; cursor:pointer; }
+.rs-x { border:0; background:none; color:var(--fg); opacity:.55; padding:6px; line-height:0; cursor:pointer; }
