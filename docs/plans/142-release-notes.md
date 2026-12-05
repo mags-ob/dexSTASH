@@ -34,8 +34,9 @@ The wording in the wireframes is made up to show the layout.
   an older version still starts. Set to the running version when a login is made. A login with nothing stored
   (everyone, the first time this ships) sees the notice once.
 - **Notice:** shown on Home when the login's seen version is older than the running one and the running
-  version has notes. ✕ or "Read the release notes" posts to `/release-notes/seen`, which stores the running
-  version; ✕ removes the panel with htmx, the link then opens Account at `#release-notes`.
+  version has notes. ✕ posts to `/release-notes/seen`, which stores the running version and reloads Home.
+  "Read the release notes" opens `/account?notes=read#release-notes`, which stores it too. (Built that way
+  because a redirect after a form post lost the `#release-notes` part in the browser.)
 - **No other site:** nothing is fetched; works offline.
 
 ## Files
@@ -57,3 +58,11 @@ The wording in the wireframes is made up to show the layout.
 - Home: notice for a login that hasn't seen the version; gone after ✕; still shown to another login; none for a
   new login; none when the running version has no notes.
 - No test touches the network.
+
+## Built (5 Dec 2026)
+
+- As planned, with the change to "Read the release notes" above.
+- Two older tests checked that a member's Account doesn't contain the words "Backups" and "Data sources";
+  release notes now use those words, so they check the section headings instead.
+- `tools/make_diagrams.py` was run again (one more route).
+- Full suite and ruff pass in the cloud; gitleaks and private words not checked there.

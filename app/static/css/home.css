@@ -76,3 +76,13 @@
 .getting-started ul { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; }
 .getting-started li.done { color:var(--muted); }
 .getting-started .gs-hint { margin:10px 0 0; font-size:13px; }
+
+/* Release notes notice after an update (#142) */
+.rn-notice { display:flex; gap:10px; align-items:flex-start; border-left:4px solid var(--accent); margin-bottom:14px; }
+.rn-notice > div { flex:1; min-width:0; }
+.rn-notice b { display:block; font-size:15px; }
+.rn-notice p { margin:4px 0 8px; font-size:14px; }
+.rn-notice form { margin:0; }
+.rn-notice a { font-size:14px; }
+.rn-notice .rn-close { background:none; border:0; color:var(--muted); font-size:22px; line-height:1; min-width:36px; min-height:36px;
+                       padding:0; cursor:pointer; }

@@ -15,6 +15,8 @@ import sqlite3
 import threading
 import time
 
+from . import release_notes
+
 _N, _R, _P = 2**14, 8, 1
 
 
@@ -62,6 +64,7 @@ def create_user(conn: sqlite3.Connection, username: str, password: str, is_admin
     if collection_id is None:
         conn.execute("UPDATE users SET collection_id = id WHERE id = ?", (cur.lastrowid,))
     conn.commit()
+    release_notes.mark_seen(conn, cur.lastrowid)  # a new login starts on this version: no "updated" notice
     return cur.lastrowid
 
 
@@ -123,6 +126,7 @@ def remove_user(conn: sqlite3.Connection, admin, user_id: int) -> None:
         raise ValueError("That's the account the collection belongs to, so it can't be removed.")
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.execute("DELETE FROM user_theme WHERE user_id = ?", (user_id,))
+    release_notes.forget(conn, user_id)
     conn.commit()
 
 

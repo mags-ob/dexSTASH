@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from starlette.background import BackgroundTask
 
 from .. import auth, backup, db, display, handmade, importer, scans
-from .. import region, fx
+from .. import region, fx, release_notes
 from .. import web
 from ..web import (_Route, _account_context, _account_page, _sign_in, admin_user, conn, current_user, owner_user, setup_code,
                    templates)
@@ -93,7 +93,9 @@ def logout_everywhere(request: Request, user=Depends(current_user)):
 
 
 @router.get("/account")
-def account_view(request: Request, user=Depends(current_user)):
+def account_view(request: Request, notes: str = "", user=Depends(current_user)):
+    if notes == "read":  # Home's "Read the release notes": the notice has done its job
+        release_notes.mark_seen(conn, user["id"])
     return templates.TemplateResponse(request, "account.html", _account_context(request, user))
 
 

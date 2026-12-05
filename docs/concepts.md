@@ -21,6 +21,10 @@ The cards the household owns. ([my-stash.md](specs/my-stash.md))
 One card, one printing and one condition, with a quantity of one or more. The same card in two printings or
 conditions is two lines. ([my-stash.md](specs/my-stash.md))
 
+**Release notes**
+What changed in a version, as written in `CHANGELOG.md`: a summary and New, Fixed and Changed for collectors,
+then Technical. Shown on Account, and on Home after an update. ([accounts-and-setup.md](specs/accounts-and-setup.md))
+
 **Printing**
 A way a card was printed, such as Normal, Holo or Reverse Holo. Offered only when the card data says the card
 comes in it. ([my-stash.md](specs/my-stash.md))
