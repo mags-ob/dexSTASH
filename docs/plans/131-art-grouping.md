@@ -45,7 +45,7 @@ The Yarn Pikachu example (30th 027/128 and 30thC 021/103 as two tiles) is the op
    Everyone can see it; it's read-only (decided 5 Dec 2026).
    Wireframe: [proposed-why-one-art.png](../specs/wireframes/art-grouping/proposed-why-one-art.png) (scores made
    up).
-2. **The replay script** (`tools/art_report.py`): reads a copy of a database and the fingerprint files, prints the
+2. **The replay script** (`python -m app.art_report`, in `app/art_report.py`, since `tools/` is for process files): reads a copy of a database and the fingerprint files, prints the
    same report for a Pokémon or card, and replays the rule with other bars or rules. Read-only, no network. This
    is how a rule change is measured before it ships.
 3. **A stricter rule, chosen by measuring.** Unsure means apart: a wrong join hides a card, a missed one only adds
@@ -96,6 +96,15 @@ Steps 1-2 need a go on this plan. Step 3's rule needs the maintainer's pick from
 - Rebuild: an unchanged Pokémon isn't regrouped; a changed one is.
 - `/cards/<id>` for a card in no stored set shows the preview; `/preview/…` redirects.
 - Find: a search that matches one card of an art shows it.
+
+## Notes
+
+- Built 5 Dec 2026 (step 1): `chase.group` takes a `trace` list and notes each join (cards, score, bar, rule);
+  `chase.art_rule` names the rule. `app/art_report.py` regroups the card's Pokémon from the stored fingerprints
+  (followed arts with your fixes, else as `arts.rebuild` does) and walks the joins out from the cover. The sheet
+  loads with htmx when opened (`GET /cards/<id>/art-report`). Phone screenshots at 320px:
+  [dark](../specs/wireframes/art-grouping/built-why-one-art-dark-320.png),
+  [light](../specs/wireframes/art-grouping/built-why-one-art-light-320.png) (demo data with made-up fingerprints).
 
 ## Questions
 
