@@ -105,21 +105,33 @@ Wireframe: [card page, now and proposed](../specs/wireframes/condition-prices/ca
 - AC8: existing site queue tests still pass.
 - Step 24 on a copy of an older database; a newer database still refuses older code.
 
-## Added 5 Dec: closer to TCGplayer
+## Added 5 Dec: closer to reality, sales and listings shown apart
 
-CardTrader prices sat above TCGCSV's: listings are asking prices, TCGplayer's market price comes from sales. Asked
-for both of these (options picked on 5 Dec; set aside: the lower quarter, the cheapest listing, the cheapest 3):
-- **The gap.** `cardtrader.learn_gap()` runs at the start of `prices.apply_all()` (each price update and the
-  upgrade task): over every printing both price (CardTrader's whole-card quote against the card's one Normal or Holo
-  TCGplayer quote, or the same named printing), the median of TCGplayer / CardTrader in dollars. Needs 20 printings;
-  kept between 0.5 and 1 (never raised). Saved in app_meta `cardtrader_gap`. `resolve` multiplies CardTrader's
-  price and its condition prices by it and keeps the listed price (`listed`) for Every price. The far-too-high check
-  before storing still uses the listed price. CardTrader history follows the lowered price, so it moves a little
-  when the gap does.
-- **TCGplayer counts twice** in a printing's average and in each condition's (`prices.WEIGHT`). The range still
-  shows every source's own price.
-- Screens: text only. Every price's CardTrader line adds "listed $20.00, 20% off to match TCGplayer's sales";
-  Data sources adds one sentence with the gap and how many cards it came from.
+CardTrader prices sat above TCGCSV's: listings are asking prices, TCGplayer's market price comes from sales. The
+first try (lower CardTrader everywhere by its gap to TCGplayer) is replaced, because the aim is to stay close to
+what cards sell for, not to copy TCGplayer. Picked on 5 Dec:
+- **Ranked average.** After the outlier rule, each condition's CardTrader price is a ranked average of its
+  listings, cheapest first: with n listings the cheapest weighs n, the next n-1, down to 1. Lugia $150, $150,
+  $150, $155, $200 gives $154 (mean $161, median $150). Replaces the median. Set aside: weighting by copies for
+  sale (can be added later).
+- **Listing margin.** `cardtrader.learn_gap()` stays (median of TCGplayer / CardTrader over printings both price,
+  at least 20, kept between 0.5 and 1, app_meta `cardtrader_gap`, learned at the start of `prices.apply_all()`).
+  It is applied **only to a printing with no TCGplayer price** (most Chinese, some Japanese): CardTrader's price
+  and condition prices times the margin, marked as an estimated sale (`listed` keeps the listing price). Where
+  TCGplayer has a price, CardTrader counts unchanged.
+- **TCGplayer counts twice** in a printing's average and in each condition's (`prices.WEIGHT`), as built.
+- **Kinds.** Each source has a kind: TCGplayer and PriceCharting = Sales, CardTrader = Listings (Estimated sale
+  when the margin applied), typed = Your price, trade price = Trade price.
+- **Screens** ([wireframe](../specs/wireframes/condition-prices/source-labels-wireframe.png)), no math on screen:
+  Every price tags each source Sales / Listings / Estimated sale; the chip says the kinds ("Average $145.26 ·
+  1 sales price, 1 listing", "Estimated sale · from CardTrader listings"); trade review shows a small line under
+  each price ("sales + listings", "estimated sale"...). The Find preview is the card page. Data sources: one
+  sentence with the margin and how many cards it came from, linking to the explainer. "listed $X, N% off to
+  match TCGplayer's sales" goes.
+- **Explainer** ([docs/how-prices-work.md](../how-prices-work.md)): sources, outlier rule, ranked average,
+  shares, margin, weighted average, with the Lugia and Umbreon examples. Kept in step with the spec.
+- Tests: ranked average on the Lugia listings; margin applied with no TCGplayer price and not with one; chip and
+  tags; trade review line.
 
 ## Notes
 
