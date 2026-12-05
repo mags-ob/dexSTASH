@@ -110,7 +110,7 @@
           {% for l in ls %}<tr{% if l.left_out %} class="is-left-out"{% endif %}><td>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}{% if l.kind %}<span class="kind-tag is-{{ l.kind | replace(' ', '-') }}">{{ l.kind | capitalize }}</span>{% endif %}<br><span class="muted">{{ l.note }}</span></td>
             <td class="num">{{ l.amount }}{% if l.at %}<br><span class="muted">{{ l.at | short_date }}</span>{% endif %}</td></tr>{% endfor %}
           {% set mine = holdings | selectattr("variant", "eq", v) | map(attribute="condition") | list %}
-          {% if pm.conditions and pm.conditions.get(v) %}<tr><th colspan="2" class="muted cv-cond-h">By condition</th></tr>
+          {% if pm.conditions and pm.conditions.get(v) %}<tr><th colspan="2" class="muted cv-cond-h">By condition, average of sources</th></tr>
           {% for c in pm.conditions[v] %}<tr{% if c.condition in mine %} class="is-mine"{% endif %}><td>{{ c.label }}{% if c.condition in mine %} <span class="muted">&middot; yours</span>{% endif %}{% if c.note %}<br><span class="muted">{{ c.note }}</span>{% endif %}</td>
             <td class="num">{{ c.amount }}</td></tr>{% endfor %}{% endif %}
         </tbody>

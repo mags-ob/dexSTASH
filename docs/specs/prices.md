@@ -72,7 +72,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
     Stash. For each source, its own price for that condition (CardTrader's) or its Near Mint price times the
     condition share (Lightly Played 80%, Moderately Played 60%, Heavily Played 30%, Damaged 25%); the condition's
     price is their average. The card page shows your copy's condition price, and Every price lists each
-    condition with where it came from.
+    condition with where it came from, under "By condition, average of sources".
 
 ### Currency
 

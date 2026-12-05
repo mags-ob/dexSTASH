@@ -109,7 +109,7 @@ def test_cardtrader_and_tcgcsv_average_each_condition(client):
     # Each copy counts at its condition's price: $7.67 + $6.40.
     assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 14.07
     page = client.get("/cards/t1-2").text
-    assert "By condition" in page and "from listings and 80% of Near Mint" in page and "60% of Near Mint" in page
+    assert "By condition, average of sources" in page and "from listings and 80% of Near Mint" in page and "60% of Near Mint" in page
     assert "Near Mint, 3 listings, 1 left out" in page  # counts only, no math (5 Dec)
     assert ">Sales<" in page and ">Listings<" in page and "1 sales price, 1 listing" in page
 
