@@ -31,3 +31,4 @@ Only what helps; leave out headings you don't need.
 - An amendment gets its own "Added <date>:" part, as in the issue.
 - Same rules as everything else in the repository: nothing personal, no
   secrets ([rules/core.md](../../rules/core.md)).
+
