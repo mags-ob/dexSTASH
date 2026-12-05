@@ -392,8 +392,8 @@ def _offer_price(offer: dict, variant: str, condition: str = "NM") -> float | No
     price_map = offer["price_map"]
     if variant not in price_map and price_map:  # ≈ English only: the closest printing's
         variant = prices.nearest(variant, price_map) or variant
-    price = price_map.get(variant)
-    return None if price is None else price * prices.share(condition)
+    row = next((r for r in offer["rows"] if r.get("variant") == variant), {})
+    return prices.copy_price(price_map.get(variant), condition, row.get("by_condition"))
 
 
 def _match_info(user, lang: str, card_id: str, name: str, number: str, set_name: str, offer: dict | None = None,

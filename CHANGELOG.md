@@ -4,7 +4,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ## Unreleased
 
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). Another step keeps a price for each condition, and a background task works it out for every card. A background task also removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 ### Added
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
@@ -40,6 +40,9 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
 ### Changed
+- **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
+- **CardTrader's prices are lowered to match what cards sell for.** Its listings are asking prices, so each price update learns how far they sit above TCGplayer's on cards both price, and lowers every CardTrader price by that much (Data sources shows by how much). Where both price a card, TCGplayer also counts twice in the average (#137).
+- **CardTrader leaves out listings far from the rest**: over 3 times or under a third of the card's middle listing. A Chinese card with a $12,235 listing beside a $15.55 one no longer shows about $6,000 (#137).
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
 
 ## 1.0.0

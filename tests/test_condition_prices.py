@@ -1,0 +1,171 @@
+"""#137: CardTrader's outlier rule, a price for each condition, and each copy valued at its condition."""
+import json
+
+from app import cardtrader, db, main, prices
+from test_app import _entry, _setup_with_set, client  # noqa: F401
+from test_round15b import LISTINGS, FakeCardTrader, _listing, _priced_setup
+from test_round15d import _quote
+
+# The card that started #137: Umbreon VMAX CBB2C #0614 (Chinese) on CardTrader.
+UMBREON = [_listing(781, "Slightly Played", "zh-CN"), _listing(1347, "Slightly Played", "zh-CN"),
+           _listing(1555, "Near Mint", "zh-CN"), _listing(1223529, "Near Mint", "zh-CN")]
+
+
+# --- AC1: the outlier rule ----------------------------------------------------------------------------------
+
+def test_a_listing_far_from_the_rest_is_left_out_before_any_price():
+    skipped = {}
+    by, currency, left_out = cardtrader.condition_prices(UMBREON, "zh-cn", skipped=skipped)
+    assert by["NM"] == {"price": 15.55, "listings": 1} and currency == "USD" and left_out == 1
+    assert skipped == {"outliers": 1}
+    assert cardtrader.near_mint(UMBREON, "zh-cn") == (15.55, "USD", False)  # was $6,125.42, the two averaged
+
+
+def test_two_listings_far_apart_keep_the_lower_one():
+    pair = [_listing(1555), _listing(1223529)]
+    assert cardtrader.near_mint(pair, "en") == (15.55, "USD", False)
+    assert cardtrader.near_mint([_listing(1223529)], "en") == (12235.29, "USD", False)  # one listing: nothing to judge
+    cheap = [_listing(10), _listing(1000), _listing(1100), _listing(1200)]  # a too-cheap one goes too
+    assert cardtrader.condition_prices(cheap, "en")[0]["NM"] == {"price": 11.0, "listings": 3}
+
+
+# --- AC2: a price per condition, from the listings already sent ----------------------------------------------
+
+def test_each_condition_is_the_median_of_its_listings():
+    by, _, _ = cardtrader.condition_prices(UMBREON, "zh-cn")
+    assert by["LP"] == {"price": 10.64, "listings": 2}  # Slightly Played is our Lightly Played
+    names = [_listing(500, "Mint"), _listing(400, "Moderately Played"), _listing(300, "Played"),
+             _listing(250, "Heavily Played"), _listing(200, "Poor")]
+    by, _, _ = cardtrader.condition_prices(names, "en")
+    assert {c: p["price"] for c, p in by.items()} == {"NM": 5.0, "MP": 4.0, "HP": 2.75, "DMG": 2.0}
+
+
+def test_no_near_mint_listing_means_no_cardtrader_price():
+    assert cardtrader.condition_prices([_listing(300, "Slightly Played")], "en") is None
+
+
+def test_a_listing_with_no_condition_is_left_out_and_counted():
+    skipped = {}
+    blank = _listing(300, "")
+    assert cardtrader.near_mint([blank, _listing(100)], "en", skipped=skipped)[0] == 1.0
+    assert skipped == {"no_condition": 1}
+
+
+def test_a_run_stores_the_condition_prices_and_counts_what_it_left_out(client, monkeypatch):
+    _priced_setup(client, monkeypatch)
+    listings = dict(LISTINGS[10], **{"501": LISTINGS[10]["501"] + [_listing(15000)]})
+    monkeypatch.setitem(LISTINGS, 10, listings)
+    get = FakeCardTrader()
+    cardtrader.run(main.conn, get=get, sleep=lambda s: None)
+    saved = json.loads(main.conn.execute("SELECT conditions FROM price_quotes WHERE source = 'cardtrader' "
+                                         "AND card_id = 't1-1' AND variant = ''").fetchone()[0])
+    # Bulbasaur: $1.50 Near Mint and $0.90 Played; the $150 listing is left out.
+    assert saved == {"by": {"NM": {"price": 1.5, "listings": 1}, "HP": {"price": 0.9, "listings": 1}}, "left_out": 1}
+    # AC7: in the run summary. The other one is the $4 Played reverse holo, over 3 times its $1.10 Near Mint.
+    assert cardtrader.LAST_RUN["outliers"] == 2
+    assert sum(1 for path, _ in get.asked if path == "/marketplace/products") == 2  # one per expansion, as before
+
+
+# --- AC3 to AC5: shares, TCGCSV and each copy's worth ----------------------------------------------------------
+
+def _conditions(card_id):
+    with db.transaction(main.conn):
+        prices.resolve(main.conn, card_id)
+    return {r["variant"]: r["by_condition"] for r in prices.card_prices(main.conn, card_id)}
+
+
+def test_tcgcsv_only_conditions_are_a_share_of_near_mint(client):
+    _setup_with_set(client)
+    _entry(client, "t1", "2", "normal")
+    main.conn.execute("DELETE FROM price_quotes")
+    _quote("t1-2", "normal", "tcgplayer", 10.0, basis="tcgcsv")
+    by = _conditions("t1-2")["normal"]
+    assert {c: (p["price"], p["how"]) for c, p in by.items()} == {
+        "NM": (10.0, "price"), "LP": (8.0, "share"), "MP": (6.0, "share"), "HP": (3.0, "share"), "DMG": (2.5, "share")}
+
+
+def test_cardtrader_and_tcgcsv_average_each_condition(client):
+    user_id = _setup_with_set(client)
+    _entry(client, "t1", "2", "normal", "LP")
+    _entry(client, "t1", "2", "normal", "MP")
+    main.conn.execute("DELETE FROM price_quotes")
+    _quote("t1-2", "normal", "tcgplayer", 10.0, basis="tcgcsv")
+    _quote("t1-2", "normal", "cardtrader", 12.0, basis="nm")
+    main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE source = 'cardtrader'",
+                      (json.dumps({"by": {"NM": {"price": 12.0, "listings": 3}, "LP": {"price": 7.0, "listings": 2}},
+                                   "left_out": 1}),))
+    by = _conditions("t1-2")["normal"]
+    # TCGplayer counts twice: ($10 x 2 + $12) / 3.
+    assert by["NM"]["price"] == 10.67
+    assert (by["LP"]["price"], by["LP"]["how"], by["LP"]["listings"]) == (7.67, "mixed", 2)  # ($8 x 2 + $7) / 3
+    assert (by["MP"]["price"], by["MP"]["how"]) == (6.4, "share")  # ($6 x 2 + $7.20) / 3
+    # Each copy counts at its condition's price: $7.67 + $6.40.
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 14.07
+    page = client.get("/cards/t1-2").text
+    assert "By condition" in page and "from listings and 80% of Near Mint" in page and "60% of Near Mint" in page
+    assert "Near Mint median, 1 listing left out" in page
+
+
+def test_a_damaged_copy_counts_at_a_quarter(client):
+    user_id = _setup_with_set(client)
+    _entry(client, "t1", "2", "normal", "DMG")
+    main.conn.execute("DELETE FROM price_quotes")
+    _quote("t1-2", "normal", "tcgplayer", 10.0, basis="tcgcsv")
+    _conditions("t1-2")
+    assert prices.collection_value(main.conn, user_id)["value"] == 2.5
+    assert prices.set_values(main.conn, user_id)["t1"]["owned_value"] == 2.5
+
+
+def test_sealed_listings_never_count_toward_a_card():
+    assert cardtrader.condition_prices([_listing(100, sealed=True)], "en") is None
+    by, _, _ = cardtrader.condition_prices([_listing(100, sealed=True), _listing(5000)], "en")
+    assert by == {"NM": {"price": 50.0, "listings": 1}}
+
+
+# --- the database step ----------------------------------------------------------------------------------------
+
+def test_step_24_adds_the_condition_columns(tmp_path):
+    conn = db.connect(tmp_path / "new.db")
+    db.init(conn)
+    assert db.version(conn) == db.LATEST >= 24
+    assert "by_condition" in {r[1] for r in conn.execute("PRAGMA main.table_info(prices)")}
+    assert "conditions" in {r[1] for r in conn.execute("PRAGMA catalog.table_info(price_quotes)")}
+
+
+# --- the gap to TCGplayer (amended 5 Dec) ----------------------------------------------------------------------
+
+def _shared_cards(count, tcg, ct):
+    """count cards priced by both: TCGplayer at tcg, CardTrader at ct (whole card, Normal on TCGplayer)."""
+    for n in range(count):
+        _quote(f"g-{n}", "normal", "tcgplayer", tcg, basis="tcgcsv")
+        _quote(f"g-{n}", "", "cardtrader", ct, basis="nm")
+
+
+def test_cardtrader_is_lowered_by_the_gap_learned_from_shared_cards(client):
+    user_id = _setup_with_set(client)
+    _entry(client, "t1", "2", "normal", "LP")
+    main.conn.execute("DELETE FROM price_quotes")
+    _shared_cards(25, 8.0, 10.0)  # CardTrader asks 25% more than TCGplayer sells for
+    assert cardtrader.learn_gap(main.conn)["share"] == 0.8
+    _quote("t1-2", "", "cardtrader", 20.0, basis="nm")
+    main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE card_id = 't1-2'",
+                      (json.dumps({"by": {"NM": {"price": 20.0, "listings": 2}, "LP": {"price": 15.0, "listings": 1}}}),))
+    with db.transaction(main.conn):
+        prices.resolve(main.conn, "t1-2")
+    row = prices.card_prices(main.conn, "t1-2")[0]
+    ct = next(f for f in row["sources"] if f["origin"] == "cardtrader")
+    assert (row["price"], ct["listed"]) == (16.0, 20.0)
+    assert row["by_condition"]["LP"]["price"] == 12.0  # its own LP listing, lowered too
+    assert prices.collection_value(main.conn, user_id)["value"] == 12.0
+    assert "listed $20.00, 20% off to match TCGplayer" in client.get("/cards/t1-2").text
+
+
+def test_no_gap_with_too_few_shared_cards_and_never_raised(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _shared_cards(cardtrader.GAP_MIN_CARDS - 1, 8.0, 10.0)
+    assert cardtrader.learn_gap(main.conn) is None and cardtrader.gap(main.conn) is None
+    _shared_cards(30, 12.0, 10.0)  # CardTrader cheaper: left as it is
+    assert cardtrader.learn_gap(main.conn)["share"] == 1.0
+    _shared_cards(30, 1.0, 10.0)  # never lowered by more than half
+    assert cardtrader.learn_gap(main.conn)["share"] == 0.5

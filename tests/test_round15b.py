@@ -270,7 +270,7 @@ def test_cardtrader_shows_beside_tcgplayer_and_doesnt_replace_it(client, monkeyp
     with db.transaction(main.conn):
         prices.apply_all(main.conn)
     row = main.conn.execute("SELECT price, origin FROM prices WHERE card_id = 't1-1' AND variant = 'normal'").fetchone()
-    assert (row["price"], row["origin"]) == (0.84, "tcgplayer")  # round 18: the average of $0.18 and $1.50
+    assert (row["price"], row["origin"]) == (0.62, "tcgplayer")  # round 18 average; #137: TCGplayer counts twice ((2 x 0.18 + 1.50) / 3)
     page = client.get("/cards/t1-1").text
     assert "$1.50" in page and "Near Mint median" in page and "$0.18 – $1.50" in page
 

@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS prices (
     price_local    REAL,                     --   and refreshed each night and when the currency changes
     range_low_local  REAL,
     range_high_local REAL,
+    by_condition TEXT,                       -- what a copy counts at in each condition, JSON {NM|LP|MP|HP|DMG:
+                                             --   {price, local, how: 'listings'|'share'|'mixed', listings?}}
     PRIMARY KEY (card_id, variant)
 );
 
