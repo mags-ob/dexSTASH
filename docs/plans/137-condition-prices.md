@@ -127,7 +127,7 @@ what cards sell for, not to copy TCGplayer. Picked on 5 Dec:
   1 sales price, 1 listing", "Estimated sale · from CardTrader listings"); trade review shows a small line under
   each price ("sales + listings", "estimated sale"...). The Find preview is the card page. Data sources: one
   sentence with the margin and how many cards it came from, linking to the explainer. "listed $X, N% off to
-  match TCGplayer's sales" goes.
+  match TCGplayer's sales" goes. By condition keeps its percentages ("80% of Near Mint") as built.
 - **Explainer** ([docs/how-prices-work.md](../how-prices-work.md)): sources, outlier rule, ranked average,
   shares, margin, weighted average, with the Lugia and Umbreon examples. Kept in step with the spec.
 - Tests: ranked average on the Lugia listings; margin applied with no TCGplayer price and not with one; chip and
