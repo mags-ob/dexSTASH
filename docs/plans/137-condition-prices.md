@@ -116,7 +116,7 @@ what cards sell for, not to copy TCGplayer. Picked on 5 Dec:
   sale (can be added later).
 - **Listing margin.** `cardtrader.learn_gap()` stays (median of TCGplayer / CardTrader over printings both price,
   at least 20, kept between 0.5 and 1, app_meta `cardtrader_gap`, learned at the start of `prices.apply_all()`).
-  It is applied **only to a printing with no TCGplayer price** (most Chinese, some Japanese): CardTrader's price
+  It is applied **only to a printing with no sales price** (no TCGplayer or PriceCharting price; most Chinese): CardTrader's price
   and condition prices times the margin, marked as an estimated sale (`listed` keeps the listing price). Where
   TCGplayer has a price, CardTrader counts unchanged.
 - **TCGplayer counts twice** in a printing's average and in each condition's (`prices.WEIGHT`), as built.

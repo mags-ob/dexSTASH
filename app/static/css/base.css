@@ -1026,3 +1026,9 @@
 .ds-key-form input, .ds-key input[disabled] { flex:1 1 200px; min-width:0; }
 .ds-key-acts { display:flex; gap:6px; margin-top:6px; }
 .ds-key p.ok { color:var(--ok, var(--accent)); }
+/* What a source's price is (#137): Sales, Listings, Estimated sale. Text in the kind's colour, tinted behind. */
+.kind-tag { display:inline-block; margin-left:6px; padding:0 7px; border-radius:8px; font-size:11px; font-weight:600;
+            line-height:18px; vertical-align:1px; color:var(--muted); background:var(--bar); }
+.kind-tag.is-sales { color:var(--ok); background:color-mix(in srgb, var(--ok) 14%, transparent); }
+.kind-tag.is-listings { color:var(--lang-zh); background:color-mix(in srgb, var(--lang-zh) 14%, transparent); }
+.kind-tag.is-estimated-sale { color:var(--pic); background:color-mix(in srgb, var(--pic) 14%, transparent); }

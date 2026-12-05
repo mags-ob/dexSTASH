@@ -19,15 +19,17 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      The market price is the price; TCGplayer's low and mid are kept with it.
    - **TCGplayer through TCGdex**: only for the printings TCGCSV has no price for (Poké Ball and Master Ball
      printings among them). TCGCSV's own prices are never replaced by TCGdex's.
-   - **CardTrader** (the host's token): the median of Near Mint (or Mint) listings in the card's language,
-     graded and sealed listings left out, and the median of each other condition's listings (Slightly Played is
+   - **CardTrader** (the host's token): the ranked average of Near Mint (or Mint) listings in the card's language
+     (cheapest first, the cheapest of n weighing n and the dearest 1), graded and sealed listings left out, and
+     the ranked average of each other condition's listings (Slightly Played is
      Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
      the card's middle listing (any condition; the lower middle one for an even count) are left out and counted.
      A listing that doesn't say its language or condition is left out and counted. A printing with no Near Mint
-     listing gets no CardTrader price. Listings are asking prices, so each price update learns how far CardTrader
-     sits above TCGplayer (the median over every printing both price, from at least 20) and lowers every CardTrader
-     price by that much, by no more than half and never up. Every price shows the listed price beside it, and Data
-     sources shows the gap. Poké Ball, Master Ball and mainland Chinese
+     listing gets no CardTrader price. Listings are asking prices, so each price update learns the **listing
+     margin**: how far CardTrader sits above TCGplayer (the median over every printing both price, from at least
+     20), kept between half and no change. A printing with no sales price (no TCGplayer or PriceCharting price)
+     counts CardTrader's price and condition prices lowered by the margin, as an **estimated sale**; elsewhere
+     CardTrader counts as listed. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
    - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. A card's product
      is matched weekly by English name, set and number, and only when exactly one product fits each printing.
@@ -57,6 +59,12 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
    card received in a trade at a price added there, #62) is the printing's price only while nothing else prices
    it; once any source or typed price has one, the regular price takes over. The card page's Modify price lists
    it with Remove.
+8a. Each source's price is tagged with what it is (#137): **Sales** (TCGplayer, PriceCharting), **Listings**
+   (CardTrader), **Estimated sale** (CardTrader with no sales price), **Your price** or **Trade price**. Every
+   price, the scan and trade reviews show the tag; CardTrader's note gives counts only ("Near Mint, 5 listings,
+   1 left out"). The chip under an average names the kinds ("Average $145.26 · 1 sales price, 1 listing"), and
+   trade review shows a small line under each price ("sales + listings"). The math is never on screen; it's in
+   [How prices are worked out](../how-prices-work.md).
 9. A printing you have or chase with no price of its own borrows the closest printing's (for Normal: Reverse
    Holo, then Holo; for Master Ball: Poké Ball, then Reverse Holo, and so on). It's shown marked "≈ another
    printing" and counts in the stash's worth. Printings nobody has or chases don't borrow.

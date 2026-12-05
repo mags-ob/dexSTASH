@@ -62,7 +62,7 @@ both a TCGplayer price and a CardTrader price (at least 20 of them):
 
 It is kept between 0.5 and 1, so it never lowers a price by more than half and never raises one.
 
-The margin is used **only for a printing with no sales price** (most Chinese and some Japanese cards):
+The margin is used **only for a printing with no sales price** (no TCGplayer or PriceCharting price: most Chinese and some Japanese cards):
 
     estimated sale = CardTrader price × margin
 

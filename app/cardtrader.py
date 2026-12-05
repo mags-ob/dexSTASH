@@ -9,8 +9,8 @@ What it does, during the price update:
   a mainland Chinese set's trailing "c"), then by name. A set with no match is listed on Data sources to pick.
 - An expansion's cards (weekly): single cards carry their collector number, which matches our card's number.
 - Listings (each run): one request per expansion, about the cheapest 25 per card, every condition mixed. Listings
-  far from the card's middle listing are left out and counted (#137). Each condition's price is the median of its
-  listings in the card's language; the Near Mint (or Mint) one is the card's price. A printing with no Near Mint
+  far from the card's middle listing are left out and counted (#137). Each condition's price is the ranked average of
+  its listings (the cheapest count most) in the card's language; the Near Mint (or Mint) one is the card's price. A printing with no Near Mint
   listing gets no price. A listing that doesn't say its language or condition is left out and counted. Graded and
   sealed listings are skipped. Listings marked reverse holo or 1st edition price those printings.
 - Poké Ball and Master Ball printings are their own expansions on CardTrader ("p-pre", "csv8-p"…), as are the
@@ -325,10 +325,20 @@ def _median(amounts: list[float]) -> float:
     return amounts[mid] if len(amounts) % 2 else (amounts[mid - 1] + amounts[mid]) / 2
 
 
+def ranked_average(amounts: list[float]) -> float:
+    """The average of amounts with the cheapest counting most: of n, the cheapest weighs n, the next n - 1, down to
+    1 for the dearest. Listings are asking prices and cards sell at the cheap end, so the cheap ones lead, but a
+    dearer one still nudges it. $150, $150, $150, $155, $200 gives $154 (the plain average is $161)."""
+    ordered = sorted(amounts)
+    n = len(ordered)
+    return sum(a * (n - i) for i, a in enumerate(ordered)) / (n * (n + 1) / 2)
+
+
 def condition_prices(listings: list[dict], lang: str, printing: str | None = "", skipped: dict | None = None
                      ) -> tuple[dict[str, dict], str, int] | None:
     """({condition: {price, listings}}, currency, listings left out) from a card's listings in its language, graded
-    and sealed ones skipped. Conditions are ours (NM, LP, MP, HP, DMG); each is the median of its listings.
+    and sealed ones skipped. Conditions are ours (NM, LP, MP, HP, DMG); each is the ranked average of its
+    listings (ranked_average).
     First, listings more than OUTLIER times or under 1/OUTLIER of the middle listing of all of them (any condition;
     the lower middle one for an even count, so two listings far apart can't pull it up) are left out and counted in
     skipped['outliers']. A listing that doesn't say its language or condition is left out and counted
@@ -380,7 +390,7 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
         groups.setdefault(cond, []).append(a)
     if "NM" not in groups:
         return None
-    by = {cond: {"price": round(_median(sorted(each)), 2), "listings": len(each)} for cond, each in groups.items()}
+    by = {cond: {"price": round(ranked_average(each), 2), "listings": len(each)} for cond, each in groups.items()}
     return by, currency, left_out
 
 
@@ -547,8 +557,9 @@ def run(conn: sqlite3.Connection, get=fetch, sleep=time.sleep, only: set[str] | 
     return len(priced), errors
 
 
-# The gap (#137): CardTrader's listings are asking prices and sit above TCGplayer's market price, which comes from
-# sales. Each price update compares the cards both price and lowers every CardTrader price by the typical gap.
+# The listing margin (#137): CardTrader's listings are asking prices and sit above TCGplayer's market price, which
+# comes from sales. Each price update learns the typical gap from the cards both price; a printing with no
+# TCGplayer price then counts CardTrader's price lowered by it, as an estimated sale.
 GAP_KEY = "cardtrader_gap"
 GAP_MIN_CARDS = 20  # fewer cards priced by both: too few to judge, no change
 GAP_LOWEST = 0.5    # never lowered by more than half, and never raised

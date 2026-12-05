@@ -936,8 +936,33 @@ def price_chip(row: dict, extra: dict | None) -> dict:
     out = {"text": f"{name} · {age}" if age else name, "approx": False, "big": _range_text(row)}
     count = len(prices.counted(row))
     if count > 1:
-        out["text"] = f"Average {display.saved(row)} · {count} sources"
+        out["text"] = f"Average {display.saved(row)} · {kinds_text(prices.counted(row))}"
+    elif first.get("estimated"):
+        out["text"] = f"Estimated sale · from {name} listings"
     return out
+
+
+KIND_NAMES = {"sales": ("sales price", "sales prices"), "listings": ("listing", "listings"),
+              "estimated sale": ("estimated sale", "estimated sales"), "your price": ("price you typed", "prices you typed"),
+              "trade price": ("trade price", "trade prices")}
+
+
+def _plural(count: int, word: str, words: str | None = None) -> str:
+    return f"{count} {word if count == 1 else (words or word + 's')}"
+
+
+def kinds_text(sources: list[dict]) -> str:
+    """What a printing's average is made of, for its chip: '1 sales price, 1 listing' (#137)."""
+    counts: dict[str, int] = {}
+    for f in sources:
+        kind = prices.source_kind(f)
+        counts[kind] = counts.get(kind, 0) + 1
+    return ", ".join(_plural(n, *KIND_NAMES.get(k, (k, k))) for k, n in counts.items())
+
+
+def kinds_line(lines: list[dict]) -> str:
+    """The small line under a price in trade review: the kinds of its sources counted, 'sales + listings' (#137)."""
+    return " + ".join(dict.fromkeys(line["kind"] for line in lines if line.get("kind") and not line.get("left_out")))
 
 
 def _condition_chip(chip: dict | None, row: dict, condition: str) -> dict | None:
@@ -947,7 +972,7 @@ def _condition_chip(chip: dict | None, row: dict, condition: str) -> dict | None
         return chip
     label = inventory.CONDITION_LABELS.get(condition, condition)
     count = len(prices.counted(row))
-    text = f"{label} · {count} sources" if count > 1 else f"{label} · {chip['text']}"
+    text = f"{label} · {kinds_text(prices.counted(row))}" if count > 1 else f"{label} · {chip['text']}"
     return dict(chip, text=text, big=display.saved(dict(part, local_currency=row.get("local_currency")), "source"))
 
 
@@ -975,16 +1000,17 @@ def _source_line(row: dict, f: dict, extra: dict, links: dict, card_id: str | No
     elif origin == prices.PRICECHARTING:
         note, url = ("last read" if f.get("basis") == "read" else "typed by you"), (extra or {}).get("pricecharting_url")
     elif origin == prices.CARDTRADER:
-        note = "lowest listing, any condition" if f.get("basis") == "any" else "Near Mint median"
+        if f.get("basis") == "any":
+            note = "lowest listing, any condition"
+        else:  # counts only, never the math (#137): it's in docs/how-prices-work.md
+            note = "Near Mint" + (f", {_plural(f['listings'], 'listing')}" if f.get("listings") else "")
         if f.get("outliers"):
-            note += f", {f['outliers']} listing{'' if f['outliers'] == 1 else 's'} left out"
-        if f.get("listed") and f["listed"] > f["price"]:
-            cut = round(100 * (1 - f["price"] / f["listed"]))
-            note += f" · listed {display.money(f['listed'])}, {cut}% off to match TCGplayer's sales"
+            note += f", {f['outliers']} left out"
     if f.get("left_out"):
         note += " · left out, far above the rest"
     url = url or f.get("url")
-    return {"name": prices.source_label(origin), "note": note, "url": url, "left_out": bool(f.get("left_out")),
+    return {"name": prices.source_label(origin), "kind": prices.source_kind(f), "note": note, "url": url,
+            "left_out": bool(f.get("left_out")),
             "amount": display.saved(dict(f, local_currency=row.get("local_currency")), "source"),
             "at": f.get("updated_at")}
 

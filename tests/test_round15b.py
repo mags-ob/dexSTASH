@@ -272,7 +272,7 @@ def test_cardtrader_shows_beside_tcgplayer_and_doesnt_replace_it(client, monkeyp
     row = main.conn.execute("SELECT price, origin FROM prices WHERE card_id = 't1-1' AND variant = 'normal'").fetchone()
     assert (row["price"], row["origin"]) == (0.62, "tcgplayer")  # round 18 average; #137: TCGplayer counts twice ((2 x 0.18 + 1.50) / 3)
     page = client.get("/cards/t1-1").text
-    assert "$1.50" in page and "Near Mint median" in page and "$0.18 – $1.50" in page
+    assert "$1.50" in page and "Near Mint, 1 listing" in page and "$0.18 – $1.50" in page
 
 
 def test_a_refused_token_says_so_and_other_prices_keep_working(client, monkeypatch, caplog):

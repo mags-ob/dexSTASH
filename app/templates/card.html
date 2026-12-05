@@ -107,7 +107,7 @@
         {% for v, ls in pm.lines.items() %}
         <tbody data-variant="{{ v }}"{% if v != pm.shown %} hidden{% endif %}>
           {% if pm.lines | length > 1 %}<tr><th colspan="2" class="muted">{{ variants.get(v, v) }}</th></tr>{% endif %}
-          {% for l in ls %}<tr{% if l.left_out %} class="is-left-out"{% endif %}><td>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}<br><span class="muted">{{ l.note }}</span></td>
+          {% for l in ls %}<tr{% if l.left_out %} class="is-left-out"{% endif %}><td>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}{% if l.kind %}<span class="kind-tag is-{{ l.kind | replace(' ', '-') }}">{{ l.kind | capitalize }}</span>{% endif %}<br><span class="muted">{{ l.note }}</span></td>
             <td class="num">{{ l.amount }}{% if l.at %}<br><span class="muted">{{ l.at | short_date }}</span>{% endif %}</td></tr>{% endfor %}
           {% set mine = holdings | selectattr("variant", "eq", v) | map(attribute="condition") | list %}
           {% if pm.conditions and pm.conditions.get(v) %}<tr><th colspan="2" class="muted cv-cond-h">By condition</th></tr>

@@ -20,7 +20,7 @@ def test_every_source_counts_toward_a_range_and_average(client):
     row = main.conn.execute("SELECT range_low, range_high, sources FROM prices WHERE card_id = 't1-2'").fetchone()
     assert (row["range_low"], row["range_high"]) == (6.0, 12.0) and "cardtrader" not in [f["origin"] for f in json.loads(row["sources"]) if not f.get("left_out")]
     page = client.get("/cards/t1-2").text
-    assert "$6.00 – $12.00" in page and "Average $8.00 · 2 sources" in page
+    assert "$6.00 – $12.00" in page and "Average $8.00 · 1 sales price, 1 price you typed" in page
     assert "https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=Ivysaur" in page
     # The average is the price history.
     hist = main.conn.execute("SELECT price FROM price_snapshots WHERE card_id = 't1-2' AND source = 'average'").fetchall()

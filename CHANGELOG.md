@@ -41,7 +41,9 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ### Changed
 - **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
-- **CardTrader's prices are lowered to match what cards sell for.** Its listings are asking prices, so each price update learns how far they sit above TCGplayer's on cards both price, and lowers every CardTrader price by that much (Data sources shows by how much). Where both price a card, TCGplayer also counts twice in the average (#137).
+- **CardTrader's price favours the cheapest listings.** Each condition's price is an average where the cheapest listings count most, so one pricey listing no longer pulls it up. TCGplayer, whose price comes from sales, counts twice in the average (#137).
+- **Estimated sale for cards with no sales price.** CardTrader's listings sit above what cards sell for, so for cards TCGplayer doesn't price (most Chinese ones) its price is lowered by the usual gap and shown as an estimated sale (#137).
+- **Every price says what it is:** Sales, Listings or Estimated sale, on the card page, Find and trades. The average says what it's made of, such as "1 sales price, 1 listing". How it's all worked out is in [How prices are worked out](docs/how-prices-work.md) (#137).
 - **CardTrader leaves out listings far from the rest**: over 3 times or under a third of the card's middle listing. A Chinese card with a $12,235 listing beside a $15.55 one no longer shows about $6,000 (#137).
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
 

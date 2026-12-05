@@ -266,6 +266,10 @@ WEIGHT = {"tcgplayer": 2}
 # price guides). In inventory.CONDITION_LABELS order.
 CONDITION_SHARE = {"NM": 1.0, "LP": 0.8, "MP": 0.6, "HP": 0.3, "DMG": 0.25}
 TYPED = (MANUAL, PRICECHARTING)
+# What each source's price is (#137): TCGplayer's market price and PriceCharting's come from sales, CardTrader's
+# from listings (asking prices). Shown as a tag on each source and in the chip; the math is in docs/how-prices-work.md.
+SALES = (TCGPLAYER, PRICECHARTING)
+KINDS = {TCGPLAYER: "sales", PRICECHARTING: "sales", CARDTRADER: "listings", MANUAL: "your price", TRADE: "trade price"}
 APPROX = (PRINTING,)
 OWN_PRICE = "origin = 'tcgplayer'"  # TCGplayer's price for the printing itself
 # The printings to borrow a price from, closest first.
@@ -295,7 +299,7 @@ def keep_close(found: list[dict]) -> list[dict]:
     return kept or found
 
 
-SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listed")
+SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listings", "listed", "estimated")
 
 
 def combine(found: list[dict]) -> dict | None:
@@ -341,6 +345,25 @@ def by_condition(kept: list[dict], price: float) -> dict[str, dict]:
         out[condition] = {"price": round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2), "how": hows.pop() if len(hows) == 1 else "mixed",
                           **({"listings": listings} if listings else {})}
     return out
+
+
+def _estimate_sale(fs: list[dict], share: float) -> None:
+    """With no sales price for a printing (no TCGplayer or PriceCharting price: most Chinese and some Japanese cards),
+    lower CardTrader's listing prices by the listing margin (share, learned by cardtrader.learn_gap) and mark them
+    an estimated sale; listed keeps what the listings said. Where a sales price exists, CardTrader counts as listed."""
+    if share == 1.0 or any(f["origin"] in SALES for f in fs):
+        return
+    for f in fs:
+        if f["origin"] == CARDTRADER:
+            f.update(listed=f["price"], price=round(f["price"] * share, 2), estimated=True,
+                     conditions={c: dict(p, price=round(p["price"] * share, 2))
+                                 for c, p in (f.get("conditions") or {}).items()} or None)
+
+
+def source_kind(f: dict) -> str:
+    """What a source's price is, for its tag and the chip: 'sales', 'listings', 'estimated sale', 'your price' or
+    'trade price'."""
+    return "estimated sale" if f.get("estimated") else KINDS.get(f.get("origin"), "")
 
 
 def counted(row: dict) -> list[dict]:
@@ -413,14 +436,12 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
             onto = [base]
         else:
             continue  # a price for no one printing isn't spread over them
-        conditions, outliers = _conditions(q)
-        listed = None
-        if q["source"] == CARDTRADER and usd and ct_share != 1.0:  # asking prices, lowered by the gap to TCGplayer
-            listed, usd = usd, round(usd * ct_share, 2)
-            conditions = {c: dict(p, price=round(p["price"] * ct_share, 2)) for c, p in (conditions or {}).items()} or None
+        conditions, outliers, listings = _conditions(q)
         for v in onto:
             add(v, q["source"], usd, basis=q["basis"], low=q["low"], mid=q["mid"], updated_at=q["updated_at"], paid=was,
-                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listed=listed)
+                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listings=listings)
+    for fs in found.values():
+        _estimate_sale(fs, ct_share)
     # A trade price stands in only while nothing else prices the printing; then the regular price takes over.
     found = {v: [f for f in fs if f["origin"] != TRADE] or fs for v, fs in found.items()}
     shown = {v: row for v, f in found.items() if (row := combine(f))}
@@ -441,9 +462,10 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
     _history(conn, card_id, rows, now)
 
 
-def _conditions(quote: dict) -> tuple[dict | None, int | None]:
-    """A quote's own condition prices in dollars ({condition: {price, listings}}, not Near Mint) and how many listings
-    were left out, from price_quotes.conditions (CardTrader's). A price that can't be converted yet is dropped."""
+def _conditions(quote: dict) -> tuple[dict | None, int | None, int | None]:
+    """A quote's own condition prices in dollars ({condition: {price, listings}}, not Near Mint), how many listings
+    were left out and how many Near Mint listings it came from, from price_quotes.conditions (CardTrader's). A price
+    that can't be converted yet is dropped."""
     from . import fx
     saved = json.loads(quote.get("conditions") or "null") or {}
     out = {}
@@ -451,7 +473,7 @@ def _conditions(quote: dict) -> tuple[dict | None, int | None]:
         usd, _ = fx.in_usd(part["price"], quote["currency"])
         if condition != "NM" and usd is not None:
             out[condition] = {"price": round(usd, 2), "listings": part.get("listings")}
-    return out or None, saved.get("left_out") or None
+    return out or None, saved.get("left_out") or None, ((saved.get("by") or {}).get("NM") or {}).get("listings")
 
 
 BASE_PRINTINGS = ("normal", "holo")

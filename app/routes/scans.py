@@ -419,9 +419,9 @@ def _match_info(user, lang: str, card_id: str, name: str, number: str, set_name:
     more = web._price_more(about, offer["rows"], offer["extra"] or {}, links, shown)
     lines = more["lines"].get(more["shown"]) or []
     if not lines and price_map.get(shown) is not None:  # TCGCSV's price for a set someone browsed (nothing stored)
-        lines = [{"name": "TCGplayer", "note": "TCGCSV", "url": links["tcg_url"] if links["tcg_exact"] else None,
+        lines = [{"name": "TCGplayer", "kind": "sales", "note": "TCGCSV", "url": links["tcg_url"] if links["tcg_exact"] else None,
                   "left_out": False, "amount": display.money(price_map[shown]), "at": None}]
-    return {"lines": lines,
+    return {"lines": lines, "kinds": web.kinds_line(lines),
             "price": price_map.get(shown), "variant_label": inventory.VARIANTS.get(shown) if shown in price_map else None,
             "source": source, "owned": owned, "tcg_url": links["tcg_url"], "pc_url": links["pc_url"],
             "ebay_url": links["ebay_url"], "ct_url": links["ct_url"], "ct_exact": links["ct_exact"],
