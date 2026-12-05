@@ -42,6 +42,7 @@ The Yarn Pikachu example (30th 027/128 and 30thC 021/103 as two tiles) is the op
    card in the art: picture (or "no picture"), language, set and number, artist, rarity, where the picture came
    from, how alike it is to the card it joined through and to the cover, and the rule and bar that joined it. A
    card far from the cover is flagged. **Copy report** gives the same as plain text to paste here or in an issue.
+   Everyone can see it; it's read-only (decided 5 Dec 2026).
    Wireframe: [proposed-why-one-art.png](../specs/wireframes/art-grouping/proposed-why-one-art.png) (scores made
    up).
 2. **The replay script** (`tools/art_report.py`): reads a copy of a database and the fingerprint files, prints the
@@ -59,9 +60,9 @@ The Yarn Pikachu example (30th 027/128 and 30thC 021/103 as two tiles) is the op
    pairs, built from reports. Every rebuild applies it, after the rule and before your own fixes. It ships with
    each release (decided 4 Dec 2026), so every self-hoster gets it and nobody corrects their own copy. Users don't
    get a correction screen; Edit arts on followed pages stays as it is.
-5. **Storage keeps the reason.** `card_arts` gains the score and the rule that joined each card, so the report
-   reads it without re-scoring. Open question: merge the followed `arts`/`art_cards` into the same store (one
-   answer for every page) or keep two stores.
+5. **One store that keeps the reason.** Followed Pokémon and every other Pokémon share one store of arts (decided
+   5 Dec 2026), so every page gives the same answer. Each card keeps the score and the rule that joined it, so the
+   report reads it without re-scoring. Your existing fixes on followed pages carry over.
 6. **Rebuild only what changed.** Keep a small signature per Pokémon (its card ids, fingerprint count, fixes file
    version) and regroup only Pokémon whose signature changed; replace that Pokémon's rows, not the whole table.
 7. **One address for every card.** `/cards/<id>` works for any card: a stored card's page, else the preview.
@@ -98,6 +99,5 @@ Steps 1-2 need a go on this plan. Step 3's rule needs the maintainer's pick from
 
 ## Questions
 
-- One store for followed and other arts, or keep two?
-- The report: for the owner only, or everyone? (Proposed: everyone, it's read-only.)
+- Answered 5 Dec 2026: one store for followed and other arts; the report is visible to everyone.
 - Does adding columns to `catalog.card_arts` need a numbered database step, or is the catalog rebuilt?
