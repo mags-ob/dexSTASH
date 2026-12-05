@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
-from . import celebrate, clock, icons, pwa, tile_prices, scanning, settings, sites, spelling, startup, welcome
+from . import celebrate, clock, icons, pwa, release_notes, tile_prices, scanning, settings, sites, spelling, startup, welcome
 from . import (auth, backup, catalog, chinese, jobs, collection, db, display, extras, importer, inventory,
                pictures, prices, scans, spending, sync)
 from .names import Names
@@ -1429,6 +1429,7 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "sprites_ready": themes.counts(conn)["normal"] > 0,
         "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
+        "release_notes": release_notes.for_account(),
     }
 
 

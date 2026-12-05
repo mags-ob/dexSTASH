@@ -179,7 +179,9 @@ Only the maintainer edits it. Personal preferences go in `rules/personal.md`
   most a few short lines more if needed, and the issue (`#12`). The pull
   request has `Closes #<issue>` and a `Host:` line only when someone running
   dexSTASH must act (a database step, a new setting). `CHANGELOG.md` gets a
-  line under `## Unreleased` for every change people will notice. Branch names
+  line under `## Unreleased` for every change people will notice, in plain
+  words under New, Fixed or Changed, or under Technical
+  ([Release notes](docs/lifecycle.md#release-notes)). Branch names
   after the prefix are lower case with dashes, never a tool's own session name.
 - **One team:** commits, pull requests, issues and comments carry no
   attribution lines (`Co-Authored-By`, "Generated with ..."), no sign-offs, no

@@ -1615,7 +1615,7 @@ def test_backup_restore_from_account_page(client, monkeypatch, tmp_path):
     client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
     sam = _login("sam", "squirtle99")
     assert sam.post("/account/backups").status_code == 403
-    assert "Backups" not in sam.get("/account").text
+    assert "Backups</h2>" not in sam.get("/account").text
 
     assert "Nothing was restored" in client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "yes"}).text
     r = client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "RESTORE"}, follow_redirects=False)
@@ -1962,7 +1962,7 @@ def test_data_sources_only_for_the_owner(client, chs):
     assert sam.get("/account/data").status_code == 403
     assert sam.post("/account/data/chs/all").status_code == 403
     assert sam.post("/account/data/check").status_code == 403
-    assert "Data sources" in client.get("/account").text and "Data sources" not in sam.get("/account").text
+    assert "Data sources" in client.get("/account").text and "Data sources</h2>" not in sam.get("/account").text
     r = client.get("/account/data/running")
     assert r.status_code == 200 and "Running now" in r.text
 
