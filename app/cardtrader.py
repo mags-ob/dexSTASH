@@ -10,8 +10,8 @@ What it does, during the price update:
 - An expansion's cards (weekly): single cards carry their collector number, which matches our card's number.
 - Listings (each run): one request per expansion, about the cheapest 25 per card, every condition mixed. Listings
   far from the card's middle listing are left out and counted (#137). Each condition's price is the ranked average of
-  its listings (the cheapest count most) in the card's language; the Near Mint (or Mint) one is the card's price. A printing with no Near Mint
-  listing gets no price. A listing that doesn't say its language or condition is left out and counted. Graded and
+  its listings (the cheapest count most) in the card's language; the Near Mint (or Mint) one is the card's price. With no Near Mint
+  listing, Near Mint is worked out from the best played condition's. A listing that doesn't say its language or condition is left out and counted. Graded and
   sealed listings are skipped. Listings marked reverse holo or 1st edition price those printings.
 - Poké Ball and Master Ball printings are their own expansions on CardTrader ("p-pre", "csv8-p"…), as are the
   mainland Chinese reverse holos ("-r"); those give that printing's price.
@@ -343,8 +343,9 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
     the lower middle one for an even count, so two listings far apart can't pull it up) are left out and counted in
     skipped['outliers']. A listing that doesn't say its language or condition is left out and counted
     (skipped['no_language'], skipped['no_condition']). printing: '' the card's own printing, 'reverse' or 'first_ed'
-    the listings CardTrader marks so, None any (a Poké Ball expansion's own cards). None when no Near Mint listing
-    is left: the other conditions fall back on Near Mint, so there's nothing to price."""
+    the listings CardTrader marks so, None any (a Poké Ball expansion's own cards). With no Near Mint listing left,
+    Near Mint is the best played condition's price over its condition share (Lightly Played $8 / 0.8 = $10), marked
+    {'from': 'LP'}. None when no listing is left at all."""
     wanted = LANGUAGES.get(lang, {lang})
     offers: list[tuple[float, str, str]] = []
     for item in listings or []:
@@ -388,9 +389,13 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
     groups: dict[str, list[float]] = {}
     for a, cond in kept:
         groups.setdefault(cond, []).append(a)
-    if "NM" not in groups:
+    if not groups:
         return None
     by = {cond: {"price": round(ranked_average(each), 2), "listings": len(each)} for cond, each in groups.items()}
+    if "NM" not in by:  # no Near Mint listing: work it out from the best played condition there is (5 Dec)
+        from . import prices
+        best = next(c for c in prices.CONDITION_SHARE if c in by)
+        by["NM"] = {"price": round(by[best]["price"] / prices.CONDITION_SHARE[best], 2), "listings": 0, "from": best}
     return by, currency, left_out
 
 

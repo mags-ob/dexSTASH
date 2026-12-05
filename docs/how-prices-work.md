@@ -42,7 +42,14 @@ price.
 (150×5 + 150×4 + 150×3 + 155×2 + 200×1) / 15 = 2310 / 15 = **$154**.
 For comparison, the plain average is $161 and the median $150.
 
-A card with no Near Mint listing gets no CardTrader price.
+**No Near Mint listing?** CardTrader sends only about the cheapest 25 listings, so sometimes they're all played
+copies (often for Japanese cards). Then Near Mint is worked out from the best played condition there is, using the
+shares in section 3 backwards:
+
+    Near Mint = played condition's price / its share
+
+*Example: Lightly Played listings average $8, so Near Mint = 8 / 0.8 = $10.* Every price says "Near Mint from
+Lightly Played listings".
 
 ## 3. Conditions with no price of their own
 

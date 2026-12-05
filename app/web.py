@@ -1002,6 +1002,9 @@ def _source_line(row: dict, f: dict, extra: dict, links: dict, card_id: str | No
     elif origin == prices.CARDTRADER:
         if f.get("basis") == "any":
             note = "lowest listing, any condition"
+        elif f.get("near_mint_from"):  # no Near Mint listing: worked out from a played condition's (5 Dec)
+            label = inventory.CONDITION_LABELS.get(f["near_mint_from"], f["near_mint_from"])
+            note = f"Near Mint from {label} listings"
         else:  # counts only, never the math (#137): it's in docs/how-prices-work.md
             note = "Near Mint" + (f", {_plural(f['listings'], 'listing')}" if f.get("listings") else "")
         if f.get("outliers"):

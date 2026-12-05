@@ -31,7 +31,7 @@ so the run summary shows how often that happens.
 group gives its median: Mint and Near Mint = NM, Slightly Played = LP, Moderately Played = MP, Played and
 Heavily Played = HP, Poor = DMG. No extra requests.
 - A card with no Near Mint listing gets no CardTrader price, as today (its NM price is what the other
-  conditions fall back to, so it isn't guessed).
+  conditions fall back to, so it isn't guessed). Changed 5 Dec, see below.
 
 **Shares when a condition has no price of its own.** `prices.CONDITION_SHARE = {"NM": 1, "LP": 0.8,
 "MP": 0.6, "HP": 0.3, "DMG": 0.25}`. Every other source (TCGplayer through TCGCSV or TCGdex, PriceCharting,
@@ -133,6 +133,14 @@ what cards sell for, not to copy TCGplayer. Picked on 5 Dec:
   shares, margin, weighted average, with the Lugia and Umbreon examples. Kept in step with the spec.
 - Tests: ranked average on the Lugia listings; margin applied with no TCGplayer price and not with one; chip and
   tags; trade review line.
+
+## Added 5 Dec: Near Mint from played listings
+
+Japanese cards often had no CardTrader price: we already ask for the card's language only, but CardTrader has no
+condition filter and sends the cheapest 25, which can all be played copies. Her go (5 Dec 19:32Z): with no Near
+Mint listing, Near Mint = the best played condition's ranked average / its condition share (LP before MP before HP
+before DMG), stored as `{"from": "LP"}` on the NM entry. Every price's note: "Near Mint from Lightly Played
+listings". UI/UX: text only, in that note.
 
 ## Notes
 

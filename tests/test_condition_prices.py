@@ -47,8 +47,20 @@ def test_the_cheapest_listings_count_most():
     assert cardtrader.ranked_average([12.5]) == 12.5
 
 
-def test_no_near_mint_listing_means_no_cardtrader_price():
-    assert cardtrader.condition_prices([_listing(300, "Slightly Played")], "en") is None
+def test_with_no_near_mint_listing_it_comes_from_the_best_played_condition(client):
+    by, _, _ = cardtrader.condition_prices([_listing(800, "Slightly Played"), _listing(500, "Played")], "en")
+    assert by["NM"] == {"price": 10.0, "listings": 0, "from": "LP"}  # Lightly Played $8 / 80%, not Played's $5 / 30%
+    assert by["LP"] == {"price": 8.0, "listings": 1}
+    assert cardtrader.condition_prices([], "en") is None
+    # On the card page: the note says where Near Mint came from, never the math.
+    _setup_with_set(client)
+    _entry(client, "t1", "2", "normal")
+    main.conn.execute("DELETE FROM price_quotes")
+    _quote("t1-2", "", "cardtrader", 10.0, basis="nm")
+    main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE card_id = 't1-2'", (json.dumps({"by": by}),))
+    by_condition = _conditions("t1-2")["normal"]
+    assert by_condition["LP"]["price"] == 8.0 and by_condition["NM"]["price"] == 10.0
+    assert "Near Mint from Lightly Played listings" in client.get("/cards/t1-2").text
 
 
 def test_a_listing_with_no_condition_is_left_out_and_counted():

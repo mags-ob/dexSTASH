@@ -17,7 +17,7 @@ def test_cardtrader_takes_the_near_mint_ranked_average_in_the_cards_language():
     assert cardtrader.near_mint(eur, "en") == (1.33, "EUR", False)
     assert cardtrader.near_mint(eur[1:], "en") == (2.0, "EUR", False)  # €2, €9, €0.50: middle €2, €9 left out
     assert cardtrader.near_mint(eur[:2], "en") == (1.33, "EUR", False)  # the cheaper one counts twice
-    assert cardtrader.near_mint([_listing(50, "Played")], "en") is None  # no Near Mint: no price
+    assert cardtrader.near_mint([_listing(50, "Played")], "en") == (1.67, "USD", False)  # no Near Mint: Played / 30% (5 Dec)
     assert cardtrader.near_mint([_listing(1000), _listing(1200), _listing(400, language="jp")], "en")[0] == 10.67
     assert cardtrader.near_mint([_listing(400, language="jp"), _listing(600, language="jp")], "ja")[0] == 4.67
     skipped = {}

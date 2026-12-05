@@ -299,7 +299,7 @@ def keep_close(found: list[dict]) -> list[dict]:
     return kept or found
 
 
-SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listings", "listed", "estimated")
+SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listings", "near_mint_from", "listed", "estimated")
 
 
 def combine(found: list[dict]) -> dict | None:
@@ -436,10 +436,11 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
             onto = [base]
         else:
             continue  # a price for no one printing isn't spread over them
-        conditions, outliers, listings = _conditions(q)
+        conditions, outliers, listings, near_mint_from = _conditions(q)
         for v in onto:
             add(v, q["source"], usd, basis=q["basis"], low=q["low"], mid=q["mid"], updated_at=q["updated_at"], paid=was,
-                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listings=listings)
+                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listings=listings,
+                near_mint_from=near_mint_from)
     for fs in found.values():
         _estimate_sale(fs, ct_share)
     # A trade price stands in only while nothing else prices the printing; then the regular price takes over.
@@ -462,10 +463,11 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
     _history(conn, card_id, rows, now)
 
 
-def _conditions(quote: dict) -> tuple[dict | None, int | None, int | None]:
+def _conditions(quote: dict) -> tuple[dict | None, int | None, int | None, str | None]:
     """A quote's own condition prices in dollars ({condition: {price, listings}}, not Near Mint), how many listings
-    were left out and how many Near Mint listings it came from, from price_quotes.conditions (CardTrader's). A price
-    that can't be converted yet is dropped."""
+    were left out, how many Near Mint listings it came from and, with none, the played condition Near Mint was
+    worked out from ('LP'), from price_quotes.conditions (CardTrader's). A price that can't be converted yet is
+    dropped."""
     from . import fx
     saved = json.loads(quote.get("conditions") or "null") or {}
     out = {}
@@ -473,7 +475,8 @@ def _conditions(quote: dict) -> tuple[dict | None, int | None, int | None]:
         usd, _ = fx.in_usd(part["price"], quote["currency"])
         if condition != "NM" and usd is not None:
             out[condition] = {"price": round(usd, 2), "listings": part.get("listings")}
-    return out or None, saved.get("left_out") or None, ((saved.get("by") or {}).get("NM") or {}).get("listings")
+    near_mint = (saved.get("by") or {}).get("NM") or {}
+    return out or None, saved.get("left_out") or None, near_mint.get("listings"), near_mint.get("from")
 
 
 BASE_PRINTINGS = ("normal", "holo")

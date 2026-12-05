@@ -24,8 +24,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      the ranked average of each other condition's listings (Slightly Played is
      Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
      the card's middle listing (any condition; the lower middle one for an even count) are left out and counted.
-     A listing that doesn't say its language or condition is left out and counted. A printing with no Near Mint
-     listing gets no CardTrader price. Listings are asking prices, so each price update learns the **listing
+     A listing that doesn't say its language or condition is left out and counted. With no Near Mint listing,
+     Near Mint is the best played condition's price over its condition share (Lightly Played $8 at 80% gives $10),
+     and Every price says "Near Mint from Lightly Played listings". Listings are asking prices, so each price update learns the **listing
      margin**: how far CardTrader sits above TCGplayer (the median over every printing both price, from at least
      20), kept between half and no change. A printing with no sales price (no TCGplayer or PriceCharting price)
      counts CardTrader's price and condition prices lowered by the margin, as an **estimated sale**; elsewhere
