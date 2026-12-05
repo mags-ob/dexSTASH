@@ -585,14 +585,17 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE INDEX IF NOT EXISTS jobs_next ON jobs(runs_in, status, priority, id);
 CREATE INDEX IF NOT EXISTS jobs_key ON jobs(key, status);
 
--- The last cards opened (card page or preview), shared by everyone, for an empty Find.
+-- The last cards each login opened (card page or preview), for an empty Find. Its index is made by database
+-- step 24, which also rebuilds an older table that had no user_id.
 CREATE TABLE IF NOT EXISTS card_views (
-    card_id   TEXT PRIMARY KEY,
+    user_id   INTEGER NOT NULL,  -- the login (users.id), not the collection; no foreign key, so removing a login isn't blocked
+    card_id   TEXT NOT NULL,
     name      TEXT NOT NULL DEFAULT '',
     number    TEXT NOT NULL DEFAULT '',
     image_url TEXT,
     href      TEXT NOT NULL,
-    viewed_at TEXT NOT NULL
+    viewed_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, card_id)
 );
 
 -- Saved picture copies of followed cards that aren't stored in cards (Pokémon and artist pages).
