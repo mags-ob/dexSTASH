@@ -4,9 +4,11 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ## Unreleased
 
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login) (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 ### Added
+- **Recent searches on Find** (#120): an empty Find shows your last searches and set pages as tiles above Recently viewed, each with ✕, and Clear all. Only searches that found something are kept, spelt as Find read them.
+- **Spelling help for sets and artists** (#120): a misspelt set or artist, or a set's words in another order, still finds it, and "Did you mean" and the suggestions as you type offer set and artist names too.
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
 - **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
@@ -40,6 +42,7 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
 ### Changed
+- **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
 
 ## 1.0.0

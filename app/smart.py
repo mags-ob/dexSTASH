@@ -96,7 +96,7 @@ def read(q: str, sets: list[dict] = (), tags: list[str] = (), is_pokemon=lambda 
             phrase = " ".join(tokens[i] for i in tail)
             if len(phrase) < 5 or is_pokemon(phrase) or (length == 1 and len(free) == 1):
                 continue
-            guess = spelling.best(phrase, names, cutoff=0.85)
+            guess = spelling.best(phrase, names, cutoff=0.85, any_order=True)  # words in any order too (#120)
             if guess:
                 found.append((tail[0], length, "set", by_name[guess]))
                 for i in tail:

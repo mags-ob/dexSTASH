@@ -57,7 +57,7 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
     if card is None:
         raise HTTPException(404)
     card_prices, pricing = _prices_for(card_id, card)  # not kept: TCGCSV's stored price, never a live one
-    recent.record(conn, card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
+    recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
     extra = extras.get(conn, card_id)
     links = _links(card, card["language"], pricing, extra)
     holdings = inventory.holdings(conn, user["collection_id"], card_id)

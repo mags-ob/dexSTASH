@@ -687,11 +687,39 @@ def _step_23(conn) -> None:
                      END""")
 
 
+CARD_VIEWS = """CREATE TABLE card_views_by_login (
+    user_id   INTEGER NOT NULL,
+    card_id   TEXT NOT NULL,
+    name      TEXT NOT NULL DEFAULT '',
+    number    TEXT NOT NULL DEFAULT '',
+    image_url TEXT,
+    href      TEXT NOT NULL,
+    viewed_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, card_id)
+)"""
+
+
+def _step_24(conn) -> None:
+    """Recently viewed per login (#120): each login keeps its own list. SQLite can't change a table's key in place,
+    so an older table is rebuilt, with the cards viewed before copied to every login so nobody starts empty. Also an
+    index for scan prices (#123 review): a card waiting on a scan looks its scans up by card."""
+    if "user_id" not in _columns(conn, "card_views"):
+        conn.execute(CARD_VIEWS)
+        conn.execute("INSERT INTO card_views_by_login (user_id, card_id, name, number, image_url, href, viewed_at) "
+                     "SELECT u.id, v.card_id, v.name, v.number, v.image_url, v.href, v.viewed_at "
+                     "FROM card_views v CROSS JOIN users u ORDER BY u.id, v.rowid")
+        conn.execute("DROP TABLE card_views")
+        conn.execute("ALTER TABLE card_views_by_login RENAME TO card_views")
+    conn.execute("CREATE INDEX IF NOT EXISTS card_views_newest ON card_views(user_id, viewed_at)")
+    conn.execute("CREATE INDEX IF NOT EXISTS scan_matches_card ON scan_matches(card_id)")
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
-               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23)]
-LATEST = 23
+               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
+               (24, _step_24)]
+LATEST = 24
 
 
 def init(conn: sqlite3.Connection) -> None:
