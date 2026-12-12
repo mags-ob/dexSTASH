@@ -377,3 +377,22 @@ def test_adding_a_mainland_chinese_card_reads_its_set_straight_away(client, monk
     _entry(client, "t1", "2", "normal")
     main.web._store_price("t1-2")
     assert ["t1"] in asked
+
+
+def test_a_card_added_shows_the_tcgcsv_price_the_batch_showed_in_my_stash(client, monkeypatch):
+    # 12 Dec (her neo2-1): the batch and the card page showed TCGCSV's product price, My Stash said No price until
+    # Update prices, as its set wasn't matched to TCGplayer's yet.
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("DELETE FROM prices")
+    main.conn.execute("DELETE FROM tcgcsv_sets")
+    main.conn.execute("UPDATE cards SET tcgplayer_id = 4242 WHERE id = 't1-2'")
+    main.conn.execute("INSERT INTO tcgcsv_product_prices (group_id, product_id, subtype, market, low) "
+                      "VALUES (77, 4242, 'Holofoil', 12.5, 10.0)")
+    main.conn.commit()
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: True)
+    _entry(client, "t1", "2", "holo")
+    main.web._store_price("t1-2")
+    row = main.conn.execute("SELECT price FROM prices WHERE card_id = 't1-2' AND variant = 'holo'").fetchone()
+    assert row is not None and row[0] == 12.5
+    assert "$12.50" in client.get("/collection").text

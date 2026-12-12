@@ -187,6 +187,8 @@ waiting), so a Chinese card opened from Find shows nothing.
 - No worse condition is priced above Near Mint, in CardTrader's condition prices and in the averaged ones.
 - Adding a mainland Chinese card (and a link or price on one) starts its short run, as for other cards; it was
   skipped (`source IS NULL`), so it waited for Update prices (her CBB2C-0605).
+- A card added with no TCGCSV quote keeps the TCGCSV price the batch and card page showed (its set's file or its
+  TCGplayer product) as its quote, so My Stash shows it at once (her neo2-1: set not matched to TCGplayer's yet).
 
 ## Notes
 

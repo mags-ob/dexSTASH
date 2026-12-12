@@ -330,14 +330,32 @@ def _store_price(card_id: str) -> None:
     The page itself never waits on TCGdex (0.20.1).
     A card from a set the picture index doesn't have yet starts fingerprinting it."""
     _index_new_set(card_id)
+    fresh = _priced_today(card_id)
     with db.transaction(conn):
+        _keep_shown_tcgcsv(card_id)
         prices.resolve(conn, card_id)  # a new printing: CardTrader, your price, else ≈ another printing
     if conn.execute("SELECT 1 FROM inventory WHERE card_id = ? LIMIT 1", (card_id,)).fetchone() is None:
         return
     # Mainland Chinese cards (source 'chs') too (12 Dec): CardTrader is their only price, read in this short run.
     row = conn.execute("SELECT set_id FROM cards WHERE id = ? AND hand_added_by IS NULL", (card_id,)).fetchone()
-    if row is not None and not _priced_today(card_id):
+    if row is not None and not fresh:
         updater.start_sets([row["set_id"]])
+
+
+def _keep_shown_tcgcsv(card_id: str) -> None:
+    """A card just kept with no TCGCSV quote yet: TCGCSV's price the batch and the card page showed for it (from its
+    set's file or its TCGplayer product, already downloaded) is stored as its TCGplayer quote, so My Stash shows it
+    too (12 Dec, neo2-1: its set wasn't matched to TCGplayer's yet, so only Update prices priced it). The next read
+    of the set replaces it. Call inside a transaction."""
+    if conn.execute("SELECT 1 FROM price_quotes WHERE card_id = ? AND source = 'tcgplayer' LIMIT 1", (card_id,)).fetchone():
+        return
+    shown = [{"variant": v, "price": t["market"], "low": t["low"], "mid": t["mid"]}
+             for v, t in tcgcsv.for_card(conn, card_id).items()] or _browsed_prices(card_id)
+    now = clock.now()
+    conn.executemany(
+        "INSERT OR IGNORE INTO price_quotes (card_id, variant, source, price, currency, basis, updated_at, low, mid) "
+        "VALUES (?, ?, 'tcgplayer', ?, 'USD', 'tcgcsv', ?, ?, ?)",
+        [(card_id, r["variant"], r["price"], now, r.get("low"), r.get("mid")) for r in shown if r.get("price")])
 
 
 CHECK_LIMIT = timedelta(minutes=10)  # longest "Checking CardTrader…" shows before "No price found"
