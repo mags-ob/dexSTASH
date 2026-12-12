@@ -23,7 +23,8 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      (cheapest first, the cheapest of n weighing n and the dearest 1), graded and sealed listings left out, and
      the ranked average of each other condition's listings (Slightly Played is
      Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
-     the card's middle listing (any condition; the lower middle one for an even count) are left out and counted.
+     the card's middle listing (any condition, each at its Near Mint value, its price over its condition share; the
+     lower middle one for an even count) are left out and counted.
      A listing that doesn't say its language or condition is left out and counted. With no Near Mint listing,
      Near Mint is the best played condition's price over its condition share (Lightly Played $8 at 80% gives $10),
      and Every price says "Near Mint from Lightly Played listings". Listings are asking prices, so each price update learns the **listing

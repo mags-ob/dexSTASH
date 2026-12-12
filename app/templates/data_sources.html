@@ -87,7 +87,7 @@
     {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it under <a href="#keys">API keys</a>.</span>
     {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
     {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
-  <p class="muted ds-sub" id="conditions">Each copy counts at the price for its condition: CardTrader's own, from its listings, when it has one; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. A CardTrader listing over 3 times or under a third of the card's middle listing is left out.</p>
+  <p class="muted ds-sub" id="conditions">Each copy counts at the price for its condition: CardTrader's own, from its listings, when it has one; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. A CardTrader listing over 3 times or under a third of the card's middle listing, compared at Near Mint value, is left out.</p>
   {% if pc.token %}<p class="muted ds-sub" id="pricecharting">PriceCharting: {{ pc.matched }} cards found &middot; {{ pc.priced }} priced, with each price update.</p>{% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
   <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>

@@ -29,6 +29,16 @@ def test_two_listings_far_apart_keep_the_lower_one():
     assert cardtrader.condition_prices(cheap, "en")[0]["NM"] == {"price": 10.67, "listings": 3}  # ranked: (10 x 3 + 11 x 2 + 12) / 6
 
 
+def test_cheap_played_copies_dont_knock_out_near_mint_listings():
+    # 12 Dec: judged at Near Mint value, so a card whose cheapest listings are mostly played keeps its Near Mint ones.
+    played = [_listing(c, "Heavily Played") for c in (100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210)]
+    played += [_listing(c, "Slightly Played") for c in (300, 350, 400)]
+    near_mint = [_listing(c) for c in (500, 550, 600, 650, 700, 750, 800, 900)]
+    skipped = {}
+    by, _, _ = cardtrader.condition_prices(played + near_mint, "en", skipped=skipped)
+    assert by["NM"]["listings"] == 8 and skipped == {}  # was 3 of 8, $5.33
+
+
 # --- AC2: a price per condition, from the listings already sent ----------------------------------------------
 
 def test_each_condition_is_the_ranked_average_of_its_listings():

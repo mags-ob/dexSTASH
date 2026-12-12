@@ -142,6 +142,13 @@ Mint listing, Near Mint = the best played condition's ranked average / its condi
 before DMG), stored as `{"from": "LP"}` on the NM entry. Every price's note: "Near Mint from Lightly Played
 listings". UI/UX: text only, in that note.
 
+## Added 12 Dec: outliers judged at Near Mint value
+
+PR 149's test run left out 2,143 listings over 757 cards. Cause: the yardstick mixed conditions, so when the
+cheapest 25 were mostly played copies the middle was a played price and Near Mint listings looked far off (a test
+spread lost 5 of its 8 Near Mint listings). Fix: each listing is judged at price / condition share. Umbreon
+still loses its $12,235 listing.
+
 ## Notes
 
 - Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18

@@ -21,11 +21,12 @@ Every source counts; none is preferred. Each keeps its own price history.
 CardTrader sends listings in every condition mixed together. Only listings in the card's language and
 printing count; graded and sealed ones never do.
 
-**Leave out the outliers.** Sort every listing (any condition) by price and take the middle one, *m*. With
-an even count, take the lower of the two middle ones, so one huge listing can't pull it up. Keep a listing
-only when
+**Leave out the outliers.** First put every listing (any condition) at its Near Mint value, its price divided
+by its condition share (section 3), so cheap played copies don't make Near Mint ones look far off: a Lightly
+Played $8 listing counts as $10. Sort those and take the middle one, *m*. With an even count, take the lower of
+the two middle ones, so one huge listing can't pull it up. Keep a listing only when
 
-    m / 3  ≤  price  ≤  3 × m
+    m / 3  ≤  Near Mint value  ≤  3 × m
 
 Listings with no condition are left out too. Both counts show in the price run summary.
 

@@ -339,8 +339,9 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
     """({condition: {price, listings}}, currency, listings left out) from a card's listings in its language, graded
     and sealed ones skipped. Conditions are ours (NM, LP, MP, HP, DMG); each is the ranked average of its
     listings (ranked_average).
-    First, listings more than OUTLIER times or under 1/OUTLIER of the middle listing of all of them (any condition;
-    the lower middle one for an even count, so two listings far apart can't pull it up) are left out and counted in
+    First, listings more than OUTLIER times or under 1/OUTLIER of the middle listing of all of them (any condition,
+    each at its Near Mint value: its price over its condition share; the lower middle one for an even count, so two
+    listings far apart can't pull it up) are left out and counted in
     skipped['outliers']. A listing that doesn't say its language or condition is left out and counted
     (skipped['no_language'], skipped['no_condition']). printing: '' the card's own printing, 'reverse' or 'first_ed'
     the listings CardTrader marks so, None any (a Poké Ball expansion's own cards). With no Near Mint listing left,
@@ -380,9 +381,14 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
         return None
     currency = max({c for _, c, _ in offers}, key=lambda c: sum(1 for _, x, _ in offers if x == c))  # one currency
     offers = [(a, cond) for a, c, cond in offers if c == currency]
-    amounts = sorted(a for a, _ in offers)
+    # Each listing is judged at its Near Mint value (price / condition share), so a pile of cheap played copies
+    # can't make the Near Mint ones look far off (12 Dec: they were 5 of 8 left out on a mostly-played card).
+    from . import prices
+    def at_near_mint(a: float, cond: str) -> float:
+        return a / prices.CONDITION_SHARE.get(cond, 1.0)
+    amounts = sorted(at_near_mint(a, cond) for a, cond in offers)
     middle = amounts[(len(amounts) - 1) // 2]
-    kept = [(a, cond) for a, cond in offers if middle / OUTLIER <= a <= middle * OUTLIER]
+    kept = [(a, cond) for a, cond in offers if middle / OUTLIER <= at_near_mint(a, cond) <= middle * OUTLIER]
     left_out = len(offers) - len(kept)
     if left_out and skipped is not None:
         skipped["outliers"] = skipped.get("outliers", 0) + left_out
