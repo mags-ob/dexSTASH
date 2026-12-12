@@ -364,3 +364,16 @@ def test_data_sources_explains_how_card_prices_are_calculated(client):
     page = client.get("/account/data").text
     assert "How card prices are calculated" in page and "the cheapest listings count most" in page
     assert "docs/how-prices-work.md" in page
+
+
+def test_adding_a_mainland_chinese_card_reads_its_set_straight_away(client, monkeypatch):
+    # 12 Dec (her CBB2C-0605): an added mainland Chinese card wasn't priced until Update prices was run.
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("UPDATE cards SET source = 'chs' WHERE id = 't1-2'")
+    main.conn.commit()
+    asked = []
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: asked.append(list(set_ids)) or True)
+    _entry(client, "t1", "2", "normal")
+    main.web._store_price("t1-2")
+    assert ["t1"] in asked

@@ -185,6 +185,8 @@ waiting), so a Chinese card opened from Find shows nothing.
 - "Checking CardTrader…" ends even when the short run breaks (marked in a finally), and gives up after 10 minutes.
 - The price box's 4-second refresh (HX-Request) doesn't save Recently viewed again.
 - No worse condition is priced above Near Mint, in CardTrader's condition prices and in the averaged ones.
+- Adding a mainland Chinese card (and a link or price on one) starts its short run, as for other cards; it was
+  skipped (`source IS NULL`), so it waited for Update prices (her CBB2C-0605).
 
 ## Notes
 

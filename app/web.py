@@ -334,8 +334,8 @@ def _store_price(card_id: str) -> None:
         prices.resolve(conn, card_id)  # a new printing: CardTrader, your price, else ≈ another printing
     if conn.execute("SELECT 1 FROM inventory WHERE card_id = ? LIMIT 1", (card_id,)).fetchone() is None:
         return
-    row = conn.execute("SELECT set_id FROM cards WHERE id = ? AND hand_added_by IS NULL AND source IS NULL",
-                       (card_id,)).fetchone()
+    # Mainland Chinese cards (source 'chs') too (12 Dec): CardTrader is their only price, read in this short run.
+    row = conn.execute("SELECT set_id FROM cards WHERE id = ? AND hand_added_by IS NULL", (card_id,)).fetchone()
     if row is not None and not _priced_today(card_id):
         updater.start_sets([row["set_id"]])
 
@@ -415,8 +415,8 @@ def _price_soon(card_id: str) -> None:
     price already."""
     if conn.execute(f"SELECT 1 FROM prices WHERE card_id = ? AND {prices.OWN_PRICE} LIMIT 1", (card_id,)).fetchone():
         return
-    row = conn.execute("SELECT set_id FROM cards WHERE id = ? AND hand_added_by IS NULL AND source IS NULL", (card_id,)).fetchone()
-    if row is not None:
+    row = conn.execute("SELECT set_id FROM cards WHERE id = ? AND hand_added_by IS NULL", (card_id,)).fetchone()
+    if row is not None:  # a mainland Chinese card too: the short run skips TCGdex for it and reads CardTrader
         updater.start_sets([row["set_id"]])
 
 
