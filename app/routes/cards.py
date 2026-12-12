@@ -57,6 +57,12 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
     if card is None:
         raise HTTPException(404)
     card_prices, pricing = _prices_for(card_id, card)  # not kept: TCGCSV's stored price, never a live one
+    cardtrader_check = None
+    if not card_prices:  # #137: nothing to show; CardTrader is read in the background, then the price fills in
+        cardtrader_check = web.ask_cardtrader(card_id)
+        card_prices, pricing = _prices_for(card_id, card)  # a read that ran at once (tests) has priced it already
+        if card_prices:
+            cardtrader_check = None
     recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
     extra = extras.get(conn, card_id)
     links = _links(card, card["language"], pricing, extra)
@@ -96,7 +102,7 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "history": inventory.history(conn, user["collection_id"], card_id),
         "fix_row": _fix_row(user, request.query_params.get("fix")),
         "scan_fix": _scan_fix(user, request.query_params.get("scan")),
-        "prices": card_prices,
+        "prices": card_prices, "cardtrader_check": cardtrader_check,
         "hand_by": _username(card["hand_added_by"]), "hand_error": request.query_params.get("hand_error"),
         "twin_url": None,  # A mainland card's English version isn't shown
         "lang": lang, "tcgdex_card_id": tcgdex_card_id, "tcgdex_set": tcgdex_set,

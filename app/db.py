@@ -723,12 +723,18 @@ def _step_25(conn) -> None:
     _add_columns(conn, ("prices", "by_condition", "TEXT"))
 
 
+def _step_26(conn) -> None:
+    """Cards opened but not kept (#137, 12 Dec): a CardTrader read prices them for a day."""
+    conn.execute("CREATE TABLE IF NOT EXISTS opened_cards (card_id TEXT PRIMARY KEY, opened_at TEXT NOT NULL, "
+                 "checked_at TEXT)")
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
                (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
-               (24, _step_24), (25, _step_25)]
-LATEST = 25
+               (24, _step_24), (25, _step_25), (26, _step_26)]
+LATEST = 26
 
 
 def init(conn: sqlite3.Connection) -> None:

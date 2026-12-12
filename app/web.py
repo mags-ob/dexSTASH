@@ -340,6 +340,29 @@ def _store_price(card_id: str) -> None:
         updater.start_sets([row["set_id"]])
 
 
+def ask_cardtrader(card_id: str) -> str | None:
+    """A card nobody keeps, opened with no price to show (#137, 12 Dec): keep it for a day and read its set from
+    CardTrader in the background (a short run, as after an add), at most once a day. The page never waits.
+    Returns 'checking' while that read waits, 'none' when it found nothing or can't run, None for nothing to say."""
+    from . import cardtrader
+    if not cardtrader.token():
+        return None
+    card = conn.execute("SELECT c.set_id, s.name FROM cards c JOIN sets s ON s.set_id = c.set_id WHERE c.id = ? "
+                        "AND c.hand_added_by IS NULL AND c.source IS NULL", (card_id,)).fetchone()
+    if card is None:
+        return None
+    if conn.execute("SELECT 1 FROM ct_sets WHERE set_id = ? AND expansion_id IS NULL", (card["set_id"],)).fetchone():
+        return "none"  # CardTrader doesn't have this set: nothing to ask
+    opened = conn.execute("SELECT checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
+    if opened is not None:
+        return "none" if opened["checked_at"] else "checking"
+    with db.transaction(conn):
+        conn.execute("INSERT INTO opened_cards (card_id, opened_at) VALUES (?, ?)", (card_id, clock.now()))
+    updater.start_sets([card["set_id"]])
+    opened = conn.execute("SELECT checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
+    return "none" if opened and opened["checked_at"] else "checking"
+
+
 def _price_soon(card_id: str) -> None:
     """A card just kept (a link or price on a card you don't have): a short run for its set, unless it has a TCGplayer
     price already."""

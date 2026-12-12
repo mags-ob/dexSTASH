@@ -96,7 +96,13 @@ counts.
 The card shows the range of its sources as the big number and, under it, which kinds made it up, for
 example "Average of 1 sales price and 1 listing".
 
-## 6. Your copies
+## 6. Cards you don't keep
+
+Prices are kept for cards in your stash, chases, followed Pokémon and scans. A card you only open shows TCGplayer's
+price from its set's file. If that's empty (most Chinese cards), the app reads CardTrader for it in the background
+and keeps the price for a day: the card says "Checking CardTrader…" for a few seconds, then shows the price.
+
+## 7. Your copies
 
 Each copy counts at its printing's price for its condition, in the stash's worth, set values and Home. A
 printing you have with no price borrows the closest printing's, marked "≈". Prices are stored in US dollars

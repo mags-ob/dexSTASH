@@ -64,3 +64,7 @@
 .cv-sources .is-mine td { background:color-mix(in srgb, var(--ok) 12%, transparent); }
 .cv-sources .is-mine td:first-child { padding-left:6px; }
 .cv-sources .is-mine td.num { padding-right:6px; }
+/* Checking CardTrader… on a card nobody keeps (#137): a small spinner while the background read waits. */
+.cv-spin { display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-1px; border:2px solid var(--line);
+           border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cv-spin { animation:none; } }

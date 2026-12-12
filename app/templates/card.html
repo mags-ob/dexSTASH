@@ -87,8 +87,11 @@
     {% macro source_text(label, src) -%}
       {{ label }}{% if src %} &middot; {% if src.short in ("Your link", "Found") and src.url %}<a href="{{ src.url }}" target="_blank" rel="noopener">{{ src.label }}</a>{% else %}{{ src.label }}{% if src.label == "TCGplayer" %} price{% endif %}{% endif %}{% endif %}
     {%- endmacro %}
-    <div class="cv-pricebox">
-    {% if owned_count %}
+    <div class="cv-pricebox"{% if cardtrader_check == "checking" %} hx-get="{{ request.url.path }}" hx-select=".cv-pricebox" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+    {% if cardtrader_check %}
+    {# #137: a card nobody keeps, read from CardTrader in the background; this box refreshes until it's done. #}
+    <div class="cv-price none">{% if cardtrader_check == "checking" %}<span class="cv-spin" aria-hidden="true"></span>Checking CardTrader…{% else %}No price found{% endif %}</div>
+    {% elif owned_count %}
     {% set first = (holdings | selectattr("price", "ne", none) | list or holdings)[0] %}
     <div class="cv-price{% if first.chip and '–' in first.chip.big %} is-range{% endif %}{% if first.price is none %} none{% endif %}">{{ (first.chip.big if first.chip else first.price | money) if first.price is not none else "No price yet" }}</div>
     {% if first.price is not none and first.chip %}<span class="cv-chip">{{ first.chip.text }}</span>{% endif %}

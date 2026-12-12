@@ -215,3 +215,53 @@ def test_no_margin_with_too_few_shared_cards_and_never_raised(client):
     assert cardtrader.learn_gap(main.conn)["share"] == 1.0
     _shared_cards(30, 1.0, 10.0)  # never lowered by more than half
     assert cardtrader.learn_gap(main.conn)["share"] == 0.5
+
+
+# --- CardTrader on a card you open but don't keep (amended 12 Dec) -------------------------------------------------
+
+def _fake_cardtrader(monkeypatch, get):
+    from test_round15b import TOKEN
+    monkeypatch.setenv(cardtrader.TOKEN_ENV, TOKEN)
+    real = cardtrader.run
+    monkeypatch.setattr(cardtrader, "run", lambda conn, **kw: real(conn, **dict(kw, get=get, sleep=lambda s: None)))
+
+
+def test_opening_a_card_nobody_keeps_reads_cardtrader_once_a_day(client, monkeypatch):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("DELETE FROM prices")
+    get = FakeCardTrader()
+    _fake_cardtrader(monkeypatch, get)
+    page = client.get("/cards/t1-2").text  # Ivysaur, not kept: Lightly Played $3.00 is its only Near Mint guide
+    assert "Near Mint from Lightly Played listings" in page and "Checking CardTrader" not in page
+    assert main.conn.execute("SELECT checked_at IS NOT NULL FROM opened_cards WHERE card_id = 't1-2'").fetchone()[0]
+    asked = len(get.asked)
+    client.get("/cards/t1-2")
+    assert len(get.asked) == asked  # once a day
+    # Kept for a day, then dropped like any card nobody keeps.
+    main.conn.execute("UPDATE opened_cards SET opened_at = '2000-01-01T00:00:00Z'")
+    prices.prune(main.conn)
+    assert not main.conn.execute("SELECT 1 FROM prices WHERE card_id = 't1-2'").fetchone()
+
+
+def test_while_the_read_waits_the_price_box_refreshes_and_nothing_found_says_so(client, monkeypatch):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("DELETE FROM prices")
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: True)  # queued, not run yet
+    page = client.get("/cards/t1-1").text
+    assert "Checking CardTrader…" in page and 'hx-trigger="every 4s"' in page
+    main.conn.execute("UPDATE opened_cards SET checked_at = '2026-12-12T00:00:00Z'")  # read, nothing found
+    page = client.get("/cards/t1-1").text
+    assert "No price found" in page and 'hx-trigger="every 4s"' not in page
+
+
+def test_no_cardtrader_read_for_a_set_it_doesnt_have(client, monkeypatch):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM prices")
+    get = FakeCardTrader()
+    _fake_cardtrader(monkeypatch, get)
+    main.conn.execute("INSERT OR REPLACE INTO ct_sets (set_id, expansion_id, picked, checked_at) "
+                      "VALUES ('t1', NULL, 1, '2026-12-12T00:00:00Z')")
+    assert "No price found" in client.get("/cards/t1-1").text and get.asked == []

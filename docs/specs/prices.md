@@ -91,11 +91,16 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 ### Which cards keep prices
 
 15. Stored prices are kept for cards someone has, single-card chases, cards of Pokémon you follow, cards
-    with a typed price or link, and a scanned photo's matched card while it waits in scan review. Other cards'
+    with a typed price or link, a scanned photo's matched card while it waits in scan review, and a card someone
+    opened in the last day (see 16). Other cards'
     stored prices are removed after each full run.
 16. A page never fetches a price. A card nobody keeps shows TCGCSV's price from the last read of its set (its
     own product, in that printing), else TCGdex's stored TCGplayer price, else "Not priced yet", and its set is
     read in the background for the next visit.
+16a. A card nobody keeps that has no price to show (often a Chinese card) is kept for a day when opened, and its
+    set is read in the background (a short run, 21), at most once a day; the page never waits. Its price box says
+    "Checking CardTrader…" and refreshes itself every 4 seconds until the read has run, then shows the price, or "No
+    price found". A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
 17. A grid tile shows the same price as the card's page: the first printing you have with a price, else the
     first priced printing in TCGplayer's order.
 

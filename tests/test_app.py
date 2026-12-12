@@ -82,7 +82,7 @@ def client(monkeypatch):
                             "DELETE FROM prices; DELETE FROM price_snapshots; "
                             "DELETE FROM cards; DELETE FROM sets; DELETE FROM users; "
                             "DELETE FROM pokemon_palette; DELETE FROM user_theme; DELETE FROM daily_pokemon; DELETE FROM theme_settings; DELETE FROM user_prefs; "
-                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
+                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM opened_cards; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
                             "DELETE FROM followed_pokemon; DELETE FROM pokemon_cards; DELETE FROM art_cards; DELETE FROM arts; "
                             "DELETE FROM art_fixes; DELETE FROM chase_links; DELETE FROM chase_photos; "
                             "DELETE FROM binder_copies; DELETE FROM binders; DELETE FROM card_views; DELETE FROM followed_pictures; DELETE FROM picture_lookups; "

@@ -139,8 +139,10 @@ FOLLOWED_SQL = ("SELECT card_id FROM pokemon_cards WHERE how <> 'removed' "
 # Round 27: a matched photo's card too, while the photo waits to be added (its prices show in scan review).
 SCANNED_SQL = ("SELECT m.card_id FROM scan_matches m JOIN scans s ON s.id = m.scan_id "
                "WHERE s.status = 'ready' AND s.card_id IS NULL")
+# #137 (12 Dec): a card someone opened that nobody keeps, for a day (prune drops older ones), so CardTrader prices it.
+OPENED_SQL = "SELECT card_id FROM opened_cards"
 KEPT_SQL = (f"{OWNED_SQL} UNION SELECT card_id FROM card_extras UNION SELECT card_id FROM typed_prices "
-            f"UNION {FOLLOWED_SQL} UNION SELECT card_id FROM wants UNION {SCANNED_SQL}")
+            f"UNION {FOLLOWED_SQL} UNION SELECT card_id FROM wants UNION {SCANNED_SQL} UNION {OPENED_SQL}")
 
 
 def owned_ids(conn: sqlite3.Connection) -> set[str]:
@@ -153,7 +155,8 @@ def kept_ids(conn: sqlite3.Connection) -> set[str]:
 
 def prune(conn: sqlite3.Connection) -> int:
     """Forget stored prices (and price history) of cards that aren't kept any
-    more. Returns how many cards lost their prices."""
+    more. Returns how many cards lost their prices. A card opened over a day ago is no longer kept for that."""
+    conn.execute("DELETE FROM opened_cards WHERE opened_at < ?", (clock.since(timedelta(days=1)),))
     gone = conn.execute(f"SELECT COUNT(DISTINCT card_id) FROM prices WHERE card_id NOT IN ({KEPT_SQL})").fetchone()[0]
     conn.execute(f"DELETE FROM prices WHERE card_id NOT IN ({KEPT_SQL})")
     conn.execute(f"DELETE FROM price_quotes WHERE card_id NOT IN ({KEPT_SQL})")

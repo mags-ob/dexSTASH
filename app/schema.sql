@@ -600,6 +600,14 @@ CREATE TABLE IF NOT EXISTS card_views (
     PRIMARY KEY (user_id, card_id)
 );
 
+-- A card someone opened that nobody keeps (#137, 12 Dec): kept for a day so a CardTrader read can price it.
+-- checked_at is set once the background read for its set has run.
+CREATE TABLE IF NOT EXISTS opened_cards (
+    card_id    TEXT PRIMARY KEY,
+    opened_at  TEXT NOT NULL,
+    checked_at TEXT
+);
+
 -- Saved picture copies of followed cards that aren't stored in cards (Pokémon and artist pages).
 CREATE TABLE IF NOT EXISTS followed_pictures (
     card_id       TEXT PRIMARY KEY,

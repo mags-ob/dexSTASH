@@ -154,10 +154,11 @@ still loses its $12,235 listing.
 Picked 12 Dec 02:48Z ("Add to #137 after this test"). Her question: why can't pricing come through when
 searching or previewing? Today CardTrader is read only for kept cards (stash, chases, followed Pokémon, scans
 waiting), so a Chinese card opened from Find shows nothing.
-- **What changes.** Opening a card page or Find preview for a card with no stored price queues one background
-  CardTrader read for that card (`/marketplace/products?blueprint_id=…&language=…`, one request) through
-  `sites.client()`, never during the page load. One read per card per day; the queue takes turns at CardTrader's
-  1 request a second, behind the price update.
+- **What changes.** Opening a card page (a Find preview of a stored card opens its page) for a card with no price to
+  show queues a background short run for its set (`updater.start_sets`, as after an add), which reads CardTrader
+  through `sites.client()`, never during the page load. One read per card per day; the queue takes turns at
+  CardTrader's 1 request a second, behind the price update. Built 12 Dec as a set run rather than one blueprint
+  request: it reuses the matching, blueprints and outlier rule as they are.
 - **Kept for a day.** The card is kept as "opened" for 24 hours (new `opened_cards` table: card_id, opened_at; a DB
   step), so its quote and price aren't pruned at once. After a day it's dropped like any card nobody keeps.
 - **On screen.** While the read waits, the price area says "Checking CardTrader…" and refreshes itself every few
