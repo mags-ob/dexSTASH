@@ -63,7 +63,8 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         card_prices, pricing = _prices_for(card_id, card)  # a read that ran at once (tests) has priced it already
         if card_prices:  # TCGplayer's price from the set's file shows meanwhile; CardTrader joins it next visit
             cardtrader_check = None
-    recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
+    if not request.headers.get("HX-Request"):  # the price box's "Checking CardTrader…" refresh isn't a new view
+        recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
     extra = extras.get(conn, card_id)
     links = _links(card, card["language"], pricing, extra)
     holdings = inventory.holdings(conn, user["collection_id"], card_id)

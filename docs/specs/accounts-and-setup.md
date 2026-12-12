@@ -53,8 +53,8 @@ place for their own settings, the collection's downloads and backups, and what c
 
 ## Interfaces
 
-- Pages: `GET /setup`, `/login`, `/account` (`?notes=read` marks the notes seen); `POST /logout`,
-  `/logout/everywhere`, `/account/password`, `/account/users…`, `/release-notes/seen`.
+- Pages: `GET /setup`, `/login`, `/account`; `POST /logout`,
+  `/logout/everywhere`, `/account/password`, `/account/users…`, `/release-notes/seen` (`to=notes` goes on to Account's Release notes).
 - Code: `app/auth.py` (logins, lockout), `app/routes/account.py`, `app/release_notes.py`,
   `app/templates/account.html`, `_release_notes.html`.
 - Wireframes: [release-notes/](wireframes/release-notes/).

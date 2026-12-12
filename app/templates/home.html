@@ -14,7 +14,7 @@
   <div>
     <b>{{ app_name }} updated to {{ release_notice.version }}</b>
     {% if release_notice.summary_html %}<p>{{ release_notice.summary_html | safe }}</p>{% endif %}
-    <a href="/account?notes=read#release-notes">Read the release notes</a>
+    <form method="post" action="/release-notes/seen" data-native><input type="hidden" name="to" value="notes"><button class="rn-read">Read the release notes</button></form>
   </div>
   <form method="post" action="/release-notes/seen"><button class="rn-close" aria-label="Dismiss" title="Dismiss">&times;</button></form>
 </section>

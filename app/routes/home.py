@@ -27,10 +27,12 @@ def home(request: Request, user=Depends(current_user)):
 
 
 @router.post("/release-notes/seen")
-def release_notes_seen(user=Depends(current_user)):
-    """Home's release notes notice: ✕ hides it for this login."""
+def release_notes_seen(to: str = Form(""), user=Depends(current_user)):
+    """Home's release notes notice: ✕ hides it for this login, and so does "Read the release notes" (to=notes),
+    which then opens them on Account. A tap, never a link, so a phone loading pages ahead can't hide it; that form
+    is sent the browser's own way (data-native), which keeps #release-notes through the redirect."""
     release_notes.mark_seen(conn, user["id"])
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/account#release-notes" if to == "notes" else "/", status_code=303)
 
 
 def _fact(theme: dict | None) -> str | None:

@@ -35,8 +35,9 @@ The wording in the wireframes is made up to show the layout.
   (everyone, the first time this ships) sees the notice once.
 - **Notice:** shown on Home when the login's seen version is older than the running one and the running
   version has notes. ✕ posts to `/release-notes/seen`, which stores the running version and reloads Home.
-  "Read the release notes" opens `/account?notes=read#release-notes`, which stores it too. (Built that way
-  because a redirect after a form post lost the `#release-notes` part in the browser.)
+  "Read the release notes" posts there too (`to=notes`) and goes on to `/account#release-notes`. (12 Dec review: it
+  was a `?notes=read` link, which a phone loading pages ahead could follow and hide the notice. The form is sent
+  the browser's own way, `data-native`, because the app's script-sent forms lose the `#release-notes` part.)
 - **No other site:** nothing is fetched; works offline.
 
 ## Files

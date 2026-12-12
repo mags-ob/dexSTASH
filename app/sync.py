@@ -206,17 +206,19 @@ def refresh_sets(conn, api_for, set_ids, get=None, sleep=time.sleep) -> tuple[in
         log.warning("PriceCharting not read for the new cards: %s", e)
         errors.append(f"PriceCharting: {e}")
     marks = ",".join("?" * len(set_ids))
-    rows = [r for r in _kept_cards(conn) if r["id"] in {c[0] for c in conn.execute(
-        f"SELECT id FROM cards WHERE set_id IN ({marks})", set_ids)}]
-    updated, card_errors = refresh_cards(conn, api_for, rows, resolve=False)
-    errors += card_errors
-    with db.transaction(conn):
-        for (card_id,) in conn.execute(f"SELECT id FROM cards WHERE set_id IN ({marks}) AND id IN ({prices.KEPT_SQL})",
-                                       set_ids).fetchall():
-            prices.resolve(conn, card_id)
-        # #137: a card opened but not kept shows "No price found" from now on, if this read found nothing.
-        conn.execute(f"UPDATE opened_cards SET checked_at = ? WHERE checked_at IS NULL AND card_id IN "
-                     f"(SELECT id FROM cards WHERE set_id IN ({marks}))", (clock.now(), *set_ids))
+    try:
+        rows = [r for r in _kept_cards(conn) if r["id"] in {c[0] for c in conn.execute(
+            f"SELECT id FROM cards WHERE set_id IN ({marks})", set_ids)}]
+        updated, card_errors = refresh_cards(conn, api_for, rows, resolve=False)
+        errors += card_errors
+        with db.transaction(conn):
+            for (card_id,) in conn.execute(f"SELECT id FROM cards WHERE set_id IN ({marks}) AND id IN "
+                                           f"({prices.KEPT_SQL})", set_ids).fetchall():
+                prices.resolve(conn, card_id)
+    finally:  # #137: a card opened but not kept stops "Checking CardTrader…" now, even if this run broke
+        with db.transaction(conn):
+            conn.execute(f"UPDATE opened_cards SET checked_at = ? WHERE checked_at IS NULL AND card_id IN "
+                         f"(SELECT id FROM cards WHERE set_id IN ({marks}))", (clock.now(), *set_ids))
     _english_names(conn)
     record_run(conn, started, "partial" if errors else "ok",
                {"kind": "short", "sets": len(set_ids), "cards": updated, "errors": len(errors),

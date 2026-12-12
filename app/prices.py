@@ -345,7 +345,8 @@ def by_condition(kept: list[dict], price: float) -> dict[str, dict]:
             else:
                 each.append(f["price"] * part)
                 hows.add("share")
-        out[condition] = {"price": round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2), "how": hows.pop() if len(hows) == 1 else "mixed",
+        average = round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2)
+        out[condition] = {"price": min(average, price), "how": hows.pop() if len(hows) == 1 else "mixed",
                           **({"listings": listings} if listings else {})}
     return out
 

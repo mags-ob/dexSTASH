@@ -890,7 +890,8 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         return RedirectResponse(f"/cards/{our_card_id}?from=find", status_code=303)
     if card_prices:
         cardtrader_check = None
-    recent.record(conn, user["id"], our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
+    if not request.headers.get("HX-Request"):  # the price box's refresh isn't a new view
+        recent.record(conn, user["id"], our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
     links = _links(card, lang, pricing, None, our_card_id)
     flags = {"has_normal": "normal", "has_reverse": "reverse", "has_holo": "holo", "has_first_ed": "firstEdition"}
     card_flags = {flag: bool(card["variants"].get(key)) for flag, key in flags.items()}

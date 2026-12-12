@@ -258,6 +258,63 @@ def test_while_the_read_waits_the_price_box_refreshes_and_nothing_found_says_so(
     assert "No price found" in page and 'hx-trigger="every 4s"' not in page
 
 
+def test_checking_gives_up_after_ten_minutes_if_the_read_never_says_done(client, monkeypatch):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("DELETE FROM prices")
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: True)  # queued, then the run broke
+    assert "Checking CardTrader…" in client.get("/cards/t1-1").text
+    main.conn.execute("UPDATE opened_cards SET opened_at = ?", (main.web.clock.since(main.web.CHECK_LIMIT * 2),))
+    page = client.get("/cards/t1-1").text
+    assert "No price found" in page and 'hx-trigger="every 4s"' not in page
+
+
+def test_a_short_run_that_breaks_still_marks_opened_cards_done(client, monkeypatch):
+    from app import sync
+    _setup_with_set(client)
+    main.conn.execute("INSERT INTO opened_cards (card_id, opened_at) VALUES ('t1-1', ?)", (main.web.clock.now(),))
+    main.conn.commit()
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("TCGdex down")
+    monkeypatch.setattr(sync, "refresh_cards", broken)
+    monkeypatch.setattr(cardtrader, "run", lambda conn, **kw: (0, []))
+    try:
+        sync.refresh_sets(main.conn, main.web.api_for, ["t1"])
+    except RuntimeError:
+        pass
+    assert main.conn.execute("SELECT checked_at IS NOT NULL FROM opened_cards WHERE card_id = 't1-1'").fetchone()[0]
+
+
+def test_the_price_box_refresh_doesnt_save_recently_viewed_again(client, monkeypatch):
+    from app import recent
+    user_id = _setup_with_set(client)
+    main.conn.execute("DELETE FROM prices")
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: True)
+    calls = []
+    monkeypatch.setattr(recent, "record", lambda *a, **kw: calls.append(a))
+    client.get("/cards/t1-1")
+    client.get("/cards/t1-1", headers={"HX-Request": "true"})
+    client.get("/cards/t1-1", headers={"HX-Request": "true"})
+    assert len(calls) == 1 and user_id
+
+
+def test_no_worse_condition_is_priced_above_near_mint(client):
+    dear_played = [_listing(1000), _listing(1100), _listing(1500, "Slightly Played"), _listing(2000, "Slightly Played")]
+    by, _, _ = cardtrader.condition_prices(dear_played, "en")
+    assert by["NM"]["price"] == 10.33 and by["LP"]["price"] == 10.33  # LP's own listings average $16.67
+    _setup_with_set(client)
+    _entry(client, "t1", "2", "normal", "LP")
+    main.conn.execute("DELETE FROM price_quotes")
+    _quote("t1-2", "normal", "cardtrader", 10.0, basis="nm")
+    main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE source = 'cardtrader'",
+                      (json.dumps({"by": {"NM": {"price": 10.0, "listings": 2}, "LP": {"price": 16.0, "listings": 2}}}),))
+    by = _conditions("t1-2")["normal"]
+    assert by["NM"]["price"] == 10.0 and by["LP"]["price"] == 10.0
+
+
 def test_no_cardtrader_read_for_a_set_it_doesnt_have(client, monkeypatch):
     _setup_with_set(client)
     main.conn.execute("DELETE FROM prices")

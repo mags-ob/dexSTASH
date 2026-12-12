@@ -402,6 +402,9 @@ def condition_prices(listings: list[dict], lang: str, printing: str | None = "",
         from . import prices
         best = next(c for c in prices.CONDITION_SHARE if c in by)
         by["NM"] = {"price": round(by[best]["price"] / prices.CONDITION_SHARE[best], 2), "listings": 0, "from": best}
+    for cond, part in by.items():  # a dear played listing never prices a worse condition above Near Mint
+        if cond != "NM":
+            part["price"] = min(part["price"], by["NM"]["price"])
     return by, currency, left_out
 
 

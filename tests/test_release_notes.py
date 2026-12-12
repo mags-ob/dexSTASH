@@ -139,9 +139,18 @@ def test_reading_the_notes_on_account_dismisses_the_notice(client, monkeypatch, 
     misty = _setup(client)
     main.conn.execute("UPDATE app_meta SET value = '1.9.0' WHERE key = ?", (f"notes_seen_{misty}",))
     main.conn.commit()
-    assert 'href="/account?notes=read#release-notes"' in client.get("/").text
-    client.get("/account?notes=read")
+    home = client.get("/").text
+    assert 'name="to" value="notes"' in home and "?notes=read" not in home
+    client.get("/account?notes=read")  # a link a phone loads ahead no longer hides it
+    assert "rn-notice" in client.get("/").text
+    reply = client.post("/release-notes/seen", data={"to": "notes"}, follow_redirects=False)
+    assert reply.headers["location"] == "/account#release-notes"
     assert "rn-notice" not in client.get("/").text
+
+
+def test_changelog_links_keep_dot_folders_whole():
+    assert release_notes._link(".github/CONTRIBUTING.md").endswith("/blob/main/.github/CONTRIBUTING.md")
+    assert release_notes._link("./docs/updating.md").endswith("/blob/main/docs/updating.md")
 
 
 def test_no_notice_when_running_version_has_no_notes(client, monkeypatch, tmp_path):  # noqa: F811

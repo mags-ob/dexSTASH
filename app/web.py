@@ -340,6 +340,9 @@ def _store_price(card_id: str) -> None:
         updater.start_sets([row["set_id"]])
 
 
+CHECK_LIMIT = timedelta(minutes=10)  # longest "Checking CardTrader…" shows before "No price found"
+
+
 def ask_cardtrader(card_id: str) -> str | None:
     """A card nobody keeps, opened with no price to show (#137, 12 Dec): keep it for a day and read its set from
     CardTrader in the background (a short run, as after an add), at most once a day. The page never waits.
@@ -354,9 +357,11 @@ def ask_cardtrader(card_id: str) -> str | None:
         return None
     if conn.execute("SELECT 1 FROM ct_sets WHERE set_id = ? AND expansion_id IS NULL", (card["set_id"],)).fetchone():
         return "none"  # CardTrader doesn't have this set: nothing to ask
-    opened = conn.execute("SELECT checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
+    opened = conn.execute("SELECT opened_at, checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
     if opened is not None:
-        return "none" if opened["checked_at"] else "checking"
+        # A read that broke before it could say it was done mustn't keep the page asking for the rest of the day.
+        gave_up = opened["opened_at"] < clock.since(CHECK_LIMIT)
+        return "none" if opened["checked_at"] or gave_up else "checking"
     with db.transaction(conn):
         conn.execute("INSERT INTO opened_cards (card_id, opened_at) VALUES (?, ?)", (card_id, clock.now()))
     updater.start_sets([card["set_id"]])

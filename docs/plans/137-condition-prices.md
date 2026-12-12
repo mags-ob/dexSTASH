@@ -180,6 +180,12 @@ waiting), so a Chinese card opened from Find shows nothing.
   docs/how-prices-work.md for the full version.
 - Test: the section and link show on Data sources.
 
+## Added 12 Dec: review fixes
+
+- "Checking CardTrader…" ends even when the short run breaks (marked in a finally), and gives up after 10 minutes.
+- The price box's 4-second refresh (HX-Request) doesn't save Recently viewed again.
+- No worse condition is priced above Near Mint, in CardTrader's condition prices and in the averaged ones.
+
 ## Notes
 
 - Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18

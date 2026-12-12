@@ -73,7 +73,8 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 10. Each copy counts at its printing's price for its condition, in the stash's worth, set values, Home and My
     Stash. For each source, its own price for that condition (CardTrader's) or its Near Mint price times the
     condition share (Lightly Played 80%, Moderately Played 60%, Heavily Played 30%, Damaged 25%); the condition's
-    price is their average. The card page shows your copy's condition price, and Every price lists each
+    price is their average, never above Near Mint (a dear played listing can't price a worse copy higher; the
+    same cap applies to CardTrader's own condition prices). The card page shows your copy's condition price, and Every price lists each
     condition with where it came from, under "By condition, average of sources".
 
 ### Currency
@@ -103,7 +104,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
     price found". A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
     Opening any Find preview loads its set from TCGdex in the background (as adding a card does; nothing goes in your
     stash), then does the same, so the card opens as its own page from then on. A price already shown (TCGplayer's,
-    from the set's file) stays meanwhile, with no "Checking" line; CardTrader joins it on the next visit.
+    from the set's file) stays meanwhile, with no "Checking" line; CardTrader joins it on the next visit. A read
+    that breaks still ends the check, and after 10 minutes "Checking" gives up and says "No price found". The
+    box's refresh doesn't count as another view in Recently viewed.
 17. A grid tile shows the same price as the card's page: the first printing you have with a price, else the
     first priced printing in TCGplayer's order.
 

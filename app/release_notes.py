@@ -31,7 +31,8 @@ def _link(target: str) -> str:
     """A changelog link as a full address: files in the repository point at GitHub."""
     if re.match(r"^https?://", target):
         return target
-    return f"{REPO_URL}/blob/main/{target.lstrip('./')}"
+    path = re.sub(r"^(\./|/)+", "", target)  # "./docs/x.md" -> "docs/x.md", but ".github/x" stays whole
+    return f"{REPO_URL}/blob/main/{path}"
 
 
 def inline(text: str) -> str:
