@@ -380,6 +380,30 @@ def _close_sets(q: str, pairs: list[tuple[dict, str | None]], limit: int = 3) ->
     return [x for score, x in scored[:limit] if score >= 0.85]
 
 
+def _artist_words(artists: list[str]) -> dict[str, str]:
+    """Each word of 4 letters or more in an artist's name, pointing at the whole name, so one misspelt word
+    ("Komya") still finds the artist."""
+    words: dict[str, str] = {}
+    for a in artists:
+        for w in a.split():
+            if len(w) >= 4:
+                words.setdefault(w, a)
+    return words
+
+
+def _closest_artist(name: str, artists: list[str], floor: float) -> tuple[float, str] | None:
+    """The closest artist to what was typed, as (score, whole name): by the whole name, or for one typed word by
+    any one word of the name."""
+    found = spelling.closest(name, artists, any_order=True, floor=floor)
+    if " " in name.strip() or len(name.strip()) < 4:
+        return found
+    words = _artist_words(artists)
+    one = spelling.closest(name, list(words), floor=floor)
+    if one is not None and (found is None or one[0] > found[0]):
+        found = (one[0], words[one[1]])
+    return found
+
+
 def _did_you_mean(q: str, name: str, lang: str, close_sets: list) -> dict | None:
     """One suggestion for a search that found little: the closest Pokémon, set or artist name (#120). A name typed
     exactly gives nothing (it's spelt right); a Pokémon wins a tie. Only lists already kept here are used."""
@@ -403,7 +427,10 @@ def _did_you_mean(q: str, name: str, lang: str, close_sets: list) -> dict | None
         pools.append(("artist", artists))
     best = None
     for kind, names in pools:
-        found = spelling.closest(name, names, any_order=kind != "pokemon", floor=0.75)
+        if kind == "artist":
+            found = _closest_artist(name, names, 0.75)
+        else:
+            found = spelling.closest(name, names, any_order=kind != "pokemon", floor=0.75)
         if found is None:
             if any(spelling._plain(n) == spelling._plain(name) for n in names):
                 return None  # spelt right as one of these
@@ -695,8 +722,12 @@ def search_suggest(q: str = "", lang: str = "en", user=Depends(current_user)):
     if not (reading and reading.any):
         known = _known_sets(lang)
         chips += [(f"{n} · Set", known[n]) for n in spelling.suggest(name, list(known), n=3, any_order=True)]
-        chips += [(f"{n} · Artist", "/search?" + urlencode({"q": n, "lang": lang}))
-                  for n in spelling.suggest(name, list(tcgdex.artist_names()), n=2, any_order=True)]
+        artists = list(tcgdex.artist_names())
+        named = spelling.suggest(name, artists, n=2, any_order=True)
+        if not named and " " not in name.strip() and len(name.strip()) >= 4:  # one word of a name, e.g. "Komya"
+            words = _artist_words(artists)
+            named = list(dict.fromkeys(words[w] for w in spelling.suggest(name, list(words), n=2)))
+        chips += [(f"{n} · Artist", "/search?" + urlencode({"q": n, "lang": lang})) for n in named]
     if not chips:
         return HTMLResponse("")
     items = "".join(f'<a class="chip" href="{escape(href)}">{escape(label)}</a>' for label, href in chips[:6])

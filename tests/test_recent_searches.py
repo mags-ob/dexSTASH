@@ -163,6 +163,14 @@ def test_did_you_mean_offers_an_artist(client, monkeypatch):
     assert "Did you mean" in page and "Mitsuhiro Arita</strong></a> (artist)?" in page
 
 
+def test_one_misspelt_word_of_an_artist_finds_the_artist(client, monkeypatch):
+    """AC 8: a misspelt surname alone ("Arrita") gets Did you mean and a suggestion as you type."""
+    _find(monkeypatch, client)
+    page = client.get("/search", params={"q": "Arrita"}).text
+    assert "Did you mean" in page and "Mitsuhiro Arita</strong></a> (artist)?" in page
+    assert "Mitsuhiro Arita · Artist" in client.get("/search/suggest", params={"q": "Arrita"}).text
+
+
 def test_did_you_mean_picks_the_closest_kind_and_a_pokemon_wins_a_tie(monkeypatch):
     """AC 8: one suggestion; an exact name gives none."""
     monkeypatch.setattr(web, "names", SAMPLE_NAMES)

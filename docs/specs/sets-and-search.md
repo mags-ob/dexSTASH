@@ -34,7 +34,8 @@ it on a page that says what it is, what you have of it and what it's worth.
 4. Smart words become filters, each shown as a chip with ✕: printings (holo, reverse holo, 1st edition),
    stamped, shiny, full art, vintage, set names, and others. Unknown words stay in the name search.
 5. While typing, close Pokémon, set and artist names are suggested (by spelling and by sound); a suggestion never
-   changes the search by itself.
+   changes the search by itself. One misspelt word of an artist's name (4 letters or more, such as a surname) is
+   enough to suggest that artist, here and in "Did you mean".
 6. Filters: set, rarity, kind (Pokémon, Trainer, Energy), owned or not, tag, who added it. Sorts: best match
    (the default), Number, Name, Price high to low, Price low to high, Newest set, Oldest set.
 7. Results show 24 at a time, up to 400. A rarity or kind filter, or a smart word that needs each card's
