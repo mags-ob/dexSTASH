@@ -149,6 +149,25 @@ cheapest 25 were mostly played copies the middle was a played price and Near Min
 spread lost 5 of its 8 Near Mint listings). Fix: each listing is judged at price / condition share. Umbreon
 still loses its $12,235 listing.
 
+## Added 12 Dec: CardTrader on cards you open but don't keep
+
+Picked 12 Dec 02:48Z ("Add to #137 after this test"). Her question: why can't pricing come through when
+searching or previewing? Today CardTrader is read only for kept cards (stash, chases, followed Pokémon, scans
+waiting), so a Chinese card opened from Find shows nothing.
+- **What changes.** Opening a card page or Find preview for a card with no stored price queues one background
+  CardTrader read for that card (`/marketplace/products?blueprint_id=…&language=…`, one request) through
+  `sites.client()`, never during the page load. One read per card per day; the queue takes turns at CardTrader's
+  1 request a second, behind the price update.
+- **Kept for a day.** The card is kept as "opened" for 24 hours (new `opened_cards` table: card_id, opened_at; a DB
+  step), so its quote and price aren't pruned at once. After a day it's dropped like any card nobody keeps.
+- **On screen.** While the read waits, the price area says "Checking CardTrader…" and refreshes itself every few
+  seconds (htmx), as scan tiles do; then it shows the price, tagged Listings or Estimated sale. With nothing found
+  it says "No price found" with Search CardTrader. No new buttons.
+- **Limits.** Set not matched on CardTrader, or card number not found: no read, "No price found" at once.
+- Wireframe: [card you don't keep](../specs/wireframes/condition-prices/unkept-card-wireframe.png).
+- Tests: opening queues one read and never waits; a second open the same day doesn't ask again; the price
+  shows after the read; pruned after a day; no read for an unmatched set.
+
 ## Notes
 
 - Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18
