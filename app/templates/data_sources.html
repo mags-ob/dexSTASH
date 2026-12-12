@@ -87,6 +87,7 @@
     {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it under <a href="#keys">API keys</a>.</span>
     {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
     {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
+  <p class="muted ds-sub" id="conditions">Each copy counts at the price for its condition: CardTrader's own, from its listings, when it has one; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. A CardTrader listing over 3 times or under a third of the card's middle listing, compared at Near Mint value, is left out.</p>
   {% if pc.token %}<p class="muted ds-sub" id="pricecharting">PriceCharting: {{ pc.matched }} cards found &middot; {{ pc.priced }} priced, with each price update.</p>{% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
   <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
@@ -159,6 +160,18 @@
     </ul>
   </div>
   {% endif %}
+  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
+  <details class="ds-about" id="how-prices"><summary>How card prices are calculated</summary>
+    <ul class="muted ds-how">
+      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
+      <li><b>CardTrader.</b> Listings far from the rest are left out, then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
+      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
+      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
+      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
+      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
+    </ul>
+    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
+  </details>
   <details class="ds-about"><summary>About</summary>
     <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>

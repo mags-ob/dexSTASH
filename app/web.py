@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
-from . import celebrate, clock, icons, pwa, tile_prices, scanning, settings, sites, spelling, startup, welcome
+from . import celebrate, clock, icons, pwa, release_notes, tile_prices, scanning, settings, sites, spelling, startup, welcome
 from . import (auth, backup, catalog, chinese, jobs, collection, db, display, extras, importer, inventory,
                pictures, prices, scans, spending, sync)
 from .names import Names
@@ -340,6 +340,71 @@ def _store_price(card_id: str) -> None:
         updater.start_sets([row["set_id"]])
 
 
+def ask_cardtrader(card_id: str) -> str | None:
+    """A card nobody keeps, opened with no price to show (#137, 12 Dec): keep it for a day and read its set from
+    CardTrader in the background (a short run, as after an add), at most once a day. The page never waits.
+    Returns 'checking' while that read waits, 'none' when it found nothing or can't run, None for nothing to say."""
+    from . import cardtrader
+    if not cardtrader.token():
+        return None
+    # Mainland Chinese cards (source 'chs') too: they're the ones CardTrader alone prices. Not cards added by hand.
+    card = conn.execute("SELECT c.set_id, s.name FROM cards c JOIN sets s ON s.set_id = c.set_id WHERE c.id = ? "
+                        "AND c.hand_added_by IS NULL", (card_id,)).fetchone()
+    if card is None:
+        return None
+    if conn.execute("SELECT 1 FROM ct_sets WHERE set_id = ? AND expansion_id IS NULL", (card["set_id"],)).fetchone():
+        return "none"  # CardTrader doesn't have this set: nothing to ask
+    opened = conn.execute("SELECT checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
+    if opened is not None:
+        return "none" if opened["checked_at"] else "checking"
+    with db.transaction(conn):
+        conn.execute("INSERT INTO opened_cards (card_id, opened_at) VALUES (?, ?)", (card_id, clock.now()))
+    updater.start_sets([card["set_id"]])
+    opened = conn.execute("SELECT checked_at FROM opened_cards WHERE card_id = ?", (card_id,)).fetchone()
+    return "none" if opened and opened["checked_at"] else "checking"
+
+
+_preview_loads: dict[str, str] = {}  # TCGdex sets being loaded for a preview's CardTrader read: id -> 'loading' or 'failed'
+_preview_lock = threading.Lock()
+
+
+def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
+    """A Find preview of a card whose set isn't loaded, with no price (#137, 12 Dec; her pick): load the set from
+    TCGdex in the background (as adding a card does), then ask_cardtrader() it. The page never waits; once the set
+    is in, the preview opens as the card's page. Returns 'checking', 'none' (the set couldn't be loaded) or None."""
+    from . import cardtrader
+    if not cardtrader.token() or not set_id:
+        return None
+    key = f"{lang}/{set_id}"
+    with _preview_lock:
+        state = _preview_loads.get(key)
+        if state == "failed":
+            return "none"
+        if state == "loading":
+            return "checking"
+        _preview_loads[key] = "loading"
+
+    def run():
+        try:
+            our_card_id = _ensure_card(lang, set_id, card_id)
+            ask_cardtrader(our_card_id)
+            state = None
+        except Exception as e:  # TCGdex didn't answer, or the card isn't in the set
+            log.warning("set %s not loaded for a preview's CardTrader price: %s", set_id, e)
+            state = "failed"
+        with _preview_lock:
+            if state:
+                _preview_loads[key] = state
+            else:
+                _preview_loads.pop(key, None)
+    if updater.inline is not None:  # tests: at once
+        run()
+    else:
+        jobs.thread(run, "cardtrader-preview")
+    with _preview_lock:
+        return "none" if _preview_loads.get(key) == "failed" else "checking"
+
+
 def _price_soon(card_id: str) -> None:
     """A card just kept (a link or price on a card you don't have): a short run for its set, unless it has a TCGplayer
     price already."""
@@ -603,6 +668,7 @@ templates.env.globals["got_waiting"] = celebrate.waiting  # A chased card just a
 templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan tab or buttons when off
 # Data sources' About boxes stay short and link here for the rest.
 templates.env.globals["guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md"
+templates.env.globals["prices_guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/how-prices-work.md"
 # A picture looked up once for a card that has none (scanner container; here when running inline).
 picture_lookups = card_pictures.LookupWorker(
     api_for=lambda lang: api_for(lang),
@@ -900,13 +966,13 @@ def _card_view_extras(request: Request, card, lang: str, card_prices: list[dict]
     real = [v for v in price_map if v in prices.real_variants(card_prices)] or prices.listed(_field(card, "pricing_json"))
     extra = extra or {}
     sources = prices.sources(card_prices, extra, (links or {}).get("tcg_url"))
-    for h in holdings:
-        h["price"] = price_map.get(h["variant"])
-        h["source"] = sources.get(h["variant"])
-        h["counted"] = h["price"] is not None and prices.share(h["condition"]) > 0
+    rows = {r["variant"]: r for r in card_prices}
     chips = {r["variant"]: price_chip(r, extra) for r in card_prices}
-    for h in holdings:
-        h["chip"] = chips.get(h["variant"])
+    for h in holdings:  # each copy at its condition's price (#137)
+        row = rows.get(h["variant"]) or {}
+        h["price"] = prices.copy_price(price_map.get(h["variant"]), h["condition"], row.get("by_condition"))
+        h["source"] = sources.get(h["variant"])
+        h["chip"] = _condition_chip(chips.get(h["variant"]), row, h["condition"])
     held = {h["source"]["label"] for h in holdings if h["price"] is not None}
     variant = inventory.default_variant(offered, real, request.session.get("entry_variant"))
     return {
@@ -917,7 +983,7 @@ def _card_view_extras(request: Request, card, lang: str, card_prices: list[dict]
         "held_source": next(iter(held)) if len(held) == 1 else ("several sources" if held else None),
         **(links or {}),
         "owned_count": sum(h["quantity"] for h in holdings),
-        "owned_value": sum(h["quantity"] * (h["price"] or 0) * prices.share(h["condition"]) for h in holdings),
+        "owned_value": sum(h["quantity"] * (h["price"] or 0) for h in holdings),
         "condition_labels": inventory.CONDITION_LABELS,
     }
 
@@ -936,8 +1002,44 @@ def price_chip(row: dict, extra: dict | None) -> dict:
     out = {"text": f"{name} · {age}" if age else name, "approx": False, "big": _range_text(row)}
     count = len(prices.counted(row))
     if count > 1:
-        out["text"] = f"Average {display.saved(row)} · {count} sources"
+        out["text"] = f"Average {display.saved(row)} · {kinds_text(prices.counted(row))}"
+    elif first.get("estimated"):
+        out["text"] = f"Estimated sale · from {name} listings"
     return out
+
+
+KIND_NAMES = {"sales": ("sales price", "sales prices"), "listings": ("listing", "listings"),
+              "estimated sale": ("estimated sale", "estimated sales"), "your price": ("price you typed", "prices you typed"),
+              "trade price": ("trade price", "trade prices")}
+
+
+def _plural(count: int, word: str, words: str | None = None) -> str:
+    return f"{count} {word if count == 1 else (words or word + 's')}"
+
+
+def kinds_text(sources: list[dict]) -> str:
+    """What a printing's average is made of, for its chip: '1 sales price, 1 listing' (#137)."""
+    counts: dict[str, int] = {}
+    for f in sources:
+        kind = prices.source_kind(f)
+        counts[kind] = counts.get(kind, 0) + 1
+    return ", ".join(_plural(n, *KIND_NAMES.get(k, (k, k))) for k, n in counts.items())
+
+
+def kinds_line(lines: list[dict]) -> str:
+    """The small line under a price in trade review: the kinds of its sources counted, 'sales + listings' (#137)."""
+    return " + ".join(dict.fromkeys(line["kind"] for line in lines if line.get("kind") and not line.get("left_out")))
+
+
+def _condition_chip(chip: dict | None, row: dict, condition: str) -> dict | None:
+    """A copy's chip: the printing's for Near Mint; for another condition, that condition's price, its name first."""
+    part = (row.get("by_condition") or {}).get(condition)
+    if not chip or condition == "NM" or chip.get("approx") or not part:
+        return chip
+    label = inventory.CONDITION_LABELS.get(condition, condition)
+    count = len(prices.counted(row))
+    text = f"{label} · {kinds_text(prices.counted(row))}" if count > 1 else f"{label} · {chip['text']}"
+    return dict(chip, text=text, big=display.saved(dict(part, local_currency=row.get("local_currency")), "source"))
 
 
 def _range_text(row: dict) -> str:
@@ -964,13 +1066,41 @@ def _source_line(row: dict, f: dict, extra: dict, links: dict, card_id: str | No
     elif origin == prices.PRICECHARTING:
         note, url = ("last read" if f.get("basis") == "read" else "typed by you"), (extra or {}).get("pricecharting_url")
     elif origin == prices.CARDTRADER:
-        note = "lowest listing, any condition" if f.get("basis") == "any" else "Near Mint median"
+        if f.get("basis") == "any":
+            note = "lowest listing, any condition"
+        elif f.get("near_mint_from"):  # no Near Mint listing: worked out from a played condition's (5 Dec)
+            label = inventory.CONDITION_LABELS.get(f["near_mint_from"], f["near_mint_from"])
+            note = f"Near Mint from {label} listings"
+        else:  # counts only, never the math (#137): it's in docs/how-prices-work.md
+            note = "Near Mint" + (f", {_plural(f['listings'], 'listing')}" if f.get("listings") else "")
+        if f.get("outliers"):
+            note += f", {f['outliers']} left out"
     if f.get("left_out"):
         note += " · left out, far above the rest"
     url = url or f.get("url")
-    return {"name": prices.source_label(origin), "note": note, "url": url, "left_out": bool(f.get("left_out")),
+    return {"name": prices.source_label(origin), "kind": prices.source_kind(f), "note": note, "url": url,
+            "left_out": bool(f.get("left_out")),
             "amount": display.saved(dict(f, local_currency=row.get("local_currency")), "source"),
             "at": f.get("updated_at")}
+
+
+CONDITION_NOTES = {"share": "{share}% of Near Mint", "mixed": "from listings and {share}% of Near Mint"}
+
+
+def _condition_lines(row: dict) -> list[dict]:
+    """Every price's By condition part: each condition's price, and where it came from (listings, a share of Near
+    Mint, or both)."""
+    out = []
+    for condition, part in (row.get("by_condition") or {}).items():
+        how, listings = part.get("how"), part.get("listings")
+        share = round(prices.CONDITION_SHARE.get(condition, 1) * 100)
+        if how == "listings":
+            note = f"{listings} listing{'' if listings == 1 else 's'}" if listings else "listings"
+        else:
+            note = CONDITION_NOTES.get(how, "").format(share=share)
+        out.append({"condition": condition, "label": inventory.CONDITION_LABELS.get(condition, condition), "note": note,
+                    "amount": display.saved(dict(part, local_currency=row.get("local_currency")), "source")})
+    return out
 
 
 def _price_more(card, card_prices: list[dict], extra: dict, links: dict, shown: str | None) -> dict:
@@ -982,6 +1112,7 @@ def _price_more(card, card_prices: list[dict], extra: dict, links: dict, shown: 
              for r in card_prices}
     lines = {v: ls for v, ls in lines.items() if ls}
     return {"lines": lines, "shown": shown if shown in lines else next(iter(lines), None),
+            "conditions": {r["variant"]: _condition_lines(r) for r in card_prices if r["variant"] in lines},
             "cardtrader": cardtrader.side_line(conn, card_id, shown) if card_id else None,
             "cardtrader_url": cardtrader.card_link(conn, card_id) if card_id else None}
 
@@ -1429,6 +1560,7 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "sprites_ready": themes.counts(conn)["normal"] > 0,
         "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
+        "release_notes": release_notes.for_account(),
     }
 
 

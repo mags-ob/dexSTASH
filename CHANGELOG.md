@@ -2,11 +2,14 @@
 
 Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features raises the minor version and a release with only fixes raises the patch version (before 1.0, each round raised the minor version). On start, a new version backs up the database before changing it; an older version won't start on a database a newer one has changed (see [Updating](docs/updating.md)).
 
+Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
+
 ## Unreleased
 
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
-
-### Added
+### New
+- **Release notes in the app.** Account has a Release notes section with what changed in each version, and after an update Home shows what's new until you close it (#142).
+- **Recent searches on Find** (#120): an empty Find shows your last searches and set pages as tiles above Recently viewed, each with ✕, and Clear all. Only searches that found something are kept, spelt as Find read them.
+- **Spelling help for sets and artists** (#120): a misspelt set or artist, or a set's words in another order, still finds it, and "Did you mean" and the suggestions as you type offer set and artist names too.
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
 - **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
@@ -21,8 +24,6 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Prices fetched while you review a batch show up straight away** in its piles, Batch value and trade totals, instead of only after a reload (#62).
 - **The header is sharp again in the iPhone Home Screen app on iOS 26 and later.** Dark now uses the normal status bar, as Light does. To pick this up, delete the Home Screen icon and add it again (#140).
 - **Find doesn't flood TCGdex.** A rarity or kind filter looks up at most 96 cards that aren't stored here, with the page's short wait, and a slow TCGdex can't hold the page for minutes. When TCGdex can't be reached, Find says so plainly, with the detail in the Activity log (#123).
-- **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
-- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
 - **A price typed for a scanned card shows on its tile and in the batch or trade total straight away**, and a Chinese card on a scan shows its CardTrader price before you add it (#123).
 - **A backup is made before Clear collection and before an import that removes cards or lowers quantities**, and only an admin can remove cards with an import (#123).
 - **Wrong current passwords on Account count towards the sign-in lockout**, and one request takes at most 50 photos; batches stay unlimited (#123).
@@ -37,10 +38,26 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Shared binders follow the visitor's light or dark setting**, their buttons pass contrast, and a shared card opened in its own tab looks right (#124).
 - **Shorter words** on Value, Import, the scanning-off notice and Data sources' About boxes, which link to a new [Data sources guide](docs/data-sources.md); the Activity log says "Web server" instead of "uvicorn.error" (#124).
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
-- **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
 ### Changed
+- **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
+- **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
+- **CardTrader's price favours the cheapest listings.** Each condition's price is an average where the cheapest listings count most, so one pricey listing no longer pulls it up. TCGplayer, whose price comes from sales, counts twice in the average (#137).
+- **Cards with only played copies for sale get a CardTrader price.** When CardTrader's cheapest listings have no Near Mint copy (common for Japanese cards), Near Mint is worked out from the best played condition's listings (#137).
+- **Cards you don't own get a CardTrader price too.** Open a card nobody keeps that has no price (often a Chinese one) and it says "Checking CardTrader…", then shows the price a few seconds later. It's kept for a day (#137).
+- **Data sources explains how card prices are worked out.** Under Prices, "How card prices are calculated" sums up sales and listings, CardTrader, estimated sales, the average and conditions in plain words, with a link to the full explanation (#137).
+- **Estimated sale for cards with no sales price.** CardTrader's listings sit above what cards sell for, so for cards TCGplayer doesn't price (most Chinese ones) its price is lowered by the usual gap and shown as an estimated sale (#137).
+- **Every price says what it is:** Sales, Listings or Estimated sale, on the card page, Find and trades. The average says what it's made of, such as "1 sales price, 1 listing". How it's all worked out is in [How prices are worked out](docs/how-prices-work.md) (#137).
+- **CardTrader leaves out listings far from the rest**: over 3 times or under a third of the card's middle listing, each compared at its Near Mint value so cheap played copies don't push out Near Mint ones. A Chinese card with a $12,235 listing beside a $15.55 one no longer shows about $6,000 (#137).
+
+### Technical
+**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login) (an older version won't start on the database afterwards). Another step keeps a price for each condition, and a background task works it out for every card. A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+
+- **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
+- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
+- **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
+- **Release notes are written for collectors first**, with a Technical part like this one, and are reviewed with each release (#143).
 
 ## 1.0.0
 

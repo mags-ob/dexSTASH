@@ -19,9 +19,19 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      The market price is the price; TCGplayer's low and mid are kept with it.
    - **TCGplayer through TCGdex**: only for the printings TCGCSV has no price for (Poké Ball and Master Ball
      printings among them). TCGCSV's own prices are never replaced by TCGdex's.
-   - **CardTrader** (the host's token): the median of Near Mint (or Mint) listings in the card's language,
-     graded and sealed listings left out. A listing that doesn't say its language is left out and counted. A
-     printing with no Near Mint listing gets no CardTrader price. Poké Ball, Master Ball and mainland Chinese
+   - **CardTrader** (the host's token): the ranked average of Near Mint (or Mint) listings in the card's language
+     (cheapest first, the cheapest of n weighing n and the dearest 1), graded and sealed listings left out, and
+     the ranked average of each other condition's listings (Slightly Played is
+     Lightly Played, Played is Heavily Played, Poor is Damaged). First, listings over 3 times or under a third of
+     the card's middle listing (any condition, each at its Near Mint value, its price over its condition share; the
+     lower middle one for an even count) are left out and counted.
+     A listing that doesn't say its language or condition is left out and counted. With no Near Mint listing,
+     Near Mint is the best played condition's price over its condition share (Lightly Played $8 at 80% gives $10),
+     and Every price says "Near Mint from Lightly Played listings". Listings are asking prices, so each price update learns the **listing
+     margin**: how far CardTrader sits above TCGplayer (the median over every printing both price, from at least
+     20), kept between half and no change. A printing with no sales price (no TCGplayer or PriceCharting price)
+     counts CardTrader's price and condition prices lowered by the margin, as an **estimated sale**; elsewhere
+     CardTrader counts as listed. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
    - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. A card's product
      is matched weekly by English name, set and number, and only when exactly one product fits each printing.
@@ -40,7 +50,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 
 6. `prices.resolve` is the only place a shown price is worked out. For each printing it takes one price from
    each source that has one and stores, in `prices`:
-   - the **price**: the average of the sources counted, used by tiles, sorting, set values, the stash's worth
+   - the **price**: the average of the sources counted, TCGplayer counting twice (its price comes from sales; #137), used by tiles, sorting, set values, the stash's worth
      and history;
    - the **range**: the lowest and highest of them;
    - the **sources**: each one's price, when it was updated, and what it was converted from.
@@ -51,10 +61,20 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
    card received in a trade at a price added there, #62) is the printing's price only while nothing else prices
    it; once any source or typed price has one, the regular price takes over. The card page's Modify price lists
    it with Remove.
+8a. Each source's price is tagged with what it is (#137): **Sales** (TCGplayer, PriceCharting), **Listings**
+   (CardTrader), **Estimated sale** (CardTrader with no sales price), **Your price** or **Trade price**. Every
+   price, the scan and trade reviews show the tag; CardTrader's note gives counts only ("Near Mint, 5 listings,
+   1 left out"). The chip under an average names the kinds ("Average $145.26 · 1 sales price, 1 listing"), and
+   trade review shows a small line under each price ("sales + listings"). The math is never on screen; it's in
+   [How prices are worked out](../how-prices-work.md).
 9. A printing you have or chase with no price of its own borrows the closest printing's (for Normal: Reverse
    Holo, then Holo; for Master Ball: Poké Ball, then Reverse Holo, and so on). It's shown marked "≈ another
    printing" and counts in the stash's worth. Printings nobody has or chases don't borrow.
-10. Every condition counts at the full price in the stash's worth, except Damaged, which counts at nothing.
+10. Each copy counts at its printing's price for its condition, in the stash's worth, set values, Home and My
+    Stash. For each source, its own price for that condition (CardTrader's) or its Near Mint price times the
+    condition share (Lightly Played 80%, Moderately Played 60%, Heavily Played 30%, Damaged 25%); the condition's
+    price is their average. The card page shows your copy's condition price, and Every price lists each
+    condition with where it came from, under "By condition, average of sources".
 
 ### Currency
 
@@ -71,11 +91,19 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 ### Which cards keep prices
 
 15. Stored prices are kept for cards someone has, single-card chases, cards of Pokémon you follow, cards
-    with a typed price or link, and a scanned photo's matched card while it waits in scan review. Other cards'
+    with a typed price or link, a scanned photo's matched card while it waits in scan review, and a card someone
+    opened in the last day (see 16). Other cards'
     stored prices are removed after each full run.
 16. A page never fetches a price. A card nobody keeps shows TCGCSV's price from the last read of its set (its
     own product, in that printing), else TCGdex's stored TCGplayer price, else "Not priced yet", and its set is
     read in the background for the next visit.
+16a. A card nobody keeps that has no price to show (often a Chinese card) is kept for a day when opened, and its
+    set is read in the background (a short run, 21), at most once a day; the page never waits. Its price box says
+    "Checking CardTrader…" and refreshes itself every 4 seconds until the read has run, then shows the price, or "No
+    price found". A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
+    Opening any Find preview loads its set from TCGdex in the background (as adding a card does; nothing goes in your
+    stash), then does the same, so the card opens as its own page from then on. A price already shown (TCGplayer's,
+    from the set's file) stays meanwhile, with no "Checking" line; CardTrader joins it on the next visit.
 17. A grid tile shows the same price as the card's page: the first printing you have with a price, else the
     first priced printing in TCGplayer's order.
 
@@ -127,6 +155,8 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 31. Data sources shows how many printings you have or chase each source prices, and how many have no price
     or a stale one (no downloaded price newer than 7 days, a setting). The stash warns when no TCGplayer price
     changed for 3 days while runs kept going.
+32. Data sources › Prices has "How card prices are calculated", a closed section that sums up the pricing
+    model in plain words (no equations) and links to [how prices work](../how-prices-work.md).
 
 ## Rules and limits
 

@@ -14,6 +14,7 @@ GET /account/pokemon-choices pokemon_choices
 GET /themes/palette/{species_id} theme_palette
 GET /review review_page
 POST /prices/refresh refresh_prices
+POST /release-notes/seen release_notes_seen
 GET /prices/status prices_status
 POST /sets add_set
 POST /sets/{set_id}/remove remove_set
@@ -41,6 +42,8 @@ GET /search search_view
 GET /search/more search_more
 GET /search/prices search_prices
 GET /search/suggest search_suggest
+POST /search/recent/remove search_recent_remove
+POST /search/recent/clear search_recent_clear
 POST /search/saved search_save
 POST /search/saved/rename search_saved_rename
 POST /search/saved/delete search_saved_delete

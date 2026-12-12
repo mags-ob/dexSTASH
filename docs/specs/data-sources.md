@@ -76,8 +76,9 @@ each site's terms. A new source, or a new use of an old one, starts here.
       followed Pokémon, new sprites, missing pictures; the nightly update runs it too, before prices), card sets and languages, Pokémon data (names, sprites,
       descriptions).
     - **Prices**: Update prices, the nightly update, rebuilding downloaded data, sets not matched on TCGCSV or CardTrader (with a way to
-      pick the match), sets with no price source, how many printings each source prices, the latest full
-      run (older ones on Older price updates, the last 30),
+      pick the match), sets with no price source, how many printings each source prices, the condition
+      shares and CardTrader's outlier rule, the latest full run (with CardTrader listings left out as outliers or
+      with no condition counted) (older ones on Older price updates, the last 30),
       price history settings, and API keys.
     - **Pictures & scanning**: the site switches, picture counts, and the scanner.
     - **Settings**: time zone, currency, the eBay site for links, when a price counts as stale, which names
