@@ -52,7 +52,7 @@ design: the name, look and rules aren't taken from any other grid game.
 - Pages: `GET /grid`, `GET /grid/search` (the pick sheet's results), `POST /grid/answer`, `POST /account/dexgrid`.
 - Code: `app/grid.py` (rules, the day's grid, points, stats), `app/routes/grid.py`, `grid.html`,
   `_grid_results.html`, `_grid_message.html`, `css/grid.css`, `js/grid.js`.
-- Tables (database step 24): `grid_days` (the day's rules), `grid_answers` (each login's answers and points),
+- Tables (database step 28): `grid_days` (the day's rules), `grid_answers` (each login's answers and points),
   `grid_plays` (each login's day: guesses, points, when solved). The switch is `app_meta` key `dexgrid`.
 - Depends on [data-sources.md](data-sources.md) (PokéAPI) and the card catalog ([sets-and-search.md](sets-and-search.md)).
 

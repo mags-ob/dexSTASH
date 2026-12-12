@@ -57,9 +57,10 @@ Pokémon); catch rate (overlaps the legendary rule).
 - `app/routes/grid.py` (new), `app/templates/grid.html` + `_grid_pick.html`, `app/static/css/grid.css`,
   `app/static/js/grid.js` (only if htmx can't do the sheet).
 - `app/routes/home.py`, `home.html`: the tile. `app/routes/account.py`, account template: the switch.
-- `app/db.py`: step 24 adds `grid_days` (day, rules), `grid_answers` (user, day, square, dex id, points, new),
-  `grid_plays` (user, day, guesses, solved at, points). The switch is `app_meta` key `dexgrid`. Step 24 is also
-  used by the combined pull request #149 (steps 24 to 26); whichever merges second renumbers its steps.
+- `app/db.py`: step 28 adds `grid_days` (day, rules), `grid_answers` (user, day, square, dex id, points, new),
+  `grid_plays` (user, day, guesses, solved at, points). The switch is `app_meta` key `dexgrid`. Steps 24 to 27 are
+  the combined pull request's (#149), so this one must merge after it; if #149 adds more steps, renumber this one
+  to follow them.
 - `docs/specs/dexgrid.md` (new), `docs/specs/overview.md`, `docs/concepts.md` (dexGRID, Rule, Square, Streak),
   `docs/product.md` (a new "Could" outcome), `CHANGELOG.md`.
 
