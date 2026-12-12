@@ -347,8 +347,9 @@ def ask_cardtrader(card_id: str) -> str | None:
     from . import cardtrader
     if not cardtrader.token():
         return None
+    # Mainland Chinese cards (source 'chs') too: they're the ones CardTrader alone prices. Not cards added by hand.
     card = conn.execute("SELECT c.set_id, s.name FROM cards c JOIN sets s ON s.set_id = c.set_id WHERE c.id = ? "
-                        "AND c.hand_added_by IS NULL AND c.source IS NULL", (card_id,)).fetchone()
+                        "AND c.hand_added_by IS NULL", (card_id,)).fetchone()
     if card is None:
         return None
     if conn.execute("SELECT 1 FROM ct_sets WHERE set_id = ? AND expansion_id IS NULL", (card["set_id"],)).fetchone():

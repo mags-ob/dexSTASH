@@ -232,6 +232,7 @@ def test_opening_a_card_nobody_keeps_reads_cardtrader_once_a_day(client, monkeyp
     main.conn.execute("DELETE FROM prices")
     get = FakeCardTrader()
     _fake_cardtrader(monkeypatch, get)
+    main.conn.execute("UPDATE cards SET source = 'chs' WHERE id = 't1-2'")  # as a mainland Chinese card is (12 Dec)
     page = client.get("/cards/t1-2").text  # Ivysaur, not kept: Lightly Played $3.00 is its only Near Mint guide
     assert "Near Mint from Lightly Played listings" in page and "Checking CardTrader" not in page
     assert main.conn.execute("SELECT checked_at IS NOT NULL FROM opened_cards WHERE card_id = 't1-2'").fetchone()[0]
