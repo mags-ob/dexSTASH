@@ -101,8 +101,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
     set is read in the background (a short run, 21), at most once a day; the page never waits. Its price box says
     "Checking CardTrader…" and refreshes itself every 4 seconds until the read has run, then shows the price, or "No
     price found". A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
-    A Find preview of a card whose set isn't loaded loads that set from TCGdex in the background first (as adding a
-    card does; nothing goes in your stash), then does the same; the preview then opens as the card's page.
+    Opening any Find preview loads its set from TCGdex in the background (as adding a card does; nothing goes in your
+    stash), then does the same, so the card opens as its own page from then on. A price already shown (TCGplayer's,
+    from the set's file) stays meanwhile, with no "Checking" line; CardTrader joins it on the next visit.
 17. A grid tile shows the same price as the card's page: the first printing you have with a price, else the
     first priced printing in TCGplayer's order.
 

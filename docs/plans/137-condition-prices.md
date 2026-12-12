@@ -159,8 +159,8 @@ waiting), so a Chinese card opened from Find shows nothing.
   through `sites.client()`, never during the page load. One read per card per day; the queue takes turns at
   CardTrader's 1 request a second, behind the price update. Built 12 Dec as a set run rather than one blueprint
   request: it reuses the matching, blueprints and outlier rule as they are.
-- **Previews (12 Dec, her pick).** A Find preview of a set that isn't loaded can't be matched (CardTrader needs the
-  stored card), so with no price the preview loads the set from TCGdex in the background (`_ensure_card`, as adding
+- **Previews (12 Dec, her picks).** A Find preview of a set that isn't loaded can't be matched (CardTrader needs the
+  stored card), so every preview opened (her second pick: not only ones with no price) loads the set from TCGdex in the background (`_ensure_card`, as adding
   does; nothing goes in the stash), then asks CardTrader. Shown as "Checking CardTrader…"; the poll follows the
   preview's redirect to the card page once the set is in. A set TCGdex can't give: "No price found".
 - **Kept for a day.** The card is kept as "opened" for 24 hours (new `opened_cards` table: card_id, opened_at; a DB

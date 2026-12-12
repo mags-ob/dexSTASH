@@ -58,10 +58,10 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         raise HTTPException(404)
     card_prices, pricing = _prices_for(card_id, card)  # not kept: TCGCSV's stored price, never a live one
     cardtrader_check = None
-    if not card_prices:  # #137: nothing to show; CardTrader is read in the background, then the price fills in
+    if not prices.card_prices(conn, card_id):  # #137: a card nobody keeps: CardTrader is read in the background
         cardtrader_check = web.ask_cardtrader(card_id)
         card_prices, pricing = _prices_for(card_id, card)  # a read that ran at once (tests) has priced it already
-        if card_prices:
+        if card_prices:  # TCGplayer's price from the set's file shows meanwhile; CardTrader joins it next visit
             cardtrader_check = None
     recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
     extra = extras.get(conn, card_id)

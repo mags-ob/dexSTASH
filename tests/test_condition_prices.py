@@ -289,3 +289,14 @@ def test_a_preview_with_no_price_loads_its_set_then_reads_cardtrader(client, mon
     page = client.get("/preview/en/new-1").text
     assert "No price found" in page and "Checking CardTrader" not in page
     web._preview_loads.clear()
+
+
+def test_a_preview_with_a_price_stores_its_set_too(client, monkeypatch):
+    from app import web
+    from test_app import FakeDetailAPI
+    monkeypatch.setattr(web, "api", FakeDetailAPI())
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    # TCGdex's TCGplayer price shows, and the set is stored anyway (her pick, 12 Dec): it opens as a card page.
+    assert client.get("/preview/en/old-1", follow_redirects=False).headers["location"] == "/cards/old-1?from=find"
+    web._preview_loads.clear()

@@ -883,11 +883,13 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         log.warning("couldn't load card %s from TCGdex: %s", card_id, e)
         raise HTTPException(502, "Couldn't load this card from TCGdex. Try again in a minute.")
     card_prices, pricing = _prices_for(our_card_id, card, card["detail"])
-    cardtrader_check = None
-    if not card_prices:  # #137: load the set in the background, then CardTrader prices it (the page never waits)
-        cardtrader_check = web.ask_cardtrader_preview(lang, card["set_id"], card_id)
-        if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone():  # loaded at once (tests)
-            return RedirectResponse(f"/cards/{our_card_id}?from=find", status_code=303)
+    # #137 (12 Dec, her pick): every card opened has its set stored in the background, then CardTrader is read for
+    # it, so it becomes a card page with full prices. The page never waits; a price already here shows meanwhile.
+    cardtrader_check = web.ask_cardtrader_preview(lang, card["set_id"], card_id)
+    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone():  # loaded at once (tests)
+        return RedirectResponse(f"/cards/{our_card_id}?from=find", status_code=303)
+    if card_prices:
+        cardtrader_check = None
     recent.record(conn, user["id"], our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
     links = _links(card, lang, pricing, None, our_card_id)
     flags = {"has_normal": "normal", "has_reverse": "reverse", "has_holo": "holo", "has_first_ed": "firstEdition"}
