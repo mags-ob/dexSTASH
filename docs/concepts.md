@@ -32,6 +32,19 @@ TCGplayer's scale: Near Mint, Lightly Played, Moderately Played, Heavily Played,
 A card, or all cards of a followed Pokémon or artist, the household is looking for. A chase is for the whole
 card, any printing. ([chases.md](specs/chases.md))
 
+**dexGRID**
+The daily Pokémon puzzle on Home: a 3×3 grid, the same for every login on a day, that each login fills on its
+own. ([dexgrid.md](specs/dexgrid.md))
+
+**Rule** (dexGRID)
+What a row or column of a dexGRID asks for, such as Fire type, Gen 4 or Doesn't evolve. ([dexgrid.md](specs/dexgrid.md))
+
+**Square** (dexGRID)
+Where a row and a column of a dexGRID meet; it takes one Pokémon that fits both rules. ([dexgrid.md](specs/dexgrid.md))
+
+**Streak** (dexGRID)
+Days in a row a login has solved the day's grid. ([dexgrid.md](specs/dexgrid.md))
+
 **Art**
 One picture of a Pokémon or by an artist, across every language and set it was printed in: cards with the same
 illustrator and the same illustration (matched on the picture without its frame and text), plus hand fixes. A

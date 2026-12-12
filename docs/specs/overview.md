@@ -57,6 +57,7 @@ A spec is written from the code the first time an issue touches that part, so so
 | Chases | capability | [chases.md](chases.md) |
 | Sets and search | capability | [sets-and-search.md](sets-and-search.md) |
 | Sharing | capability | [sharing.md](sharing.md) |
+| dexGRID, the daily Pokémon puzzle | capability | [dexgrid.md](dexgrid.md) |
 | Accounts and first start | capability | `accounts-and-setup.md` (not written yet) |
 | Data model and database steps | technical | `data-model.md` (not written yet) |
 | Data sources and their terms | technical | [data-sources.md](data-sources.md) |

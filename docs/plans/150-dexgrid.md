@@ -17,8 +17,8 @@
 
 **Rules** (each row and column gets one). First set, all from PokéAPI's files:
 
-- Type (18), generation (1 to 9), "doesn't evolve", "first of three stages", "fully evolved", legendary or
-  mythical, colour (10).
+- Type (18), generation (1 to 9), Doesn't evolve, First stage, Final stage, Legendary or Mythical, Two types,
+  Pokédex colour (10).
 - Two rules of the same kind that can't overlap (two generations) are never paired in one row and column.
 
 **The day's grid.** Made the first time anyone opens dexGRID that day (day in the app's time zone), seeded by the
@@ -57,8 +57,9 @@ Pokémon); catch rate (overlaps the legendary rule).
 - `app/routes/grid.py` (new), `app/templates/grid.html` + `_grid_pick.html`, `app/static/css/grid.css`,
   `app/static/js/grid.js` (only if htmx can't do the sheet).
 - `app/routes/home.py`, `home.html`: the tile. `app/routes/account.py`, account template: the switch.
-- `app/db.py`: a new step adding `grid_days` (day, rules), `grid_answers` (user, day, square, dex id, points),
-  `grid_plays` (user, day, guesses, solved at, points) and the setting in the shared settings row.
+- `app/db.py`: step 24 adds `grid_days` (day, rules), `grid_answers` (user, day, square, dex id, points, new),
+  `grid_plays` (user, day, guesses, solved at, points). The switch is `app_meta` key `dexgrid`. Step 24 is also
+  used by the combined pull request #149 (steps 24 to 26); whichever merges second renumbers its steps.
 - `docs/specs/dexgrid.md` (new), `docs/specs/overview.md`, `docs/concepts.md` (dexGRID, Rule, Square, Streak),
   `docs/product.md` (a new "Could" outcome), `CHANGELOG.md`.
 
@@ -73,3 +74,9 @@ not answers (AC9); switch off hides tile and page (AC10).
 
 [Phone width](../specs/wireframes/dexgrid/proposed.png): Home tile, today's grid, the pick sheet, solved with
 stats and the switch.
+
+## Notes
+
+- Built 12 Dec. Home's PokéDoku link was removed at the maintainer's ask (thread, 12 Dec) and the tile took its
+  place; `tests/test_round24.py` now checks the link is gone.
+- Checked against PokéAPI's real files: 1025 Pokémon, 42 rules, a grid is found in well under a second.

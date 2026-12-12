@@ -4,9 +4,10 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 ## Unreleased
 
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites, trade prices, when each batch was last changed and dexGRID's tables (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 ### Added
+- **dexGRID, a daily Pokémon puzzle on Home** (#150). Each row and column has a rule, like Fire type, Gen 4 or Doesn't evolve; fill each square with a Pokémon that fits both. Everyone gets the same grid each day and plays alone. Guesses are free, a Pokémon with fewer cards than the square's other answers scores more, and one you've never used before scores extra. You get a streak and stats, and you can see who else has finished today. An admin can turn it off in Account. It replaces Home's PokéDoku link.
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
 - **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.

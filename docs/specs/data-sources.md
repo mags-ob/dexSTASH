@@ -67,7 +67,8 @@ each site's terms. A new source, or a new use of an old one, starts here.
 
 14. These are only links that open in the person's browser; nothing is read from them: TCGplayer product
     and search pages, PriceCharting search, CardTrader card and search pages, Cardmarket search, eBay search
-    (the eBay site is a setting), PokéDoku, and any link someone pastes on a card.
+    (the eBay site is a setting), and any link someone pastes on a card. (Home's PokéDoku link was removed
+    in #150; dexGRID took its place.)
 
 ### The Data sources page
 
