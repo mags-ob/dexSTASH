@@ -155,6 +155,8 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 31. Data sources shows how many printings you have or chase each source prices, and how many have no price
     or a stale one (no downloaded price newer than 7 days, a setting). The stash warns when no TCGplayer price
     changed for 3 days while runs kept going.
+32. Data sources › Prices has "How card prices are calculated", a closed section that sums up the pricing
+    model in plain words (no equations) and links to [how prices work](../how-prices-work.md).
 
 ## Rules and limits
 

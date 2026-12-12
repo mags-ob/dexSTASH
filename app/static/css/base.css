@@ -771,6 +771,8 @@
     .ds-about { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
     .ds-about summary { cursor:pointer; color:var(--muted); font-size:13px; }
     .ds-about p { font-size:13px; margin:8px 0 0; }
+    .ds-about .ds-how { font-size:13px; margin:8px 0 0; padding-left:18px; } /* How card prices are calculated (#137) */
+    .ds-how li { margin-bottom:4px; }
     .ds-more { position:relative; }
     .ds-more summary { list-style:none; cursor:pointer; padding:6px 10px; border-radius:12px; color:var(--muted); }
     .ds-more summary::-webkit-details-marker { display:none; }

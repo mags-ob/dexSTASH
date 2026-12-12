@@ -173,6 +173,13 @@ waiting), so a Chinese card opened from Find shows nothing.
 - Tests: opening queues one read and never waits; a second open the same day doesn't ask again; the price
   shows after the read; pruned after a day; no read for an unmatched set.
 
+## Added 12 Dec: explainer on Data sources
+
+- Her ask: Data sources › Prices explains how card prices are calculated. A closed "How card prices are
+  calculated" section above About, six short plain-language points (no equations), and a link to
+  docs/how-prices-work.md for the full version.
+- Test: the section and link show on Data sources.
+
 ## Notes
 
 - Built 4 Dec 2026. A condition's price is stored to the cent, so a copy counts at the amount shown (a $0.18

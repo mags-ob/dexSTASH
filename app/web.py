@@ -668,6 +668,7 @@ templates.env.globals["got_waiting"] = celebrate.waiting  # A chased card just a
 templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan tab or buttons when off
 # Data sources' About boxes stay short and link here for the rest.
 templates.env.globals["guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md"
+templates.env.globals["prices_guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/how-prices-work.md"
 # A picture looked up once for a card that has none (scanner container; here when running inline).
 picture_lookups = card_pictures.LookupWorker(
     api_for=lambda lang: api_for(lang),

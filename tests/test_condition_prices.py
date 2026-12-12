@@ -300,3 +300,10 @@ def test_a_preview_with_a_price_stores_its_set_too(client, monkeypatch):
     # TCGdex's TCGplayer price shows, and the set is stored anyway (her pick, 12 Dec): it opens as a card page.
     assert client.get("/preview/en/old-1", follow_redirects=False).headers["location"] == "/cards/old-1?from=find"
     web._preview_loads.clear()
+
+
+def test_data_sources_explains_how_card_prices_are_calculated(client):
+    _setup_with_set(client)
+    page = client.get("/account/data").text
+    assert "How card prices are calculated" in page and "the cheapest listings count most" in page
+    assert "docs/how-prices-work.md" in page
