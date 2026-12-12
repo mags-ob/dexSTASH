@@ -687,11 +687,41 @@ def _step_23(conn) -> None:
                      END""")
 
 
+GRID_TABLES = ("""CREATE TABLE IF NOT EXISTS grid_days (
+    day     TEXT PRIMARY KEY,               -- the app's own date, 2026-12-12
+    rules   TEXT NOT NULL,                  -- JSON: three row rules then three column rules (grid.py)
+    made_at TEXT NOT NULL
+)""", """CREATE TABLE IF NOT EXISTS grid_answers (
+    user_id INTEGER NOT NULL,               -- the login (users.id), not the collection
+    day     TEXT NOT NULL,
+    square  INTEGER NOT NULL,               -- 0 to 8, row by row
+    dex_id  INTEGER NOT NULL,
+    points  INTEGER NOT NULL,
+    new     INTEGER NOT NULL DEFAULT 0,     -- the first time this login used that Pokémon
+    at      TEXT NOT NULL,
+    PRIMARY KEY (user_id, day, square)
+)""", """CREATE TABLE IF NOT EXISTS grid_plays (
+    user_id   INTEGER NOT NULL,
+    day       TEXT NOT NULL,
+    guesses   INTEGER NOT NULL DEFAULT 0,   -- right and wrong
+    points    INTEGER NOT NULL DEFAULT 0,
+    solved_at TEXT,                         -- when the ninth square was filled
+    PRIMARY KEY (user_id, day)
+)""")
+
+
+def _step_24(conn) -> None:
+    """dexGRID (#150): the day's grid, each login's answers and each login's day (guesses, points, solved)."""
+    for table in GRID_TABLES:
+        conn.execute(table)
+    conn.execute("CREATE INDEX IF NOT EXISTS grid_answers_by_pokemon ON grid_answers(user_id, dex_id)")
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
-               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23)]
-LATEST = 23
+               (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23), (24, _step_24)]
+LATEST = 24
 
 
 def init(conn: sqlite3.Connection) -> None:

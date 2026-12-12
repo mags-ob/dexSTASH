@@ -257,3 +257,7 @@ GET /t/{token}/review trade_guest_review_start
 GET /t/{token}/pile/{pile} trade_guest_pile
 POST /t/{token}/photos/remove trade_guest_photo_remove
 POST /t/{token}/item/{scan_id}/price trade_guest_price
+GET /grid grid_page
+GET /grid/search grid_search
+POST /grid/answer grid_answer
+POST /account/dexgrid account_dexgrid

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back_to, x_close %}
+{% block title %}dexGRID · {{ app_name }}{% endblock %}
+{% block heading %}dexGRID{% endblock %}
+{% block back %}{{ back_to("/", "Home") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/grid.css") }}">
+{% if waiting %}
+<section class="panel" role="status">
+  <p style="margin-top:0"><b>Getting the Pokémon list.</b> dexGRID uses the same Pokédex files as Describe a Pokémon. They download once, in the background.</p>
+  <button type="button" class="quiet" data-reload>Try again</button>
+</section>
+{% else %}
+<p class="muted dg-day">{{ today | long_date }} &middot; a new grid at midnight</p>
+<div class="dg-stats">
+  <div><b>{{ g.filled }}/9</b><span>filled</span></div>
+  <div><b>{{ g.points }}</b><span>points</span></div>
+  <div><b>{{ stats.streak }}</b><span>day streak</span></div>
+</div>
+{% if message %}<p class="dg-note" role="status">{{ message }}</p>{% endif %}
+<div class="dg-grid" role="grid" aria-label="Today's grid">
+  <div aria-hidden="true"></div>
+  {% for c in range(3) %}<div class="dg-rule dg-col" role="columnheader">{{ g.labels[3 + c] }}</div>{% endfor %}
+  {% for r in range(3) %}
+  <div class="dg-rule dg-row" role="rowheader">{{ g.labels[r] }}</div>
+  {% for c in range(3) %}{% set s = squares[r * 3 + c] %}
+  {% if s.dex %}
+  <a class="dg-sq done" role="gridcell" href="/pokemon/{{ s.dex }}" aria-label="{{ s.name }}, {{ s.points }} points{% if s.new %}, new to you{% endif %}">
+    <span class="dg-pts">+{{ s.points }}</span>
+    {% if s.sprite %}<img src="{{ s.sprite }}" alt="" width="48" height="48">{% else %}<span class="dg-num">#{{ "%03d" % s.dex }}</span>{% endif %}
+    <span class="dg-nm">{{ s.name }}</span></a>
+  {% else %}
+  <button type="button" class="dg-sq" role="gridcell" data-show="dg-pick" data-square="{{ s.i }}"
+          data-rules="{{ s.row }} · {{ s.column }}" aria-label="Pick a Pokémon that is {{ s.row }} and {{ s.column }}">+</button>
+  {% endif %}
+  {% endfor %}{% endfor %}
+</div>
+{% if g.solved %}<p class="dg-solved"><b>Solved!</b> {{ g.points }} points in {{ g.guesses }} guess{{ "es" if g.guesses != 1 }}.</p>{% endif %}
+{% if not g.counts_ready %}<p class="muted" style="font-size:13px">The card catalog isn't built yet, so every right answer scores {{ no_counts }} for now. Rarer picks score more once it is.</p>{% endif %}
+
+<section class="panel dg-who" aria-label="Who finished today">
+  <h2>Finished today</h2>
+  {% if g.solved %}<p><span class="avatar">{{ user.username[:1] }}</span> You &middot; {{ g.points }} points</p>{% endif %}
+  {% for o in others %}
+  <p{% if o.points is none %} class="muted"{% endif %}><span class="avatar">{{ o.username[:1] }}</span> {{ o.username }} &middot; {{ "%d points" % o.points if o.points is not none else "not yet" }}</p>
+  {% endfor %}
+  {% if not others and not g.solved %}<p class="muted">Nobody yet.</p>{% endif %}
+</section>
+
+<section class="panel dg-me" aria-label="Your stats">
+  <h2>Your dexGRID</h2>
+  <div class="dg-stats">
+    <div><b>{{ stats.streak }}</b><span>streak</span></div>
+    <div><b>{{ stats.best }}</b><span>best</span></div>
+    <div><b>{{ stats.played }}</b><span>played</span></div>
+    <div><b>{{ stats.average }}</b><span>average</span></div>
+  </div>
+  <p class="muted" style="font-size:13px;margin-bottom:0">Pick a Pokémon that fits its row and its column. Guesses are free. A Pokémon with fewer cards than the square's other answers scores more, and one you've never used before gets {{ bonus }} extra.</p>
+</section>
+
+<dialog class="sheet" id="dg-pick" aria-labelledby="dg-pick-h" data-backdrop-close>
+  <div class="sheet-head"><h2 id="dg-pick-h" data-dg-rules>Pick a Pokémon</h2>{{ x_close("this.closest('dialog').close()") }}</div>
+  <div class="sheet-body">
+    <p class="muted" style="margin:0">Guesses are free. Each Pokémon once per grid.</p>
+    <input type="hidden" name="square" value="0" data-dg-square>
+    <label class="sbox">{{ icon("search", 20) }}<input type="search" name="q" placeholder="Pokémon name or number" aria-label="Search Pokémon"
+      autocomplete="off" enterkeyhint="search" {{ no_correct }}
+      hx-get="/grid/search" hx-trigger="input changed delay:150ms, search" hx-target="#dg-results" hx-include="[data-dg-square]"></label>
+    <div id="dg-msg" aria-live="polite"></div>
+    <div id="dg-results" class="dg-results"></div>
+  </div>
+</dialog>
+<script src="{{ asset("js/grid.js") }}"></script>
+{% endif %}
+{% endblock %}

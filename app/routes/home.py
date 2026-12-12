@@ -6,6 +6,7 @@ from .. import pwa
 from .. import db, home as home_page, prices
 from .. import value as worth, display, facts, themes, welcome
 from ..tcgdex import LANGUAGES
+from . import grid as grid_pages
 from .. import web
 from ..web import (_Route, _account_page, _en_name, _sprite, _sprite_for, conn, current_user, log, templates, updater)
 
@@ -21,7 +22,7 @@ def home(request: Request, user=Depends(current_user)):
         "movers": home_page.movers(conn, collection_id),
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),
         "prices_updated": prices.last_updated(conn), "updating": updater.running, "update_result": updater.last_result, "update_failed": updater.last_failed,
-        "home_theme": theme, "fact": _fact(theme), "pokedoku": home_page.POKEDOKU_URL,
+        "home_theme": theme, "fact": _fact(theme), "dexgrid": grid_pages.home_tile(user),
         "getting_started": _getting_started(user),
     })
 

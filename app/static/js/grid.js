@@ -1,0 +1,13 @@
+// dexGRID: tapping an empty square tells the pick sheet which square it is filling, and starts its search afresh.
+document.addEventListener("click", e => {
+  const sq = e.target.closest("[data-square]");
+  if (!sq) return;
+  const sheet = document.getElementById("dg-pick");
+  sheet.querySelector("[data-dg-square]").value = sq.dataset.square;
+  sheet.querySelector("[data-dg-rules]").textContent = sq.dataset.rules;
+  sheet.querySelector("#dg-msg").textContent = "";
+  sheet.querySelector("#dg-results").textContent = "";
+  const q = sheet.querySelector("input[name=q]");
+  q.value = "";
+  setTimeout(() => q.focus(), 50);
+});

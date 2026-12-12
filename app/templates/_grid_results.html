@@ -1,0 +1,11 @@
+{# The pick sheet's results: each one a small form, so a pick works without htmx too. #}
+{% for r in results %}
+<form class="dg-res" method="post" action="/grid/answer" hx-post="/grid/answer" hx-target="#dg-msg">
+  <input type="hidden" name="square" value="{{ square }}"><input type="hidden" name="dex" value="{{ r.dex }}">
+  {% if r.sprite %}<img src="{{ r.sprite }}" alt="" width="40" height="40">{% else %}<span class="dg-num">#{{ "%03d" % r.dex }}</span>{% endif %}
+  <span class="dg-res-nm">{{ r.name }}<small class="muted">#{{ "%03d" % r.dex }} &middot; Gen {{ r.gen }}</small></span>
+  <button class="quiet">Pick</button>
+</form>
+{% else %}
+{% if q %}<p class="muted">No Pokémon called that.</p>{% endif %}
+{% endfor %}

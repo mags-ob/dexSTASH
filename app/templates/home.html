@@ -34,8 +34,16 @@
     <span class="go" aria-hidden="true">{{ icon("right", 22) }}</span>
   </a>
   {% if fact %}<p class="fact"><span>Fun fact</span> {{ fact }}</p>{% endif %}
-  <a class="doku" href="{{ pokedoku }}" target="_blank" rel="noopener noreferrer">PokéDoku of the day &#8599;</a>
 </section>
+{% endif %}
+{% if dexgrid %}{% set dg = dexgrid.board %}
+<a class="panel dg-tile" href="/grid" aria-label="dexGRID, today's puzzle">
+  <span class="dg-mini" aria-hidden="true">{% for i in range(9) %}<i{% if i in dg.squares %} class="f"{% endif %}></i>{% endfor %}</span>
+  <span style="flex:1;min-width:0"><b>dexGRID</b><br>
+    <span class="muted">{% if dg.solved %}Solved today &middot; {{ dg.points }} points{% elif dg.filled %}Today &middot; {{ dg.filled }} of 9 &middot; {{ dg.points }} points{% else %}Play today's grid{% endif %}</span><br>
+    <span class="muted">{% if dexgrid.stats.streak %}{{ dexgrid.stats.streak }}-day streak{% endif %}{% if dexgrid.stats.streak and dexgrid.done %} &middot; {% endif %}{% if dexgrid.done %}{{ dexgrid.done | join(", ") }} finished{% endif %}</span></span>
+  <span class="go" aria-hidden="true">{{ icon("right", 22) }}</span>
+</a>
 {% endif %}
 <div class="home-top">
 <section class="panel stats value-card">

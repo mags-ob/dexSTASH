@@ -29,7 +29,7 @@ from . import (auth, backup, catalog, chinese, jobs, collection, db, display, ex
                pictures, prices, scans, spending, sync)
 from .names import Names
 from . import (binders, bulbapedia, card_index, card_pictures, fx, tcgcsv, shared, value as
-               worth, chase, describe, evolution, pokeapi, pokemon_words, scanner, tags, tcgdex, themes)
+               worth, chase, describe, evolution, grid, pokeapi, pokemon_words, scanner, tags, tcgdex, themes)
 from .tcgdex import LANGUAGES, TCGdex
 from . import REPO_URL, __version__
 
@@ -1429,6 +1429,7 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "sprites_ready": themes.counts(conn)["normal"] > 0,
         "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
+        "dexgrid_on": grid.enabled(conn),
     }
 
 

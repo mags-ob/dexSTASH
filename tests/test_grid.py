@@ -1,0 +1,250 @@
+"""dexGRID (#150): a daily 3×3 Pokémon puzzle. Rules come from PokéAPI's species files (made up here, small),
+points from the local card catalog. Nothing reaches another site."""
+import csv
+import json
+from datetime import date, timedelta
+
+import pytest
+
+from app import display, grid, main, pokeapi
+from test_app import _login, _setup_with_set, client  # noqa: F401
+
+TYPES = ["normal", "fire", "water", "grass", "flying", "psychic"]
+COLOURS = ["red", "blue", "green", "yellow"]
+
+
+def _write(folder, name, rows):
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / f"{name}.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def make_files(folder, count=240):
+    """count made-up Pokémon over three generations: lines of three, lines of two and ones that don't evolve,
+    with one or two of six types and four colours; every tenth is legendary."""
+    species, types = [], []
+    dex, line = 1, 0
+    while dex <= count:
+        size, line = (1, 2, 3)[line % 3], line + 1
+        for step in range(size):
+            if dex > count:
+                break
+            species.append({"id": dex, "identifier": f"mon{dex}", "generation_id": 1 + (dex - 1) * 3 // count,
+                            "evolves_from_species_id": dex - 1 if step else "", "evolution_chain_id": dex - step,
+                            "color_id": 1 + dex % len(COLOURS), "is_legendary": int(dex % 10 == 0), "is_mythical": 0,
+                            "order": dex})
+            types.append({"pokemon_id": dex, "type_id": 1 + dex % len(TYPES), "slot": 1})
+            if dex % 2:
+                types.append({"pokemon_id": dex, "type_id": 1 + (dex // 7) % len(TYPES), "slot": 2})
+            dex += 1
+    types = [t for t in types if not (t["slot"] == 2 and t["type_id"] == 1 + t["pokemon_id"] % len(TYPES))]
+    _write(folder, "pokemon_species", species)
+    _write(folder, "pokemon_types", types)
+    _write(folder, "types", [{"id": i + 1, "identifier": t} for i, t in enumerate(TYPES)])
+    _write(folder, "pokemon_colors", [{"id": i + 1, "identifier": c} for i, c in enumerate(COLOURS)])
+
+
+@pytest.fixture
+def dexfiles(monkeypatch):
+    """The made-up files where the app keeps PokéAPI's, read afresh."""
+    make_files(pokeapi.FOLDER)
+    grid.forget()
+    grid.forget_counts()
+    main.conn.execute("DELETE FROM grid_days")
+    main.conn.execute("DELETE FROM grid_answers")
+    main.conn.execute("DELETE FROM grid_plays")
+    main.conn.execute("DELETE FROM app_meta WHERE key = 'dexgrid'")
+    main.conn.commit()
+    yield grid.dex()
+    grid.forget()
+    grid.forget_counts()
+    for name in grid.NEEDS:  # other tests expect no PokéAPI files here
+        pokeapi.path(name).unlink(missing_ok=True)
+
+
+def _answer_for(d, rules, square, used=()):
+    row, column = grid.rules_of(rules, square)
+    return sorted(d.answers(row, column) - set(used))[0]
+
+
+def test_rules_from_the_species_files(tmp_path):
+    make_files(tmp_path)
+    d = grid.dex(tmp_path)
+    assert {"gen:1", "gen:2", "gen:3", "stage:none", "stage:first", "stage:final", "legendary", "types:2",
+            "type:Fire", "colour:Red"} <= set(d.rules)
+    assert 1 in d.rules["stage:none"]["fits"]  # 1 alone, 2 › 3, then 4 › 5 › 6
+    assert {2, 4} <= d.rules["stage:first"]["fits"] and {3, 6} <= d.rules["stage:final"]["fits"]
+    assert d.info[5]["stage"] == "middle"
+    assert d.rules["legendary"]["fits"] == {i for i in d.info if i % 10 == 0}
+
+
+def test_same_grid_for_the_same_day_and_every_square_has_three_answers(tmp_path):
+    """AC2 and AC4."""
+    make_files(tmp_path)
+    d = grid.dex(tmp_path)
+    first = grid.make("2026-12-12", d)
+    assert first == grid.make("2026-12-12", d)
+    assert len(set(first)) == 6
+    for day in range(30):
+        rules = grid.make((date(2026, 12, 1) + timedelta(days=day)).isoformat(), d)
+        assert all(len(d.answers(*grid.rules_of(rules, s))) >= grid.MIN_ANSWERS for s in range(9))
+    assert any(grid.make(f"2026-11-{n:02d}", d) != first for n in range(1, 10))
+
+
+def test_points_rarer_answers_score_more():
+    """AC7: the most printed answer of a square scores LOW, the least printed HIGH, ties the same."""
+    answers = {1, 2, 3, 4, 5}
+    counts = {1: 50, 2: 20, 3: 20, 4: 5, 5: 1}
+    assert grid.base_points(answers, 1, counts) == grid.LOW
+    assert grid.base_points(answers, 5, counts) == grid.HIGH
+    assert grid.base_points(answers, 2, counts) == grid.base_points(answers, 3, counts)
+    assert grid.LOW < grid.base_points(answers, 2, counts) < grid.base_points(answers, 4, counts) < grid.HIGH
+    assert grid.base_points(answers, 1, {}) == grid.NO_COUNTS  # no catalog yet
+    assert grid.base_points({7}, 7, counts) == grid.HIGH
+
+
+def test_counts_come_from_the_local_catalog(dexfiles):
+    """AC3: points read the card catalog already kept here."""
+    main.conn.execute("DELETE FROM index_cards")
+    for n, dex_ids in enumerate(["[4]", "[4]", "[4, 5]", None]):
+        main.conn.execute("INSERT INTO index_cards (lang, id, set_id, local_id, name, folded, dex_ids) "
+                          "VALUES ('en', ?, 's', ?, 'x', 'x', ?)", (f"c{n}", str(n), dex_ids))
+    main.conn.commit()
+    try:
+        assert grid.card_counts(main.conn) == {4: 3, 5: 1}
+    finally:
+        main.conn.execute("DELETE FROM index_cards")
+        main.conn.commit()
+        grid.forget_counts()
+
+
+def test_wrong_pick_says_why_and_costs_nothing(client, dexfiles):
+    """AC6, AC5: any Pokémon can answer; a wrong one names the rule it missed."""
+    user_id = _setup_with_set(client)
+    today = display.today()
+    rules = grid.today_grid(main.conn, today, dexfiles)
+    row, column = grid.rules_of(rules, 0)
+    wrong = next(i for i in dexfiles.info if i not in dexfiles.answers(row, column))
+    r = client.post("/grid/answer", data={"square": 0, "dex": wrong}, headers={"HX-Request": "true"})
+    assert r.status_code == 200 and "Try again" in r.text
+    assert any(w in r.text for w in (" not ", "isn't", "evolve", "one type"))
+    board = grid.board(main.conn, user_id, today, dexfiles)
+    assert board["filled"] == 0 and board["guesses"] == 1 and board["points"] == 0
+
+    right = _answer_for(dexfiles, rules, 0)
+    r = client.post("/grid/answer", data={"square": 0, "dex": right}, headers={"HX-Request": "true"})
+    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
+    board = grid.board(main.conn, user_id, today, dexfiles)
+    assert board["filled"] == 1 and board["guesses"] == 2
+    assert board["squares"][0]["points"] == grid.NO_COUNTS + grid.NEW_BONUS  # no catalog in tests; new to you
+
+    again = grid.answer(main.conn, user_id, today, 1, right, dexfiles, "It")
+    assert not again["ok"] and "already on your grid" in again["message"]
+
+
+def test_new_to_you_bonus_only_the_first_time(client, dexfiles):
+    user_id = _setup_with_set(client)
+    yesterday, today = date(2026, 12, 10), date(2026, 12, 11)
+    rules = grid.today_grid(main.conn, yesterday, dexfiles)
+    pick = _answer_for(dexfiles, rules, 0)
+    assert grid.answer(main.conn, user_id, yesterday, 0, pick, dexfiles, "It")["points"] == grid.NO_COUNTS + grid.NEW_BONUS
+    rules = grid.today_grid(main.conn, today, dexfiles)
+    square = next((s for s in range(9) if pick in dexfiles.answers(*grid.rules_of(rules, s))), None)
+    if square is not None:
+        assert grid.answer(main.conn, user_id, today, square, pick, dexfiles, "It")["points"] == grid.NO_COUNTS
+
+
+def _solve(user_id, day, d):
+    rules = grid.today_grid(main.conn, day, d)
+    used = []
+    for s in range(9):
+        pick = _answer_for(d, rules, s, used)
+        used.append(pick)
+        assert grid.answer(main.conn, user_id, day, s, pick, d, "It")["ok"]
+
+
+def test_streak_best_played_and_who_finished(client, dexfiles):
+    """AC8 and AC9."""
+    owner = _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
+    today = display.today()
+    for back in (5, 4, 2, 1):
+        _solve(owner, today - timedelta(days=back), dexfiles)
+    s = grid.stats(main.conn, owner, today)
+    assert (s["streak"], s["best"], s["played"]) == (2, 2, 4)
+    _solve(owner, today, dexfiles)
+    assert grid.stats(main.conn, owner, today)["streak"] == 3
+    assert grid.stats(main.conn, owner, today + timedelta(days=2))["streak"] == 0
+
+    page = client.get("/grid").text
+    assert "Solved!" in page and "brock" in page and "not yet" in page
+    _solve(brock, today, dexfiles)
+    brock_points = main.conn.execute("SELECT points FROM grid_plays WHERE user_id = ? AND day = ?",
+                                     (brock, today.isoformat())).fetchone()[0]
+    page = client.get("/grid").text
+    assert f"brock &middot; {brock_points} points" in page
+    brock_pick = main.conn.execute("SELECT dex_id FROM grid_answers WHERE user_id = ? AND square = 4 AND day = ?",
+                                   (brock, today.isoformat())).fetchone()[0]
+    assert f"/pokemon/{brock_pick}\"" not in page or main.conn.execute(
+        "SELECT 1 FROM grid_answers WHERE user_id = ? AND dex_id = ? AND day = ?", (owner, brock_pick, today.isoformat())
+    ).fetchone()  # only your own answers link from the grid
+
+
+def test_same_grid_for_every_login(client, dexfiles):
+    """AC1 and AC2: two logins see the same rules on the same day."""
+    _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    mine = client.get("/grid").text
+    brocks = _login("brock", "onix-rocks1").get("/grid").text
+    rules = json.loads(main.conn.execute("SELECT rules FROM grid_days").fetchone()[0])
+    for label in (dexfiles.rules[k]["label"] for k in rules):
+        assert label in mine and label in brocks
+    assert mine.count('class="dg-sq"') == 9
+
+
+def test_search_by_number_and_the_pick_sheet(client, dexfiles):
+    """AC11: the pick sheet searches the app's own lists."""
+    _setup_with_set(client)
+    r = client.get("/grid/search", params={"q": "#12", "square": 3})
+    assert 'name="dex" value="12"' in r.text and 'name="square" value="3"' in r.text
+    assert "No Pokémon called that." in client.get("/grid/search", params={"q": "9999", "square": 0}).text
+
+
+def test_switch_off_hides_dexgrid_and_keeps_results(client, dexfiles):
+    """AC10: on by default; an admin turns it off; the tile and page go, results stay."""
+    user_id = _setup_with_set(client)
+    assert grid.enabled(main.conn)
+    assert 'href="/grid"' in client.get("/").text
+    _solve(user_id, display.today(), dexfiles)
+    r = client.post("/account/dexgrid", data={})
+    assert "dexGRID is off" in r.text
+    assert 'href="/grid"' not in client.get("/").text
+    assert client.get("/grid").status_code == 404
+    assert client.post("/grid/answer", data={"square": 0, "dex": 1}).status_code == 404
+    assert main.conn.execute("SELECT COUNT(*) FROM grid_answers WHERE user_id = ?", (user_id,)).fetchone()[0] == 9
+    client.post("/account/dexgrid", data={"on": "1"})
+    assert grid.enabled(main.conn) and client.get("/grid").status_code == 200
+
+
+def test_only_an_admin_turns_it_off(client, dexfiles):
+    _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    brock = _login("brock", "onix-rocks1")
+    assert brock.post("/account/dexgrid", data={}).status_code == 403
+    assert grid.enabled(main.conn)
+
+
+def test_waits_for_the_pokemon_list_without_reaching_out(client, monkeypatch):
+    """AC3: with no PokéAPI files the page says so and starts the usual background download, never fetching itself."""
+    _setup_with_set(client)
+    grid.forget()
+    monkeypatch.setattr(grid, "ready", lambda folder=None: False)
+    started = []
+    from app import web
+    monkeypatch.setattr(web.background, "start", lambda key, *a, **k: started.append(key))
+    page = client.get("/grid").text
+    assert "Getting the Pokémon list" in page and started == ["describe"]
+    assert 'href="/grid"' not in client.get("/").text  # no tile until it can play

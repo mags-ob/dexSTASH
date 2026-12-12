@@ -58,7 +58,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <rect class="box hot" x="420" y="56" width="430" height="112" rx="8"/>
 <text class="t" x="436" y="82">Web app · FastAPI + Uvicorn</text>
 <rect class="k-py" x="782.0" y="67" width="56" height="20" rx="4"/><text class="kt" x="789.0" y="81">Python</text>
-<text class="d" x="436" y="104">app/routes/: 17 page modules, 258 routes</text>
+<text class="d" x="436" y="104">app/routes/: 18 page modules, 262 routes</text>
 <text class="d" x="436" y="122">app/web.py: templates, sign-in, shared helpers</text>
 <text class="d" x="436" y="140">app/main.py: start-up, middleware, the routers</text>
 <path class="edge" d="M635 168 V188" marker-end="url(#ar)"/>
@@ -92,7 +92,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <rect class="box " x="20" y="450" width="355" height="220" rx="8"/>
 <text class="t" x="36" y="476">Your data/ folder</text>
 <rect class="k-sql" x="307.0" y="461" width="56" height="20" rx="4"/><text class="kt" x="314.0" y="475">SQLite</text>
-<text class="d" x="36" y="498">dexstash.db: your data, 52 tables</text>
+<text class="d" x="36" y="498">dexstash.db: your data, 55 tables</text>
 <text class="d" x="36" y="516">dexstash-catalog.db: downloads, 16 tables</text>
 <text class="d" x="36" y="534">backups/: before upgrades, nightly, by hand</text>
 <text class="d" x="36" y="552">scans/, card-photos/: your photos</text>
