@@ -240,20 +240,21 @@ def test_cardtrader_lowest_near_mint_in_the_cards_language(client, monkeypatch):
     _priced_setup(client, monkeypatch)
     get = FakeCardTrader()
     count, errors = cardtrader.run(main.conn, get=get, sleep=lambda s: None)
-    assert (count, errors) == (1, [])
+    assert (count, errors) == (2, [])
     rows = {(r["card_id"], r["variant"]): (r["price"], int(r["basis"] == "any"))
             for r in main.conn.execute("SELECT * FROM price_quotes WHERE source = 'cardtrader'")}
     # Bulbasaur: $1.50 Near Mint (the $0.90 is Played, the French and graded ones don't count); its Poké Ball
-    # printing is its own expansion. Round 20b: Ivysaur has no Near Mint copy, so no CardTrader price.
-    # Its reverse holo listings are their own printing (CardTrader marks them pokemon_reverse).
-    assert rows == {("t1-1", ""): (1.5, 0), ("t1-1", "reverse"): (1.1, 0), ("t1-1", "pokeball"): (8.0, 0)}
+    # printing is its own expansion. Ivysaur has no Near Mint copy: since 5 Dec (#137) its Near Mint is worked out
+    # from its Lightly Played one ($3.00 / 80%). Its reverse holo listings are their own printing (pokemon_reverse).
+    assert rows == {("t1-1", ""): (1.5, 0), ("t1-1", "reverse"): (1.1, 0), ("t1-1", "pokeball"): (8.0, 0),
+                    ("t1-2", ""): (3.75, 0)}
     assert all(p[0] != "/marketplace/products" or p[1].get("language") == "en" for p in get.asked)
     with db.transaction(main.conn):  # the price update does this next
         prices.apply_all(main.conn)
     # The prices fill the printings TCGplayer has none for.
     p = {(r["card_id"], r["variant"]): (r["price"], r["origin"], r["basis"])
          for r in main.conn.execute("SELECT * FROM prices WHERE origin = ?", (prices.CARDTRADER,))}
-    assert p[("t1-1", "pokeball")] == (8.0, prices.CARDTRADER, "nm") and ("t1-2", "normal") not in p
+    assert p[("t1-1", "pokeball")] == (8.0, prices.CARDTRADER, "nm") and p[("t1-2", "normal")][0] == 3.75
     # The second run asks for listings only: expansions and cards are kept a week.
     get.asked.clear()
     cardtrader.run(main.conn, get=get, sleep=lambda s: None)
@@ -270,9 +271,9 @@ def test_cardtrader_shows_beside_tcgplayer_and_doesnt_replace_it(client, monkeyp
     with db.transaction(main.conn):
         prices.apply_all(main.conn)
     row = main.conn.execute("SELECT price, origin FROM prices WHERE card_id = 't1-1' AND variant = 'normal'").fetchone()
-    assert (row["price"], row["origin"]) == (0.84, "tcgplayer")  # round 18: the average of $0.18 and $1.50
+    assert (row["price"], row["origin"]) == (0.62, "tcgplayer")  # round 18 average; #137: TCGplayer counts twice ((2 x 0.18 + 1.50) / 3)
     page = client.get("/cards/t1-1").text
-    assert "$1.50" in page and "Near Mint median" in page and "$0.18 – $1.50" in page
+    assert "$1.50" in page and "Near Mint, 1 listing" in page and "$0.18 – $1.50" in page
 
 
 def test_a_refused_token_says_so_and_other_prices_keep_working(client, monkeypatch, caplog):
@@ -327,7 +328,7 @@ def test_a_reverse_holo_without_its_own_listing_gets_no_cardtrader_price(client,
     assert not main.conn.execute("SELECT 1 FROM prices WHERE card_id = 't1-2' AND variant = 'reverse' AND origin = ?",
                                  (prices.CARDTRADER,)).fetchone()
     assert cardtrader.side_line(main.conn, "t1-2", "reverse") is None
-    assert cardtrader.side_line(main.conn, "t1-2", "normal") is None  # round 20b: no Near Mint copy, no price
+    assert cardtrader.side_line(main.conn, "t1-2", "normal")["price"] == 3.75  # no Near Mint copy: from Lightly Played
 
 
 def test_a_tcgplayer_product_id_matches_before_the_number():

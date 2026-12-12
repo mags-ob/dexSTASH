@@ -32,6 +32,25 @@ comes in it. ([my-stash.md](specs/my-stash.md))
 **Condition**
 TCGplayer's scale: Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged. ([my-stash.md](specs/my-stash.md))
 
+**Condition price**
+What a copy in one condition counts at. A source's own price for that condition (CardTrader's, from its listings)
+when it has one, otherwise its Near Mint price times the **condition share**: Lightly Played 80%, Moderately
+Played 60%, Heavily Played 30%, Damaged 25% (rules of thumb from price guides, not a standard). Averaged over the
+sources like the main price.
+
+**Listing margin**
+How far CardTrader's asking prices sit above TCGplayer's sales prices, learned at each price update from the
+printings both price. Used only for a printing with no sales price (most Chinese cards): CardTrader's price is
+lowered by it and shown as an **estimated sale**. ([prices.md](specs/prices.md))
+
+**Price kind**
+What a source's price is: Sales (TCGplayer, PriceCharting), Listings (CardTrader), Estimated sale, Your price or
+Trade price. Shown as a tag beside each source. ([how-prices-work.md](how-prices-work.md))
+
+**Ranked average**
+CardTrader's price for a condition: its listings averaged with the cheapest counting most (of n, the cheapest
+weighs n, the dearest 1). ([how-prices-work.md](how-prices-work.md))
+
 **Chase**
 A card, or all cards of a followed Pokémon or artist, the household is looking for. A chase is for the whole
 card, any printing. ([chases.md](specs/chases.md))

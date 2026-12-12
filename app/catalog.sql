@@ -135,6 +135,8 @@ CREATE TABLE IF NOT EXISTS catalog.price_quotes (
     updated_at TEXT NOT NULL,            -- when dexSTASH fetched it
     source_updated_at TEXT,              -- the source's own updated date, when it gives one
     url        TEXT,                     -- the product on that site, when the source gives one
+    conditions TEXT,                     -- CardTrader: JSON {"by": {condition: {"price", "listings"}}, "left_out": n},
+                                         --   in the quote's currency; only conditions that had listings
     PRIMARY KEY (card_id, variant, source)
 );
 

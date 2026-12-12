@@ -259,7 +259,17 @@ def source_order() -> tuple[str, ...]:
 
 
 FAR_TIMES, FAR_DOLLARS = 20, 20.0
+# How much each source counts in a printing's average (#137, 5 Dec): TCGplayer's market price comes from sales, so it
+# counts twice where another source prices the printing too. Every other source counts once.
+WEIGHT = {"tcgplayer": 2}
+# A copy's share of the Near Mint price when a source has no price for its condition (#137; rules of thumb from
+# price guides). In inventory.CONDITION_LABELS order.
+CONDITION_SHARE = {"NM": 1.0, "LP": 0.8, "MP": 0.6, "HP": 0.3, "DMG": 0.25}
 TYPED = (MANUAL, PRICECHARTING)
+# What each source's price is (#137): TCGplayer's market price and PriceCharting's come from sales, CardTrader's
+# from listings (asking prices). Shown as a tag on each source and in the chip; the math is in docs/how-prices-work.md.
+SALES = (TCGPLAYER, PRICECHARTING)
+KINDS = {TCGPLAYER: "sales", PRICECHARTING: "sales", CARDTRADER: "listings", MANUAL: "your price", TRADE: "trade price"}
 APPROX = (PRINTING,)
 OWN_PRICE = "origin = 'tcgplayer'"  # TCGplayer's price for the printing itself
 # The printings to borrow a price from, closest first.
@@ -289,7 +299,7 @@ def keep_close(found: list[dict]) -> list[dict]:
     return kept or found
 
 
-SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url")
+SOURCE_KEYS = ("origin", "price", "basis", "updated_at", "paid", "low", "mid", "url", "outliers", "listings", "near_mint_from", "listed", "estimated")
 
 
 def combine(found: list[dict]) -> dict | None:
@@ -301,13 +311,59 @@ def combine(found: list[dict]) -> dict | None:
     if not kept:
         return None
     each = [f["price"] for f in kept]
+    weights = [WEIGHT.get(f["origin"], 1) for f in kept]
     first, tcg = kept[0], next((f for f in kept if f["origin"] == TCGPLAYER), {})
     sources = [{k: f[k] for k in SOURCE_KEYS if f.get(k) is not None} for f in kept]
     sources += [dict({k: f[k] for k in SOURCE_KEYS if f.get(k) is not None}, left_out=True)
                 for f in found if not any(f is k for k in kept)]
-    return {"price": round(sum(each) / len(each), 2), "origin": first["origin"], "basis": first.get("basis"),
+    price = round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2)
+    return {"price": price, "origin": first["origin"], "basis": first.get("basis"),
             "low": tcg.get("low"), "mid": tcg.get("mid"), "range_low": min(each), "range_high": max(each),
-            "updated_at": max((f.get("updated_at") or "") for f in kept) or None, "sources": sources}
+            "updated_at": max((f.get("updated_at") or "") for f in kept) or None, "sources": sources,
+            "by_condition": by_condition(kept, price)}
+
+
+def by_condition(kept: list[dict], price: float) -> dict[str, dict]:
+    """What a copy counts at in each condition: {condition: {price, how, listings?}}. For each source counted, its
+    own price for that condition (CardTrader's, from its listings) or else its Near Mint price x CONDITION_SHARE;
+    the condition's price is their average. how: 'listings', 'share' or 'mixed'. Near Mint is the price itself."""
+    out = {"NM": {"price": price, "how": "price"}}
+    for condition, part in CONDITION_SHARE.items():
+        if condition == "NM":
+            continue
+        each, weights, hows, listings = [], [], set(), 0
+        for f in kept:
+            weights.append(WEIGHT.get(f["origin"], 1))
+            own = (f.get("conditions") or {}).get(condition)
+            if own:
+                each.append(own["price"])
+                hows.add("listings")
+                listings += own.get("listings") or 0
+            else:
+                each.append(f["price"] * part)
+                hows.add("share")
+        out[condition] = {"price": round(sum(p * w for p, w in zip(each, weights)) / sum(weights), 2), "how": hows.pop() if len(hows) == 1 else "mixed",
+                          **({"listings": listings} if listings else {})}
+    return out
+
+
+def _estimate_sale(fs: list[dict], share: float) -> None:
+    """With no sales price for a printing (no TCGplayer or PriceCharting price: most Chinese and some Japanese cards),
+    lower CardTrader's listing prices by the listing margin (share, learned by cardtrader.learn_gap) and mark them
+    an estimated sale; listed keeps what the listings said. Where a sales price exists, CardTrader counts as listed."""
+    if share == 1.0 or any(f["origin"] in SALES for f in fs):
+        return
+    for f in fs:
+        if f["origin"] == CARDTRADER:
+            f.update(listed=f["price"], price=round(f["price"] * share, 2), estimated=True,
+                     conditions={c: dict(p, price=round(p["price"] * share, 2))
+                                 for c, p in (f.get("conditions") or {}).items()} or None)
+
+
+def source_kind(f: dict) -> str:
+    """What a source's price is, for its tag and the chip: 'sales', 'listings', 'estimated sale', 'your price' or
+    'trade price'."""
+    return "estimated sale" if f.get("estimated") else KINDS.get(f.get("origin"), "")
 
 
 def counted(row: dict) -> list[dict]:
@@ -322,7 +378,13 @@ def localize(row: dict, code: str, rate: float) -> dict:
     return dict(row, local_currency=code, local_rate=rate, price_local=loc(row["price"]),
                 range_low_local=loc(row.get("range_low")), range_high_local=loc(row.get("range_high")),
                 sources=[dict(f, local=loc(f["price"]), **{f"{k}_local": loc(f[k]) for k in ("low", "mid") if f.get(k) is not None})
-                         for f in row.get("sources") or ()])
+                         for f in row.get("sources") or ()],
+                by_condition={c: dict(p, local=loc(p["price"])) for c, p in _read(row.get("by_condition")).items()})
+
+
+def _read(by_condition: dict | str | None) -> dict:
+    """prices.by_condition as stored (JSON) or already read."""
+    return json.loads(by_condition) if isinstance(by_condition, str) else by_condition or {}
 
 
 def resolve(conn: sqlite3.Connection, card_id: str) -> None:
@@ -363,6 +425,9 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
     for t in extras.typed_rows(conn, card_id):
         usd, was = paid(t["price"], t["currency"])
         add(t["variant"], t["kind"], usd, updated_at=t["typed_at"] or now, paid=was, basis="read" if t["was_read"] else None)
+    from . import cardtrader
+    ct_gap = cardtrader.gap(conn)
+    ct_share = ct_gap["share"] if ct_gap else 1.0
     for q in quotes:
         usd, was = paid(q["price"], q["currency"])
         if q["variant"]:
@@ -371,9 +436,13 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
             onto = [base]
         else:
             continue  # a price for no one printing isn't spread over them
+        conditions, outliers, listings, near_mint_from = _conditions(q)
         for v in onto:
             add(v, q["source"], usd, basis=q["basis"], low=q["low"], mid=q["mid"], updated_at=q["updated_at"], paid=was,
-                url=q["url"] if "url" in q else None)
+                url=q["url"] if "url" in q else None, conditions=conditions, outliers=outliers, listings=listings,
+                near_mint_from=near_mint_from)
+    for fs in found.values():
+        _estimate_sale(fs, ct_share)
     # A trade price stands in only while nothing else prices the printing; then the regular price takes over.
     found = {v: [f for f in fs if f["origin"] != TRADE] or fs for v, fs in found.items()}
     shown = {v: row for v, f in found.items() if (row := combine(f))}
@@ -392,6 +461,22 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
     rows += [(v, r["price"], PRINTING, None) if r["origin"] == PRINTING else (v, r["price"], AVERAGE, _spread(r))
              for v, r in shown.items()]
     _history(conn, card_id, rows, now)
+
+
+def _conditions(quote: dict) -> tuple[dict | None, int | None, int | None, str | None]:
+    """A quote's own condition prices in dollars ({condition: {price, listings}}, not Near Mint), how many listings
+    were left out, how many Near Mint listings it came from and, with none, the played condition Near Mint was
+    worked out from ('LP'), from price_quotes.conditions (CardTrader's). A price that can't be converted yet is
+    dropped."""
+    from . import fx
+    saved = json.loads(quote.get("conditions") or "null") or {}
+    out = {}
+    for condition, part in (saved.get("by") or {}).items():
+        usd, _ = fx.in_usd(part["price"], quote["currency"])
+        if condition != "NM" and usd is not None:
+            out[condition] = {"price": round(usd, 2), "listings": part.get("listings")}
+    near_mint = (saved.get("by") or {}).get("NM") or {}
+    return out or None, saved.get("left_out") or None, near_mint.get("listings"), near_mint.get("from")
 
 
 BASE_PRINTINGS = ("normal", "holo")
@@ -437,13 +522,14 @@ def scanned_printing(conn: sqlite3.Connection, card, quoted: set[str]) -> str | 
 
 
 PRICE_COLUMNS = ("card_id", "variant", "price", "origin", "basis", "low", "mid", "updated_at", "range_low", "range_high",
-                 "sources", "local_currency", "local_rate", "price_local", "range_low_local", "range_high_local")
+                 "sources", "local_currency", "local_rate", "price_local", "range_low_local", "range_high_local",
+                 "by_condition")
 
 
 def _price_values(card_id: str, v: str, r: dict, now: str) -> tuple:
     return (card_id, v, r["price"], r["origin"], r.get("basis"), r.get("low"), r.get("mid"), r["updated_at"] or now,
             r["range_low"], r["range_high"], json.dumps(r["sources"]), r["local_currency"], r["local_rate"],
-            r["price_local"], r["range_low_local"], r["range_high_local"])
+            r["price_local"], r["range_low_local"], r["range_high_local"], json.dumps(r.get("by_condition") or None))
 
 
 def localize_all(conn: sqlite3.Connection) -> int:
@@ -456,9 +542,9 @@ def localize_all(conn: sqlite3.Connection) -> int:
                           (code, rate)).fetchall():
         row = localize(dict(r, sources=json.loads(r["sources"] or "[]")), code, rate)
         conn.execute("UPDATE prices SET local_currency = ?, local_rate = ?, price_local = ?, range_low_local = ?, "
-                     "range_high_local = ?, sources = ? WHERE card_id = ? AND variant = ?",
+                     "range_high_local = ?, sources = ?, by_condition = ? WHERE card_id = ? AND variant = ?",
                      (code, rate, row["price_local"], row["range_low_local"], row["range_high_local"],
-                      json.dumps(row["sources"]), r["card_id"], r["variant"]))
+                      json.dumps(row["sources"]), json.dumps(row["by_condition"] or None), r["card_id"], r["variant"]))
         changed += 1
     today = datetime.now(timezone.utc).date().isoformat()
     # E8: today's history points only where their copy in your currency is missing or differs (the rate changed)
@@ -542,6 +628,9 @@ def _history(conn: sqlite3.Connection, card_id: str, rows, now: str) -> None:
 
 
 def apply_all(conn: sqlite3.Connection) -> None:
+    """Work every kept card's prices out again, after learning CardTrader's gap to TCGplayer from today's quotes."""
+    from . import cardtrader
+    cardtrader.learn_gap(conn)
     for (card_id,) in conn.execute(f"SELECT card_id FROM ({KEPT_SQL})").fetchall():
         resolve(conn, card_id)
 
@@ -679,25 +768,39 @@ def coverage(conn: sqlite3.Connection, collection_id: int) -> dict | None:
 def card_prices(conn: sqlite3.Connection, card_id: str) -> list[dict]:
     rows = conn.execute(
         "SELECT variant, price, origin, updated_at, basis, low, mid, range_low, range_high, sources, local_currency, "
-        "local_rate, price_local, range_low_local, range_high_local FROM prices "
+        "local_rate, price_local, range_low_local, range_high_local, by_condition FROM prices "
         "WHERE card_id = ? ORDER BY variant", (card_id,),
     )
-    return [dict(r, sources=json.loads(r["sources"] or "[]")) for r in rows]
+    return [dict(r, sources=json.loads(r["sources"] or "[]"), by_condition=json.loads(r["by_condition"] or "null"))
+            for r in rows]
 
 
-# Value uses TCGplayer market prices (USD, near mint) for the printing you
-# have. Every condition counts at that price except Damaged, which counts at
-# DAMAGED_SHARE of it. A printing with no price of its own counts at your
-# link's or your price, else ≈ the English version's or the closest printing's
-# (marked ≈ wherever it shows).
-DAMAGED_SHARE = 0.0
+# A copy counts at its printing's price for its condition (#137): CardTrader's own price for that condition when
+# its listings had one, else the Near Mint price x CONDITION_SHARE (a rule of thumb from price guides), averaged
+# over the sources (prices.by_condition). A printing with no price of its own counts at your link's or your price,
+# else ≈ the English version's or the closest printing's (marked ≈ wherever it shows).
 
 
-def share(condition: str) -> float:
-    return DAMAGED_SHARE if condition == "DMG" else 1.0
+def share(condition: str, price: float | None = None, conditions: dict | str | None = None) -> float:
+    """What a copy in this condition counts at, as a share of its printing's price: from the printing's
+    prices.by_condition (conditions, as stored or read) when it has one, else CONDITION_SHARE."""
+    if condition == "NM":
+        return 1.0
+    if isinstance(conditions, str):
+        conditions = json.loads(conditions)
+    part = (conditions or {}).get(condition)
+    if part and price:
+        return part["price"] / price
+    return CONDITION_SHARE.get(condition, 1.0)
 
 
-_SHARE_SQL = "(CASE WHEN i.condition = 'DMG' THEN :dmg ELSE 1.0 END)"
+def copy_price(price: float | None, condition: str, conditions: dict | str | None = None) -> float | None:
+    """A copy's price: its printing's price for its condition."""
+    return None if price is None else round(price * share(condition, price, conditions), 2)
+
+
+_SHARE_SQL = ("COALESCE(json_extract(p.by_condition, '$.' || i.condition || '.price') / NULLIF(p.price, 0), CASE i.condition "
+              + " ".join(f"WHEN '{c}' THEN {part}" for c, part in CONDITION_SHARE.items()) + " ELSE 1.0 END)")
 
 COLLECTION_VALUE_SQL = f"""
 SELECT COALESCE(SUM(i.quantity * p.price * {_SHARE_SQL}), 0) AS value,
@@ -722,11 +825,11 @@ GROUP BY c.set_id
 
 
 def collection_value(conn: sqlite3.Connection, user_id: int) -> dict:
-    return dict(conn.execute(COLLECTION_VALUE_SQL, {"user_id": user_id, "dmg": DAMAGED_SHARE}).fetchone())
+    return dict(conn.execute(COLLECTION_VALUE_SQL, {"user_id": user_id}).fetchone())
 
 
 def set_values(conn: sqlite3.Connection, user_id: int) -> dict[str, dict]:
-    return {r["set_id"]: dict(r) for r in conn.execute(SET_VALUES_SQL, {"user_id": user_id, "dmg": DAMAGED_SHARE})}
+    return {r["set_id"]: dict(r) for r in conn.execute(SET_VALUES_SQL, {"user_id": user_id})}
 
 
 def other_printings(conn: sqlite3.Connection, user_id: int) -> dict[tuple[str, str], list[dict]]:
