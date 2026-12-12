@@ -32,20 +32,42 @@
 
 <h2 id="sets">Card sets</h2>
 <div class="panel ds">
+  {% set cl = catalog %}
+  {% if cl.on %}
+  {# #125: the whole catalog, downloaded once and kept in the catalog file (not in backups). #}
+  {% if cl.running or cl.paused or cl.done < cl.total %}
+  <div class="ds-load"><b>{{ "Paused loading every set" if cl.paused else "Loading every set" }}</b>
+    {% if cl.total %}<progress max="{{ cl.total }}" value="{{ cl.done }}">{{ cl.done }} of {{ cl.total }}</progress>{% endif %}
+    <p class="muted">{{ cl.done }} of {{ cl.total }} sets{% if not cl.paused %} &middot; pages stay fast while it runs{% endif %}</p></div>
+  {% endif %}
+  <table class="list">
+    {% for l in cl.langs %}<tr><td>{{ l.name }}</td><td class="num">{% if l.whole %}All {{ l.sets }} sets &middot; {{ l.cards }} cards{% elif l.sets or l.running %}{{ l.sets }} of {{ l.listed or "?" }} sets{% if l.details_left %} &middot; {{ l.details_left }} cards to fetch{% endif %}{% else %}Waiting{% endif %}</td></tr>{% endfor %}
+    {% if chs.sets %}<tr><td>Chinese (mainland)</td><td class="num">All {{ chs.sets }} sets &middot; {{ chs.cards }} cards</td></tr>{% endif %}
+  </table>
+  <p class="muted ds-sub" id="card-catalog">English and the languages you use: a new language loads the first time you search in it or keep a card from it. Checked for new sets each night{% if card_index %} &middot; last {{ card_index | map(attribute="at") | max | when }}{% endif %}.</p>
+  <div class="ds-acts">
+    {% if cl.paused %}<form method="post" action="/account/data/catalog-load/resume"><button>Carry on</button></form>
+    {% elif cl.running or cl.done < cl.total %}<form method="post" action="/account/data/catalog-load/pause"><button class="quiet">Pause</button></form>{% endif %}
+    {% if not chs.sets and site_on.chinese %}<form method="post" action="/account/data/chs/all"><button>Load all Chinese sets</button></form>{% endif %}
+    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
+      <form method="post" action="/account/data/catalog-load/again" data-confirm="Fetch every set from TCGdex again? It takes as long as the first time."><button class="quiet">Load again</button></form>
+    </details>
+  </div>
+  {% else %}
   <table class="list">
     {% for l in languages_stored %}<tr><td>{{ language_names.get(l.language, l.language) }}</td><td class="num">{{ l.sets }} set{{ "s" if l.sets != 1 }} &middot; {{ l.cards }} card{{ "s" if l.cards != 1 }}</td></tr>{% endfor %}
     {% if chs.sets %}<tr><td>Chinese (mainland)</td><td class="num">{{ chs.sets }} sets &middot; {{ chs.cards }} cards{% if chs.owned %} &middot; {{ chs.owned }} you have{% endif %}</td></tr>{% endif %}
     {% if not languages_stored and not chs.sets %}<tr><td class="muted">Nothing stored yet.</td></tr>{% endif %}
   </table>
-  {% if card_index is not none %}<p class="muted ds-sub" id="card-catalog">Card catalog for Find: {% for c in card_index %}{{ language_names.get(c.lang, c.lang) }} {{ c.sets }} sets, {{ c.cards }} cards{{ ", " if not loop.last }}{% else %}fetched from TCGdex the first time you search in a language{% endfor %}{% if card_index %} &middot; updated {{ card_index | map(attribute="at") | max | when }}{% endif %}.</p>{% endif %}
   <div class="ds-acts">
     {% if not chs.sets and site_on.chinese %}<form method="post" action="/account/data/chs/all"><button>Load all Chinese sets</button></form>{% endif %}
     <details class="ds-more"><summary aria-label="More">&#8943;</summary>
       <form method="post" action="/account/data/tcgdex/clear" data-confirm="Forget stored sets nobody has cards from? They load again when you use them."><button class="quiet">Clear cache</button></form>
     </details>
   </div>
+  {% endif %}
   <details class="ds-about"><summary>About</summary>
-    <p class="muted">Sets and cards come from TCGdex, and mainland Chinese sets from PTCG-CHS-Datasets ({{ catalog_terms }}). {% if chs.sets %}Chinese sets loaded {{ chs.loaded_at | short_date }}.{% else %}Loading them downloads about 26 MB from GitHub once and keeps about 2 MB.{% endif %} <a href="{{ guide_url }}#cards" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+    <p class="muted">Sets and cards come from TCGdex, and mainland Chinese sets from PTCG-CHS-Datasets ({{ catalog_terms }}). {% if cl.on %}Every set is kept in the catalog file, which backups leave out as it can be downloaded again; your backups keep only the sets you have cards in. Japanese and Taiwan cards come one by one, so the first load of those takes a few hours. {% endif %}{% if chs.sets %}Chinese sets loaded {{ chs.loaded_at | short_date }}.{% else %}Loading them downloads about 26 MB from GitHub once and keeps about 2 MB.{% endif %} <a href="{{ guide_url }}#cards" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
 

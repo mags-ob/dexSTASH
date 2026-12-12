@@ -1085,8 +1085,8 @@ def _price_matches_later(batch: dict) -> None:
         for lang, tcgdex_set in sorted(sets):
             our_set = catalog.local_id(lang, tcgdex_set)
             if lang in LANGUAGES and not job_conn.execute("SELECT 1 FROM sets WHERE set_id = ?", (our_set,)).fetchone():
-                try:  # the set's cards stored, so they can be priced (as when you add one)
-                    catalog.cache_set(job_conn, web.api_for(lang), tcgdex_set)
+                try:  # the set's cards stored, so they can be priced (as when you add one); #125: from the catalog
+                    catalog.load_set(job_conn, web.api_for(lang), tcgdex_set)
                 except Exception as e:
                     web.log.info("set %s not stored for scan prices: %s", our_set, e)
                     continue

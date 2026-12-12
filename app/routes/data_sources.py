@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .. import english, keys, pricecharting, scanning, settings, sites
-from .. import card_index, catalog, chinese, db, display, handmade, pictures, prices, sync
+from .. import card_index, catalog, catalog_load, chinese, db, display, handmade, pictures, prices, sync
 from .. import (activity, region, bulbapedia, card_pictures, cardtrader, fx, tcgcsv, value as worth, chase,
                 pokemon_words, scanner, smart, tags, tcgdex, themes)
 from ..tcgdex import LANGUAGES
@@ -81,7 +81,8 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
         "coverage": prices.coverage(conn, user["collection_id"]), "stale_days": prices.stale_days(conn),
         "ebay_sites": prices.EBAY_SITES, "ebay_site": prices.ebay_site(conn),
         "names_choices": english.CHOICES, "names_shown": english.shown(conn),
-        "cardtrader": cardtrader.status(conn), "card_index": card_index.status(conn) if card_index.enabled() else None, "ct_expansions": cardtrader.expansions(conn),
+        "cardtrader": cardtrader.status(conn), "card_index": card_index.status(conn) if card_index.enabled() else None,
+        "catalog": catalog_load.status(conn), "ct_expansions": cardtrader.expansions(conn),
         "keep": worth.keep_settings(conn), "history": worth.history_size(conn),
         "keep_choices": {"daily": worth.DAILY_CHOICES, "weekly": worth.WEEKLY_CHOICES, "monthly": worth.MONTHLY_CHOICES},
         "picture_count": card_pictures.picture_score(conn, user["collection_id"]),
@@ -271,6 +272,23 @@ def data_check(user=Depends(owner_user)):
     if background.running("chs"):
         return RedirectResponse(f"/account/data?message={quote('Wait for the Chinese sets to finish loading.')}", status_code=303)
     return _started(background.start("update", "Checking for updates", check_updates), "Checking for updates")
+
+
+@router.post("/account/data/catalog-load/{action}")
+def data_catalog(action: str, user=Depends(owner_user)):
+    """#125 Card sets: pause or carry on the whole catalog's download, or load it again (every set fetched anew)."""
+    if action not in ("pause", "resume", "again"):
+        raise HTTPException(404)
+    catalog_load.set_paused(conn, action == "pause")
+    if action == "again":
+        with db.transaction(conn):
+            conn.execute("UPDATE index_sets SET fetched_at = '2000-01-01T00:00:00Z'")
+    started = [] if action == "pause" else catalog_load.start_all(conn, web.api_for)
+    message = {"pause": "Paused loading every set.", "resume": "Loading every set again from where it stopped.",
+               "again": "Loading every set again."}[action]
+    if action != "pause" and not started:
+        message = "Every set is already here." if action == "resume" else message
+    return RedirectResponse(f"/account/data?message={quote(message)}#sets", status_code=303)
 
 
 @router.post("/account/data/tcgdex/clear")

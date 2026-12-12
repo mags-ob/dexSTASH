@@ -768,6 +768,7 @@
     .ds-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
     .ds .ds-line { font-weight:600; margin-bottom:4px; }
     .ds .ds-sub { font-size:13px; margin:0 0 4px; }
+    .ds-load { margin-bottom:8px; } .ds-load progress { display:block; width:100%; height:8px; margin:6px 0 2px; accent-color:var(--accent); } .ds-load p { margin:0; font-size:13px; }
     .ds-about { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
     .ds-about summary { cursor:pointer; color:var(--muted); font-size:13px; }
     .ds-about p { font-size:13px; margin:8px 0 0; }

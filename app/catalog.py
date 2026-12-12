@@ -29,16 +29,9 @@ def cache_set(conn: sqlite3.Connection, api: TCGdex, set_id: str, data: dict | N
     stored only for cards someone has. data: the set, when it was just fetched.
     """
     lang = getattr(api, "lang", "en")
-    our_set_id = local_id(lang, set_id)
     data = data or api.get_set(set_id)
     from .tcgdex import DISK
     DISK.put(f"{lang}/sets/{set_id}", data)  # browsing sees the fresh list too
-    counts = data.get("cardCount", {})
-    printed_total = counts.get("official") or counts.get("total") or 0
-    total = counts.get("total") or len(data.get("cards", []))
-    logo = data.get("logo")
-    symbol = data.get("symbol")
-
     briefs = data.get("cards", [])
     kept = prices.kept_ids(conn)
     details = _graphql_details(api, set_id, briefs)
@@ -50,6 +43,55 @@ def cache_set(conn: sqlite3.Connection, api: TCGdex, set_id: str, data: dict | N
             todo = [i for i, b in enumerate(briefs) if local_id(lang, b["id"]) in kept or "rarity" not in details[i]]
             for i, detail in zip(todo, pool.map(lambda i: api.get_card(briefs[i]["id"]), todo)):
                 details[i] = detail
+    return _store_set(conn, lang, set_id, data, briefs, details, kept)
+
+
+def copy_set(conn: sqlite3.Connection, api: TCGdex, set_id: str) -> int | None:
+    """#125: store a set (by its TCGdex id, in api.lang) from the whole catalog (Find's card catalog,
+    card_index), with no download but the full details of cards someone keeps (for their prices), as cache_set
+    would. Returns the number of cards stored, or None when the catalog hasn't got the set (then cache_set)."""
+    lang = getattr(api, "lang", "en")
+    row = conn.execute("SELECT * FROM index_sets WHERE lang = ? AND set_id = ? AND name IS NOT NULL",
+                       (lang, set_id)).fetchone()
+    if row is None:
+        return None
+    rows = conn.execute("SELECT * FROM index_cards WHERE lang = ? AND set_id = ? ORDER BY rowid",
+                        (lang, set_id)).fetchall()
+    if not rows:
+        return None
+    import json
+    briefs = [{"id": r["id"], "localId": r["local_id"], "name": r["name"], "image": r["image"]} for r in rows]
+    details = [json.loads(r["detail"]) if r["detail"] else
+               {"id": r["id"], "localId": r["local_id"], "name": r["name"], "rarity": r["rarity"],
+                "illustrator": r["illustrator"] or None} for r in rows]
+    kept = prices.kept_ids(conn)
+    todo = [i for i, b in enumerate(briefs) if local_id(lang, b["id"]) in kept]
+    if todo:  # cards someone keeps: their prices and TCGplayer product come with the full details, as in cache_set
+        with jobs.pool(8) as pool:
+            for i, detail in zip(todo, pool.map(lambda i: api.get_card(briefs[i]["id"]), todo)):
+                details[i] = detail
+    data = {"name": row["name"], "serie": {"name": row["series"]}, "releaseDate": row["release_date"],
+            "cardCount": {"official": row["printed_total"], "total": row["total"]}, "logo": row["logo"],
+            "symbol": row["symbol"]}
+    return _store_set(conn, lang, set_id, data, briefs, details, kept)
+
+
+def load_set(conn: sqlite3.Connection, api: TCGdex, set_id: str) -> int:
+    """Store a set for a card someone opened or adds: from the whole catalog when it has it (#125), else from
+    TCGdex. Returns the number of cards stored."""
+    copied = copy_set(conn, api, set_id)
+    return copied if copied is not None else cache_set(conn, api, set_id)
+
+
+def _store_set(conn: sqlite3.Connection, lang: str, set_id: str, data: dict, briefs: list[dict], details: list[dict],
+               kept: set[str]) -> int:
+    """Write a set and its cards (cache_set, copy_set). Prices only for kept cards."""
+    our_set_id = local_id(lang, set_id)
+    counts = data.get("cardCount", {})
+    printed_total = counts.get("official") or counts.get("total") or 0
+    total = counts.get("total") or len(briefs)
+    logo = data.get("logo")
+    symbol = data.get("symbol")
 
     cards, auto = [], {}
     for brief, detail in zip(briefs, details):

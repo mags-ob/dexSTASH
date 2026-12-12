@@ -30,7 +30,7 @@ each site's terms. A new source, or a new use of an old one, starts here.
 
    | Site | What | How often |
    |---|---|---|
-   | TCGdex (`api.tcgdex.net`, `assets.tcgdex.net`) | Sets, cards, card pictures, TCGplayer prices for printings TCGCSV doesn't price | Sets when stored and when checked for updates; Find's card catalog nightly for new sets and each set again after 60 days; replies kept a week (`DEXSTASH_TCGDEX_CACHE`) |
+   | TCGdex (`api.tcgdex.net`, `assets.tcgdex.net`) | Sets, cards, card pictures, TCGplayer prices for printings TCGCSV doesn't price | The whole card catalog once (English and the languages you use, #125), then nightly for new and grown sets and each set again after 60 days; full details of a kept card when its set is stored; replies kept a week (`DEXSTASH_TCGDEX_CACHE`) |
    | TCGCSV (`tcgcsv.com`) | TCGplayer's set lists, products and daily prices, English and Japanese | Set lists and products weekly; prices each run for sets with kept cards, and in the background for a set someone browses |
    | TCGplayer picture hosts | Product pictures, at addresses TCGCSV lists | When a card has no picture of its own |
    | PokéAPI's files on GitHub | Pokémon names in every language, the Pokédex, sprites (an admin downloads them) | Names on first start and when checked for updates |
@@ -85,6 +85,15 @@ each site's terms. A new source, or a new use of an old one, starts here.
       show on Japanese and Chinese cards, and how old a set must be to count as vintage.
     - **Activity log**: the last hours of both containers' logs, with Copy last hour.
 16. Running now lists the jobs that are running or waiting, and those a restart stopped.
+16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
+    Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,
+    index_sets and index_cards, with each set's own details and each card's printings), one turn at a time at
+    the background pace, carrying on after a restart. Card sets shows "Loading every set" with sets done of all,
+    each language's sets and cards (or "Waiting"), Pause / Carry on, and ⋯ Load again. Opening or adding a card
+    whose set isn't in the main file copies the set from the catalog with no download (only kept cards' full
+    details are fetched, for their prices). Each night, main-file sets nobody keeps a card from (and no purchase
+    names, none added by hand or from the Chinese list) are removed when the catalog has them.
+    Wireframe: [catalog load](wireframes/catalog-load/catalog-load-wireframe.png).
 17. Each part's About is two short sentences with a link to [docs/data-sources.md](../data-sources.md), which has
     the rest (#124). The Activity log shows Uvicorn's "uvicorn.error" lines as "Web server".
 

@@ -211,7 +211,8 @@ def test_the_catalog_fetches_grown_sets_again_and_takes_basic_fields(client, mon
         INDEX_SETS[1]["cardCount"]["total"] = 3
     status = card_index.status(main.conn)
     assert (status[0]["lang"], status[0]["sets"], status[0]["cards"]) == ("en", 2, 5)
-    assert "Card catalog for Find: English 2 sets, 5 cards" in client.get("/account/data").text
+    page = client.get("/account/data").text  # #125: Card sets shows the whole catalog
+    assert "<td>English</td>" in page and ("All 2 sets" in page or "2 of 2 sets" in page)
     from app import db as dbm
     dbm.rebuild_catalog(main.conn)  # Rebuild downloaded data empties it
     assert main.conn.execute("SELECT COUNT(*) FROM index_cards").fetchone()[0] == 0

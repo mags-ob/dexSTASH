@@ -149,6 +149,14 @@ CREATE TABLE IF NOT EXISTS catalog.index_sets (
     cards      INTEGER NOT NULL DEFAULT 0,   -- cards kept
     listed     INTEGER,                      -- cards TCGdex's set list said it had when it was fetched
     fetched_at TEXT NOT NULL,
+    -- #125: the set itself, so it can be copied into the main file with no download (catalog.copy_set)
+    name          TEXT,
+    series        TEXT,
+    release_date  TEXT,
+    printed_total INTEGER,
+    total         INTEGER,
+    logo          TEXT,
+    symbol        TEXT,
     PRIMARY KEY (lang, set_id)
 );
 CREATE TABLE IF NOT EXISTS catalog.index_cards (
@@ -163,6 +171,7 @@ CREATE TABLE IF NOT EXISTS catalog.index_cards (
     illustrator TEXT,
     kind        TEXT,                        -- 'pokemon' | 'trainer' | 'energy'
     dex_ids     TEXT,                        -- JSON list of Pokédex numbers
+    detail      TEXT,                        -- #125: TCGdex's details as JSON (printings, stage...), for copy_set
     PRIMARY KEY (lang, id)
 );
 CREATE INDEX IF NOT EXISTS catalog.index_cards_number ON index_cards(lang, local_id);

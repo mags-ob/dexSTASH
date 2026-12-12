@@ -108,6 +108,9 @@ def refresh_all(conn, api_for) -> tuple[int, list[str]]:
             prices.apply_all(conn)
             prices.localize_all(conn)  # today's history in the install's currency too
         prices.prune(conn)
+        from . import catalog_load
+        catalog_load.drop_unkept_sets(conn)  # #125: sets nobody keeps a card from are in the catalog
+        catalog_load.start_all(conn, api_for)  # a language you started using since
         _english_names(conn)
     except Exception as e:
         record_run(conn, started, "failed", {"kind": "full", "error": str(e)[:300],

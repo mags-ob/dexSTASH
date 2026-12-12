@@ -186,6 +186,7 @@ POST /account/data/sprites data_sprites
 POST /account/data/chs/all data_chs_all
 POST /account/data/catalog/rebuild data_catalog_rebuild
 POST /account/data/check data_check
+POST /account/data/catalog-load/{action} data_catalog
 POST /account/data/tcgdex/clear data_tcgdex_clear
 POST /account/data/nightly data_nightly
 POST /account/data/zone data_zone

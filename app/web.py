@@ -389,6 +389,8 @@ def ask_cardtrader(card_id: str) -> str | None:
 
 _preview_loads: dict[str, str] = {}  # TCGdex sets being loaded for a preview's CardTrader read: id -> 'loading' or 'failed'
 _preview_lock = threading.Lock()
+_preview_failed_at: dict[str, float] = {}
+FAILED_FOR = 600  # seconds a set that didn't load for a preview isn't asked for again
 
 
 def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
@@ -401,6 +403,8 @@ def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
     key = f"{lang}/{set_id}"
     with _preview_lock:
         state = _preview_loads.get(key)
+        if state == "failed" and time.monotonic() - _preview_failed_at.get(key, 0) > FAILED_FOR:
+            state = None  # #125 review: a TCGdex blip doesn't keep the set from loading until a restart
         if state == "failed":
             return "none"
         if state == "loading":
@@ -418,6 +422,7 @@ def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
         with _preview_lock:
             if state:
                 _preview_loads[key] = state
+                _preview_failed_at[key] = time.monotonic()
             else:
                 _preview_loads.pop(key, None)
     if updater.inline is not None:  # tests: at once
@@ -1214,13 +1219,30 @@ def _ensure_card(lang: str, set_id: str, card_id: str) -> str:
     our_card_id = catalog.local_id(lang, card_id)
     if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone() is None:
         try:
-            catalog.cache_set(conn, api_for(lang), set_id)
+            catalog.load_set(conn, api_for(lang), set_id)  # #125: from the whole catalog when it has it
         except Exception as e:
             log.warning("couldn't load set %s from TCGdex: %s", set_id, e)
             raise HTTPException(502, "Couldn't load this set from TCGdex. Try again in a minute.")
         if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone() is None:
             raise HTTPException(404, f"Card {card_id} isn't in set {set_id}.")
     return our_card_id
+
+
+def from_catalog(our_card_id: str) -> bool:
+    """#125: a card the main file hasn't got (its set was removed as nobody keeps it, or never stored) whose set
+    the whole catalog has: the set is copied in, with no download. Returns whether the card is stored now."""
+    lang, _, tcgdex_id = our_card_id.partition(":") if ":" in our_card_id else ("en", "", our_card_id)
+    if lang not in LANGUAGES:
+        return False
+    row = conn.execute("SELECT set_id FROM index_cards WHERE lang = ? AND id = ?", (lang, tcgdex_id)).fetchone()
+    if row is None:
+        return False
+    try:
+        catalog.copy_set(conn, api_for(lang), row["set_id"])
+    except Exception as e:  # a kept card's details didn't come: the page says not found, as before
+        log.warning("set %s not copied from the catalog: %s", row["set_id"], e)
+        return False
+    return conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone() is not None
 
 
 def other_names(q: str) -> tuple[str, ...]:

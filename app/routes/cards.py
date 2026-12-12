@@ -54,6 +54,9 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "SELECT c.*, s.name AS set_name, s.logo_url, s.language FROM cards c JOIN sets s ON s.set_id = c.set_id "
         "WHERE c.id = ?", (card_id,)
     ).fetchone()
+    if card is None and web.from_catalog(card_id):  # #125: a set removed from the main file comes back from the catalog
+        card = conn.execute("SELECT c.*, s.name AS set_name, s.logo_url, s.language FROM cards c JOIN sets s "
+                            "ON s.set_id = c.set_id WHERE c.id = ?", (card_id,)).fetchone()
     if card is None:
         raise HTTPException(404)
     card_prices, pricing = _prices_for(card_id, card)  # not kept: TCGCSV's stored price, never a live one

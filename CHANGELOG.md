@@ -7,6 +7,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ## Unreleased
 
 ### New
+- **Every set, ready to open.** English and the languages you use download once in the background, so any card opens at once, even from a set nobody has. Data sources › Card sets shows how far it is, with Pause. Japanese and Taiwan cards come one by one, so their first load takes a few hours; pages stay fast meanwhile (#125).
 - **Release notes in the app.** Account has a Release notes section with what changed in each version, and after an update Home shows what's new until you close it (#142).
 - **Recent searches on Find** (#120): an empty Find shows your last searches and set pages as tiles above Recently viewed, each with ✕, and Clear all. Only searches that found something are kept, spelt as Find read them.
 - **Spelling help for sets and artists** (#120): a misspelt set or artist, or a set's words in another order, still finds it, and "Did you mean" and the suggestions as you type offer set and artist names too.
@@ -51,11 +52,12 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **CardTrader leaves out listings far from the rest**: over 3 times or under a third of the card's middle listing, each compared at its Near Mint value so cheap played copies don't push out Near Mint ones. A Chinese card with a $12,235 listing beside a $15.55 one no longer shows about $6,000 (#137).
 
 ### Technical
-**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login) (an older version won't start on the database afterwards). Another step keeps a price for each condition, and a background task works it out for every card. A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login), cards opened but not kept, and the whole card catalog (an older version won't start on the database afterwards). Another step keeps a price for each condition, and a background task works it out for every card. A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 - **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
 - **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
+- **Backups stay small as you browse** (#125): every set is kept in the catalog file, which backups leave out. The main file keeps only sets someone keeps a card from; a set stored because a card was opened goes each night and comes back from the catalog, with no download, when opened again.
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
 - **Release notes are written for collectors first**, with a Technical part like this one, and are reviewed with each release (#143).
 

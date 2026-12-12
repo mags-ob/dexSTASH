@@ -874,7 +874,8 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
     open their own page instead."""
     our_card_id = catalog.local_id(lang, card_id)
     fix, scan = request.query_params.get("fix"), request.query_params.get("scan")
-    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone():
+    # #125: a card whose set the whole catalog has is stored from it at once (no download) and opens as its page.
+    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone() or web.from_catalog(our_card_id):
         carry = f"?fix={fix}" if fix else (f"?scan={scan}" if scan else "?from=find")
         return RedirectResponse(f"/cards/{our_card_id}{carry}", status_code=303)
     try:
