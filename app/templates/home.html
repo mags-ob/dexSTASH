@@ -9,6 +9,16 @@
 {% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/home.css") }}">
+{% if release_notice %}
+<section class="panel rn-notice" aria-label="Release notes">
+  <div>
+    <b>{{ app_name }} updated to {{ release_notice.version }}</b>
+    {% if release_notice.summary_html %}<p>{{ release_notice.summary_html | safe }}</p>{% endif %}
+    <a href="/account?notes=read#release-notes">Read the release notes</a>
+  </div>
+  <form method="post" action="/release-notes/seen"><button class="rn-close" aria-label="Dismiss" title="Dismiss">&times;</button></form>
+</section>
+{% endif %}
 {% if getting_started %}{% set gs = getting_started %}
 <section class="panel getting-started" aria-label="Getting started">
   <div class="gs-head"><h2>Getting started &middot; {{ gs.done }} of {{ gs["items"] | length }}</h2>

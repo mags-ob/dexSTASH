@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from .. import pwa
+from .. import pwa, release_notes
 from .. import db, home as home_page, prices
 from .. import value as worth, display, facts, themes, welcome
 from ..tcgdex import LANGUAGES
@@ -22,8 +22,15 @@ def home(request: Request, user=Depends(current_user)):
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),
         "prices_updated": prices.last_updated(conn), "updating": updater.running, "update_result": updater.last_result, "update_failed": updater.last_failed,
         "home_theme": theme, "fact": _fact(theme), "pokedoku": home_page.POKEDOKU_URL,
-        "getting_started": _getting_started(user),
+        "getting_started": _getting_started(user), "release_notice": release_notes.notice(conn, user["id"]),
     })
+
+
+@router.post("/release-notes/seen")
+def release_notes_seen(user=Depends(current_user)):
+    """Home's release notes notice: ✕ hides it for this login."""
+    release_notes.mark_seen(conn, user["id"])
+    return RedirectResponse("/", status_code=303)
 
 
 def _fact(theme: dict | None) -> str | None:

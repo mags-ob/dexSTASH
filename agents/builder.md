@@ -19,7 +19,8 @@ Turn the approved plan into tested code in a draft pull request.
    integration where modules or services meet.
 5. **Update the docs** the plan's Docs impact names, in the same change:
    `README.md`, `docs/product.md`, `docs/concepts.md`, specs and the changelog
-   line. If the change touches a doc the plan missed, update it and say so in
+   line (plain words for collectors, or under Technical; see
+   [Release notes](../docs/lifecycle.md#release-notes)). If the change touches a doc the plan missed, update it and say so in
    the pull request.
 6. **Run the tests and lint** and fix failures.
 7. **Draft the pull request** with `Closes #<issue>`, only when asked. Say

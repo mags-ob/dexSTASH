@@ -2,11 +2,12 @@
 
 Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features raises the minor version and a release with only fixes raises the patch version (before 1.0, each round raised the minor version). On start, a new version backs up the database before changing it; an older version won't start on a database a newer one has changed (see [Updating](docs/updating.md)).
 
+Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
+
 ## Unreleased
 
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
-
-### Added
+### New
+- **Release notes in the app.** Account has a Release notes section with what changed in each version, and after an update Home shows what's new until you close it (#142).
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
 - **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
@@ -21,8 +22,6 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Prices fetched while you review a batch show up straight away** in its piles, Batch value and trade totals, instead of only after a reload (#62).
 - **The header is sharp again in the iPhone Home Screen app on iOS 26 and later.** Dark now uses the normal status bar, as Light does. To pick this up, delete the Home Screen icon and add it again (#140).
 - **Find doesn't flood TCGdex.** A rarity or kind filter looks up at most 96 cards that aren't stored here, with the page's short wait, and a slow TCGdex can't hold the page for minutes. When TCGdex can't be reached, Find says so plainly, with the detail in the Activity log (#123).
-- **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
-- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
 - **A price typed for a scanned card shows on its tile and in the batch or trade total straight away**, and a Chinese card on a scan shows its CardTrader price before you add it (#123).
 - **A backup is made before Clear collection and before an import that removes cards or lowers quantities**, and only an admin can remove cards with an import (#123).
 - **Wrong current passwords on Account count towards the sign-in lockout**, and one request takes at most 50 photos; batches stay unlimited (#123).
@@ -37,10 +36,15 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 - **Shared binders follow the visitor's light or dark setting**, their buttons pass contrast, and a shared card opened in its own tab looks right (#124).
 - **Shorter words** on Value, Import, the scanning-off notice and Data sources' About boxes, which link to a new [Data sources guide](docs/data-sources.md); the Activity log says "Web server" instead of "uvicorn.error" (#124).
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
-- **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 
-### Changed
+### Technical
+**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+
+- **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
+- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
+- **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
+- **Release notes are written for collectors first**, with a Technical part like this one, and are reviewed with each release (#143).
 
 ## 1.0.0
 
