@@ -8,6 +8,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ### New
 - **Release notes in the app.** Account has a Release notes section with what changed in each version, and after an update Home shows what's new until you close it (#142).
+- **Recent searches on Find** (#120): an empty Find shows your last searches and set pages as tiles above Recently viewed, each with ✕, and Clear all. Only searches that found something are kept, spelt as Find read them.
+- **Spelling help for sets and artists** (#120): a misspelt set or artist, or a set's words in another order, still finds it, and "Did you mean" and the suggestions as you type offer set and artist names too.
 - **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
 - **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
 - **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
@@ -37,8 +39,11 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Shorter words** on Value, Import, the scanning-off notice and Data sources' About boxes, which link to a new [Data sources guide](docs/data-sources.md); the Activity log says "Web server" instead of "uvicorn.error" (#124).
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
 
+### Changed
+- **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
+
 ### Technical
-**After updating:** database steps add trade invites, trade prices and when each batch was last changed (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login) (an older version won't start on the database afterwards). A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
 
 - **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
 - **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).

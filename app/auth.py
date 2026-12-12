@@ -126,6 +126,10 @@ def remove_user(conn: sqlite3.Connection, admin, user_id: int) -> None:
         raise ValueError("That's the account the collection belongs to, so it can't be removed.")
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.execute("DELETE FROM user_theme WHERE user_id = ?", (user_id,))
+    # A login's own settings, recent searches and recently viewed go too: SQLite can give its id to the next
+    # account made, which would otherwise see them.
+    conn.execute("DELETE FROM user_prefs WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM card_views WHERE user_id = ?", (user_id,))
     release_notes.forget(conn, user_id)
     conn.commit()
 

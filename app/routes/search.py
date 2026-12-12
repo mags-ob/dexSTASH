@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import catalog, chinese, display, english, extras, find_arts, handmade, inventory, notes, prices, search, spending
-from .. import (card_index, card_pictures, recent, chase, pokemon_words, saved_searches, smart, spelling, tags,
+from .. import (card_index, card_pictures, recent, recent_searches, chase, pokemon_words, saved_searches, smart, spelling, tags,
                 tcgdex, themes, tile_prices)
 from ..tcgdex import LANGUAGES
 from .. import web
@@ -65,7 +65,7 @@ def search_view(
     number, total, name = search.parse_query(query)
     tag = tags.clean(tag)
     wanted_tags = list(dict.fromkeys(reading.tags + ([tag] if tag else [])))
-    results, error, sets, set_matches = [], None, [], []
+    results, error, sets, set_matches, close_sets = [], None, [], [], []
     deeper = min(max(deeper, 1), 4)  # each step asks TCGdex about at most search.MAX_DETAILS more cards
     capped: list = []
     vintage = smart.vintage_years(conn)
@@ -180,6 +180,13 @@ def search_view(
                 if wanted in display.fold(x["plain_name"]) or wanted == display.fold(x["id"]) or \
                         wanted in display.fold(english_names.get(x["set_id"]) or ""):
                     set_matches.append({**x, "stored": x["set_id"] in stored_sets, "owned": x["set_id"] in owned_sets})
+                else:
+                    close_sets.append((x, english_names.get(x["set_id"])))
+
+    # No set's name has what was typed: a set it's a close spelling of, words in any order (#120).
+    if not set_matches and close_sets and len(display.fold(q.strip())) >= 4 and not number and not _is_pokemon(q):
+        for x in _close_sets(q, close_sets):
+            set_matches.append({**x, "stored": x["set_id"] in stored_sets, "owned": x["set_id"] in owned_sets, "close": True})
 
     if set and set not in {x["id"] for x in sets}:
         set = ""
@@ -204,15 +211,10 @@ def search_view(
         request.session["find_url"] = str(request.url.path) + ("?" + request.url.query if request.url.query else "")
 
     # Spelling help: "Did you mean …?" when the name isn't a Pokémon and little was found.
+    # #120: a close set or artist name too, not only a Pokémon's.
     did_you_mean = None
-    if name and not number and len(results) + len(hand) < 3 and web.names.available() and not by:
-        try:
-            guess = spelling.best(name, web.names.english_names())
-        except Exception:
-            guess = None
-        if guess and web.names.species_id(name) is None:
-            did_you_mean = {"name": guess, "href": "/search?" + urlencode(
-                {"q": " ".join([guess] + [w for w in q.split() if w not in name.split()]), "lang": lang})}
+    if name and not number and len(results) + len(hand) < 3 and not by:
+        did_you_mean = _did_you_mean(q, name, lang, [] if set_matches else close_sets)
     # One Pokémon searched: its evolution line above the results, tapping one searches it, and its tags.
     evo, poke = None, None
     if name and web.names.available() and not by:
@@ -246,6 +248,9 @@ def search_view(
     clear = {key: "/search?" + urlencode({k: v for k, v in every.items() if v and k != key and not (key == "lang" and k == "set")}
                                          | ({"lang": ALL} if key == "lang" else {})) for _, key in active}
     found_cards = len(results)
+    # Kept only when it found something; never a search made to fix a scan or import, nor a deeper step of one shown.
+    if (q.strip() or set or tag) and not (fix or scan) and deeper == 1 and (results or hand or set_matches):
+        _keep_recent(user, q, lang, reading, keep, set_matches, set_names.get(set), bool(results or hand), by)
     by_art = lang in BY_ART
     if by_art:  # one tile per art; the covers' prices are worked out as they come on screen
         if lang == ALL and not sort:  # every language: newest sets first across them, not English then the rest
@@ -261,6 +266,7 @@ def search_view(
     _price_results(results[:search.PAGE] + hand, user)
     token = _find_pages.keep(user, results, ("?" + urlencode(carry)) if carry else "", lang, further) \
         if len(results) > search.PAGE or further else None
+    empty_find = not q.strip() and not set and not wanted_tags and not by and not request.query_params.get("describe")
     return templates.TemplateResponse(request, "search.html", {
         "user": user, "q": q, "lang": lang, "set": set, "results": results, "error": error, "hand": hand,
         "number": number, "total": total, "name": name, "set_matches": set_matches[:8],
@@ -292,8 +298,8 @@ def search_view(
         "describe_word": request.query_params.get("describe", ""), "here_url": str(request.url.path) + "?" + str(request.url.query),
         "evo_href": "/search?" + urlencode({"lang": lang}) + "&q=",
         "saved": saved_searches.all_for(conn, user["id"]), "this_query": saved_searches.clean_query(request.url.query),
-        "recent_views": recent.latest(conn) if not q.strip() and not set and not wanted_tags and not by
-        and not request.query_params.get("describe") else [],  # round 27: a tag search shows only its cards
+        "recent_views": recent.latest(conn, user["id"]) if empty_find else [],  # round 27: a tag search shows only its cards
+        "recent_searches": recent_searches.latest(conn, user["id"]) if empty_find and not carry else [],
         "words_only": reading.any and not (query.strip() or set or reading.set or wanted_tags),
     })
 
@@ -315,6 +321,107 @@ def _deeper_page(request: Request, user, shown: dict | None, results: list[dict]
     return templates.TemplateResponse(request, "_find_page.html", {
         "rows": rows, "carry": shown["carry"], "lang": shown["lang"], "token": token,
         "next": len(shown["results"]) + len(rows), "total": len(every), "more": True, "further": further})
+
+
+def _keep_recent(user, q: str, lang: str, reading, keep: dict, set_matches: list, set_name: str | None,
+                 found_cards: bool, by: str) -> None:
+    """A search that found something goes to the front of this login's recent searches (#120), as Find read it:
+    a set name read from the words (perhaps misspelt) is kept spelt right, a misspelt set name alone is kept as
+    the set it found, and the language actually used is kept with it."""
+    words = " ".join(q.split())
+    if reading.set:  # 'pikachu paledea evolvd': the other words, then the set's name as it's spelt
+        set_words = reading.set.get("plain_name") or reading.set["id"]
+        base = next((rq for label, rq in reading.chips if label in (set_words, reading.set.get("label"))), words)
+        words = f"{base} {set_words}".strip()
+    close = [m for m in set_matches if m.get("close")]
+    if close and not found_cards:  # 'evolved paldea' alone
+        words = english.labels(conn)["names"].get(close[0]["set_id"]) or close[0]["plain_name"] or close[0]["id"]
+    if by:
+        kind = "artist"
+    elif (set_matches and not found_cards) or (keep.get("set") and not words):
+        kind = "set"
+    else:
+        kind = "words"
+    label = words or set_name or (f"#{keep['tag']}" if keep.get("tag") else "")
+    sub = [tcgdex.CHOICES[lang]] if lang != ALL and lang in tcgdex.CHOICES else []
+    sub += [x for x in (set_name if label != set_name else None, search.SORTS.get(keep.get("sort", "")),
+                        {"yes": "Owned", "no": "Not owned"}.get(keep.get("owned", "")), keep.get("rarity"),
+                        search.KINDS.get(keep.get("kind", ""))) if x]
+    if not sub and kind in ("set", "artist"):
+        sub = [kind.capitalize()]
+    href = recent_searches.search_href({"q": words, "lang": lang, **keep})
+    recent_searches.record(conn, user["id"], href, label, " · ".join(sub), kind)
+
+
+def _is_pokemon(text: str) -> bool:
+    """Whether text is a Pokémon's name (English or as Find translates it)."""
+    try:
+        return web.names.available() and (web.names.species_id(text) is not None
+                                          or web.names.species_id(web.names.to_english(text) or "") is not None)
+    except Exception:
+        return False
+
+
+def _set_href(x: dict, stored: bool) -> str:
+    """A set from Find: its own page when it's stored here, its preview when not (as Find's set results link)."""
+    return f"/sets/{x['set_id']}?from=find" if stored else f"/set-preview/{x['lang']}/{quote(x['id'])}"
+
+
+def _close_sets(q: str, pairs: list[tuple[dict, str | None]], limit: int = 3) -> list[dict]:
+    """Sets whose name (or English name) is a close spelling of what was typed, words in any order (#120),
+    closest first. The same cutoff as a set name read from the search (smart.read), so plain words aren't
+    taken for set names."""
+    scored = []
+    for x, english_name in pairs:
+        names = [n for n in (x.get("plain_name"), english_name) if n]
+        if names:
+            scored.append((max(spelling._score(q, n, any_order=True) for n in names), x))
+    scored.sort(key=lambda t: -t[0])
+    return [x for score, x in scored[:limit] if score >= 0.85]
+
+
+def _did_you_mean(q: str, name: str, lang: str, close_sets: list) -> dict | None:
+    """One suggestion for a search that found little: the closest Pokémon, set or artist name (#120). A name typed
+    exactly gives nothing (it's spelt right); a Pokémon wins a tie. Only lists already kept here are used."""
+    pools: list[tuple[str, list[str]]] = []
+    if web.names.available():
+        try:
+            if web.names.species_id(name) is not None:
+                return None
+            pools.append(("pokemon", web.names.english_names()))
+        except Exception:
+            pass
+    by_name: dict[str, dict] = {}
+    for x, english_name in close_sets:
+        for n in (x.get("plain_name"), english_name):
+            if n:
+                by_name.setdefault(n, x)
+    if by_name:
+        pools.append(("set", list(by_name)))
+    artists = list(tcgdex.artist_names())  # no api: the list already kept, never a request while searching
+    if artists:
+        pools.append(("artist", artists))
+    best = None
+    for kind, names in pools:
+        found = spelling.closest(name, names, any_order=kind != "pokemon", floor=0.75)
+        if found is None:
+            if any(spelling._plain(n) == spelling._plain(name) for n in names):
+                return None  # spelt right as one of these
+            continue
+        rank = (found[0], kind == "pokemon")
+        if best is None or rank > best[0]:
+            best = (rank, kind, found[1])
+    if best is None:
+        return None
+    _, kind, guess = best
+    if kind == "set":
+        x = by_name[guess]
+        stored = bool(conn.execute("SELECT 1 FROM sets WHERE set_id = ?", (x["set_id"],)).fetchone())
+        return {"name": guess, "kind": "set", "href": _set_href(x, stored)}
+    if kind == "artist":
+        return {"name": guess, "kind": "artist", "href": "/search?" + urlencode({"q": guess, "lang": lang})}
+    return {"name": guess, "kind": "pokemon", "href": "/search?" + urlencode(
+        {"q": " ".join([guess] + [w for w in q.split() if w not in name.split()]), "lang": lang})}
 
 
 def _stored_detail(lang: str):
@@ -571,21 +678,57 @@ def _read_words(q: str, lang: str) -> "smart.Reading":
 
 @router.get("/search/suggest", response_class=HTMLResponse)
 def search_suggest(q: str = "", lang: str = "en", user=Depends(current_user)):
-    """Close Pokémon names under the Find box as you type (never changes the search by itself)."""
+    """Close Pokémon, set and artist names under the Find box as you type (#120; never changes the search by
+    itself). Only lists already kept here are used, so typing never waits on another site."""
     reading = _read_words(q, lang) if q.strip() else None
     _, _, name = search.parse_query(reading.rest if reading and reading.any else q)
-    if not name or not web.names.available():
+    if not name:
         return HTMLResponse("")
-    try:
-        found = spelling.suggest(name, web.names.english_names())
-    except Exception:
+    chips: list[tuple[str, str]] = []  # (label, href)
+    if web.names.available():
+        try:
+            rest = [w for w in q.split() if w not in name.split()]
+            chips += [(n, "/search?" + urlencode({"q": " ".join([n] + rest), "lang": lang}))
+                      for n in spelling.suggest(name, web.names.english_names())]
+        except Exception:
+            pass
+    if not (reading and reading.any):
+        known = _known_sets(lang)
+        chips += [(f"{n} · Set", known[n]) for n in spelling.suggest(name, list(known), n=3, any_order=True)]
+        chips += [(f"{n} · Artist", "/search?" + urlencode({"q": n, "lang": lang}))
+                  for n in spelling.suggest(name, list(tcgdex.artist_names()), n=2, any_order=True)]
+    if not chips:
         return HTMLResponse("")
-    if not found:
-        return HTMLResponse("")
-    rest = [w for w in q.split() if w not in name.split()]
-    items = "".join(f'<a class="chip" href="/search?{urlencode({"q": " ".join([n] + rest), "lang": lang})}">{escape(n)}</a>'
-                    for n in found)
+    items = "".join(f'<a class="chip" href="{escape(href)}">{escape(label)}</a>' for label, href in chips[:6])
     return HTMLResponse(f'<div class="suggest" role="list" aria-label="Did you mean">{items}</div>')
+
+
+def _known_sets(lang: str) -> dict[str, str]:
+    """Set name -> its link, from the sets stored here (English names for Japanese and Chinese ones) and the English
+    set list already downloaded. Never downloads anything, so it's safe while typing."""
+    langs = set(_expand(lang))
+    found: dict[str, str] = {}
+    for r in conn.execute("SELECT set_id, name, english_name, language FROM sets"):
+        shown = r["english_name"] or (r["name"] if r["language"] == "en" else None)
+        if shown and r["language"] in langs:
+            found.setdefault(shown, f"/sets/{r['set_id']}?from=find")
+    if "en" in langs:
+        for x in getattr(web.api, "_sets", None) or []:  # loaded already, or skipped: never fetched here
+            if x.get("name"):
+                found.setdefault(x["name"], f"/set-preview/en/{quote(x['id'])}")
+    return found
+
+
+@router.post("/search/recent/remove")
+def search_recent_remove(href: str = Form(""), user=Depends(current_user)):
+    recent_searches.remove(conn, user["id"], href)
+    return RedirectResponse("/search", status_code=303)
+
+
+@router.post("/search/recent/clear")
+def search_recent_clear(user=Depends(current_user)):
+    recent_searches.clear(conn, user["id"])
+    return RedirectResponse("/search", status_code=303)
 
 
 @router.post("/search/saved")
@@ -665,6 +808,8 @@ def set_preview(request: Request, lang: str, set_id: str, user=Depends(current_u
     cards = [{"id": c["id"], "number": c["localId"], "name": c["name"], "image_url": tcgdex.image_url(c.get("image"))}
              for c in data.get("cards", [])]
     cards.sort(key=lambda c: (search.parse_number(c["number"], 0)[0], c["number"]))
+    from .sets import keep_set
+    keep_set(user, ours, data.get("name") or set_id, lang, f"/set-preview/{lang}/{quote(set_id)}")
     return templates.TemplateResponse(request, "set_preview.html", {
         "user": user, "set": data, "lang": lang, "cards": cards, "from_find": True,
         "logo": f"{data['logo']}.webp" if data.get("logo") else None,
@@ -707,7 +852,7 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         log.warning("couldn't load card %s from TCGdex: %s", card_id, e)
         raise HTTPException(502, "Couldn't load this card from TCGdex. Try again in a minute.")
     card_prices, pricing = _prices_for(our_card_id, card, card["detail"])
-    recent.record(conn, our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
+    recent.record(conn, user["id"], our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
     links = _links(card, lang, pricing, None, our_card_id)
     flags = {"has_normal": "normal", "has_reverse": "reverse", "has_holo": "holo", "has_first_ed": "firstEdition"}
     card_flags = {flag: bool(card["variants"].get(key)) for flag, key in flags.items()}
