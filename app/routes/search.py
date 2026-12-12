@@ -883,6 +883,11 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         log.warning("couldn't load card %s from TCGdex: %s", card_id, e)
         raise HTTPException(502, "Couldn't load this card from TCGdex. Try again in a minute.")
     card_prices, pricing = _prices_for(our_card_id, card, card["detail"])
+    cardtrader_check = None
+    if not card_prices:  # #137: load the set in the background, then CardTrader prices it (the page never waits)
+        cardtrader_check = web.ask_cardtrader_preview(lang, card["set_id"], card_id)
+        if conn.execute("SELECT 1 FROM cards WHERE id = ?", (our_card_id,)).fetchone():  # loaded at once (tests)
+            return RedirectResponse(f"/cards/{our_card_id}?from=find", status_code=303)
     recent.record(conn, user["id"], our_card_id, card.get("name"), card.get("number"), card.get("image_url"), f"/preview/{lang}/{card_id}")
     links = _links(card, lang, pricing, None, our_card_id)
     flags = {"has_normal": "normal", "has_reverse": "reverse", "has_holo": "holo", "has_first_ed": "firstEdition"}
@@ -896,7 +901,7 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         **_card_view_extras(request, card, lang, card_prices, offered, [], links),
         "user": user, "card": card, "preview": True, "holdings": [], "chase": None, "notes": [], "history": [],
         "fix_row": _fix_row(user, fix), "scan_fix": _scan_fix(user, scan),
-        "prices": card_prices,
+        "prices": card_prices, "cardtrader_check": cardtrader_check,
         "lang": lang, "tcgdex_card_id": card_id, "tcgdex_set": card["set_id"],
         "tcgdex_links": _tcgdex_links(card, lang, card_id, card["set_id"]),
         "pics": pics, "picture_waiting": picture_waiting, "picture_id": our_card_id,

@@ -266,3 +266,26 @@ def test_no_cardtrader_read_for_a_set_it_doesnt_have(client, monkeypatch):
     main.conn.execute("INSERT OR REPLACE INTO ct_sets (set_id, expansion_id, picked, checked_at) "
                       "VALUES ('t1', NULL, 1, '2026-12-12T00:00:00Z')")
     assert "No price found" in client.get("/cards/t1-1").text and get.asked == []
+
+
+def test_a_preview_with_no_price_loads_its_set_then_reads_cardtrader(client, monkeypatch):
+    from app import web
+    from app.routes import search as search_routes
+    from test_app import FakeDetailAPI
+    monkeypatch.setattr(web, "api", FakeDetailAPI())
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    real = search_routes._prices_for
+    monkeypatch.setattr(search_routes, "_prices_for", lambda *a: ([], None))  # a card no source prices yet
+    r = client.get("/preview/en/old-1", follow_redirects=False)
+    # Its set is loaded (at once in tests; in the background otherwise), so it opens as the card's own page.
+    assert r.headers["location"] == "/cards/old-1?from=find"
+    assert main.conn.execute("SELECT 1 FROM opened_cards WHERE card_id = 'old-1'").fetchone()
+    monkeypatch.setattr(search_routes, "_prices_for", real)
+    # A set TCGdex can't give: the preview says so instead of checking for ever.
+    web._preview_loads.clear()
+    monkeypatch.setattr(search_routes, "_prices_for", lambda *a: ([], None))
+    monkeypatch.setattr(web, "_ensure_card", lambda *a: (_ for _ in ()).throw(RuntimeError("TCGdex down")))
+    page = client.get("/preview/en/new-1").text
+    assert "No price found" in page and "Checking CardTrader" not in page
+    web._preview_loads.clear()

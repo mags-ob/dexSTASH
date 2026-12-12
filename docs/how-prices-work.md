@@ -100,7 +100,8 @@ example "Average of 1 sales price and 1 listing".
 
 Prices are kept for cards in your stash, chases, followed Pokémon and scans. A card you only open shows TCGplayer's
 price from its set's file. If that's empty (most Chinese cards), the app reads CardTrader for it in the background
-and keeps the price for a day: the card says "Checking CardTrader…" for a few seconds, then shows the price.
+and keeps the price for a day: the card says "Checking CardTrader…" for a few seconds, then shows the price. A card
+from a set the app hasn't loaded yet has its set loaded first, so this takes a little longer.
 
 ## 7. Your copies
 

@@ -364,6 +364,47 @@ def ask_cardtrader(card_id: str) -> str | None:
     return "none" if opened and opened["checked_at"] else "checking"
 
 
+_preview_loads: dict[str, str] = {}  # TCGdex sets being loaded for a preview's CardTrader read: id -> 'loading' or 'failed'
+_preview_lock = threading.Lock()
+
+
+def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
+    """A Find preview of a card whose set isn't loaded, with no price (#137, 12 Dec; her pick): load the set from
+    TCGdex in the background (as adding a card does), then ask_cardtrader() it. The page never waits; once the set
+    is in, the preview opens as the card's page. Returns 'checking', 'none' (the set couldn't be loaded) or None."""
+    from . import cardtrader
+    if not cardtrader.token() or not set_id:
+        return None
+    key = f"{lang}/{set_id}"
+    with _preview_lock:
+        state = _preview_loads.get(key)
+        if state == "failed":
+            return "none"
+        if state == "loading":
+            return "checking"
+        _preview_loads[key] = "loading"
+
+    def run():
+        try:
+            our_card_id = _ensure_card(lang, set_id, card_id)
+            ask_cardtrader(our_card_id)
+            state = None
+        except Exception as e:  # TCGdex didn't answer, or the card isn't in the set
+            log.warning("set %s not loaded for a preview's CardTrader price: %s", set_id, e)
+            state = "failed"
+        with _preview_lock:
+            if state:
+                _preview_loads[key] = state
+            else:
+                _preview_loads.pop(key, None)
+    if updater.inline is not None:  # tests: at once
+        run()
+    else:
+        jobs.thread(run, "cardtrader-preview")
+    with _preview_lock:
+        return "none" if _preview_loads.get(key) == "failed" else "checking"
+
+
 def _price_soon(card_id: str) -> None:
     """A card just kept (a link or price on a card you don't have): a short run for its set, unless it has a TCGplayer
     price already."""
