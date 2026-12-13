@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dexSTASH Home mockup: the usual layout, on your theme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap" rel="stylesheet">
+<!-- Mockup only. Query string picks the view: ?theme=vaporeon|bulbasaur &mode=dark &state=first|empty|updating|notes -->
+<style>
+/* The theme's roles, as app/themes.py names them. Two example Pokémon; the app works these out from the sprite. */
+:root, .t-vaporeon { --accent:#2f6fb8; --c-dark:#18375e; --on-dark:#fff; --dark-soft:#c9dcf0; --c-light:#e6f1fa; --c-chip:#cfe3f4;
+  --second:#f2d36b; --on-second:#2a2410; --up:#8ff0b5; }
+.t-bulbasaur { --accent:#399494; --c-dark:#1f4747; --dark-soft:#c4e2dc; --c-light:#e3f0ef; --c-chip:#cfe6e3;
+  --second:#9ccc4f; --on-second:#16240a; --up:#b6f5c8; }
+:root { --bg:#f2f4f7; --surface:#fff; --fg:#1d1d1f; --muted:#5d6570; --line:rgba(20,30,50,.09); --ok:#137a3a; --down:#c4322a;
+  --radius:18px; --shadow:0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.06); --ease:cubic-bezier(.16,1,.3,1); }
+.dark { --bg:#0f1012; --surface:#1c1d20; --fg:#f2f2f4; --muted:#a6abb3; --line:rgba(255,255,255,.08); --ok:#5ad27f; --down:#ff7b6e;
+  --shadow:0 0 0 1px rgba(255,255,255,.06); }
+.dark.t-vaporeon, .dark:not(.t-bulbasaur) { --c-dark:#142a47; --c-light:#1a2636; --c-chip:#22364d; }
+.dark.t-bulbasaur { --c-dark:#163636; --c-light:#192a2a; --c-chip:#213b3b; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--fg); font:400 15px/1.4 "Nunito", system-ui, sans-serif; font-feature-settings:"tnum" 0; }
+::selection { background:var(--second); color:var(--on-second); }
+a { color:inherit; text-decoration:none; }
+:focus-visible { outline:3px solid var(--second); outline-offset:2px; border-radius:10px; }
+.num { font-variant-numeric:tabular-nums; }
+svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* ---------- Top bar: phones show the name; wide screens add the tabs and Update prices. ---------- */
+.appbar { background:var(--c-dark); color:var(--on-dark); }
+.appbar-in { max-width:1152px; margin:0 auto; display:flex; align-items:center; gap:18px; padding:12px 16px 0; }
+.brand { font-weight:900; font-size:19px; display:flex; align-items:center; gap:8px; }
+.tabs { display:none; gap:4px; }
+.tabs a { display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; font-weight:700; color:var(--dark-soft); }
+.tabs a.on { background:rgba(255,255,255,.14); color:#fff; }
+.bar-end { margin-left:auto; display:flex; gap:10px; align-items:center; }
+.av { width:36px; height:36px; border-radius:50%; background:var(--second); color:var(--on-second); display:grid; place-items:center; font-weight:900; }
+
+/* ---------- The header field: the theme's dark colour, full strength, holding the Pokémon and the value. ---------- */
+.field { background:var(--c-dark); color:var(--on-dark); border-radius:0 0 28px 28px; padding:0 16px 14px; }
+.field-in { max-width:1120px; margin:0 auto; }
+.poke { display:flex; align-items:center; gap:10px; padding:10px 0 0; color:var(--dark-soft); font-size:13px; }
+.poke img, .poke svg { width:48px; height:48px; image-rendering:pixelated; flex:none; }
+.poke b { color:#fff; font-size:15px; font-weight:800; }
+.poke .go { margin-left:auto; opacity:.7; }
+.worth { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:10px; flex-wrap:wrap; }
+.v { font-size:42px; font-weight:900; letter-spacing:-.025em; line-height:1; }
+.est { font-size:12px; color:var(--dark-soft); margin-top:4px; }
+.chg { font-size:14px; color:var(--dark-soft); margin-top:6px; }
+.chg b { color:var(--up); font-weight:800; }
+.upd { display:inline-flex; align-items:center; gap:8px; border:0; border-radius:999px; background:var(--second); color:var(--on-second);
+  padding:12px 18px; min-height:44px; font:800 15px "Nunito"; white-space:nowrap; cursor:pointer; transition:transform .2s var(--ease), filter .2s; }
+.upd:hover { filter:brightness(1.06); } .upd:active { transform:scale(.97); }
+.upd[disabled] { cursor:default; filter:saturate(.7); }
+.upd[disabled] svg { animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .upd[disabled] svg { animation:none; } }
+.chart { display:block; width:100%; height:72px; margin-top:12px; }
+.chart .now { fill:var(--second); stroke:var(--c-dark); stroke-width:3; }
+.rng { display:flex; gap:4px; margin-top:4px; padding:3px; border-radius:12px; background:rgba(255,255,255,.07); }
+.rng button { flex:1; border:0; background:none; color:var(--dark-soft); font:700 13px "Nunito"; padding:6px 0; border-radius:9px; cursor:pointer; }
+.rng button[aria-pressed=true] { background:rgba(255,255,255,.16); color:#fff; }
+.stamp { font-size:12px; color:var(--dark-soft); margin-top:10px; }
+
+/* ---------- Body: grouped sections on the page ground, Health style. ---------- */
+main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
+.notice { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 16px; margin-bottom:12px; display:flex; gap:12px; align-items:flex-start; }
+.notice .ic { width:36px; height:36px; border-radius:11px; background:var(--c-light); color:var(--accent); display:grid; place-items:center; flex:none; }
+.notice b { display:block; font-size:15px; }
+.notice p { margin:2px 0 0; font-size:14px; color:var(--muted); }
+.notice a.lnk { color:var(--accent); font-weight:800; font-size:14px; display:inline-block; margin-top:6px; }
+.x { margin-left:auto; border:0; background:none; color:var(--muted); width:36px; height:36px; border-radius:50%; display:grid; place-items:center; cursor:pointer; }
+.gs ul { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:0; }
+.gs li { display:flex; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--line); font-size:15px; }
+.gs li:first-child { border-top:0; }
+.gs li .ck { width:22px; height:22px; border-radius:50%; border:2px solid var(--c-chip); flex:none; display:grid; place-items:center; }
+.gs li.done { color:var(--muted); } .gs li.done .ck { background:var(--accent); border-color:var(--accent); color:#fff; }
+.gs li a { color:var(--accent); font-weight:800; }
+.gs .bar { height:6px; border-radius:3px; background:var(--c-chip); margin-top:8px; overflow:hidden; }
+.gs .bar i { display:block; height:100%; width:40%; background:var(--accent); border-radius:3px; }
+.tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.tile { background:var(--c-light); border-radius:var(--radius); padding:12px; display:flex; gap:12px; align-items:center; min-height:72px; transition:transform .2s var(--ease); }
+.tile:active { transform:scale(.98); }
+.tile b { display:block; font-size:15px; font-weight:800; color:var(--fg); }
+.tile span { font-size:13px; color:var(--muted); }
+.mini { display:grid; grid-template-columns:repeat(3, 11px); gap:2px; flex:none; }
+.mini i { width:11px; height:11px; border-radius:3px; background:var(--c-chip); }
+.mini i.f { background:var(--accent); }
+.sec { margin-top:22px; }
+.sh { display:flex; justify-content:space-between; align-items:baseline; margin:0 4px 8px; }
+.sh h2 { margin:0; font-size:20px; font-weight:900; letter-spacing:-.01em; }
+.sh h2 small { font-size:15px; font-weight:600; color:var(--muted); }
+.sh a { color:var(--accent); font-weight:800; font-size:15px; }
+.group { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:0 14px; }
+.row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); min-height:60px; }
+.row:first-child { border-top:0; }
+.row .t { flex:1; min-width:0; }
+.row .t b { display:block; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .t span { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+.row .r { text-align:right; flex:none; }
+.row .r b { display:block; font-weight:800; }
+.row .r span { font-size:12px; color:var(--muted); }
+.row .chev { color:var(--muted); opacity:.6; width:16px; height:16px; }
+.u { color:var(--ok); } .d { color:var(--down); }
+.seg { display:flex; gap:4px; padding:3px; border-radius:12px; background:var(--bg); margin:12px 0 4px; }
+.seg button { flex:1; border:0; background:none; font:700 14px "Nunito"; color:var(--muted); padding:7px 0; border-radius:9px; cursor:pointer; }
+.seg button[aria-pressed=true] { background:var(--surface); color:var(--fg); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+.dark .seg button[aria-pressed=true] { background:#2c2d31; }
+.reason { font-size:13px; color:var(--muted); white-space:nowrap; }
+
+/* Cards stand in for card pictures: the demo set's drawn cards (type colour frame, number). */
+.card { aspect-ratio:63/88; border-radius:7px; background:#f7f3e6; border:4px solid var(--t); padding:3px; display:flex; flex-direction:column;
+  box-shadow:0 3px 10px rgba(16,24,40,.12); }
+.card i { font-style:normal; font-size:9px; font-weight:800; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:2px 0; border-radius:2px; background:var(--t); display:grid; place-items:center; text-decoration:none; color:#fff; font:900 24px "Nunito"; }
+.thumb { width:38px; flex:none; } .thumb .card { border-width:2px; padding:1px; border-radius:4px; } .thumb .card i { display:none; } .thumb .card u { font-size:11px; }
+.grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 12px; }
+.grid a { min-width:0; }
+.cap { font-size:13px; margin-top:6px; }
+.cap b { display:block; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cap span { color:var(--muted); }
+.empty { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px 18px; text-align:center; }
+.empty h2 { margin:6px 0 4px; font-size:20px; font-weight:900; }
+.empty p { margin:0 auto 14px; color:var(--muted); max-width:34ch; }
+.acts { display:grid; gap:8px; max-width:320px; margin:0 auto; }
+.btn { display:flex; justify-content:center; align-items:center; gap:8px; min-height:46px; border-radius:14px; font-weight:800; background:var(--accent); color:#fff; }
+.btn.alt { background:var(--c-light); color:var(--fg); }
+
+/* Bottom tab bar on phones. */
+.tabbar { position:sticky; left:0; right:0; bottom:0; display:flex; justify-content:space-around; padding:8px 0 22px; background:color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter:saturate(1.6) blur(16px); border-top:1px solid var(--line); font-size:11px; font-weight:700; color:var(--muted); }
+.tabbar a { display:grid; justify-items:center; gap:3px; min-width:72px; }
+.tabbar a.on { color:var(--accent); }
+
+/* ---------- Wide screens: tabs move to the top; header splits into value + chart and today's things; body into two columns. ---------- */
+@media (min-width:900px) {
+  .tabs { display:flex; } .tabbar { display:none; }
+  .appbar-in { padding:12px 24px 0; max-width:1168px; } .field { padding:0 24px 22px; border-radius:0 0 36px 36px; } main { padding:22px 24px 60px; max-width:1168px; }
+  .hero { display:grid; grid-template-columns:1.4fr 1fr; gap:28px; align-items:end; }
+  .poke { padding-top:16px; }
+  .v { font-size:56px; }
+  .chart { height:110px; }
+  .side { display:grid; gap:12px; }
+  .side .tile { background:rgba(255,255,255,.08); color:#fff; }
+  .side .tile b { color:#fff; } .side .tile span { color:var(--dark-soft); }
+  .side .tile .mini i { background:rgba(255,255,255,.16); } .side .tile .mini i.f { background:var(--second); }
+  .body-tiles { display:none; }
+  .cols { display:grid; grid-template-columns:1.5fr 1fr; gap:28px; align-items:start; }
+  .grid { grid-template-columns:repeat(4, 1fr); }
+  .field .upd-phone { display:none; }
+}
+@media (max-width:899px) { .side { display:none; } .bar-end .upd { display:none; } }
+.hide { display:none !important; }
+</style></head>
+<body>
+<header class="appbar"><div class="appbar-in">
+  <span class="brand"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--second)" d="M2 5h12v9H2z"/><path fill="#fff" opacity=".85" d="M3 3h10v3H3z"/><path fill="var(--c-dark)" d="M7 7h2v2H7z"/></svg>dexSTASH</span>
+  <nav class="tabs" aria-label="Main"><a class="on" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+    <a href="#"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+    <a href="#"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+  <div class="bar-end"><button class="upd js-upd"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Update prices</span></button><span class="av" aria-label="misty's menu">M</span></div>
+</div></header>
+
+<section class="field" aria-label="Your stash"><div class="field-in hero">
+  <div>
+    <a class="poke js-poke" href="#" aria-label="Today's Pokémon, Vaporeon: open its set">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#6ec6f0" class="sp1" d="M6 2h4v1h1v2h1v3h1v4h-1v1h-2v1H6v-1H4v-1H3V8h1V5h1V3h1z"/><path fill="#cfeffd" class="sp2" d="M6 4h4v2h1v4H5V6h1z"/><path fill="#18375e" d="M6 6h1v1H6zm3 0h1v1H9z"/></svg>
+      <span><b class="js-pname">Vaporeon</b> &middot; <span class="js-pno">#134</span> &middot; today's Pokémon<br><span class="js-fact">Its cells are a lot like water, so it can melt away into a lake.</span></span>
+      <svg class="i go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>
+    <div class="worth js-has">
+      <div><div class="v num">$166.67</div><div class="est num">incl. $2.10 estimated</div>
+        <div class="chg num"><b>&#9650; $3.40 (+2.1%)</b> since Dec 12 &middot; 28 cards</div></div>
+      <button class="upd upd-phone js-upd"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Update prices</span></button>
+    </div>
+    <div class="js-has">
+      <svg class="chart" viewBox="0 0 360 80" preserveAspectRatio="none" role="img" aria-label="Value over the last month, from $139.20 to $166.67">
+        <path d="M0 64 L24 62 L48 63 L72 55 L96 57 L120 50 L144 52 L168 46 L192 47 L216 40 L240 36 L264 38 L288 28 L312 25 L336 20 L360 14 V80 H0Z" fill="var(--second)" opacity=".14"/>
+        <path d="M0 64 L24 62 L48 63 L72 55 L96 57 L120 50 L144 52 L168 46 L192 47 L216 40 L240 36 L264 38 L288 28 L312 25 L336 20 L360 14" fill="none" stroke="var(--second)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="rng" role="group" aria-label="Chart range"><button aria-pressed="false">1W</button><button aria-pressed="true">1M</button><button aria-pressed="false">3M</button><button aria-pressed="false">1Y</button><button aria-pressed="false">All</button></div>
+      <div class="stamp js-stamp">Prices updated today, 7:54 PM</div>
+    </div>
+  </div>
+  <div class="side js-has">
+    <a class="tile" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span><span><b>dexGRID</b>3 of 9 today &middot; 4-day streak</span></a>
+    <a class="tile" href="#"><span class="thumb"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span><b>Mew ex &middot; $48.00</b>Most valuable card &middot; Demo Waves #022</span></a>
+    <a class="tile" href="#"><span class="thumb"><span class="card" style="--t:#f8d030"><i>Pikachu ex</i><u>24</u></span></span><span><b>Pikachu ex got cheaper</b>$62.00 &middot; down 12% this week</span></a>
+  </div>
+</div></section>
+
+<main>
+  <section class="notice js-notes hide" aria-label="Release notes"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span>
+    <div><b>dexSTASH updated to 1.1.0</b><p>dexGRID, a daily card puzzle, is on Home. Turn it off in Settings.</p><a class="lnk" href="#">Read the release notes</a></div>
+    <button class="x" aria-label="Dismiss"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
+
+  <section class="notice gs js-first hide" aria-label="Getting started" style="display:block">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Getting started &middot; 2 of 5</b><button class="x" style="margin:0;width:auto;height:auto;font:800 14px Nunito;color:var(--accent)">Hide</button></div>
+    <div class="bar"><i></i></div>
+    <ul><li class="done"><span class="ck"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><path d="M5 12l5 5 9-10"/></svg></span>Basics set</li>
+      <li class="done"><span class="ck"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><path d="M5 12l5 5 9-10"/></svg></span>Card catalog downloaded</li>
+      <li><span class="ck"></span>Pokémon data downloaded<span style="color:var(--muted);font-size:13px">&nbsp;&middot; 612 of 1025</span></li>
+      <li><span class="ck"></span><a href="#">Add 10 cards</a><span style="color:var(--muted);font-size:13px">&nbsp;&middot; 3 so far</span></li>
+      <li><span class="ck"></span><a href="#">Make a binder</a></li></ul></section>
+
+  <div class="tiles body-tiles js-has">
+    <a class="tile" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span><span><b>dexGRID</b>3 of 9 &middot; 4 days</span></a>
+    <a class="tile" href="#"><span class="thumb" style="width:30px"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span><b>$48.00</b>Most valuable</span></a>
+  </div>
+
+  <section class="empty js-empty hide" aria-label="No cards yet">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="11" height="15" rx="2"/><rect x="8" y="6" width="11" height="15" rx="2" fill="var(--c-light)"/></svg>
+    <h2>No cards yet</h2><p>Look up a card or a whole set, add cards from photos, or bring a list in from a CSV file.</p>
+    <div class="acts"><a class="btn" href="#"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find a card</a>
+      <a class="btn alt" href="#">Scan cards</a><a class="btn alt" href="#">Import from CSV</a></div></section>
+
+  <div class="cols js-has">
+    <div>
+      <section class="sec" aria-label="Recently added" style="margin-top:20px">
+        <div class="sh"><h2>Recently added</h2><a href="#">See all</a></div>
+        <div class="grid">
+          <a href="#"><span class="card" style="--t:#b8b8d0"><i>Misty's Determination</i><u>23</u></span><span class="cap"><b>Misty's Determination</b><span class="num">$0.30 &middot; by misty</span></span></a>
+          <a href="#"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span><span class="cap"><b>Mew ex</b><span class="num">$48.00 &middot; by misty</span></span></a>
+          <a href="#"><span class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></span><span class="cap"><b>Gengar ex</b><span class="num">$11.20 &middot; by misty</span></span></a>
+          <a href="#"><span class="card" style="--t:#6890f0"><i>Vaporeon</i><u>20</u></span><span class="cap"><b>Vaporeon</b><span class="num">$2.30 &middot; by misty</span></span></a>
+          <a href="#"><span class="card" style="--t:#a8a878"><i>Eevee</i><u>19</u></span><span class="cap"><b>Eevee</b><span class="num">$0.80 &middot; by misty</span></span></a>
+          <a href="#"><span class="card" style="--t:#6890f0"><i>Gyarados ex</i><u>17</u></span><span class="cap"><b>Gyarados ex</b><span class="num">$7.40 &middot; by misty</span></span></a>
+          <a href="#" class="wide-only"><span class="card" style="--t:#ee99ac"><i>Togepi</i><u>15</u></span><span class="cap"><b>Togepi</b><span class="num">$0.30 &middot; by misty</span></span></a>
+          <a href="#" class="wide-only"><span class="card" style="--t:#6890f0"><i>Starmie</i><u>14</u></span><span class="cap"><b>Starmie</b><span class="num">$0.90 &middot; by misty</span></span></a>
+        </div>
+      </section>
+      <section class="sec" aria-label="Chases that got cheaper">
+        <div class="sh"><h2>Chases that got cheaper</h2><a href="#">See all</a></div>
+        <div class="group">
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#f8d030"><i>Pikachu ex</i><u>24</u></span></span><span class="t"><b>Pikachu ex</b><span>Demo Waves #024</span></span><span class="r"><b class="num">$62.00</b><span class="u num">down 12%</span></span></a>
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#f08030"><i>Charmeleon</i><u>5</u></span></span><span class="t"><b>Charmeleon</b><span>Demo Waves #005</span></span><span class="r"><b class="num">$0.75</b><span class="u num">down 10%</span></span></a>
+        </div>
+      </section>
+    </div>
+    <div>
+      <section class="sec" aria-label="Today's movers" style="margin-top:20px">
+        <div class="sh"><h2>Today's movers</h2><a href="#">See all</a></div>
+        <div class="group">
+          <div class="seg" role="group" aria-label="Show"><button aria-pressed="true">&#9650; Up</button><button aria-pressed="false">&#9660; Down</button></div>
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#f08030"><i>Charizard ex</i><u>6</u></span></span><span class="t"><b>Charizard ex</b><span>Demo Waves #006 &middot; Holo</span></span><span class="r"><b class="u num">&#9650; $1.20</b><span class="num">$23.30 &rarr; $24.50</span></span></a>
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span class="t"><b>Mew ex</b><span>Demo Waves #022 &middot; Holo</span></span><span class="r"><b class="u num">&#9650; $1.10</b><span class="num">$46.90 &rarr; $48.00</span></span></a>
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></span></span><span class="t"><b>Gengar ex</b><span>Demo Waves #021 &middot; Holo</span></span><span class="r"><b class="u num">&#9650; $0.40</b><span class="num">$10.80 &rarr; $11.20</span></span></a>
+        </div>
+      </section>
+      <section class="sec" aria-label="Cards to review">
+        <div class="sh"><h2>Cards to review <small>&middot; 2</small></h2></div>
+        <div class="group">
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#ee99ac"><i>Togepi</i><u>15</u></span></span><span class="t"><b>Togepi</b><span>Demo Waves #015</span></span><span class="reason">No price</span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a class="row" href="#"><span class="thumb"><span class="card" style="--t:#6890f0"><i>Starmie</i><u>14</u></span></span><span class="t"><b>Starmie</b><span>Demo Waves #014</span></span><span class="reason">Stale price</span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<nav class="tabbar" aria-label="Main"><a class="on" href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+  <a href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+
+<style>@media (max-width:899px) { .wide-only { display:none; } }</style>
+<script>
+// Mockup switches only: theme, dark mode and page state come from the query string.
+const q = new URLSearchParams(location.search), root = document.documentElement, $$ = s => document.querySelectorAll(s);
+root.classList.add("t-" + (q.get("theme") || "vaporeon"));
+if (q.get("mode") === "dark") root.classList.add("dark");
+if (q.get("theme") === "bulbasaur") {
+  document.querySelector(".js-pname").textContent = "Bulbasaur"; document.querySelector(".js-pno").textContent = "#001";
+  document.querySelector(".js-fact").textContent = "The seed on its back is planted at birth and grows with it.";
+  document.querySelector(".sp1").setAttribute("fill", "#62d5b4"); document.querySelector(".sp2").setAttribute("fill", "#73ac31");
+}
+const state = q.get("state");
+if (state === "first") $$(".js-first").forEach(e => e.classList.remove("hide"));
+if (state === "notes") $$(".js-notes").forEach(e => e.classList.remove("hide"));
+if (state === "first" || state === "empty") { $$(".js-has").forEach(e => e.classList.add("hide")); $$(".js-empty").forEach(e => e.classList.remove("hide")); }
+if (state === "updating") $$(".js-upd").forEach(b => { b.disabled = true; b.querySelector("span").textContent = "Updating prices…";
+  document.querySelector(".js-stamp").textContent = "Updating prices: 9 of 17 cards"; });
+</script>
+</body></html>
