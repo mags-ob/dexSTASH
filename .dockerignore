@@ -6,6 +6,7 @@ dist/
 tests/
 export.csv
 *.md
+!CHANGELOG.md
 .git/
 .gitignore
 **/__pycache__/

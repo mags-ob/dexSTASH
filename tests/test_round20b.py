@@ -9,14 +9,17 @@ from test_round15d import _quote
 
 # --- 20b: CardTrader -----------------------------------------------------------------------------------------
 
-def test_cardtrader_takes_the_near_mint_median_in_the_cards_language():
+def test_cardtrader_takes_the_near_mint_ranked_average_in_the_cards_language():
     eur = [_listing(100, currency="EUR"), _listing(200, currency="EUR"), _listing(900, currency="EUR"),
            _listing(50, "Played", currency="EUR")]
-    assert cardtrader.near_mint(eur, "en") == (2.0, "EUR", False)  # €1, €2, €9 Near Mint; the played one doesn't count
-    assert cardtrader.near_mint(eur[:2], "en") == (1.5, "EUR", False)  # an even count: the middle two
-    assert cardtrader.near_mint([_listing(50, "Played")], "en") is None  # no Near Mint: no price
-    assert cardtrader.near_mint([_listing(1000), _listing(1200), _listing(400, language="jp")], "en")[0] == 11.0
-    assert cardtrader.near_mint([_listing(400, language="jp"), _listing(600, language="jp")], "ja")[0] == 5.0
+    # €1, €2, €9 Near Mint and €0.50 Played: since #137 the €9 one is over 3 times the middle listing (€1) and left
+    # out, so it's the ranked average of €1 and €2 ((1 x 2 + 2) / 3); the Played one never counts toward Near Mint.
+    assert cardtrader.near_mint(eur, "en") == (1.33, "EUR", False)
+    assert cardtrader.near_mint(eur[1:], "en") == (2.0, "EUR", False)  # €2, €9, €0.50: middle €2, €9 left out
+    assert cardtrader.near_mint(eur[:2], "en") == (1.33, "EUR", False)  # the cheaper one counts twice
+    assert cardtrader.near_mint([_listing(50, "Played")], "en") == (1.67, "USD", False)  # no Near Mint: Played / 30% (5 Dec)
+    assert cardtrader.near_mint([_listing(1000), _listing(1200), _listing(400, language="jp")], "en")[0] == 10.67
+    assert cardtrader.near_mint([_listing(400, language="jp"), _listing(600, language="jp")], "ja")[0] == 4.67
     skipped = {}
     nameless = dict(_listing(300), properties_hash={"condition": "Near Mint"})
     assert cardtrader.near_mint([nameless, _listing(100)], "en", skipped=skipped)[0] == 1.0
@@ -213,7 +216,7 @@ def test_the_average_history_keeps_its_low_and_high(client):
         prices.resolve(main.conn, "t1-2")
     row = main.conn.execute("SELECT price, low, low_source, high, high_source, samples FROM price_snapshots "
                             "WHERE card_id = 't1-2' AND source = 'average'").fetchone()
-    assert tuple(row) == (8.0, 6.0, "tcgplayer", 10.0, "cardtrader", 1)
+    assert tuple(row) == (7.33, 6.0, "tcgplayer", 10.0, "cardtrader", 1)  # TCGplayer counts twice (#137)
     pts = value.card_series(main.conn, "t1-2", "holo")["points"]
     assert pts[-1][3:] == (6.0, 10.0)
     chart = value.svg_path([("2026-10-27", 8.0, "Average", 6.0, 10.0), ("2026-10-28", 9.0, "Average", 7.0, 11.0)])

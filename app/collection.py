@@ -11,7 +11,7 @@ ROWS_SQL = """
 SELECT i.id AS inventory_id, i.card_id, i.variant, i.condition, i.quantity, i.acquired_price, i.acquired_currency, i.origin,
        c.name, c.number, c.sort_number, c.rarity, c.image_url, c.set_id, c.pricing_json, c.twin_name,
        s.name AS set_name, s.release_date, s.logo_url, s.language,
-       p.price, p.origin AS price_mark, p.basis AS price_basis,
+       p.price, p.origin AS price_mark, p.basis AS price_basis, p.by_condition,
        (SELECT MAX(l.id) FROM inventory_log l WHERE l.collection_id = i.user_id AND l.card_id = i.card_id
           AND l.variant = i.variant AND l.condition = i.condition AND l.delta > 0) AS added_order,
        (SELECT MIN(l.at) FROM inventory_log l WHERE l.collection_id = i.user_id AND l.card_id = i.card_id
@@ -133,6 +133,8 @@ def cards(conn: sqlite3.Connection, user_id: int, q: str = "", rarity: str = "",
     PRICE_RANGES key; language a LANGUAGE_FILTERS key; tag a card tag; binder a binder's id or 'none' for
     Not in a binder; added an ADDED key."""
     rows = [dict(r) for r in conn.execute(ROWS_SQL, (user_id,))]
+    for r in rows:  # each line at its condition's price (#137)
+        r["price"] = prices.copy_price(r["price"], r["condition"], r.pop("by_condition"))
     languages = [k for k in LANGUAGE_FILTERS if any(language_group(r["language"]) == k for r in rows)]
     if language:
         rows = [r for r in rows if language_group(r["language"]) == language]
@@ -182,8 +184,7 @@ def cards(conn: sqlite3.Connection, user_id: int, q: str = "", rarity: str = "",
         r["notes"] = card_notes.get(r["card_id"], [])
         r["key"] = f"{r['card_id']}|{r['variant']}|{r['condition']}"
         r["origin_label"] = inventory.ORIGINS.get(r["origin"])
-        r["counted"] = r["price"] is not None and prices.share(r["condition"]) > 0
-        r["value"] = (r["price"] or 0) * r["quantity"] * prices.share(r["condition"])
+        r["value"] = (r["price"] or 0) * r["quantity"]
         if r["acquired_price"] is not None:
             r["paid"] = fx.to_usd(r["acquired_price"] * r["quantity"], r["acquired_currency"])  # In dollars
         else:

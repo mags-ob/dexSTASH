@@ -46,8 +46,9 @@ average of every source that has one for that printing:
 
 - TCGplayer's market price (else its mid) from TCGCSV, a free daily copy of TCGplayer's prices, or from TCGdex for
   printings TCGCSV doesn't have.
-- CardTrader's Near Mint median, with a token. It's the median of the Near Mint listings in the card's language (of
-  the cheapest 25 or so its API sends). A printing with no Near Mint listing gets none, and a listing that doesn't
+- CardTrader's Near Mint price, with a token: the ranked average of the Near Mint listings in the card's language (of
+  the cheapest 25 or so its API sends), the cheapest counting most. With no Near Mint listing, it's worked out from
+  the best played condition's listings. A listing that doesn't
   say its language is left out. A listing for the whole card counts only for the card's one Normal or Holo printing.
   One request a second, through CardTrader's own API.
 - A price you typed for that printing.

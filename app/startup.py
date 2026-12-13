@@ -88,6 +88,8 @@ def after_first_page(conn) -> threading.Thread:
                 finally:
                     STATE["finishing"] = False
             web._resume_illustrations()  # a restart stopped the illustrations fill: it carries on
+            from . import catalog_load
+            catalog_load.start_all(work_conn, web.api_for)  # #125: the whole catalog's download starts or carries on
             scans.drop_chinese_batches(work_conn)
             web.picture_saver.poke_if_changed(work_conn)  # notes what's kept now, so a change after this is seen
             if web.SCANNER_MODE == "threads":  # the scanner does this when it starts

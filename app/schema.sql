@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS prices (
     price_local    REAL,                     --   and refreshed each night and when the currency changes
     range_low_local  REAL,
     range_high_local REAL,
+    by_condition TEXT,                       -- what a copy counts at in each condition, JSON {NM|LP|MP|HP|DMG:
+                                             --   {price, local, how: 'listings'|'share'|'mixed', listings?}}
     PRIMARY KEY (card_id, variant)
 );
 
@@ -585,14 +587,25 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE INDEX IF NOT EXISTS jobs_next ON jobs(runs_in, status, priority, id);
 CREATE INDEX IF NOT EXISTS jobs_key ON jobs(key, status);
 
--- The last cards opened (card page or preview), shared by everyone, for an empty Find.
+-- The last cards each login opened (card page or preview), for an empty Find. Its index is made by database
+-- step 24, which also rebuilds an older table that had no user_id.
 CREATE TABLE IF NOT EXISTS card_views (
-    card_id   TEXT PRIMARY KEY,
+    user_id   INTEGER NOT NULL,  -- the login (users.id), not the collection; no foreign key, so removing a login isn't blocked
+    card_id   TEXT NOT NULL,
     name      TEXT NOT NULL DEFAULT '',
     number    TEXT NOT NULL DEFAULT '',
     image_url TEXT,
     href      TEXT NOT NULL,
-    viewed_at TEXT NOT NULL
+    viewed_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, card_id)
+);
+
+-- A card someone opened that nobody keeps (#137, 12 Dec): kept for a day so a CardTrader read can price it.
+-- checked_at is set once the background read for its set has run.
+CREATE TABLE IF NOT EXISTS opened_cards (
+    card_id    TEXT PRIMARY KEY,
+    opened_at  TEXT NOT NULL,
+    checked_at TEXT
 );
 
 -- Saved picture copies of followed cards that aren't stored in cards (Pokémon and artist pages).

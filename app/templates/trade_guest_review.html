@@ -42,10 +42,10 @@
 <div class="tg-who">
   <div><h2>{{ en_name(current.name, current.lang or "en").en }}</h2>
     <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
-  <div class="tg-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
+  <div class="tg-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% if info.kinds %}<small class="muted price-kinds">{{ info.kinds }}</small>{% endif %}{% else %}<span class="muted">No price</span>{% endif %}</div>
 </div>
 {% if info and info.lines %}
-<div class="panel tg-lines">{% for l in info.lines %}<div class="tg-line"><span>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}{% if l.note %} <span class="muted">{{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}</div>
+<div class="panel tg-lines">{% for l in info.lines %}<div class="tg-line"><span>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %}{% if l.kind %}<span class="kind-tag is-{{ l.kind | replace(' ', '-') }}">{{ l.kind | capitalize }}</span>{% endif %}{% if l.note %} <span class="muted">{{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}</div>
 {% endif %}
 {{ others_html() }}
 <form method="post" action="{{ item }}/save" id="tg-save" class="tg-form">
