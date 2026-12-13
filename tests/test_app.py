@@ -82,7 +82,7 @@ def client(monkeypatch):
                             "DELETE FROM prices; DELETE FROM price_snapshots; "
                             "DELETE FROM cards; DELETE FROM sets; DELETE FROM users; "
                             "DELETE FROM pokemon_palette; DELETE FROM user_theme; DELETE FROM daily_pokemon; DELETE FROM theme_settings; DELETE FROM user_prefs; "
-                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
+                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM opened_cards; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
                             "DELETE FROM followed_pokemon; DELETE FROM pokemon_cards; DELETE FROM art_cards; DELETE FROM arts; "
                             "DELETE FROM art_fixes; DELETE FROM chase_links; DELETE FROM chase_photos; "
                             "DELETE FROM binder_copies; DELETE FROM binders; DELETE FROM card_views; DELETE FROM followed_pictures; DELETE FROM picture_lookups; "
@@ -475,7 +475,7 @@ def test_values_and_price_display(client, monkeypatch):
     assert main.conn.execute("SELECT 1 FROM prices WHERE card_id = 't1-2'").fetchone() is None
 
 
-def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
+def test_conditions_count_at_their_share_and_printing_mismatch(client, monkeypatch):
     monkeypatch.setattr(web, "api", FakePricedAPI())
     user_id = _setup_with_set(client)
     _entry(client, "t1", "1", "normal", "LP")
@@ -483,11 +483,11 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     _entry(client, "t1", "1", "masterball")  # ≈ Poké Ball's
     client.post("/cards/t1-1/notes", data={"text": "Bent corner"})
 
-    # Lightly Played counts at the near mint price; Damaged isn't counted.
+    # #137: with no price for its condition, Lightly Played counts at 80% of Near Mint ($0.18) and Damaged at 25%.
     v = prices.collection_value(main.conn, user_id)
-    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)
+    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)  # $0.14 + $0.04 (shown to the cent) + ≈ $2.50
     page = client.get("/collection").text
-    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" in page
+    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" not in page
     # The Master Ball copy has no price, but TCGplayer prices other printings of the card.
     assert "TCGplayer has no Master Ball Reverse price for this card" in page and "Change to Normal" in page
     assert "Cardmarket" not in page
@@ -500,7 +500,7 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     held = {(h["variant"], h["condition"]): h["quantity"] for h in inventory.holdings(main.conn, user_id, "t1-1")}
     assert held == {("normal", "NM"): 1, ("normal", "LP"): 1, ("normal", "DMG"): 1}
     assert main.conn.execute("SELECT variant FROM notes WHERE text = 'Bent corner'").fetchone()[0] is None  # whole card
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36  # $0.18 + $0.14 + $0.04
 
     # Changing the condition merges into the line that's already there.
     client.post("/cards/t1-1/move", data={"variant": "normal", "condition": "LP", "to_variant": "normal",
@@ -1615,7 +1615,7 @@ def test_backup_restore_from_account_page(client, monkeypatch, tmp_path):
     client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
     sam = _login("sam", "squirtle99")
     assert sam.post("/account/backups").status_code == 403
-    assert "Backups" not in sam.get("/account").text
+    assert "Backups</h2>" not in sam.get("/account").text
 
     assert "Nothing was restored" in client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "yes"}).text
     r = client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "RESTORE"}, follow_redirects=False)
@@ -1962,7 +1962,7 @@ def test_data_sources_only_for_the_owner(client, chs):
     assert sam.get("/account/data").status_code == 403
     assert sam.post("/account/data/chs/all").status_code == 403
     assert sam.post("/account/data/check").status_code == 403
-    assert "Data sources" in client.get("/account").text and "Data sources" not in sam.get("/account").text
+    assert "Data sources" in client.get("/account").text and "Data sources</h2>" not in sam.get("/account").text
     r = client.get("/account/data/running")
     assert r.status_code == 200 and "Running now" in r.text
 
@@ -2369,7 +2369,7 @@ def test_card_extras_price_and_pictures(client, monkeypatch):
     # removing the link takes its price away.
     client.post("/cards/t1-1/extras", data={"manual_price": "4"})
     assert _typed("t1-1") == {"normal": 4.0}
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1236.59
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1235.95  # #137: TCGplayer counts twice in the average
     client.post("/cards/t1-1/extras", data={"remove": "pricecharting"})
     assert _typed("t1-1", "pricecharting") == {}
     assert "Your price · today" not in client.get("/cards/t1-1").text  # two sources: the chip is the average

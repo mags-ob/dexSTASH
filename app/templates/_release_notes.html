@@ -1,0 +1,20 @@
+{# Account › Release notes (#142): the newest few versions, then the rest under Show older versions. #}
+{% macro version_notes(v, running) %}
+<details class="rn-version"{% if v.version == running %} open{% endif %}>
+  <summary>{{ v.version }}{% if v.version == running %}<span class="rn-tag">You're on this</span>{% endif %}</summary>
+  {% if v.summary_html %}<p class="rn-summary">{{ v.summary_html | safe }}</p>{% endif %}
+  {% for s in v.sections %}<h3>{{ s.title }}</h3>{{ s.html | safe }}{% endfor %}
+  {% if v.technical_html %}<details class="rn-tech"><summary>Technical</summary><div class="muted">{{ v.technical_html | safe }}</div></details>{% endif %}
+</details>
+{% endmacro %}
+{% if release_notes.shown %}
+<section class="rn" id="release-notes" aria-labelledby="release-notes-title">
+  <h2 id="release-notes-title" style="font-size:16px;margin-top:28px">Release notes</h2>
+  {% for v in release_notes.shown %}{{ version_notes(v, release_notes.running) }}{% endfor %}
+  {% if release_notes.older %}
+  <details class="rn-older"><summary>Show older versions</summary>
+    {% for v in release_notes.older %}{{ version_notes(v, release_notes.running) }}{% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% endif %}

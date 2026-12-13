@@ -25,7 +25,7 @@ def test_the_shown_price_comes_from_one_rule(client):
     _quote("t1-1", "normal", "tcgplayer", 1.0, basis="tcgcsv")
     _quote("t1-1", "normal", "cardtrader", 0.5, basis="nm")  # round 18: both count, TCGplayer's named first
     _quote("t1-1", "reverse", "cardtrader", 2.0, basis="any")
-    assert _shown("t1-1") == {"normal": (0.75, "tcgplayer", "tcgcsv"), "reverse": (2.0, "cardtrader", "any"),
+    assert _shown("t1-1") == {"normal": (0.83, "tcgplayer", "tcgcsv"), "reverse": (2.0, "cardtrader", "any"),
                               "holo": (2.0, "printing", "reverse"), "pokeball": (2.0, "printing", "reverse")}
     # Round 20: your price is for one printing, and counts in that printing's average.
     main.conn.execute("INSERT INTO typed_prices (card_id, variant, kind, price, currency, typed_at) "
@@ -211,7 +211,8 @@ def test_the_catalog_fetches_grown_sets_again_and_takes_basic_fields(client, mon
         INDEX_SETS[1]["cardCount"]["total"] = 3
     status = card_index.status(main.conn)
     assert (status[0]["lang"], status[0]["sets"], status[0]["cards"]) == ("en", 2, 5)
-    assert "Card catalog for Find: English 2 sets, 5 cards" in client.get("/account/data").text
+    page = client.get("/account/data").text  # #125: Card sets shows the whole catalog
+    assert "<td>English</td>" in page and ("All 2 sets" in page or "2 of 2 sets" in page)
     from app import db as dbm
     dbm.rebuild_catalog(main.conn)  # Rebuild downloaded data empties it
     assert main.conn.execute("SELECT COUNT(*) FROM index_cards").fetchone()[0] == 0

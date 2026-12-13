@@ -16,16 +16,16 @@ def test_every_source_counts_toward_a_range_and_average(client):
     _quote("t1-2", "", "cardtrader", 12648.0, basis="nm")  # a placeholder far above the rest is left out
     main.conn.execute("INSERT INTO typed_prices (card_id, variant, kind, price, currency, typed_at) "
                       "VALUES ('t1-2', 'holo', 'manual', 12.0, 'USD', '2026-10-28T00:00:00Z')")
-    assert _shown("t1-2") == {"holo": (9.0, "tcgplayer", None)}  # (6 + 12) / 2; round 20: no Cardmarket
+    assert _shown("t1-2") == {"holo": (8.0, "tcgplayer", None)}  # (2 x 6 + 12) / 3, TCGplayer counting twice (#137); round 20: no Cardmarket
     row = main.conn.execute("SELECT range_low, range_high, sources FROM prices WHERE card_id = 't1-2'").fetchone()
     assert (row["range_low"], row["range_high"]) == (6.0, 12.0) and "cardtrader" not in [f["origin"] for f in json.loads(row["sources"]) if not f.get("left_out")]
     page = client.get("/cards/t1-2").text
-    assert "$6.00 – $12.00" in page and "Average $9.00 · 2 sources" in page
+    assert "$6.00 – $12.00" in page and "Average $8.00 · 1 sales price, 1 price you typed" in page
     assert "https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=Ivysaur" in page
     # The average is the price history.
     hist = main.conn.execute("SELECT price FROM price_snapshots WHERE card_id = 't1-2' AND source = 'average'").fetchall()
-    assert [r[0] for r in hist] == [9.0]
-    assert value.card_series(main.conn, "t1-2", "holo")["points"][-1][1:3] == (9.0, "Average")
+    assert [r[0] for r in hist] == [8.0]  # the weighted average (#137)
+    assert value.card_series(main.conn, "t1-2", "holo")["points"][-1][1:3] == (8.0, "Average")
 
 
 def test_a_set_tcgdex_wont_send_doesnt_send_every_search_to_tcgdex(client, monkeypatch):

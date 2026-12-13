@@ -127,7 +127,8 @@ enough.
 - [ ] UI checked at the smallest width (if screens changed)
 - [ ] Docs aligned: `README.md`, `docs/product.md`, `docs/concepts.md`, the
       specs and other docs still match what the pull request does, including
-      anything the plan's Docs impact missed. Changelog entry added
+      anything the plan's Docs impact missed. Changelog line added, in
+      plain words under New, Fixed or Changed, or under Technical
 
 The pull request template carries this same list. Keep the two in step.
 
@@ -169,14 +170,34 @@ Done has two states.
 - **Released:** merged work is bundled into a release. Many issues can ride in
   one release.
 
-**Release steps (maintainer):** the first two arrive in the releaser's release
-pull request (changelog and version only); merge it, then tag.
+**Release steps (maintainer):** the first three arrive in the releaser's
+release pull request (release notes and version only). Review the release
+notes as part of approving it, merge it, then tag.
 - [ ] `CHANGELOG.md` has a line for each noticeable change, then the section
       is renamed to the new version
+- [ ] The release notes follow [Release notes](#release-notes): a collector
+      part in plain words first, then Technical
 - [ ] The version is bumped (minor for a feature, patch for fixes only)
 - [ ] The tag matches the version (for example `v0.2.0`) and the package or
       image is built and published from it
 - [ ] The release notes link the issues included
+
+#### Release notes
+
+Each version in `CHANGELOG.md` is its release notes. The app shows them on
+Account, and on Home after an update, so the first part is for the people who
+collect cards:
+
+- A one-line summary of what they get.
+- `### New`, `### Fixed` and `### Changed`: what people see or can now do,
+  in plain words. A bold start, one or two short sentences, the issue number.
+  No code names, file names or jargon.
+- `### Technical` last: before and after updating steps, database steps,
+  settings, and code or process changes.
+
+Every pull request adds its line under `## Unreleased` in the same layout.
+The releaser tidies it into the release notes, and the maintainer reviews them
+in the release pull request.
 
 ## Rework
 

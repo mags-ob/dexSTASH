@@ -33,8 +33,9 @@ it on a page that says what it is, what you have of it and what it's worth.
    "Pikachu" finds ピカチュウ.
 4. Smart words become filters, each shown as a chip with ✕: printings (holo, reverse holo, 1st edition),
    stamped, shiny, full art, vintage, set names, and others. Unknown words stay in the name search.
-5. While typing, close Pokémon names are suggested (by spelling and by sound); a suggestion never changes the
-   search by itself.
+5. While typing, close Pokémon, set and artist names are suggested (by spelling and by sound); a suggestion never
+   changes the search by itself. One misspelt word of an artist's name (4 letters or more, such as a surname) is
+   enough to suggest that artist, here and in "Did you mean".
 6. Filters: set, rarity, kind (Pokémon, Trainer, Energy), owned or not, tag, who added it. Sorts: best match
    (the default), Number, Name, Price high to low, Price low to high, Newest set, Oldest set.
 7. Results show 24 at a time, up to 400. A rarity or kind filter, or a smart word that needs each card's
@@ -53,8 +54,21 @@ it on a page that says what it is, what you have of it and what it's worth.
    (rarity, since Dec 2026) is left out of set requests for a day, so a set still comes in one more request. Taiwan cards take their
    Japanese twin's Pokémon, else the one their Chinese name names. Arts are grouped again when that finishes (#95).
 10. Prices on results come from stored prices only; a page never fetches one (see [prices](prices.md)).
-    An empty Find shows Recently viewed, the cards opened last, as picture and name only, with no price line
-    (#66).
+    An empty Find shows Recently viewed, the cards this login opened last (per login since #120), as picture and
+    name only, with no price line (#66).
+    Above it, an empty Find shows Recent searches (#120): this login's last 9 searches that found something and
+    set pages opened, newest first, three across. Each tile has an icon (words, set or artist), the search, a grey
+    line for its language and filters, and ✕ to remove it; Clear all removes them all. A tile runs the search
+    again with its words, language (the one Find used), set, filters, sort, tag and Artist chip. The search is
+    kept as Find read it: a misspelt set name read from the words is kept spelt right, a misspelt set name alone is
+    kept as the set it found. The same search again moves to the front. A search that found nothing, a search
+    made to fix a scan or an import, and a deeper step of a search already shown aren't kept. Up to 30 are kept,
+    in `user_prefs`. Removing a login removes its recent searches, recently viewed cards and settings.
+    Spelling help (#120): when no set's name contains what was typed, sets whose name is a close spelling of it,
+    words in any order, show at the top as Sets (the same cutoff as a set name read from the words). "Did you
+    mean" offers one name, the closest Pokémon, set or artist (an exact name gives none; a Pokémon wins a tie),
+    saying "(set)" or "(artist)". The suggestions as you type offer close Pokémon, set and artist names, from
+    lists already kept here only: typing never asks another site.
 
 ### Don't know the name?
 
@@ -118,15 +132,15 @@ it on a page that says what it is, what you have of it and what it's worth.
 
 ## Interfaces
 
-- Pages: `/search` (Find) with `/search/more`, `/search/prices`, `/search/suggest`, `/search/saved`,
+- Pages: `/search` (Find) with `/search/more`, `/search/prices`, `/search/suggest`, `/search/saved`, `/search/recent`,
   `/search/add`; `/describe`; `/preview/{lang}/{card_id}`; `/set-preview/{lang}/{set_id}`; `/sets` and
   `/sets/{set_id}`; `/cards/{card_id}` and its actions; `/cards/new` (a card added by hand); `/find/use`.
 - Code: `app/search.py`, `app/card_index.py`, `app/smart.py`, `app/spelling.py`, `app/names.py`,
-  `app/describe.py`, `app/saved_searches.py`, `app/english.py`, `app/handmade.py`,
+  `app/describe.py`, `app/saved_searches.py`, `app/recent_searches.py`, `app/recent.py`, `app/english.py`, `app/handmade.py`,
   `app/catalog.py`, `app/tcgdex.py`, `app/display.py` (`set_grid_view`), `app/routes/search.py`,
   `app/routes/sets.py`, `app/routes/cards.py`.
 - Tables: `sets`, `cards` (the household's file), `index_sets`, `index_cards`, `index_names` (catalog),
-  `user_prefs` (saved searches, set sort).
+  `user_prefs` (saved searches, recent searches, set sort), `card_views` (recently viewed, per login).
 - Related specs: [My Stash](my-stash.md), [chases](chases.md), [prices](prices.md),
   [data sources](data-sources.md), [scanning](scanning.md).
 

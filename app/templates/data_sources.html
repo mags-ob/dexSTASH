@@ -32,20 +32,42 @@
 
 <h2 id="sets">Card sets</h2>
 <div class="panel ds">
+  {% set cl = catalog %}
+  {% if cl.on %}
+  {# #125: the whole catalog, downloaded once and kept in the catalog file (not in backups). #}
+  {% if cl.running or cl.paused or cl.done < cl.total %}
+  <div class="ds-load"><b>{{ "Paused loading every set" if cl.paused else "Loading every set" }}</b>
+    {% if cl.total %}<progress max="{{ cl.total }}" value="{{ cl.done }}">{{ cl.done }} of {{ cl.total }}</progress>{% endif %}
+    <p class="muted">{{ cl.done }} of {{ cl.total }} sets{% if not cl.paused %} &middot; pages stay fast while it runs{% endif %}</p></div>
+  {% endif %}
+  <table class="list">
+    {% for l in cl.langs %}<tr><td>{{ l.name }}</td><td class="num">{% if l.whole %}All {{ l.sets }} sets &middot; {{ l.cards }} cards{% elif l.sets or l.running %}{{ l.sets }} of {{ l.listed or "?" }} sets{% if l.details_left %} &middot; {{ l.details_left }} cards to fetch{% endif %}{% else %}Waiting{% endif %}</td></tr>{% endfor %}
+    {% if chs.sets %}<tr><td>Chinese (mainland)</td><td class="num">All {{ chs.sets }} sets &middot; {{ chs.cards }} cards</td></tr>{% endif %}
+  </table>
+  <p class="muted ds-sub" id="card-catalog">English and the languages you use: a new language loads the first time you search in it or keep a card from it. Checked for new sets each night{% if card_index %} &middot; last {{ card_index | map(attribute="at") | max | when }}{% endif %}.</p>
+  <div class="ds-acts">
+    {% if cl.paused %}<form method="post" action="/account/data/catalog-load/resume"><button>Carry on</button></form>
+    {% elif cl.running or cl.done < cl.total %}<form method="post" action="/account/data/catalog-load/pause"><button class="quiet">Pause</button></form>{% endif %}
+    {% if not chs.sets and site_on.chinese %}<form method="post" action="/account/data/chs/all"><button>Load all Chinese sets</button></form>{% endif %}
+    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
+      <form method="post" action="/account/data/catalog-load/again" data-confirm="Fetch every set from TCGdex again? It takes as long as the first time."><button class="quiet">Load again</button></form>
+    </details>
+  </div>
+  {% else %}
   <table class="list">
     {% for l in languages_stored %}<tr><td>{{ language_names.get(l.language, l.language) }}</td><td class="num">{{ l.sets }} set{{ "s" if l.sets != 1 }} &middot; {{ l.cards }} card{{ "s" if l.cards != 1 }}</td></tr>{% endfor %}
     {% if chs.sets %}<tr><td>Chinese (mainland)</td><td class="num">{{ chs.sets }} sets &middot; {{ chs.cards }} cards{% if chs.owned %} &middot; {{ chs.owned }} you have{% endif %}</td></tr>{% endif %}
     {% if not languages_stored and not chs.sets %}<tr><td class="muted">Nothing stored yet.</td></tr>{% endif %}
   </table>
-  {% if card_index is not none %}<p class="muted ds-sub" id="card-catalog">Card catalog for Find: {% for c in card_index %}{{ language_names.get(c.lang, c.lang) }} {{ c.sets }} sets, {{ c.cards }} cards{{ ", " if not loop.last }}{% else %}fetched from TCGdex the first time you search in a language{% endfor %}{% if card_index %} &middot; updated {{ card_index | map(attribute="at") | max | when }}{% endif %}.</p>{% endif %}
   <div class="ds-acts">
     {% if not chs.sets and site_on.chinese %}<form method="post" action="/account/data/chs/all"><button>Load all Chinese sets</button></form>{% endif %}
     <details class="ds-more"><summary aria-label="More">&#8943;</summary>
       <form method="post" action="/account/data/tcgdex/clear" data-confirm="Forget stored sets nobody has cards from? They load again when you use them."><button class="quiet">Clear cache</button></form>
     </details>
   </div>
+  {% endif %}
   <details class="ds-about"><summary>About</summary>
-    <p class="muted">Sets and cards come from TCGdex, and mainland Chinese sets from PTCG-CHS-Datasets ({{ catalog_terms }}). {% if chs.sets %}Chinese sets loaded {{ chs.loaded_at | short_date }}.{% else %}Loading them downloads about 26 MB from GitHub once and keeps about 2 MB.{% endif %} <a href="{{ guide_url }}#cards" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+    <p class="muted">Sets and cards come from TCGdex, and mainland Chinese sets from PTCG-CHS-Datasets ({{ catalog_terms }}). {% if cl.on %}Every set is kept in the catalog file, which backups leave out as it can be downloaded again; your backups keep only the sets you have cards in. Japanese and Taiwan cards come one by one, so the first load of those takes a few hours. {% endif %}{% if chs.sets %}Chinese sets loaded {{ chs.loaded_at | short_date }}.{% else %}Loading them downloads about 26 MB from GitHub once and keeps about 2 MB.{% endif %} <a href="{{ guide_url }}#cards" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
 
@@ -87,6 +109,7 @@
     {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it under <a href="#keys">API keys</a>.</span>
     {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
     {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
+  <p class="muted ds-sub" id="conditions">Each copy counts at the price for its condition: CardTrader's own, from its listings, when it has one; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. A CardTrader listing over 3 times or under a third of the card's middle listing, compared at Near Mint value, is left out.</p>
   {% if pc.token %}<p class="muted ds-sub" id="pricecharting">PriceCharting: {{ pc.matched }} cards found &middot; {{ pc.priced }} priced, with each price update.</p>{% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
   <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
@@ -159,6 +182,18 @@
     </ul>
   </div>
   {% endif %}
+  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
+  <details class="ds-about" id="how-prices"><summary>How card prices are calculated</summary>
+    <ul class="muted ds-how">
+      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
+      <li><b>CardTrader.</b> Listings far from the rest are left out, then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
+      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
+      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
+      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
+      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
+    </ul>
+    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
+  </details>
   <details class="ds-about"><summary>About</summary>
     <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>

@@ -80,17 +80,17 @@ def test_find_filter_button_sits_in_the_sticky_bar(client, monkeypatch):
 def test_recently_viewed_on_an_empty_find(client, monkeypatch):
     from app import recent
     monkeypatch.setattr(web, "api", FakeSearchAPI())
-    _setup_with_set(client)
+    uid = _setup_with_set(client)
     client.get("/cards/t1-2")
     client.get("/cards/t1-1")
     client.get("/cards/t1-2")  # opened again: back to the front
-    assert [r["card_id"] for r in recent.latest(main.conn)] == ["t1-2", "t1-1"]
+    assert [r["card_id"] for r in recent.latest(main.conn, uid)] == ["t1-2", "t1-1"]
     page = client.get("/search").text
     assert "Recently viewed" in page and page.index('href="/cards/t1-2"') < page.index('href="/cards/t1-1"')
     assert "Recently viewed" not in client.get("/search", params={"q": "Bulbasaur"}).text
     for i in range(recent.KEEP + 5):
-        recent.record(main.conn, f"x-{i}", "x", str(i), None, f"/cards/x-{i}")
-    assert main.conn.execute("SELECT COUNT(*) FROM card_views").fetchone()[0] == recent.KEEP
+        recent.record(main.conn, uid, f"x-{i}", "x", str(i), None, f"/cards/x-{i}")
+    assert main.conn.execute("SELECT COUNT(*) FROM card_views WHERE user_id = ?", (uid,)).fetchone()[0] == recent.KEEP
 
 
 def test_home_pokemon_grid_no_sets_and_cheaper_chases(client):

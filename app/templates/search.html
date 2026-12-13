@@ -91,7 +91,7 @@
 {# Artist search. #}
 {% if by and q %}<p class="artist-line">{{ icon("palette", 18) }} Cards drawn by <strong>{{ artist_name }}</strong>{% if artist_link %} &middot; <a href="{{ artist_link }}">Their page &rsaquo;</a>{% endif %}</p>
 {% elif artist_hits %}<div class="chips artist-hits" aria-label="Artists">{% for n in artist_hits %}<a class="chip" href="/search?{{ {'q': n, 'by': 'artist', 'lang': lang} | urlencode }}">{{ icon("palette", 14) }} Artist: {{ n }}</a>{% endfor %}</div>{% endif %}
-{% if did_you_mean %}<p class="did-you-mean">Did you mean <a href="{{ did_you_mean.href }}"><strong>{{ did_you_mean.name }}</strong></a>?</p>{% endif %}
+{% if did_you_mean %}<p class="did-you-mean">Did you mean <a href="{{ did_you_mean.href }}"><strong>{{ did_you_mean.name }}</strong></a>{% if did_you_mean.kind in ("set", "artist") %} ({{ did_you_mean.kind }}){% endif %}?</p>{% endif %}
 {# The Pokémon box: ★ and "Pokémon set ›" top right, the evolution line (or just this Pokémon),
    and its tags folded into one line. #}
 {% macro poke_tags() %}{% if poke and poke.tags %}<details class="fp-tags"><summary>Tags &middot; {{ poke.tags.tags | length }} &rsaquo;</summary>{{ pokemon_tags(poke.dex, poke.tags, here_url, on_find=True) }}</details>{% endif %}{% endmacro %}
@@ -130,6 +130,23 @@
   {% for r in hand %}
   {{ tile("/cards/" ~ r.id ~ (carry or '?from=find'), card_pics(r.id, r.image_url), cname(r.name, r.id, r.twin_name), r.number,
           price=r.price, third=set_label(r.set_id, r.set_name), owned=r.owned) }}
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if recent_searches %}{# An empty Find shows this login's last searches and set pages (#120), above Recently viewed #}
+<div class="recent-head">
+  <h2>Recent searches</h2>
+  <form method="post" action="/search/recent/clear"><button class="linkish">Clear all</button></form>
+</div>
+<div class="recent-searches">
+  {% for r in recent_searches %}
+  <div class="rs-tile">
+    <a href="{{ r.href }}">{{ icon({"set": "cards", "artist": "pencil"}.get(r.kind, "search"), 16, cls="rs-ic") }}
+      <span class="rs-label">{{ r.label }}</span>{% if r.sub %}<span class="rs-sub">{{ r.sub }}</span>{% endif %}</a>
+    <form method="post" action="/search/recent/remove"><input type="hidden" name="href" value="{{ r.href }}">
+      <button class="rs-x" aria-label="Remove {{ r.label }}" title="Remove">{{ icon("x", 12) }}</button></form>
+  </div>
   {% endfor %}
 </div>
 {% endif %}

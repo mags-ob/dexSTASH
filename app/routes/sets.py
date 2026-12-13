@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import catalog, extras, inventory, prices, tile_prices, wants
+from .. import catalog, extras, inventory, prices, recent_searches, tile_prices, wants
 from .. import tcgdex
 from .. import web
 from ..web import (_Route, _came_from_find, _set_sort, _set_values, conn, current_user, templates)
@@ -70,4 +70,13 @@ def remove_set(set_id: str, user=Depends(current_user)):
 
 @router.get("/sets/{set_id}")
 def set_view(request: Request, set_id: str, user=Depends(current_user)):
-    return templates.TemplateResponse(request, "set.html", _set_context(request, user, set_id))
+    context = _set_context(request, user, set_id)
+    keep_set(user, set_id, context["set"]["name"], context["set"]["language"])
+    return templates.TemplateResponse(request, "set.html", context)
+
+
+def keep_set(user, set_id: str, name: str, lang: str, href: str | None = None) -> None:
+    """A set page opened goes to the front of recent searches (#120), so it's one tap from an empty Find."""
+    where = {"ja": "Japanese", "ko": "Korean"}.get(lang, "Chinese" if lang.startswith("zh") else "")
+    recent_searches.record(conn, user["id"], href or f"/sets/{set_id}", web._card_set(set_id, name),
+                           " · ".join(x for x in ("Set", where) if x), "set")
