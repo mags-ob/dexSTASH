@@ -694,6 +694,19 @@ def _scan_problem() -> str | None:
 templates.env.globals["scanner_off"] = lambda: not _scanner_state()["on"]
 templates.env.globals["got_waiting"] = celebrate.waiting  # A chased card just added (_got.html)
 templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan tab or buttons when off
+
+
+def _dexgrid_tab(user) -> set[int] | None:
+    """The squares this person filled today, for the dexGRID tab's little grid; None hides the tab
+    (dexGRID off). Never breaks a page."""
+    try:
+        return grid.tab_squares(conn, user["id"], display.today()) if user else None
+    except Exception:
+        log.exception("dexGRID tab")
+        return None
+
+
+templates.env.globals["dexgrid_tab"] = _dexgrid_tab
 # Data sources' About boxes stay short and link here for the rest.
 templates.env.globals["guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md"
 templates.env.globals["prices_guide_url"] = "https://github.com/mags-ob/dexSTASH/blob/main/docs/how-prices-work.md"

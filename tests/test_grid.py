@@ -214,7 +214,7 @@ def test_search_by_number_and_the_pick_sheet(client, dexfiles):
 
 
 def test_switch_off_hides_dexgrid_and_keeps_results(client, dexfiles):
-    """AC10: on by default; an admin turns it off; the tile and page go, results stay."""
+    """AC10: on by default; an admin turns it off; the tab and page go, results stay."""
     user_id = _setup_with_set(client)
     assert grid.enabled(main.conn)
     assert 'href="/grid"' in client.get("/").text
@@ -247,4 +247,73 @@ def test_waits_for_the_pokemon_list_without_reaching_out(client, monkeypatch):
     monkeypatch.setattr(web.background, "start", lambda key, *a, **k: started.append(key))
     page = client.get("/grid").text
     assert "Getting the Pokémon list" in page and started == ["describe"]
-    assert 'href="/grid"' not in client.get("/").text  # no tile until it can play
+    assert "dg-tile" not in client.get("/").text  # Home never shows dexGRID (AC14)
+
+
+def _fill(user_id, day, d, squares):
+    rules = grid.today_grid(main.conn, day, d)
+    used = []
+    for s in squares:
+        pick = _answer_for(d, rules, s, used)
+        used.append(pick)
+        assert grid.answer(main.conn, user_id, day, s, pick, d, "It")["ok"]
+
+
+def test_a_streak_day_needs_three_squares(client, dexfiles):
+    """AC16: 3 or more squares keep the streak; solved still means all 9."""
+    owner = _setup_with_set(client)
+    today = display.today()
+    _fill(owner, today - timedelta(days=3), dexfiles, [0, 1, 2])
+    _fill(owner, today - timedelta(days=2), dexfiles, [0, 1])  # only 2: breaks the run
+    _fill(owner, today - timedelta(days=1), dexfiles, [0, 1, 2, 3])
+    s = grid.stats(main.conn, owner, today)
+    assert (s["streak"], s["best"], s["solved"], s["safe"], s["need"]) == (1, 1, 0, False, 3)
+    page = client.get("/grid").text
+    assert "dg-streak need" in page and "3 more" in page
+    _fill(owner, today, dexfiles, [4, 5])
+    assert grid.stats(main.conn, owner, today)["need"] == 1
+    _fill(owner, today, dexfiles, [6])
+    s = grid.stats(main.conn, owner, today)
+    assert (s["streak"], s["safe"], s["need"]) == (2, True, 0)
+    assert "dg-streak safe" in client.get("/grid").text
+
+
+def test_remove_an_answer_opens_the_square_and_takes_its_points(client, dexfiles):
+    """AC17: removing is free; points come off; a solved grid isn't solved any more."""
+    owner = _setup_with_set(client)
+    today = display.today()
+    _solve(owner, today, dexfiles)
+    before = grid.board(main.conn, owner, today, dexfiles)
+    gone = before["squares"][4]["points"]
+    r = client.post("/grid/remove", data={"square": 4}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/grid"
+    after = grid.board(main.conn, owner, today, dexfiles)
+    assert after["filled"] == 8 and 4 not in after["squares"] and not after["solved"]
+    assert after["points"] == before["points"] - gone
+    play = main.conn.execute("SELECT points, solved_at FROM grid_plays WHERE user_id = ? AND day = ?",
+                             (owner, today.isoformat())).fetchone()
+    assert play["points"] == after["points"] and play["solved_at"] is None
+    page = client.get("/grid").text
+    assert page.count('data-show="dg-remove"') == 8 and page.count('data-show="dg-pick"') == 1
+    assert not grid.remove(main.conn, owner, today, 4)  # already open
+
+
+def test_tab_icon_mirrors_todays_squares_and_home_has_no_grid(client, dexfiles):
+    """AC13, AC14, AC18: the dexGRID tab shows today's filled squares; Home has no dexGRID tile."""
+    owner = _setup_with_set(client)
+    _fill(owner, display.today(), dexfiles, [0, 4, 8])
+    home = client.get("/").text
+    assert "dg-tile" not in home
+    assert "dexGRID, 3 of 9 squares today" in home
+    assert home.count('class="f"') >= 3  # the tab's filled squares (top bar and phone tab bar)
+    assert grid.tab_squares(main.conn, owner, display.today()) == {0, 4, 8}
+    grid.set_enabled(main.conn, False)
+    assert grid.tab_squares(main.conn, owner, display.today()) is None
+    assert 'href="/grid"' not in client.get("/").text
+    grid.set_enabled(main.conn, True)
+
+
+def test_month_calendar(client, dexfiles):
+    owner = _setup_with_set(client)
+    m = grid.month(main.conn, owner, date(2026, 12, 13))
+    assert m["name"] == "December" and m["blanks"] == 1 and len(m["days"]) == 13  # 1 Dec 2026 is a Tuesday

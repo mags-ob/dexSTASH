@@ -36,21 +36,6 @@ def _get_ready() -> None:
         background.start("describe", "Getting the Pokédex for Describe a Pokémon", web._build_describe)
 
 
-def home_tile(user) -> dict | None:
-    """Home's dexGRID tile: today's progress and streak, or None when dexGRID is off or not ready.
-    Never breaks Home."""
-    try:
-        if not grid.enabled(conn) or not grid.ready():
-            return None
-        today = display.today()
-        g = grid.board(conn, user["id"], today, grid.dex())
-        done = [f["username"] for f in grid.finished(conn, user, today) if f["points"] is not None]
-        return {"board": g, "stats": grid.stats(conn, user["id"], today), "done": done}
-    except Exception:
-        log.exception("dexGRID tile")
-        return None
-
-
 @router.get("/grid")
 def grid_page(request: Request, user=Depends(current_user)):
     _on()
@@ -71,6 +56,7 @@ def grid_page(request: Request, user=Depends(current_user)):
     return templates.TemplateResponse(request, "grid.html", {
         "user": user, "waiting": False, "g": g, "squares": squares, "today": today,
         "stats": grid.stats(conn, user["id"], today), "others": grid.finished(conn, user, today),
+        "month": grid.month(conn, user["id"], today),
         "message": request.query_params.get("m", "")[:200], "no_counts": grid.NO_COUNTS, "bonus": grid.NEW_BONUS,
     })
 
@@ -120,6 +106,14 @@ def grid_answer(request: Request, square: int = Form(...), dex: int = Form(...),
             return Response(status_code=204, headers={"HX-Refresh": "true"})
         return templates.TemplateResponse(request, "_grid_message.html", {"result": result})
     return RedirectResponse(f"/grid?m={quote(result['message'])}", status_code=303)
+
+
+@router.post("/grid/remove")
+def grid_remove(square: int = Form(...), user=Depends(current_user)):
+    """Take an answer off today's grid; the square opens again and its points come off."""
+    _on()
+    grid.remove(conn, user["id"], display.today(), square)
+    return RedirectResponse("/grid", status_code=303)
 
 
 @router.post("/account/dexgrid")

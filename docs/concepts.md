@@ -56,7 +56,7 @@ A card, or all cards of a followed Pokémon or artist, the household is looking 
 card, any printing. ([chases.md](specs/chases.md))
 
 **dexGRID**
-The daily Pokémon puzzle on Home: a 3×3 grid, the same for every login on a day, that each login fills on its
+The daily Pokémon puzzle, with its own tab: a 3×3 grid, the same for every login on a day, that each login fills on its
 own. ([dexgrid.md](specs/dexgrid.md))
 
 **Rule** (dexGRID)
@@ -66,7 +66,7 @@ What a row or column of a dexGRID asks for, such as Fire type, Gen 4 or Doesn't 
 Where a row and a column of a dexGRID meet; it takes one Pokémon that fits both rules. ([dexgrid.md](specs/dexgrid.md))
 
 **Streak** (dexGRID)
-Days in a row a login has solved the day's grid. ([dexgrid.md](specs/dexgrid.md))
+Days in a row a login has filled at least 3 squares of the day's grid. Solved means all 9. ([dexgrid.md](specs/dexgrid.md))
 
 **Art**
 One picture of a Pokémon or by an artist, across every language and set it was printed in: cards with the same

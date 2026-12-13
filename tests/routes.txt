@@ -264,4 +264,5 @@ POST /t/{token}/item/{scan_id}/price trade_guest_price
 GET /grid grid_page
 GET /grid/search grid_search
 POST /grid/answer grid_answer
+POST /grid/remove grid_remove
 POST /account/dexgrid account_dexgrid

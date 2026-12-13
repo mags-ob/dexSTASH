@@ -19,6 +19,7 @@ from . import clock, pokeapi
 
 NEEDS = ("pokemon_species", "pokemon_types", "types", "pokemon_colors")
 MIN_ANSWERS = 3  # every square of a grid has at least this many Pokémon that fit
+STREAK_SQUARES = 3  # squares filled in a day for it to count towards the streak (all 9 is "solved")
 LOW, HIGH = 10, 100  # points for the most printed and the least printed answer of a square
 NEW_BONUS = 20  # a Pokémon this login hasn't used in an earlier grid
 NO_COUNTS = 50  # points while the card catalog isn't built, so there's nothing to compare
@@ -256,21 +257,62 @@ def board(conn: sqlite3.Connection, user_id: int, day: date, d: Dex) -> dict:
             "counts_ready": bool(card_counts(conn))}
 
 
+def _day_counts(conn: sqlite3.Connection, user_id: int) -> dict[date, int]:
+    """Squares filled on each day this login played."""
+    return {date.fromisoformat(day): n for day, n in conn.execute(
+        "SELECT day, COUNT(*) FROM grid_answers WHERE user_id = ? GROUP BY day", (user_id,))}
+
+
 def stats(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
-    """One login's streak (days solved in a row, ending today or yesterday), best streak, grids
-    played and solved, and average points of solved grids."""
-    plays = conn.execute("SELECT day, points, solved_at FROM grid_plays WHERE user_id = ? ORDER BY day",
-                         (user_id,)).fetchall()
-    solved = [date.fromisoformat(p["day"]) for p in plays if p["solved_at"]]
+    """One login's streak (days in a row with STREAK_SQUARES or more filled, ending today or
+    yesterday), whether today already counts, squares still needed today, best streak, grids played
+    and solved, and average points of solved grids."""
+    counts = _day_counts(conn, user_id)
+    kept = sorted(day for day, n in counts.items() if n >= STREAK_SQUARES)
     best = run = 0
     last = None
-    for day in solved:
+    for day in kept:
         run = run + 1 if last and day - last == timedelta(days=1) else 1
         best, last = max(best, run), day
     streak = run if last and today - last <= timedelta(days=1) else 0
+    plays = conn.execute("SELECT points, solved_at FROM grid_plays WHERE user_id = ?", (user_id,)).fetchall()
     points = [p["points"] for p in plays if p["solved_at"]]
-    return {"streak": streak, "best": best, "played": len(plays), "solved": len(solved),
+    filled = counts.get(today, 0)
+    return {"streak": streak, "best": best, "played": len(counts), "solved": len(points),
+            "safe": filled >= STREAK_SQUARES, "need": max(0, STREAK_SQUARES - filled),
             "average": round(sum(points) / len(points)) if points else 0}
+
+
+def month(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
+    """This month as a calendar: blanks before the 1st (weeks start Monday), then each day up to
+    today with its squares filled."""
+    counts = _day_counts(conn, user_id)
+    first = today.replace(day=1)
+    days = [{"day": first + timedelta(days=i), "filled": counts.get(first + timedelta(days=i), 0)}
+            for i in range(today.day)]
+    return {"name": today.strftime("%B"), "blanks": first.weekday(), "days": days}
+
+
+def tab_squares(conn: sqlite3.Connection, user_id: int, day: date) -> set[int] | None:
+    """The squares this login has filled today, for the tab icon; None when dexGRID is off."""
+    if not enabled(conn):
+        return None
+    return {r[0] for r in conn.execute("SELECT square FROM grid_answers WHERE user_id = ? AND day = ?",
+                                       (user_id, day.isoformat()))}
+
+
+def remove(conn: sqlite3.Connection, user_id: int, day: date, square: int) -> bool:
+    """Take an answer off the day's grid: the square opens again and its points come off. Free.
+    False when the square wasn't filled."""
+    key = day.isoformat()
+    gone = conn.execute("DELETE FROM grid_answers WHERE user_id = ? AND day = ? AND square = ?",
+                        (user_id, key, square)).rowcount
+    if gone:
+        conn.execute("UPDATE grid_plays SET solved_at = NULL, points = (SELECT COALESCE(SUM(points), 0) "
+                     "FROM grid_answers WHERE user_id = ? AND day = ?) WHERE user_id = ? AND day = ?",
+                     (user_id, key, user_id, key))
+    conn.commit()
+    return bool(gone)
 
 
 def finished(conn: sqlite3.Connection, user: dict, day: date) -> list[dict]:

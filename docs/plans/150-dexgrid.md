@@ -45,7 +45,7 @@ guesses. "Solved" means all 9 squares filled that day. A day with no visit break
 **Who finished.** Today's panel lists other logins of the same server with their points once they've solved,
 "not yet" otherwise. Never their answers.
 
-**Setting.** "dexGRID" switch in Account (admins only), on by default. Off hides the Home tile and the page
+**Setting.** "dexGRID" switch in Account (admins only), on by default. Off hides the tab and the page
 (404 to a typed link); saved results are kept.
 
 Set aside: a shared count of players' picks (too few players on one server); card answers (maintainer chose
@@ -81,3 +81,23 @@ stats and the switch.
 - Built 12 Dec. Home's PokéDoku link was removed at the maintainer's ask (thread, 12 Dec) and the tile took its
   place; `tests/test_round24.py` now checks the link is gone.
 - Checked against PokéAPI's real files: 1025 Pokémon, 42 rules, a grid is found in well under a second.
+
+## Amendment, 13 Dec (items 13 to 19 on the issue)
+
+From the maintainer's test of the first build. Agreed mockup: [amendment-13dec.png](../specs/wireframes/dexgrid/amendment-13dec.png).
+
+- Own tab: Home, Find, Scan, dexGRID, My Stash (`base.html`). Scan is a raised circle above the bar's straight
+  top line (`base.css`, `.scan-tab`, `.scan-fab`). The dexGRID icon is a 3×3 SVG drawn in `base.html`
+  (`grid_icon`), filled from `grid.tab_squares` through the `dexgrid_tab` global in `web.py`; it's hidden when
+  dexGRID is off. iPad and PC: the same icon in the top bar pill.
+- Home tile removed (`home.html`, `routes/home.py`, `home.css`, `routes/grid.home_tile`).
+- Page: grid first; streak pill (line flame icon, number, tick or "N more"); points line; month calendar
+  (`grid.month`); stats (streak, best, average); who finished. The app uses line icons, not emoji, so the
+  mockup's 🔥 is a line flame (`icons.py`).
+- Streak day = `STREAK_SQUARES` (3) answers that day, counted from `grid_answers`; `stats` adds `safe` and `need`.
+- Remove: `POST /grid/remove` → `grid.remove`, which deletes the answer, recomputes the day's points and clears
+  `solved_at`. Filled squares open the `#dg-remove` sheet instead of linking to the Pokémon page; the sheet links
+  there instead.
+- Tests: `test_a_streak_day_needs_three_squares`, `test_remove_an_answer_opens_the_square_and_takes_its_points`,
+  `test_tab_icon_mirrors_todays_squares_and_home_has_no_grid`, `test_month_calendar`.
+- Screenshots: `built-home-*.png` (new tab bar), `built-grid-*.png`, `built-remove-sheet.png`, `built-wide.png`.

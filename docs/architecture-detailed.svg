@@ -61,7 +61,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="ds" x="286" y="200">templates and filters, sign-in</text>
 <text class="ds" x="286" y="216">checks, the workers, shared</text>
 <text class="ds" x="286" y="232">helpers for several pages</text>
-<text class="t2" x="520" y="84">app/routes/ · 266 routes in 18 modules</text>
+<text class="t2" x="520" y="84">app/routes/ · 267 routes in 18 modules</text>
 <text class="m" x="520" y="108">scans.py</text>
 <text class="lbl" x="662" y="108" text-anchor="end">42</text>
 <text class="m" x="520" y="126">data_sources.py</text>
@@ -95,7 +95,7 @@ font-family:-apple-system,"Segoe UI",system-ui,Roboto,sans-serif}
 <text class="m" x="836" y="162">spending.py</text>
 <text class="lbl" x="978" y="162" text-anchor="end">6</text>
 <text class="m" x="836" y="180">grid.py</text>
-<text class="lbl" x="978" y="180" text-anchor="end">4</text>
+<text class="lbl" x="978" y="180" text-anchor="end">5</text>
 <text class="m" x="836" y="198">sets.py</text>
 <text class="lbl" x="978" y="198" text-anchor="end">3</text>
 <text class="ds" x="520" y="220">91 templates in app/templates/ · app/static/ (CSS, JS, htmx, font, logo)</text>
