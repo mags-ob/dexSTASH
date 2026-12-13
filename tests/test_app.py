@@ -2547,7 +2547,7 @@ def test_sprites_download_and_theme_applies(client, sprites):
     assert sprites.counts(main.conn) == {"normal": 3, "shiny": 3, "at": sprites.counts(main.conn)["at"]}
     assert sprites.download(main.conn, get=lambda url: 1 / 0, ids=[1, 25, 94]).startswith("0 sprites")  # once only
     page = client.get("/").text
-    assert 'class="poke-tile"' in page and 'src="/sprites/1.png"' in page and "<button" not in page.split('class="poke-tile"')[1].split("</div>")[0]
+    assert 'class="poke-tile"' in page and 'src="/sprites/1.png"' in page and "<button" not in page.split('class="poke-tile"')[1].split("</a>")[0]
     assert client.get("/sprites/1.png").headers["content-type"] == "image/png"
     assert client.get("/sprites/999.png").status_code == 404
 

@@ -42,6 +42,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
 
 ### Changed
+- **A new Home in your theme Pokémon's colours** (#153). The header, in your Pokémon's dark colour, holds today's Pokémon and its fun fact, your collection's value, Update prices and a value chart with 1M, 3M, 1Y and All. Your newest cards come first, as a grid of pictures with their price, then Chases that got cheaper, Today's movers and Cards to review. Your most valuable card and the chase that got cheapest sit right under the header.
 - **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
 - **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
 - **CardTrader's price favours the cheapest listings.** Each condition's price is an average where the cheapest listings count most, so one pricey listing no longer pulls it up. TCGplayer, whose price comes from sales, counts twice in the average (#137).

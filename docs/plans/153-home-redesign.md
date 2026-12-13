@@ -110,3 +110,14 @@ None. Answered 13 Dec (see How we got here).
 - Movers, the chart, the estimated amount and the "1.1.0" notice in the mockups are made-up demo figures; the demo
   data has no price history. Card pictures are the demo set's drawn stand-ins.
 - The two Pokémon colour sets in the mockup are hand-picked examples; the app works them out from the sprite.
+
+## Built (13 Dec 2026)
+
+- `home.html`, `home.css` rewritten; `routes/home.py` passes the chart (`value.series`, `?range=`, same keys as the
+  Value page) and draws it through `_chart_svg.html`. `home.recently_added` adds the added printing's price.
+- The themed top bar uses `body:has(.home-field)` in `home.css`, so other pages keep theirs; no change to `base.css`.
+- Wide layout starts at the app's 820px breakpoint (the plan said 900px) to match the top bar and tab bar.
+- With no cards, Update prices stays in the header on a phone (it also updates chase prices).
+- Cards to review moved from above Recently added to the end, as the mockup shows; `test_round24` updated.
+- Tests: `tests/test_home_redesign.py`, one or more per criterion. Screenshots: `built-*.png` beside the mockups
+  (demo data with made-up price history).
