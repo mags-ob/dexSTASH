@@ -82,9 +82,6 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
 .tile:active { transform:scale(.98); }
 .tile b { display:block; font-size:15px; font-weight:800; color:var(--fg); }
 .tile span { font-size:13px; color:var(--muted); }
-.mini { display:grid; grid-template-columns:repeat(3, 11px); gap:2px; flex:none; }
-.mini i { width:11px; height:11px; border-radius:3px; background:var(--c-chip); }
-.mini i.f { background:var(--accent); }
 .sec { margin-top:22px; }
 .sh { display:flex; justify-content:space-between; align-items:baseline; margin:0 4px 8px; }
 .sh h2 { margin:0; font-size:20px; font-weight:900; letter-spacing:-.01em; }
@@ -128,7 +125,12 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
 /* Bottom tab bar on phones. */
 .tabbar { position:sticky; left:0; right:0; bottom:0; display:flex; justify-content:space-around; padding:8px 0 22px; background:color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter:saturate(1.6) blur(16px); border-top:1px solid var(--line); font-size:11px; font-weight:700; color:var(--muted); }
-.tabbar a { display:grid; justify-items:center; gap:3px; min-width:72px; }
+.tabbar a { display:grid; justify-items:center; align-content:end; gap:3px; min-width:60px; }
+.tabbar a.scan-tab { position:relative; }
+.tabbar .scan-fab { position:absolute; top:-30px; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:50%; display:grid; place-items:center;
+  background:var(--accent); color:#fff; box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+svg.dg rect { fill:none; stroke:currentColor; stroke-width:1.6; } svg.dg rect.f { fill:currentColor; }
+.tabs svg.dg rect { stroke:currentColor; }
 .tabbar a.on { color:var(--accent); }
 
 /* ---------- Wide screens: tabs move to the top; header splits into value + chart and today's things; body into two columns. ---------- */
@@ -142,7 +144,6 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
   .side { display:grid; gap:12px; }
   .side .tile { background:rgba(255,255,255,.08); color:#fff; }
   .side .tile b { color:#fff; } .side .tile span { color:var(--dark-soft); }
-  .side .tile .mini i { background:rgba(255,255,255,.16); } .side .tile .mini i.f { background:var(--second); }
   .body-tiles { display:none; }
   .cols { display:grid; grid-template-columns:1.5fr 1fr; gap:28px; align-items:start; }
   .grid { grid-template-columns:repeat(4, 1fr); }
@@ -156,6 +157,8 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
   <span class="brand"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--second)" d="M2 5h12v9H2z"/><path fill="#fff" opacity=".85" d="M3 3h10v3H3z"/><path fill="var(--c-dark)" d="M7 7h2v2H7z"/></svg>dexSTASH</span>
   <nav class="tabs" aria-label="Main"><a class="on" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
     <a href="#"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+    <a href="#"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan</a>
+    <a href="#"><svg class="dg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="5" height="5" rx="1.3" class="f"/><rect x="9.5" y="2.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="2.5" width="5" height="5" rx="1.3" class="f"/><rect x="2.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="2.5" y="16.5" width="5" height="5" rx="1.3" class="f"/><rect x="9.5" y="16.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="16.5" width="5" height="5" rx="1.3"/></svg>dexGRID</a>
     <a href="#"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
   <div class="bar-end"><button class="upd js-upd"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Update prices</span></button><span class="av" aria-label="misty's menu">M</span></div>
 </div></header>
@@ -176,12 +179,11 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
         <path d="M0 64 L24 62 L48 63 L72 55 L96 57 L120 50 L144 52 L168 46 L192 47 L216 40 L240 36 L264 38 L288 28 L312 25 L336 20 L360 14 V80 H0Z" fill="var(--second)" opacity=".14"/>
         <path d="M0 64 L24 62 L48 63 L72 55 L96 57 L120 50 L144 52 L168 46 L192 47 L216 40 L240 36 L264 38 L288 28 L312 25 L336 20 L360 14" fill="none" stroke="var(--second)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
       </svg>
-      <div class="rng" role="group" aria-label="Chart range"><button aria-pressed="false">1W</button><button aria-pressed="true">1M</button><button aria-pressed="false">3M</button><button aria-pressed="false">1Y</button><button aria-pressed="false">All</button></div>
+      <div class="rng" role="group" aria-label="Chart range"><button aria-pressed="true">1M</button><button aria-pressed="false">3M</button><button aria-pressed="false">1Y</button><button aria-pressed="false">All</button></div>
       <div class="stamp js-stamp">Prices updated today, 7:54 PM</div>
     </div>
   </div>
   <div class="side js-has">
-    <a class="tile" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span><span><b>dexGRID</b>3 of 9 today &middot; 4-day streak</span></a>
     <a class="tile" href="#"><span class="thumb"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span><b>Mew ex &middot; $48.00</b>Most valuable card &middot; Demo Waves #022</span></a>
     <a class="tile" href="#"><span class="thumb"><span class="card" style="--t:#f8d030"><i>Pikachu ex</i><u>24</u></span></span><span><b>Pikachu ex got cheaper</b>$62.00 &middot; down 12% this week</span></a>
   </div>
@@ -189,7 +191,7 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
 
 <main>
   <section class="notice js-notes hide" aria-label="Release notes"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span>
-    <div><b>dexSTASH updated to 1.1.0</b><p>dexGRID, a daily card puzzle, is on Home. Turn it off in Settings.</p><a class="lnk" href="#">Read the release notes</a></div>
+    <div><b>dexSTASH updated to 1.1.0</b><p>Home now wears your theme Pokémon, with your newest cards up front.</p><a class="lnk" href="#">Read the release notes</a></div>
     <button class="x" aria-label="Dismiss"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
 
   <section class="notice gs js-first hide" aria-label="Getting started" style="display:block">
@@ -202,8 +204,8 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
       <li><span class="ck"></span><a href="#">Make a binder</a></li></ul></section>
 
   <div class="tiles body-tiles js-has">
-    <a class="tile" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span><span><b>dexGRID</b>3 of 9 &middot; 4 days</span></a>
-    <a class="tile" href="#"><span class="thumb" style="width:30px"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span><b>$48.00</b>Most valuable</span></a>
+    <a class="tile" href="#"><span class="thumb" style="width:30px"><span class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></span></span><span><b class="num">$48.00</b>Most valuable</span></a>
+    <a class="tile" href="#"><span class="thumb" style="width:30px"><span class="card" style="--t:#f8d030"><i>Pikachu ex</i><u>24</u></span></span><span><b class="num">$62.00</b>Chase, down 12%</span></a>
   </div>
 
   <section class="empty js-empty hide" aria-label="No cards yet">
@@ -258,6 +260,8 @@ main { max-width:1152px; margin:0 auto; padding:14px 16px 28px; }
 
 <nav class="tabbar" aria-label="Main"><a class="on" href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
   <a href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+  <a href="#" class="scan-tab"><span class="scan-fab"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Scan</a>
+  <a href="#"><svg class="dg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="5" height="5" rx="1.3" class="f"/><rect x="9.5" y="2.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="2.5" width="5" height="5" rx="1.3" class="f"/><rect x="2.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="2.5" y="16.5" width="5" height="5" rx="1.3" class="f"/><rect x="9.5" y="16.5" width="5" height="5" rx="1.3"/><rect x="16.5" y="16.5" width="5" height="5" rx="1.3"/></svg>dexGRID</a>
   <a href="#"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
 
 <style>@media (max-width:899px) { .wide-only { display:none; } }</style>

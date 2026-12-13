@@ -5,9 +5,10 @@
 ## Context
 
 - Home today (`app/templates/home.html`, `app/static/css/home.css`, `app/routes/home.py`): a Pokémon tile in the
-  theme's dark colour, the dexGRID tile, a plain value card (value, change, card count, most valuable card) beside
+  theme's dark colour, a plain value card (value, change, card count, most valuable card) beside
   Today's movers, then Cards to review, Recently added and Chases that got cheaper as strips. The chrome is neutral;
-  the theme gives one accent (base.css, "Round 25").
+  the theme gives one accent (base.css, "Round 25"). Since #150 (13 Dec) dexGRID has its own tab (Home, Find, raised
+  Scan, dexGRID, My Stash) and Home shows nothing about dexGRID.
 - On a phone the value card leads and the cards sit below the fold
   ([current phone](../specs/wireframes/home-redesign/current-phone.png),
   [current desktop](../specs/wireframes/home-redesign/current-desktop.png)).
@@ -18,8 +19,8 @@
 
 ## How we got here (13 Dec 2026)
 
-The maintainer asked for a new look for Home that leads with the cards and keeps today's Pokémon with its fun fact,
-the dexGRID tile and a prominent Update prices button. Everything else was up for change.
+The maintainer asked for a new look for Home that leads with the cards and keeps today's Pokémon with its fun fact
+and a prominent Update prices button. Everything else was up for change.
 
 - **Round 1** ([sheet](../specs/wireframes/home-redesign/rounds/round-1.png)): Booster Pull (newest cards fanned
   like an opened pack), Playmat (newest card as the active slot, chases face down), One Card a Screen (a full-screen
@@ -28,7 +29,9 @@ the dexGRID tile and a prominent Update prices button. Everything else was up fo
 - **Maintainer's steer:** keep the usual layout, but make it follow the app's Pokémon themes, and be bolder.
 - **Round 2** ([sheet](../specs/wireframes/home-redesign/rounds/round-2.png)): Split-Flap Board, Character Goods
   Catalogue, Pixel Specimen, and the usual layout on the theme. **Chosen: the usual layout on the theme.**
-- **Polish bar:** Apple Wallet and Health (maintainer). A closer example app may follow.
+- **Polish bar:** Apple Wallet and Health (maintainer, confirmed 13 Dec).
+- **Answers, 13 Dec (after #150 merged):** no dexGRID tile on Home (it has its own tab); mockups use today's tab bar;
+  the themed top bar is on Home only for now.
 
 The sketch files for both rounds are in [rounds/](../specs/wireframes/home-redesign/rounds/) (open in a browser,
 390px wide).
@@ -53,7 +56,7 @@ theme, dark mode and state (`?theme=bulbasaur&mode=dark`, `?state=first|empty|no
    part under it; the change since the last update and the card count; **Update prices** as a pill in the theme's
    second colour; the value chart in the second colour with the range buttons; "Prices updated ...".
 2. The release notice and Getting started, when they show, as white rounded groups.
-3. Two tiles on the theme's light colour: **dexGRID** (mini 3×3, progress and streak) and **most valuable card**.
+3. Two tiles on the theme's light colour: the **most valuable card** and the **top cheaper chase**.
 4. **Recently added**: a 3-column grid of card pictures with name, price and who added it; 6 cards.
 5. **Chases that got cheaper**, **Today's movers** (Up and Down switch, as now) and **Cards to review**, each as a
    grouped list on the page ground: picture, name, set and number, then the figure on the right.
@@ -62,9 +65,10 @@ theme, dark mode and state (`?theme=bulbasaur&mode=dark`, `?state=first|empty|no
 
 ### Wide screens (900px and up)
 
-- Find and My Stash move up into the themed top bar beside Home; Update prices sits there too, as today.
-- The header splits: value and chart on the left; dexGRID, the most valuable card and the top cheaper chase as tiles
-  on the right.
+- The tabs (Home, Find, Scan, dexGRID, My Stash) sit in the themed top bar on Home; Update prices sits there too, as
+  today. Other pages keep today's top bar.
+- The header splits: value and chart on the left; the most valuable card and the top cheaper chase as tiles on the
+  right.
 - The body splits into two columns: Recently added (4 across, 8 cards) and Chases that got cheaper on the left;
   Today's movers and Cards to review on the right.
 
@@ -72,7 +76,7 @@ theme, dark mode and state (`?theme=bulbasaur&mode=dark`, `?state=first|empty|no
 
 - **Colour:** only theme roles plus the existing neutrals and state colours. Header `--c-dark` with `--on-dark` text
   and a tint of it for secondary text; Update prices, chart line and the account initial in `--c-second`; tiles in
-  `--c-light`, the dexGRID squares in `--c-chip` and `--accent`; links and the active tab in `--accent`. Up is green,
+  `--c-light`, links and the active tab in `--accent`. Up is green,
   down red; a cheaper chase stays green (good news), as now. Dark mode uses the theme's dark set.
 - **Type:** Nunito, as now. Value 42px (56px wide) weight 900; section titles 20px weight 900; rows 15px; secondary
   13px. Figures use tabular numbers.
@@ -85,20 +89,21 @@ theme, dark mode and state (`?theme=bulbasaur&mode=dark`, `?state=first|empty|no
 ### Considered and set aside
 
 - The other options in rounds 1 and 2 (see above), and keeping the neutral chrome with one accent.
-- A 1W chart button (in the mockup): dropped to match the Value page's ranges.
+- A 1W chart button: dropped to match the Value page's ranges.
+- A dexGRID tile on Home: it has its own tab since #150.
+- The themed top bar on every page: Home only for now.
 
 ## Files (expected)
 
 - `app/templates/home.html`: new header and section order; the chart through `_chart_svg.html`.
 - `app/static/css/home.css`: the new layout and theme use.
 - `app/routes/home.py`: pass the chart data (from `app/value.py`) and the range.
-- Possibly `app/static/css/base.css` if the themed top bar is wanted on Home only (see the open question).
+- `app/static/css/base.css` or `home.css`: the themed top bar on Home only.
 - Tests next to the existing Home tests.
 
 ## Open questions (maintainer)
 
-- Does the themed top bar stay on Home only, or carry to every page?
-- Is Apple Wallet/Health the right polish bar, or is there an example app to match?
+None. Answered 13 Dec (see How we got here).
 
 ## Notes
 
