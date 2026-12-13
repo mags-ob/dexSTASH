@@ -11,7 +11,7 @@
   <button type="button" class="quiet" data-reload>Try again</button>
 </section>
 {% else %}
-<p class="muted dg-day">{{ today | long_date }} &middot; a new grid at midnight</p>
+<p class="muted dg-day">{{ today | long_date }}</p>
 <div class="dg-stats">
   <div><b>{{ g.filled }}/9</b><span>filled</span></div>
   <div><b>{{ g.points }}</b><span>points</span></div>
@@ -61,7 +61,6 @@
 <dialog class="sheet" id="dg-pick" aria-labelledby="dg-pick-h" data-backdrop-close>
   <div class="sheet-head"><h2 id="dg-pick-h" data-dg-rules>Pick a Pokémon</h2>{{ x_close("this.closest('dialog').close()") }}</div>
   <div class="sheet-body">
-    <p class="muted" style="margin:0">Guesses are free. Each Pokémon once per grid.</p>
     <input type="hidden" name="square" value="0" data-dg-square>
     <label class="sbox">{{ icon("search", 20) }}<input type="search" name="q" placeholder="Pokémon name or number" aria-label="Search Pokémon"
       autocomplete="off" enterkeyhint="search" {{ no_correct }}

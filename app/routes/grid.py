@@ -104,8 +104,7 @@ def grid_search(request: Request, q: str = "", square: int = 0, user=Depends(cur
     _on()
     if not grid.ready():
         return HTMLResponse("")
-    d = grid.dex()
-    results = [{"dex": i, "name": _name(i), "gen": d.info[i]["gen"], "sprite": _sprite(i)} for i in search(q)]
+    results = [{"dex": i, "name": _name(i), "sprite": _sprite(i)} for i in search(q)]
     return templates.TemplateResponse(request, "_grid_results.html", {"results": results, "square": square, "q": q})
 
 
