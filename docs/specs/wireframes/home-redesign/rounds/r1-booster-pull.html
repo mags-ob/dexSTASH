@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>dexSTASH Home: Booster Pull</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root { --ground:#14213d; --ink:#e6ebf2; --soft:#a9b6cc; --c1:#3a7bd5; --c2:#f2c14e; --c3:#e2557a; --foil:#cfd8e3; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:390px; height:844px; overflow:hidden; }
+body { background:var(--ground); color:var(--ink); font:400 15px/1.35 "Archivo", system-ui, sans-serif; position:relative; }
+::selection { background:var(--c2); color:var(--ground); }
+/* The wrapper: today's Pokémon's first colour at full strength, crimped at the bottom like a foil pack. */
+.wrap { background:var(--c1); padding:14px 18px 34px; position:relative; height:318px; }
+.wrap::after { content:""; position:absolute; left:0; right:0; bottom:0; height:14px;
+  background:repeating-linear-gradient(90deg, var(--foil) 0 3px, #8f9cb0 3px 5px, #eef2f7 5px 7px); opacity:.9; }
+.top { display:flex; align-items:center; justify-content:space-between; }
+.brand { font-weight:800; font-stretch:125%; font-size:19px; letter-spacing:-.01em; }
+.av { width:34px; height:34px; border-radius:50%; background:var(--ground); color:var(--ink); display:grid; place-items:center; font-weight:700; }
+.poke { display:flex; gap:12px; align-items:center; margin-top:14px; }
+.poke svg { flex:none; }
+.poke .no { font-size:12px; font-weight:600; color:#dbe7fb; font-variant-numeric:tabular-nums; }
+.poke .nm { font-size:34px; font-weight:900; font-stretch:125%; line-height:1; letter-spacing:-.02em; }
+.fact { margin-top:10px; font-size:14px; color:#eaf1fc; max-width:34ch; }
+.fact b { font-weight:700; }
+/* The pull: newest cards fanned over the crimp, the most valuable one in front. */
+.fan { position:absolute; left:0; right:0; top:228px; height:252px; }
+.card { position:absolute; width:118px; aspect-ratio:63/88; border-radius:8px; background:#f7f3e6; border:5px solid var(--t);
+  box-shadow:0 10px 24px rgba(5,10,25,.45); padding:4px; display:flex; flex-direction:column; transform-origin:50% 100%; }
+.card i { font-style:normal; font-size:9px; font-weight:700; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:3px 0; border-radius:3px; background:var(--t); display:grid; place-items:center; text-decoration:none;
+  color:#fff; font:800 28px/1 "Archivo"; font-stretch:125%; }
+.card s { text-decoration:none; font-size:7px; color:#555; }
+.c1 { left:22px; top:34px; transform:rotate(-14deg); --t:#b8b8d0; }
+.c2 { left:76px; top:14px; transform:rotate(-7deg); --t:#705898; }
+.c4 { left:200px; top:14px; transform:rotate(7deg); --t:#6890f0; }
+.c5 { left:252px; top:34px; transform:rotate(14deg); --t:#a8a878; }
+.c3 { left:128px; top:-6px; width:136px; --t:#f85888; z-index:2; transform:rotate(-1deg); }
+.c3::after { content:""; position:absolute; inset:0; border-radius:3px; mix-blend-mode:screen; opacity:.55;
+  background:linear-gradient(115deg, transparent 30%, #b9fbff 42%, #ffd6f6 50%, #fff6b0 58%, transparent 70%); }
+.tag { position:absolute; z-index:3; left:226px; top:150px; background:var(--c2); color:var(--ground); font-weight:800;
+  font-size:15px; padding:5px 9px; border-radius:6px; transform:rotate(4deg); box-shadow:0 6px 14px rgba(5,10,25,.35); font-variant-numeric:tabular-nums; }
+.tag small { display:block; font-size:10px; font-weight:600; }
+.pullcap { position:absolute; top:452px; left:18px; right:18px; display:flex; justify-content:space-between; font-size:13px; color:var(--soft); }
+.pullcap a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+/* The value, beside the card that makes it, and Update prices as the one bright action. */
+.worth { position:absolute; top:486px; left:18px; right:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.worth .v { font-size:32px; font-weight:900; font-stretch:112%; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1; }
+.worth .d { font-size:13px; color:var(--soft); margin-top:4px; }
+.worth .d b { color:#6fe3a5; font-weight:700; }
+.upd { display:flex; align-items:center; gap:8px; background:var(--c2); color:var(--ground); border:0; border-radius:999px;
+  padding:12px 16px; font:700 15px "Archivo"; min-height:44px; white-space:nowrap; flex:none; }
+/* One band, one thing to do today. */
+.band { text-decoration:none; position:absolute; left:0; right:0; display:flex; align-items:center; gap:14px; padding:0 18px; height:72px; }
+.b1 { top:570px; background:var(--c2); color:var(--ground); }
+.b2 { top:642px; background:var(--c3); color:#fff; }
+.band .t { font-weight:800; font-stretch:115%; font-size:17px; }
+.band .s { font-size:13px; }
+.mini { display:grid; grid-template-columns:repeat(3, 12px); gap:2px; flex:none; }
+.mini i { width:12px; height:12px; border-radius:3px; background:rgba(20,33,61,.22); }
+.mini i.f { background:var(--ground); }
+.band .go { margin-left:auto; }
+.chase { width:34px; aspect-ratio:63/88; border-radius:3px; background:#f8d030; border:2px solid #fff; flex:none; }
+nav { position:absolute; bottom:0; left:0; right:0; height:76px; background:#0d1730; display:flex; justify-content:space-around;
+  padding-top:10px; font-size:12px; color:var(--soft); border-top:1px solid #23304f; }
+nav a { display:grid; justify-items:center; gap:4px; color:inherit; text-decoration:none; }
+nav a.on { color:var(--ink); font-weight:700; }
+</style></head><body>
+<section class="wrap" aria-label="Your Pokémon today">
+  <div class="top"><span class="brand">dexSTASH</span><span class="av">M</span></div>
+  <div class="poke">
+    <svg width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1d3f7a" d="M6 2h4v1h1v2h1v3h1v4h-1v1h-2v1H6v-1H4v-1H3V8h1V5h1V3h1z"/><path fill="#9ad0ff" d="M6 4h4v2h1v4H5V6h1z"/><path fill="#fff" d="M6 6h1v1H6zm3 0h1v1H9z"/></svg>
+    <div><div class="no">#134 &middot; today's Pokémon</div><div class="nm">Vaporeon</div></div>
+  </div>
+  <p class="fact"><b>Fun fact</b> Its cells are a lot like water, so it can melt away into a lake.</p>
+</section>
+<div class="fan" aria-label="Your latest cards">
+  <div class="card c1"><i>Misty's Determination</i><u>23</u><s>Demo Waves 023</s></div>
+  <div class="card c2"><i>Gengar ex</i><u>21</u><s>Demo Waves 021</s></div>
+  <div class="card c4"><i>Vaporeon</i><u>20</u><s>Demo Waves 020</s></div>
+  <div class="card c5"><i>Eevee</i><u>19</u><s>Demo Waves 019</s></div>
+  <div class="card c3"><i>Mew ex</i><u>22</u><s>Demo Waves 022</s></div>
+  <div class="tag">$48.00<small>Mew ex</small></div>
+</div>
+<div class="pullcap"><span>Added today by misty &middot; 5 cards</span><a href="#">My Stash</a></div>
+<div class="worth">
+  <div><div class="v">$166.67</div><div class="d">28 cards &middot; <b>+$3.40</b> since yesterday</div></div>
+  <button class="upd"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Update prices</button>
+</div>
+<a class="band b1" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span>
+  <span><span class="t">dexGRID</span><br><span class="s">3 of 9 today &middot; 4-day streak</span></span><span class="go">&rsaquo;</span></a>
+<a class="band b2" href="#"><span class="chase" aria-hidden="true"></span>
+  <span><span class="t">Pikachu ex got cheaper</span><br><span class="s">$62.00 &middot; down 12% this week</span></span><span class="go">&rsaquo;</span></a>
+<nav><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+</body></html>

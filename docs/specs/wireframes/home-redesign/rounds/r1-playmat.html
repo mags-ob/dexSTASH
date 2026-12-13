@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>dexSTASH Home: Playmat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..800&display=swap" rel="stylesheet">
+<style>
+:root { --mat:#0f3b3a; --mat2:#134a48; --ink:#e9efe6; --soft:#a8c2bd; --gold:#f4b942; --red:#d9534f; --line:rgba(233,239,230,.35); }
+* { box-sizing:border-box; margin:0; }
+html,body { width:390px; height:844px; overflow:hidden; }
+body { background:radial-gradient(120% 70% at 50% 30%, var(--mat2), var(--mat)); color:var(--ink); font:400 15px/1.35 "Rubik", system-ui, sans-serif; }
+::selection { background:var(--gold); color:var(--mat); }
+header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 6px; }
+.brand { font-weight:800; font-size:19px; }
+.hr { display:flex; gap:8px; align-items:center; }
+.upd { display:flex; align-items:center; gap:6px; background:var(--gold); color:var(--mat); border:0; border-radius:999px; padding:10px 14px; font:600 14px "Rubik"; min-height:44px; }
+.av { width:34px; height:34px; border-radius:50%; background:var(--ink); color:var(--mat); display:grid; place-items:center; font-weight:700; }
+/* Zones are printed outlines on the mat, labelled in plain words along their edge. */
+.zone { position:relative; border:1.5px solid var(--line); border-radius:14px; margin:12px 16px 0; padding:16px 12px 12px; }
+.zone > b { position:absolute; top:-9px; left:12px; background:var(--mat2); padding:0 6px; font-size:12px; font-weight:600; color:var(--soft); }
+.active { display:flex; gap:14px; align-items:flex-end; }
+.card { width:var(--w,58px); aspect-ratio:63/88; border-radius:6px; background:#f7f3e6; border:4px solid var(--t); padding:3px;
+  display:flex; flex-direction:column; box-shadow:0 6px 14px rgba(0,0,0,.35); flex:none; }
+.card i { font-style:normal; font-size:8px; font-weight:700; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:2px 0; border-radius:2px; background:var(--t); display:grid; place-items:center; text-decoration:none; color:#fff; font:800 18px "Rubik"; }
+.big { --w:132px; } .big i { font-size:10px; } .big u { font-size:34px; }
+.act-t .nm { font-size:22px; font-weight:700; line-height:1.1; }
+.act-t .st { font-size:13px; color:var(--soft); margin-top:2px; }
+.act-t .pr { font-size:28px; font-weight:800; margin-top:10px; font-variant-numeric:tabular-nums; }
+.act-t .vl { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; color:var(--soft); }
+.act-t .vl strong { display:block; font-size:20px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.act-t .vl em { font-style:normal; color:#7fe0a8; }
+.bench { display:flex; gap:8px; }
+.prizes { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:7px; }
+.back { aspect-ratio:63/88; border-radius:5px; background:repeating-linear-gradient(45deg, #1d5f5c 0 4px, #18524f 4px 8px); border:2px solid var(--line); }
+.flip { position:relative; }
+.flip .card { --w:100%; border-width:3px; --t:#f8d030; }
+.flip span { position:absolute; left:50%; bottom:-6px; transform:translateX(-50%); background:var(--red); color:#fff; font-size:10px; font-weight:700; padding:1px 5px; border-radius:4px; white-space:nowrap; }
+.pz-t { display:flex; justify-content:space-between; font-size:13px; color:var(--soft); margin-top:12px; }
+.pz-t strong { color:var(--ink); font-weight:600; }
+.row2 { display:grid; grid-template-columns:1.25fr 1fr; gap:10px; margin:12px 16px 0; }
+.row2 .zone { margin:0; display:flex; gap:10px; align-items:center; padding:14px 10px 10px; }
+.row2 .t { font-weight:700; font-size:15px; }
+.row2 .s { font-size:12px; color:var(--soft); }
+.mini { display:grid; grid-template-columns:repeat(3, 11px); gap:2px; flex:none; }
+.mini i { width:11px; height:11px; border-radius:3px; background:rgba(233,239,230,.2); }
+.mini i.f { background:var(--gold); }
+nav { position:fixed; bottom:0; left:0; right:0; height:76px; background:#0a2a29; display:flex; justify-content:space-around; padding-top:10px; font-size:12px; color:var(--soft); }
+nav a { display:grid; justify-items:center; gap:4px; color:inherit; text-decoration:none; }
+nav a.on { color:var(--gold); font-weight:600; }
+</style></head><body>
+<header><span class="brand">dexSTASH</span>
+  <span class="hr"><button class="upd"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Update prices</button><span class="av">M</span></span></header>
+<section class="zone" aria-label="Newest card"><b>Newest card</b>
+  <div class="active">
+    <div class="card big" style="--t:#f85888"><i>Mew ex</i><u>22</u><i style="font-size:7px;font-weight:400">Demo Waves 022</i></div>
+    <div class="act-t"><div class="nm">Mew ex</div><div class="st">Demo Waves #022 &middot; added today</div><div class="pr">$48.00</div>
+      <div class="vl">Your stash<strong>$166.67</strong>28 cards &middot; <em>+$3.40</em> today</div></div>
+  </div>
+</section>
+<section class="zone" aria-label="Recently added"><b>Recently added</b>
+  <div class="bench">
+    <div class="card" style="--t:#b8b8d0"><i>Misty's Det.</i><u>23</u></div>
+    <div class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></div>
+    <div class="card" style="--t:#6890f0"><i>Vaporeon</i><u>20</u></div>
+    <div class="card" style="--t:#a8a878"><i>Eevee</i><u>19</u></div>
+    <div class="card" style="--t:#78c850"><i>Bulbasaur</i><u>1</u></div>
+  </div>
+</section>
+<section class="zone" aria-label="Chases"><b>Chasing &middot; 6</b>
+  <div class="prizes"><div class="flip"><div class="card"><i>Pikachu ex</i><u>24</u></div><span>&minus;12%</span></div>
+    <div class="back"></div><div class="back"></div><div class="back"></div><div class="back"></div><div class="back"></div></div>
+  <div class="pz-t"><span><strong>Pikachu ex</strong> got cheaper: $62.00</span><span>All chases &rsaquo;</span></div>
+</section>
+<div class="row2">
+  <a class="zone" href="#" style="color:inherit;text-decoration:none"><b>Today</b>
+    <svg width="40" height="40" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#9ad0ff" d="M6 2h4v1h1v2h1v3h1v4h-1v1h-2v1H6v-1H4v-1H3V8h1V5h1V3h1z"/><path fill="#fff" d="M6 6h1v1H6zm3 0h1v1H9z"/></svg>
+    <span><span class="t">Vaporeon</span><br><span class="s">#134 &middot; melts into water</span></span></a>
+  <a class="zone" href="#" style="color:inherit;text-decoration:none"><b>dexGRID</b>
+    <span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span>
+    <span><span class="t">3 of 9</span><br><span class="s">4-day streak</span></span></a>
+</div>
+<nav><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+</body></html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>dexSTASH Home: category standard</title>
+<style>
+:root { --bg:#0e1116; --s:#171b22; --ink:#f5f7fa; --soft:#9aa4b2; --line:#252b35; --g:#2bb673; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:390px; height:844px; overflow:hidden; }
+body { background:var(--bg); color:var(--ink); font:400 15px/1.35 system-ui, "Segoe UI", sans-serif; }
+header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; }
+.brand { font-weight:800; font-size:19px; }
+.av { width:34px; height:34px; border-radius:50%; background:var(--s); display:grid; place-items:center; font-weight:700; }
+.val { padding:4px 16px 0; }
+.val .l { color:var(--soft); font-size:13px; }
+.val .v { font-size:38px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.val .d { color:var(--g); font-weight:600; font-size:14px; }
+.val .d span { color:var(--soft); font-weight:400; }
+svg.chart { display:block; margin:10px 16px 0; }
+.rng { display:flex; gap:6px; margin:8px 16px 0; }
+.rng b { flex:1; text-align:center; padding:6px 0; border-radius:8px; font-size:13px; color:var(--soft); font-weight:500; }
+.rng b.on { background:var(--s); color:var(--ink); }
+.upd { margin:12px 16px 0; width:calc(100% - 32px); display:flex; justify-content:center; gap:8px; align-items:center; background:var(--g); color:#06130c; border:0; border-radius:12px; padding:12px; font:700 15px system-ui; }
+.tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 16px 0; }
+.tiles a { background:var(--s); border-radius:12px; padding:10px 12px; color:inherit; text-decoration:none; font-size:13px; color:var(--soft); }
+.tiles b { display:block; color:var(--ink); font-size:15px; }
+.h { display:flex; justify-content:space-between; margin:18px 16px 8px; font-weight:700; }
+.h a { color:var(--soft); font-weight:400; font-size:14px; text-decoration:none; }
+.grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:0 16px; }
+.card { aspect-ratio:63/88; border-radius:6px; background:#f7f3e6; border:4px solid var(--t); padding:3px; display:flex; flex-direction:column; }
+.card i { font-style:normal; font-size:9px; font-weight:700; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:2px 0; border-radius:2px; background:var(--t); display:grid; place-items:center; text-decoration:none; color:#fff; font:800 24px system-ui; }
+.cap { font-size:12px; margin-top:4px; }
+.cap b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cap span { color:var(--soft); }
+nav { position:fixed; bottom:0; left:0; right:0; height:76px; background:var(--bg); border-top:1px solid var(--line); display:flex; justify-content:space-around; padding-top:10px; font-size:12px; color:var(--soft); }
+nav a { display:grid; justify-items:center; gap:4px; color:inherit; text-decoration:none; }
+nav a.on { color:var(--ink); font-weight:700; }
+</style></head><body>
+<header><span class="brand">dexSTASH</span><span class="av">M</span></header>
+<section class="val"><div class="l">Collection value &middot; 28 cards</div><div class="v">$166.67</div><div class="d">+$3.40 (2.1%) <span>since yesterday</span></div></section>
+<svg class="chart" width="358" height="84" viewBox="0 0 358 84" aria-label="Value over 30 days"><path d="M0 70 L30 66 L60 68 L90 58 L120 60 L150 50 L180 54 L210 44 L240 40 L270 42 L300 30 L330 26 L358 18" fill="none" stroke="#2bb673" stroke-width="2.5"/><path d="M0 70 L30 66 L60 68 L90 58 L120 60 L150 50 L180 54 L210 44 L240 40 L270 42 L300 30 L330 26 L358 18 V84 H0Z" fill="#2bb673" opacity=".12"/></svg>
+<div class="rng"><b>1D</b><b>1W</b><b class="on">1M</b><b>1Y</b><b>All</b></div>
+<button class="upd"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Update prices</button>
+<div class="tiles"><a href="#"><b>dexGRID</b>3 of 9 &middot; 4-day streak</a><a href="#"><b>Vaporeon</b>Today's Pokémon</a></div>
+<div class="h">Recently added <a href="#">See all</a></div>
+<div class="grid">
+  <div><div class="card" style="--t:#b8b8d0"><i>Misty's Determination</i><u>23</u></div><div class="cap"><b>Misty's Determination</b><span>$0.30</span></div></div>
+  <div><div class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></div><div class="cap"><b>Mew ex</b><span>$48.00</span></div></div>
+  <div><div class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></div><div class="cap"><b>Gengar ex</b><span>$11.20</span></div></div>
+</div>
+<nav><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+</body></html>
