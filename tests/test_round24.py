@@ -107,7 +107,7 @@ def test_no_fact_without_the_file(tmp_path):
     assert facts.for_day(197, date(2026, 10, 30), tmp_path) is None
 
 
-def test_pokemon_tile_has_the_fact_and_pokedoku(client, monkeypatch):
+def test_pokemon_tile_has_the_fact_and_no_pokedoku(client, monkeypatch):
     monkeypatch.setattr(web, "api", FakePricedAPI())
     _setup_with_set(client)
     from app.routes import home as home_routes
@@ -116,4 +116,4 @@ def test_pokemon_tile_has_the_fact_and_pokedoku(client, monkeypatch):
     monkeypatch.setattr(facts, "for_day", lambda species, day: "Its rings glow." if species == 197 else None)
     page = client.get("/").text
     assert 'aria-label="Umbreon\'s set"' in page and "Its rings glow." in page
-    assert f'href="{home.POKEDOKU_URL}" target="_blank" rel="noopener noreferrer"' in page
+    assert "pokedoku" not in page.lower()  # #150: dexGRID replaces the link out

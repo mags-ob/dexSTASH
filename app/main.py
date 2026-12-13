@@ -15,7 +15,7 @@ from . import __version__, settings
 from . import auth, db, jobs, startup, web
 from .web import (_from_elsewhere, _Route, conn, log, LoginRequired, nightly, picture_saver, SECRET_KEY,
                   SESSION_DAYS, SetupPending)
-from .routes import (account, binders, cards, collection, data_sources, home, imports, pictures, pokemon, scans, search,
+from .routes import (account, binders, cards, collection, data_sources, grid, home, imports, pictures, pokemon, scans, search,
                      sets, shared, spending, trade_link, wants, welcome)
 
 
@@ -218,5 +218,5 @@ async def _http_error(request: Request, exc: StarletteHTTPException):
 
 # In the order the pages were first written, so no address reaches a different page than before.
 for _pages in (account, home, sets, cards, pictures, search, collection, binders, shared, pokemon, wants, spending,
-               imports, scans, data_sources, welcome, trade_link):
+               imports, scans, data_sources, welcome, trade_link, grid):
     app.include_router(_pages.router)

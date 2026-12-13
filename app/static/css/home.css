@@ -36,7 +36,6 @@
   .poke-main > div { text-align:left; flex:1; }
   .poke-tile .fact { flex:1 1 100%; margin:0 0 0 8px; font-size:14px; line-height:1.4; }
   .poke-tile .fact span { font-weight:600; margin-right:4px; color:color-mix(in srgb, var(--on-dark) 75%, transparent); }
-  .poke-tile .doku { margin:0 0 8px 8px; font-size:14px; font-weight:600; color:var(--on-dark); }
   .card-count { font-size:14px; font-weight:600; margin-top:2px; }
   .movers { padding:10px 14px; }
   .mhead { display:flex; justify-content:space-between; align-items:baseline; }

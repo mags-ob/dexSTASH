@@ -21,7 +21,7 @@ def home(request: Request, user=Depends(current_user)):
         "movers": home_page.movers(conn, collection_id),
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),
         "prices_updated": prices.last_updated(conn), "updating": updater.running, "update_result": updater.last_result, "update_failed": updater.last_failed,
-        "home_theme": theme, "fact": _fact(theme), "pokedoku": home_page.POKEDOKU_URL,
+        "home_theme": theme, "fact": _fact(theme),
         "getting_started": _getting_started(user), "release_notice": release_notes.notice(conn, user["id"]),
     })
 

@@ -28,6 +28,7 @@ A self-hosted app that keeps a household's collection on its own server and show
 - **R3:** what the collection is worth, from free or host-keyed price sources, updated nightly.
 - **R4:** cards found by name or description and added by scanning photos, read on the server's own CPU.
 - **R5:** upgrades that back up first and never lose what someone typed, collected or uploaded.
+- **R6:** a daily Pokémon puzzle (dexGRID) that gives the household a fun reason to open the app.
 
 ## What success looks like
 
@@ -36,7 +37,8 @@ A self-hosted app that keeps a household's collection on its own server and show
 - A collector can add, find and price a card from a phone in a few taps.
 - Nothing a person keeps leaves their server unless they choose to share it.
 
-Priority: R1 and R5 Must; R2 and R3 Should; R4 Could (scanning is off by default).
+Priority: R1 and R5 Must; R2 and R3 Should; R4 and R6 Could (scanning is off by default; dexGRID is on by
+default and can be turned off).
 
 ## Out of scope
 

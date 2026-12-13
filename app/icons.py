@@ -52,6 +52,7 @@ PATHS = {
                '<circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.5" cy="7.3" r="1"/>',
     "undo": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     "link": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    "flame": '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.3-5.4 3.6-7.6.4 1.6 1.2 2.7 2.3 3.3.2-2.9 1.5-5.4 3.6-7 .3 2.9 1.6 4.6 2.8 6.3 1 1.4 1.7 3 1.7 5 0 3.6-2.6 6.2-7.5 6.2z"/>',  # dexGRID streak
     "help": '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/>',
 }
 # Icons drawn filled rather than outlined (a chased star, a want heart).

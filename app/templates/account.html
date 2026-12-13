@@ -59,6 +59,15 @@
 <link rel="stylesheet" href="{{ asset("css/account.css") }}">
 
 {% if user.is_admin %}
+<h2 style="font-size:16px;margin-top:28px">dexGRID</h2>
+<form method="post" action="/account/dexgrid" class="panel">
+  <label class="cv-switch"><input type="checkbox" name="on" value="1" data-autosubmit {% if dexgrid_on %}checked{% endif %}> Daily Pokémon puzzle on Home</label>
+  <p class="muted" style="font-size:13px;margin:6px 0 0">A new grid each day, the same for everyone here. Turning it off hides it and keeps everyone's results.</p>
+  <noscript><button class="quiet">Save</button></noscript>
+</form>
+{% endif %}
+
+{% if user.is_admin %}
 <h2 style="font-size:16px;margin-top:28px">People</h2>
 <p class="muted" style="font-size:13px;margin-top:0">Everyone here shares one collection. Cards, notes, chases and spending show who added them.</p>
 <table class="list">

@@ -71,6 +71,9 @@
                  border-radius:12px; white-space:nowrap; }
     .top nav a:hover { color:var(--fg); background:var(--bar); }
     .top nav a.on { color:var(--ink); background:var(--accent-tint); }
+    /* dexGRID's icon: today's squares filled in, the rest outlined. */
+    .dg-icon rect { fill:none; stroke:currentColor; stroke-width:1.6; }
+    .dg-icon rect.f { fill:currentColor; }
     .head-btn { min-height:40px; padding:8px 12px; font-size:14px; display:inline-flex; gap:8px; align-items:center; background:var(--surface);
                 color:var(--fg); border:1px solid var(--line); font-weight:500; border-radius:12px; text-decoration:none; }
     .head-btn .badge { background:var(--accent); color:var(--on); border-radius:8px; font-size:11px; padding:0 6px; line-height:18px; }
@@ -111,6 +114,14 @@
                   color:var(--muted); text-decoration:none; font-size:12px; font-weight:500; }
       .tabs svg { width:24px; height:24px; }
       .tabs .on { color:var(--ink); background:var(--accent-tint); }
+      /* Scan is a raised circle that sticks up above the bar's straight top line. */
+      .tabs > a.scan-tab { position:relative; justify-content:flex-end; padding-bottom:4px; background:none; overflow:visible; }
+      .tabs .scan-fab { position:absolute; top:-24px; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:50%;
+                        display:grid; place-items:center; background:var(--accent); color:#fff;
+                        box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+      .tabs .scan-fab svg { width:26px; height:26px; }
+      .tabs > a.scan-tab.on { color:var(--ink); }
+      .tabs > a.scan-tab.on .scan-fab { outline:3px solid var(--accent-tint); outline-offset:2px; }
       body.has-tabs main { padding-bottom:calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 820px) {

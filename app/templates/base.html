@@ -51,8 +51,13 @@
 {%- set find_href = "/search?lang=all" if lit(find_paths) == "1" else "/search" -%}
 {#- Generic titles (the four places) show only on phones; a title that names a thing shows everywhere. -#}
 {%- set heading_html = self.heading() -%}
-{%- set generic = (heading_html | striptags | trim) in ["Home", "Find", "Scan", "My Stash", app_name] -%}
+{%- set generic = (heading_html | striptags | trim) in ["Home", "Find", "Scan", "dexGRID", "My Stash", app_name] -%}
 {%- set back_html = self.back() | trim -%}
+{#- dexGRID's tab icon: a little 3×3 grid whose squares fill in as you fill today's grid. -#}
+{%- macro grid_icon(filled, size) -%}
+<svg class="dg-icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" aria-hidden="true">{% for i in range(9) %}<rect x="{{ 2.5 + (i % 3) * 7 }}" y="{{ 2.5 + (i // 3) * 7 }}" width="5" height="5" rx="1.3"{% if i in filled %} class="f"{% endif %}/>{% endfor %}</svg>
+{%- endmacro -%}
+{%- set dg_squares = dexgrid_tab(user) if user else none -%}
 <body class="{% if user %}has-tabs{% endif %}{% if generic %} generic-title{% endif %}"{% if keep_place %} data-keep-place{% endif %}>
   <div class="ds-load" aria-hidden="true"></div>
   <header class="top">
@@ -64,6 +69,7 @@
       <a href="/"{{ on(home_paths) }}>{{ icon("home", 18) }}Home</a>
       <a href="{{ find_href }}"{{ on(find_paths) }}>{{ icon("search", 18) }}Find</a>
       {% if scanning_on() %}<a href="/scans"{{ on(["/scans"]) }}>{{ icon("camera", 18) }}Scan</a>{% endif %}{# No Scan tab with scanning off #}
+      {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 18) }}dexGRID</a>{% endif %}
       <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 18) }}My Stash</a>{# The box logo is the brand; the tab has a line icon like the others #}
     </nav>
     {% block header_actions %}{% endblock %}
@@ -103,7 +109,9 @@
   <nav class="tabs" aria-label="Main">
     <a href="/"{{ on(home_paths) }}>{{ icon("home", 24) }}Home</a>
     <a href="{{ find_href }}"{{ on(find_paths) }} data-find-tab>{{ icon("search", 24) }}Find</a>
-    {% if scanning_on() %}<a href="/scans"{{ on(["/scans"]) }}>{{ icon("camera", 24) }}Scan</a>{% endif %}
+    {#- Scan is the raised circle in the middle; with scanning off the bar has four plain tabs. -#}
+    {% if scanning_on() %}<a href="/scans" class="scan-tab"{{ on(["/scans"]) }}><span class="scan-fab">{{ icon("camera", 26) }}</span>Scan</a>{% endif %}
+    {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 24) }}dexGRID</a>{% endif %}
     <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 24) }}My Stash</a>
   </nav>
   <script src="{{ asset("js/base-3.js") }}"></script>

@@ -9,7 +9,6 @@ from .inventory import VARIANTS
 
 CHANGE_DAYS = 30
 MOVERS = 3  # Home's movers each way
-POKEDOKU_URL = "https://pokedoku.com/"  # a link out only: nothing is read from the site
 
 
 def _today() -> date:
