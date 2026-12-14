@@ -1,4 +1,4 @@
-"""The Chases page's short previews (#125 L15): which single cards, Pokémon and artists come first."""
+"""The Chases page's short previews (#125): which single cards, Pokémon and artists come first."""
 import random
 from datetime import date
 

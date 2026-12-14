@@ -18,7 +18,7 @@
 .mv { font-size:12px; white-space:nowrap; }
 .dl-link { font-size:13px; display:inline-flex; align-items:center; min-height:24px; }
 
-/* #125 L15: Chases shows short previews. 3 across on a phone, 4 on a tablet, 6 on a wide screen, on the
+/* #125: Chases shows short previews. 3 across on a phone, 4 on a tablet, 6 on a wide screen, on the
    page and its See all pages alike; single cards and artists stop after 2 rows (chases.js stops Pokémon at 3). */
 .chase-cols { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 @media (min-width: 600px) { .chase-cols { grid-template-columns:repeat(4, minmax(0, 1fr)); } }

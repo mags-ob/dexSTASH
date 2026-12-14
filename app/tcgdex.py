@@ -108,7 +108,7 @@ def _page_call(send):
             _down_until = time.monotonic() + DOWN_PAUSE
         raise
 DISK_DAYS = 7  # saved replies for browsing are used for this long
-NOT_FOUND = {"not_found": True}  # #125 C1: saved in place of a card TCGdex hasn't got
+NOT_FOUND = {"not_found": True}  # #125: saved in place of a card TCGdex hasn't got
 
 
 class CardNotFound(LookupError):
@@ -390,7 +390,7 @@ class TCGdex:
                 self._sets_fetching = False
 
     def _refresh_pocket(self) -> None:
-        """The TCG Pocket set ids, from TCGdex's tcgp series; the last list is kept when this fails. #125 C2: a
+        """The TCG Pocket set ids, from TCGdex's tcgp series; the last list is kept when this fails. #125: a
         language with no Pocket sets (TCGdex answers 'not found') isn't asked again for a week, restarts too."""
         none_key = f"{self.lang}/series/tcgp/none"
         if DISK.get(none_key):
@@ -451,7 +451,7 @@ class TCGdex:
             return hit[1]
         key = f"{self.lang}/cards/{card_id}"
         card = DISK.get(key)
-        if card == NOT_FOUND:  # #125 C1: TCGdex said it hasn't got this card this week; don't ask again
+        if card == NOT_FOUND:  # #125: TCGdex said it hasn't got this card this week; don't ask again
             raise CardNotFound(f"TCGdex has no {self.lang} card {card_id}")
         if card is None:
             try:

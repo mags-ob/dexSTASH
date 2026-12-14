@@ -22,7 +22,7 @@ MIN_ANSWERS = 3  # every square of a grid has at least this many Pokémon that f
 STREAK_SQUARES = 3  # squares filled in a day for it to count towards the streak (all 9 is "solved")
 LOW, HIGH = 10, 100  # points for the most printed and the least printed answer of a square
 NEW_BONUS = 20  # a Pokémon this login hasn't used in an earlier grid
-SHARED = 15  # #125 L11: on the same wavelength, another login here answered the same square with the same Pokémon
+SHARED = 15  # #125: on the same wavelength, another login here answered the same square with the same Pokémon
 NO_COUNTS = 50  # points while the card catalog isn't built, so there's nothing to compare
 
 GENERATIONS = 9
@@ -326,14 +326,14 @@ DAY_NAMES = ("Mon", "Tue", "Wed", "Thur", "Fri", "Sat", "Sun")  # her spelling, 
 
 
 def week(conn: sqlite3.Connection, user_id: int, today: date) -> list[dict]:
-    """The last 7 days, ending today: each day's short name and squares filled (#125 L10)."""
+    """The last 7 days, ending today: each day's short name and squares filled (#125)."""
     counts = _day_counts(conn, user_id)
     days = [today - timedelta(days=n) for n in range(6, -1, -1)]
     return [{"day": d, "name": DAY_NAMES[d.weekday()], "filled": counts.get(d, 0)} for d in days]
 
 
 def tab_squares(conn: sqlite3.Connection, user_id: int, day: date) -> set[int] | None:
-    """The squares this login has filled today, for the tab icon. dexGRID is always on (#125 L12)."""
+    """The squares this login has filled today, for the tab icon. dexGRID is always on (#125)."""
     return {r[0] for r in conn.execute("SELECT square FROM grid_answers WHERE user_id = ? AND day = ?",
                                        (user_id, day.isoformat()))}
 

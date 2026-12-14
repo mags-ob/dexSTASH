@@ -175,7 +175,7 @@ def _fetch_set(api, set_id: str, why: list | None = None) -> list[dict] | None:
     """A set's cards with their details, by GraphQL; with the basic fields if TCGdex refuses the others; else
     the set's REST reply (names and numbers only, no rarity). Cards that came without a field TCGdex refused
     (tcgdex.graphql_set) are kept as having no details, so they keep the ones they had or are asked later.
-    With none, why gets the reason (#125 C3)."""
+    With none, why gets the reason (#125)."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", set_id or ""):
         if why is not None:
             why.append("its id can't be asked for")
@@ -328,7 +328,7 @@ def _note_failed(conn, lang: str, tried: set[str], bad: set[str]) -> None:
     except ValueError:
         seen = {}
     now = clock.now()
-    # #125 C3: the time of the last failure, so a set that keeps failing stays waiting for the nightly update
+    # #125: the time of the last failure, so a set that keeps failing stays waiting for the nightly update
     # instead of being asked for on every search once FAILED_FOR had passed since its first failure.
     seen = {k: v for k, v in seen.items() if k not in tried} | {k: now for k in bad}
     conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
@@ -338,7 +338,7 @@ def _note_failed(conn, lang: str, tried: set[str], bad: set[str]) -> None:
 def build(api, conn=None, sleep=time.sleep, limit: int | None = None, stop=lambda: False,
           retry_failed: bool = False) -> tuple[int, list[str]]:
     """Fetch the sets of api's language that are due (until stop() says so). Returns (sets fetched, problems).
-    #125 C3: a set that failed lately is tried again only with retry_failed (the nightly update), not on each
+    #125: a set that failed lately is tried again only with retry_failed (the nightly update), not on each
     search; each failed set is named in the log with why."""
     from .tcgdex import is_pocket
     conn = conn or _db()

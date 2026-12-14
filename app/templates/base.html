@@ -5,7 +5,7 @@
 <html lang="en" data-mode="{{ mode }}">
 <head>
   <meta charset="utf-8">
-  {#- #125 L4: the page's own colour from the first byte, so a phone never paints a blank page before the styles. -#}
+  {#- #125: the page's own colour from the first byte, so a phone never paints a blank page before the styles. -#}
   <meta name="color-scheme" content="{{ mode }}">
   <style>html { background:var(--bg, {{ '#111113' if mode == 'dark' else '#f5f5f7' }}); }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,7 +28,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="{{ asset("icon-167.png") }}">
   {% for s in splash_links() %}<link rel="apple-touch-startup-image" media="{{ s.media }}" href="{{ s.href }}">
   {% endfor %}
-  {#- #125 L4: the styles before the scripts, and each page's own stylesheet (block head) here, not in the page, so
+  {#- #125: the styles before the scripts, and each page's own stylesheet (block head) here, not in the page, so
      WebKit never paints a page before its styles (content jumping and showing through the tab bar). -#}
   <link rel="stylesheet" href="{{ asset("css/base.css") }}">
   {% block head %}{% endblock %}
@@ -68,7 +68,7 @@
   {#- The tab bar and the header come before the page, so keyboards and screen readers can jump straight to it. -#}
   {% if user %}<a class="skip" href="#main">Skip to content</a>{% endif %}
   <div class="ds-load" aria-hidden="true"></div>
-  {#- #125 L4: the tab bar comes first in the page, so a phone that paints a page as it arrives draws the bar
+  {#- #125: the tab bar comes first in the page, so a phone that paints a page as it arrives draws the bar
      before any content, which can't show where the bar goes or jump when it appears. It's fixed to the bottom. -#}
   {% if user %}
   <nav class="tabs" aria-label="Main">

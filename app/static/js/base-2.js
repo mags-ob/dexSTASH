@@ -92,7 +92,7 @@
     })();
   
 
-    // #125 L6: every tap shows at once. iPhone only shows a pressed look on pages that listen for touches, and a quick
+    // #125: every tap shows at once. iPhone only shows a pressed look on pages that listen for touches, and a quick
     // tap can end before it's painted, so the pressed look (ds-pressed) is added on touch and kept for a beat.
     (() => {
       const TAPPABLE = "a, button, summary, label.chip, [role=button], .tile, .ctile > a, input[type=checkbox] + label";
@@ -113,7 +113,7 @@
       document.addEventListener("touchstart", () => {}, {passive: true});
     })();
 
-    // #125 L14: on iPhone (iOS 26, in Safari and in apps such as DuckDuckGo that use its engine) the tab bar can stay
+    // #125: on iPhone (iOS 26, in Safari and in apps such as DuckDuckGo that use its engine) the tab bar can stay
     // stuck part way up the screen after the browser's own bar hides or the keyboard closes, with cards showing below
     // it. A known WebKit bug, so after every scroll and resize this measures where the visible screen ends and moves
     // the bar back down when it sits too high. It never moves it up, and leaves it alone while typing or zoomed in.

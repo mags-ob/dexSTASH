@@ -22,7 +22,7 @@ document.addEventListener("click", e => {
   sheet.querySelector("#dg-results").textContent = "";
   const q = sheet.querySelector("input[name=q]");
   q.value = "";
-  // #125 L1: on iPhone where the page behind is scrolled moves the sheet against the keyboard (seen in testing: a gap at the
+  // #125: on iPhone where the page behind is scrolled moves the sheet against the keyboard (seen in testing: a gap at the
   // top of the page, the title off screen at the bottom). So while you pick, the page is pinned where it is and can't
   // scroll at all; it's let go, at the same place, when the sheet closes.
   if (!sheet.dataset.backTo) {
@@ -32,7 +32,7 @@ document.addEventListener("click", e => {
   setTimeout(() => q.focus(), 50);
 });
 
-// #125 L1: on a phone the sheet sits on the bottom of the part of the screen you can see: right on the keyboard when
+// #125: on a phone the sheet sits on the bottom of the part of the screen you can see: right on the keyboard when
 // it's open, as tall as what it holds and never taller than that part (only the matches scroll, see grid.css). It's
 // placed again whenever that part moves or resizes (iOS slides the keyboard in and pans the screen), and whenever the
 // matches change. Nothing here depends on telling whether the keyboard is open: the visible part says it all.
@@ -76,7 +76,7 @@ document.addEventListener("click", e => {
   if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
 })();
 
-// #125 L13: in dexGRID, a Pokémon tapped in Describe goes into the pick sheet's search, which shows it with its Pick
+// #125: in dexGRID, a Pokémon tapped in Describe goes into the pick sheet's search, which shows it with its Pick
 // button, instead of opening Find.
 document.addEventListener("click", e => {
   const pick = e.target.closest("#describe-results [data-describe-pick]");

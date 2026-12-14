@@ -71,7 +71,7 @@
                  border-radius:12px; white-space:nowrap; }
     .top nav a:hover { color:var(--fg); background:var(--bar); }
     .top nav a.on { color:var(--ink); background:var(--accent-tint); }
-    /* #125 L9: every signed-in page's top bar takes the theme's dark colour, like Home's, rounded at the bottom
+    /* #125: every signed-in page's top bar takes the theme's dark colour, like Home's, rounded at the bottom
        (Home's runs straight on into its header instead, home.css). */
     body.has-tabs::before { background:var(--c-dark, var(--surface)); }
     body.has-tabs .top { background:var(--c-dark, var(--surface)); color:var(--on-dark, var(--fg)); border-bottom:0; border-radius:0 0 24px 24px; }
@@ -129,7 +129,7 @@
       .tabs .scan-fab { position:absolute; top:-24px; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:50%;
                         display:grid; place-items:center; background:var(--accent); color:#fff; }
       .tabs .scan-fab svg { width:26px; height:26px; }
-      /* #125 L5: on the Scan pages the circle changes to the theme's second colour (the owned-ring colour, with its
+      /* #125: on the Scan pages the circle changes to the theme's second colour (the owned-ring colour, with its
          readable icon colour), with the label in ink. Same size. */
       .tabs > a.scan-tab.on { color:var(--ink); }
       .tabs > a.scan-tab.on .scan-fab { background:var(--own); color:var(--own-on); }
@@ -892,7 +892,7 @@
            touch-action:manipulation; }
     button, a, summary, .head-btn, .back-fab, .tabs a, .top nav a, .chip, .tile {
       transition:transform 120ms var(--ease), background-color 120ms var(--ease), filter 120ms var(--ease), opacity 120ms var(--ease); }
-    /* #125 L6: a clear pressed look in the theme's colour on everything you can tap (base-2.js adds ds-pressed on touch,
+    /* #125: a clear pressed look in the theme's colour on everything you can tap (base-2.js adds ds-pressed on touch,
        so iPhone shows it too): buttons, chips and tiles press in under a theme-colour wash and ring, tabs get the
        theme pill, and plain links and rows get the theme tint behind them. */
     a.ds-pressed, summary.ds-pressed, a:active, summary:active { background-color:var(--accent-tint); color:var(--ink); transition-duration:60ms; }

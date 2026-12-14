@@ -10,7 +10,7 @@
   <button type="button" class="quiet" data-reload>Try again</button>
 </section>
 {% else %}
-{#- #125 L10: everything fits a phone screen: points and streak, the grid, the week, stats, everyone's points, how it works. -#}
+{#- #125: everything fits a phone screen: points and streak, the grid, the week, stats, everyone's points, how it works. -#}
 <div class="dg-line">
   <span class="dg-top"><b>{{ g.points }}</b> points today &middot; {{ g.filled }} of 9</span>
   {% if stats.safe %}
@@ -86,7 +86,7 @@
     <a href="/pokemon/0" data-dg-rm-link>See this Pokémon</a>
   </div>
 </dialog>
-{#- #125 L13: Find's Describe a Pokémon; tapping a Pokémon there puts it in the pick sheet's search (grid.js). -#}
+{#- #125: Find's Describe a Pokémon; tapping a Pokémon there puts it in the pick sheet's search (grid.js). -#}
 {% with lang = "all" %}{% include "_describe.html" %}{% endwith %}
 <script src="{{ asset("js/grid.js") }}"></script>
 {% endif %}
