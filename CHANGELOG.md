@@ -4,38 +4,44 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
-## Unreleased
+## 1.1.1
+
+A shorter Chases page, a dexGRID that fits on one screen with two new ways to play, a quicker Find, and an app that feels steadier and answers every tap on iPhone.
 
 ### New
-- **Describe a Pokémon in dexGRID**: Find's "Don't know the name? Describe it" is in dexGRID's search too (#125).
-- **Same wavelength in dexGRID**: when someone else here picks the same Pokémon for the same square, you both get 15 more points and the square shows ≈ (#125).
+- **Describe a Pokémon in dexGRID** (#125). Find's "Don't know the name? Describe it" is in dexGRID's search too.
+- **Same wavelength in dexGRID** (#125). When someone else here picks the same Pokémon for the same square, you both get 15 more points and the square shows ≈.
 
 ### Fixed
 - **Find is quick again when you misspell a set name** (#152).
+- **Opening many cards quickly no longer slows the app**: their sets load one at a time in the background (#152).
 - **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
-- **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
-- **Home, My Stash, Chases, dexGRID and Find no longer jump or show through the tab bar while they load** on a phone (#125).
-- **The Scan button shows when you're on Scan**: its circle changes colour (#125).
-- **dexGRID's week is easy to read with every theme**, in dark mode too: a ring for a day you started, the theme colour once it counts, and a ring around it for a full grid (#125).
-- **Skip to content**: with a keyboard or a screen reader, the first stop on every page with the tab bar jumps past the tabs and the top bar straight to the page (#125).
-- **Cleaner edges on the Scan Details sheet and picture search results**: no more coloured bar running into the rounded corners (#125).
+- **The tab bar stays at the bottom of the screen on iPhone**, in Safari and in browsers like DuckDuckGo, instead of floating part way up with cards showing underneath (#125).
+- **Pages no longer jump or show through the tab bar while they load** on a phone: Home, My Stash, Chases, dexGRID and Find (#125).
 - **Every tap shows at once**, on iPhone too: buttons, tiles, tabs, links and rows light up in your theme colour as you press them (#125).
-- **The tab bar stays on the bottom of the screen on iPhone**, in Safari and in browsers like DuckDuckGo, instead of floating part way up with cards showing underneath (#125).
+- **The Scan button shows when you're on Scan**: its circle changes colour (#125).
+- **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
+- **dexGRID's week is easy to read with every theme**, in dark mode too: a ring for a day you started, the theme colour once it counts, and a ring around it for a full grid (#125).
 - **Home's dexGRID tile shows your streak on its own line** (#125).
 - **The update notice on Home is two lines on a phone**, with Read the release notes for the rest (#125).
-- **Downloading every set no longer gets stuck** on old Japanese cards TCGdex has no page for, asking for them again and again; they're kept without details and the download finishes (#125).
-- **Opening many previews quickly no longer slows the app**: their sets load one at a time in the background (#152).
+- **Downloading every set no longer gets stuck** on old Japanese cards TCGdex has no page for; they're kept without details and the download finishes (#125).
+- **Cleaner edges on the Scan Details sheet and picture search results**: no coloured bar running into the rounded corners (#125).
+- **Skip to content**: with a keyboard or a screen reader, the first stop on every page with the tab bar jumps past the tabs and the top bar straight to the page (#125).
 
 ### Changed
-- **dexGRID fits on one phone screen**: points and streak on top, the grid, the last 7 days, your stats and everyone's points (#125).
+- **Chases is shorter** (#125). Two rows of single cards with the biggest price drops first, three rows of the Pokémon you follow (a new mix each day, evolutions kept together) and two rows of artists, each with See all.
+- **dexGRID fits on one phone screen** (#125): points and streak on top, the grid, the last 7 days, your stats and everyone's points. It's always on now.
 - **Every page's top bar takes your theme colour**, rounded at the bottom, on Home too once you scroll down. Find's search bar fills in behind it, so cards no longer peek through around the curve (#125).
-- **Home shows your theme Pokémon bigger, standing on a little pixel shadow, with its colours**, and Cards to review comes before Recently added on a phone (#125).
-- **dexGRID is always on**: the switch in Account is gone (#125).
-- **Chases is shorter**: two rows of single cards with the biggest price drops first, three rows of the Pokémon you follow (a new mix each day, evolutions kept together) and two rows of artists, each with See all (#125).
-- **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is now worked out for English, Japanese and Chinese cards separately once there are enough of each, and Near Mint prices worked out from played listings no longer skew it.
+- **Home shows your theme Pokémon bigger**, standing on a little pixel shadow, with its colours, and Cards to review comes before Recently added on a phone (#125).
+- **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is worked out for English, Japanese and Chinese cards separately once there are enough of each.
 
 ### Technical
-- Fewer repeat requests to TCGdex (#125): a card it hasn't got and a language with no TCG Pocket sets are remembered for a week, and a set that fails to download waits for the nightly update instead of being asked for on every search. The Activity log names each failed set and why.
+**Updating:** no database steps, so 1.1.0 still starts on the same database if you need to go back. `DEXSTASH_VERSION=1.1` in `.env` picks this up; otherwise `sudo docker compose pull && sudo docker compose up -d` as usual.
+
+- **dexGRID's on/off switch is gone from Account**: dexGRID is always on (#125).
+- **Fewer repeat requests to TCGdex** (#125): a card it hasn't got and a language with no TCG Pocket sets are remembered for a week, and a set that fails to download waits for the nightly update instead of being asked for on every search. The Activity log names each failed set and why.
+- **Estimated sales leave out Near Mint prices worked out from played listings** when learning the CardTrader to TCGplayer gap (#152).
+- **Chases has its own See all pages** for single cards, Pokémon and artists (#125).
 
 ## 1.1.0
 
