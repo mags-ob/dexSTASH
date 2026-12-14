@@ -68,7 +68,7 @@
   {% if not others and not g.solved %}<p class="muted">Nobody yet.</p>{% endif %}
 </section>
 
-<dialog class="sheet" id="dg-pick" aria-labelledby="dg-pick-h" data-backdrop-close>
+<dialog class="sheet dg-pick" id="dg-pick" aria-labelledby="dg-pick-h" data-backdrop-close>
   <div class="sheet-head"><h2 id="dg-pick-h" data-dg-rules>Pick a Pokémon</h2>{{ x_close("this.closest('dialog').close()") }}</div>
   <div class="sheet-body">
     <input type="hidden" name="square" value="0" data-dg-square>

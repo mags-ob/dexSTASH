@@ -21,7 +21,8 @@ design: the name, look and rules aren't taken from any other grid game.
    at least two kinds of rule.
 5. Tapping an empty square opens the pick sheet, titled with the square's two rules. It searches Pokémon by
    number, by a whole name in any language the names list holds, or by the start (then any part) of an English
-   name, and shows up to 8.
+   name, and shows up to 8, right under the search box. On a phone with the keyboard open, the sheet fills the
+   space above the keyboard, with no gap (#125 L1).
 6. Any Pokémon can be an answer, not only ones in the stash. A pick is checked against both rules. A wrong pick
    says which rule it missed ("Squirtle is Water type, not Fire type.") and the sheet stays open. Guesses are
    unlimited and cost nothing; they are counted.

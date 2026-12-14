@@ -137,6 +137,8 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
 .rn-notice > div { flex:1; min-width:0; }
 .rn-notice b { display:block; font-size:15px; }
 .rn-notice p { margin:2px 0 6px; font-size:14px; color:var(--muted); }
+/* #125 L2: on a phone the summary shows two lines; Read the release notes has the rest. */
+@media (max-width: 599px) { .rn-notice p { display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } }
 .rn-notice form { margin:0; }
 .rn-notice .rn-read { background:none; border:0; padding:0; color:var(--ink); font:inherit; font-size:14px; font-weight:800; cursor:pointer; min-height:0; }
 .rn-notice .rn-close { background:none; border:0; color:var(--muted); font-size:22px; line-height:1; min-width:36px; min-height:36px;

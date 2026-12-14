@@ -19,10 +19,14 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   names the set and why.
 - **#125 L3** Already done in 1.1.0 (`trade_link._searched` drops invites gone quiet). Nothing to change.
 
-## Waiting for a go
-
-- **L1** dexGRID pick sheet on a phone with the keyboard open, and **L2** the Home update notice cut to 2 lines on
-  phones: [mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png).
+- **L1** (go 14 Dec) The pick sheet's matches start under the box; with the keyboard open, `grid.js` sizes the sheet
+  to `visualViewport` (class `on-keyboard`). **L2** (go 14 Dec) the notice summary is clamped to 2 lines under 600 px.
+  [Mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png),
+  [built, light and dark](../specs/wireframes/leftovers-1-1-1/built-l1-l2.png) (keyboard drawn in, as a browser
+  can't open one).
+- **Her 14 Dec report from 1.1.0** (Data sources stuck on old Japanese cards): `fill_details` keeps a card TCGdex
+  answers 404 for without details (not asked again, one log line), and a catalog turn that got no further doesn't
+  queue another; the nightly update carries on.
 
 ## Tests
 

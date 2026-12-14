@@ -24,3 +24,25 @@ document.addEventListener("click", e => {
   q.value = "";
   setTimeout(() => q.focus(), 50);
 });
+
+// #125 L1: on a phone the keyboard covers the bottom of the page, where the pick sheet sits, leaving a gap above the
+// keyboard and the matches out of sight. While it's open, the sheet fills the visible part of the screen instead.
+(() => {
+  const vv = window.visualViewport;
+  const sheet = document.getElementById("dg-pick");
+  if (!vv || !sheet) return;
+  const fit = () => {
+    const keyboard = window.innerHeight - vv.height > 120;
+    if (!sheet.open || !keyboard) {
+      sheet.classList.remove("on-keyboard");
+      sheet.style.top = sheet.style.height = "";
+      return;
+    }
+    sheet.classList.add("on-keyboard");
+    sheet.style.top = (vv.offsetTop + 12) + "px";
+    sheet.style.height = (vv.height - 12) + "px";
+  };
+  vv.addEventListener("resize", fit);
+  vv.addEventListener("scroll", fit);
+  sheet.addEventListener("close", fit);
+})();

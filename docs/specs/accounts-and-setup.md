@@ -36,7 +36,7 @@ place for their own settings, the collection's downloads and backups, and what c
    1.1.0 show as they were written, with any update steps under Technical.
 9. Issue numbers link to the issue on GitHub, and links to files in the repository open them on GitHub.
 10. After the app updates, Home shows a notice just under its header: "dexSTASH updated to <version>",
-    the version's summary, Read the release notes, and ✕. ✕ hides it; Read the release notes hides it and
+    the version's summary (two lines on a phone, ending "…", #125 L2), Read the release notes, and ✕. ✕ hides it; Read the release notes hides it and
     opens Account at Release notes. Either one counts for that login only.
 11. A login made on this version, including the first account of a new install, gets no notice for it. A
     login with no seen version yet (everyone, the first time this ships) gets the notice once.

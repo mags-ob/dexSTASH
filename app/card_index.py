@@ -219,12 +219,13 @@ def fill_details(api, conn=None, progress=None, limit: int | None = None, stop=l
     """The artist, Pokémon number and rarity of cards kept without them, asked of TCGdex one card at a time
     through the queue. TCGdex's GraphQL stopped sending them (Nov 2026: it fails a set over one card's missing
     field, and has no Japanese or Taiwan sets), and arts and Find's groups need them. A card with no artist
-    keeps '' so it isn't asked again; one TCGdex didn't send is asked next time. Taiwan cards, which have no
+    keeps '' so it isn't asked again, and so does one TCGdex says it hasn't got (404, #125); one TCGdex didn't send
+    for another reason is asked next time. Taiwan cards, which have no
     Pokémon number, take their Japanese twin's. Returns how many cards were filled."""
     conn = conn or _db()
     ids = [r[0] for r in conn.execute(f"SELECT id FROM index_cards WHERE lang = ? AND ({TO_FILL}) "
                                       "ORDER BY set_id DESC, id", (api.lang,)).fetchall()][:limit]
-    filled = 0
+    filled, missing = 0, []
     for n, card_id in enumerate(ids):
         if stop():
             break
@@ -233,6 +234,12 @@ def fill_details(api, conn=None, progress=None, limit: int | None = None, stop=l
         try:
             c = api.get_card(card_id)
         except Exception as e:
+            from .tcgdex import _not_found
+            if _not_found(e):  # TCGdex hasn't got this card's page (old Japanese sets): kept without details, not asked again
+                conn.execute("UPDATE index_cards SET illustrator = COALESCE(illustrator, ''), detail = COALESCE(detail, '{}') "
+                             "WHERE lang = ? AND id = ?", (api.lang, card_id))
+                missing.append(card_id)
+                continue
             log.info("index: details of %s %s not fetched: %s", api.lang, card_id, e)
             continue
         if not isinstance(c, dict):
@@ -252,6 +259,9 @@ def fill_details(api, conn=None, progress=None, limit: int | None = None, stop=l
     dex_from_names(conn)
     if filled:
         log.info("card index %s: details of %d cards fetched", api.lang, filled)
+    if missing:  # one line, not one per card
+        log.info("card index %s: TCGdex has no page for %d cards (%s%s); kept without details, not asked again",
+                 api.lang, len(missing), ", ".join(missing[:3]), "…" if len(missing) > 3 else "")
     return filled
 
 
@@ -435,13 +445,19 @@ def start(api, priority: int = 0, wait: bool = False) -> bool:
 
     def run(conn, job):
         stop = lambda: paused(conn)  # noqa: E731
+        before = to_fill(conn, api.lang)
         fetched, errors = build(api, sleep=lambda s: (job.progress(job.done + 1), time.sleep(s)), stop=stop)
         filled = fill_details(api, progress=lambda n, total: job.progress(n, total, "Fetching card details"),
                               limit=FILL_EACH, stop=stop)
-        if not stop() and to_fill(conn, api.lang):  # #125: one turn at a time, so other jobs go in between
+        left = to_fill(conn, api.lang)
+        # #125: one turn at a time, so other jobs go in between; a turn that got no further (TCGdex not answering)
+        # doesn't queue another, and the nightly update carries on.
+        if not stop() and left and (fetched or filled or left < before):
             runner.start(_key(api.lang), f"Downloading the card catalog ({name})", run, priority=1, again=True)
         elif filled:
             _arts_again(conn, job)
+        if not (fetched or filled or errors):
+            return "Find's card catalog is up to date."
         return (f"{fetched} set{'' if fetched == 1 else 's'} added to Find's card catalog"
                 + (f", details of {filled} cards" if filled else "")
                 + (f"; {len(errors)} not fetched, tried again next time." if errors else "."))

@@ -91,3 +91,27 @@ def test_a_failed_set_waits_for_the_nightly_update_and_is_named(client, monkeypa
     assert tried.count("sv1") == 1
     card_index.build(fake.api, main.conn, sleep=lambda s: None)
     assert tried.count("sv1") == 1
+
+
+def test_card_details_tcgdex_hasnt_got_arent_asked_for_forever(client, monkeypatch, caplog):
+    """Her 14 Dec report: old Japanese cards (neo3-30…) answer 404 for their own page, and the catalog asked for them
+    again on every turn. They're kept without details, the log says so once, and the language is done."""
+    from test_round15d import IndexTCGdex, _index_on
+    _setup_with_set(client)
+    _index_on(monkeypatch)
+    fake = IndexTCGdex()
+    card_index.build(fake.api, main.conn, sleep=lambda s: None)
+    main.conn.execute("UPDATE index_cards SET illustrator = NULL, detail = NULL WHERE lang = 'en'")
+    asked = []
+
+    def gone(card_id):
+        asked.append(card_id)
+        raise httpx.HTTPStatusError("404", request=httpx.Request("GET", "https://x"), response=httpx.Response(404))
+    monkeypatch.setattr(fake.api, "get_card", gone)
+    caplog.clear()
+    left = card_index.to_fill(main.conn, "en")
+    assert left and card_index.fill_details(fake.api, main.conn) == 0
+    assert card_index.to_fill(main.conn, "en") == 0 and len(asked) == left
+    assert caplog.text.count("TCGdex has no page for") == 1 and "details of" not in caplog.text
+    card_index.fill_details(fake.api, main.conn)
+    assert len(asked) == left  # not asked again
