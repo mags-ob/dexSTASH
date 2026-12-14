@@ -183,15 +183,15 @@ def test_home_and_my_stash_have_their_styles_and_tab_bar_before_any_script(clien
 
 def test_scan_tab_is_marked_on_scan_pages(client, monkeypatch):
     """#125 L5: the Scan tab's own class and the current-tab class were two class attributes, so the browser dropped
-    the second and Scan never looked selected. Now it has one class attribute, and it gets the theme pill like the
-    other tabs (the button keeps its size)."""
+    the second and Scan never looked selected. Now it has one class attribute, and the circle takes the current-tab
+    highlight colour (same size)."""
     monkeypatch.setattr(web, "SCANNER_MODE", "inside")
     _setup_with_set(client)
     assert re.search(r'<a href="/scans" class="scan-tab on" aria-current="page">', client.get("/scans").text)
     home = client.get("/").text
     assert '<a href="/scans" class="scan-tab">' in home and 'class="scan-tab" class=' not in home
     css = (Path(main.__file__).parent / "static/css/base.css").read_text()
-    assert ".tabs > a.scan-tab.on { color:var(--ink); background:var(--accent-tint); }" in css
+    assert ".tabs > a.scan-tab.on .scan-fab { background:var(--accent-tint); color:var(--ink);" in css
 
 
 def test_every_tap_shows_a_pressed_look():

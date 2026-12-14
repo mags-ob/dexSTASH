@@ -120,8 +120,10 @@
                         display:grid; place-items:center; background:var(--accent); color:#fff;
                         box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
       .tabs .scan-fab svg { width:26px; height:26px; }
-      /* #125 L5: on the Scan pages, Scan gets the theme pill and label colour like any current tab; the button keeps its size. */
-      .tabs > a.scan-tab.on { color:var(--ink); background:var(--accent-tint); }
+      /* #125 L5: on the Scan pages the circle itself changes colour: the highlight a current tab gets (theme tint, ink
+         icon), with the label in ink. Same size. */
+      .tabs > a.scan-tab.on { color:var(--ink); }
+      .tabs > a.scan-tab.on .scan-fab { background:var(--accent-tint); color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.35); }
       body.has-tabs main { padding-bottom:calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 820px) {
