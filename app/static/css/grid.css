@@ -13,9 +13,12 @@
 .dg-me, .dg-who, .dg-how { max-width:480px; margin:12px auto 0; }
 .dg-week { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
 .dg-week span { height:28px; border-radius:6px; background:var(--bar); display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--muted); }
-.dg-week .l1 { background:color-mix(in srgb, var(--accent) 35%, var(--bar)); color:var(--fg); }
-.dg-week .l2 { background:color-mix(in srgb, var(--accent) 70%, var(--bar)); color:var(--on, #fff); }
-.dg-week .l3 { background:var(--accent); color:var(--on, #fff); }
+/* Text only on colour pairs that stay readable on every theme (themes.py keeps --on on --accent at 4.5:1); a mix of
+   the theme colour and the bar drops below that with pale themes. 1-2 squares: a ring in the theme colour.
+   3 or more (the day counts): filled with it. All 9: filled, with a ring in the text colour. */
+.dg-week .l1 { color:var(--fg); box-shadow:inset 0 0 0 2px var(--accent); }
+.dg-week .l2, .dg-week .l3 { background:var(--accent); color:var(--on); }
+.dg-week .l3 { box-shadow:inset 0 0 0 2px var(--fg); }
 .dg-week .today { outline:2px solid #e0a526; outline-offset:-2px; }
 .dg-stats { display:flex; justify-content:space-around; margin:8px 0 0; text-align:center; }
 .dg-stats b { display:block; font-size:18px; line-height:1.2; font-variant-numeric:tabular-nums; }

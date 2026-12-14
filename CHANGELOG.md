@@ -16,7 +16,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
 - **Home, My Stash, Chases, dexGRID and Find no longer jump or show through the tab bar while they load** on a phone (#125).
 - **The Scan button shows when you're on Scan**: its circle changes colour (#125).
-- **Skip to content**: with a keyboard or a screen reader, the first stop on every page jumps past the tabs and the top bar straight to the page (#125).
+- **dexGRID's week is easy to read with every theme**, in dark mode too: a ring for a day you started, the theme colour once it counts, and a ring around it for a full grid (#125).
+- **Skip to content**: with a keyboard or a screen reader, the first stop on every page with the tab bar jumps past the tabs and the top bar straight to the page (#125).
 - **Cleaner edges on the Scan Details sheet and picture search results**: no more coloured bar running into the rounded corners (#125).
 - **Every tap shows at once**, on iPhone too: buttons, tiles, tabs, links and rows light up in your theme colour as you press them (#125).
 - **The tab bar stays on the bottom of the screen on iPhone**, in Safari and in browsers like DuckDuckGo, instead of floating part way up with cards showing underneath (#125).

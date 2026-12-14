@@ -342,3 +342,12 @@ def test_describe_it_in_the_pick_sheet(client, dexfiles):
     assert 'data-describe-pick="{{ r.name }}"' in (root / "templates/_describe_results.html").read_text()
     js = (root / "static/js/grid.js").read_text()
     assert '#describe-results [data-describe-pick]' in js and 'htmx.trigger(q, "search")' in js
+
+
+def test_week_strip_day_names_sit_only_on_readable_colour_pairs():
+    """The day names are small: they sit on the bar (in the text colour) or on the theme colour (in --on, which
+    themes.py keeps at 4.5:1), never on a mix of the two, which pale themes made unreadable in dark mode."""
+    css = (Path(__file__).parent.parent / "app" / "static" / "css" / "grid.css").read_text(encoding="utf-8")
+    week = "\n".join(line for line in css.splitlines() if line.startswith(".dg-week"))
+    assert "color-mix" not in week
+    assert ".dg-week .l2, .dg-week .l3 { background:var(--accent); color:var(--on); }" in week
