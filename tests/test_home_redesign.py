@@ -183,23 +183,24 @@ def test_home_and_my_stash_have_their_styles_and_tab_bar_before_any_script(clien
 
 def test_scan_tab_is_marked_on_scan_pages(client, monkeypatch):
     """#125 L5: the Scan tab's own class and the current-tab class were two class attributes, so the browser dropped
-    the second and Scan never looked selected. Now it has one class attribute, and the button takes the highlight
-    colour (no ring)."""
+    the second and Scan never looked selected. Now it has one class attribute, and it gets the theme pill like the
+    other tabs (the button keeps its size)."""
     monkeypatch.setattr(web, "SCANNER_MODE", "inside")
     _setup_with_set(client)
     assert re.search(r'<a href="/scans" class="scan-tab on" aria-current="page">', client.get("/scans").text)
     home = client.get("/").text
     assert '<a href="/scans" class="scan-tab">' in home and 'class="scan-tab" class=' not in home
     css = (Path(main.__file__).parent / "static/css/base.css").read_text()
-    assert ".tabs > a.scan-tab.on .scan-fab { background:var(--ink); color:var(--bg); }" in css
+    assert ".tabs > a.scan-tab.on { color:var(--ink); background:var(--accent-tint); }" in css
 
 
 def test_every_tap_shows_a_pressed_look():
     """#125 L6: taps react at once. iPhone only shows :active on pages that listen for touches, so base-2.js listens,
-    and marks what you touch (ds-pressed) for a beat; buttons, chips and tiles shrink and darken, tabs get a pill."""
+    and marks what you touch (ds-pressed) for a beat, in the theme colour: buttons, chips and tiles press in under a
+    theme wash and ring, tabs get the theme pill, links and rows the theme tint."""
     static = Path(main.__file__).parent / "static"
     js = (static / "js/base-2.js").read_text()
     assert 'addEventListener("touchstart"' in js and 'classList.add("ds-pressed")' in js and '"pointercancel"' in js
     css = (static / "css/base.css").read_text()
-    assert "button.ds-pressed" in css and ".tile.ds-pressed" in css and "transform:scale(.95); filter:brightness(.82)" in css
+    assert "button.ds-pressed" in css and ".tile.ds-pressed" in css and "outline:2px solid var(--accent)" in css
     assert ".tabs a.ds-pressed" in css and "a.ds-pressed, summary.ds-pressed" in css

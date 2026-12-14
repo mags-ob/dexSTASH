@@ -11,8 +11,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
 - **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
 - **Home and My Stash no longer jump or show through the tab bar while they load** on a phone (#125).
-- **The Scan button shows when you're on Scan**: it takes the highlight colour like the other tabs (#125).
-- **Every tap shows at once**, on iPhone too: buttons, tiles and tabs visibly press in, and links and rows fade (#125).
+- **The Scan button shows when you're on Scan**: it's highlighted in your theme colour like the other tabs (#125).
+- **Every tap shows at once**, on iPhone too: buttons, tiles, tabs, links and rows light up in your theme colour as you press them (#125).
 - **The update notice on Home is two lines on a phone**, with Read the release notes for the rest (#125).
 - **Downloading every set no longer gets stuck** on old Japanese cards TCGdex has no page for, asking for them again and again; they're kept without details and the download finishes (#125).
 - **Opening many previews quickly no longer slows the app**: their sets load one at a time in the background (#152).
