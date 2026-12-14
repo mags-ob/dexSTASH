@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from .. import pwa, release_notes
 from .. import db, home as home_page, prices
-from .. import value as worth, display, facts, themes, welcome
+from .. import value as worth, display, facts, grid, themes, welcome
 from ..tcgdex import LANGUAGES
 from .. import web
 from ..web import (_Route, _account_page, _en_name, _sprite, _sprite_for, conn, current_user, log, templates, updater)
@@ -23,7 +23,7 @@ def home(request: Request, range: str = worth.DEFAULT_RANGE, user=Depends(curren
     return templates.TemplateResponse(request, "home.html", {
         "user": user, "languages": LANGUAGES, "cheaper": worth.cheaper_chases(conn, collection_id), "stats": stats,
         "chart_data": chart_data, "chart": web._chart(chart_data["points"], 640, 140) if chart_data["points"] else None,
-        "ranges": worth.RANGE_LABELS, "wide": True,
+        "ranges": worth.RANGE_LABELS, "wide": True, "dexgrid": _dexgrid_tile(user),
         "movers": home_page.movers(conn, collection_id),
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),
         "prices_updated": prices.last_updated(conn), "updating": updater.running, "update_result": updater.last_result, "update_failed": updater.last_failed,
@@ -48,6 +48,20 @@ def _chart_data(collection_id: int, key: str) -> dict:
     except Exception:
         log.exception("home chart")
         return {"points": [], "range": worth.DEFAULT_RANGE}
+
+
+def _dexgrid_tile(user) -> dict | None:
+    """Home's dexGRID tile: the squares filled today and the streak; None when dexGRID is off or its Pokémon list
+    isn't downloaded yet. Never breaks Home."""
+    try:
+        if not grid.ready():
+            return None
+        today = display.today()
+        squares = grid.tab_squares(conn, user["id"], today)
+        return None if squares is None else {"squares": squares, "streak": grid.stats(conn, user["id"], today)["streak"]}
+    except Exception:
+        log.exception("dexGRID tile")
+        return None
 
 
 def _fact(theme: dict | None) -> str | None:

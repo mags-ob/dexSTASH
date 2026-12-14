@@ -247,7 +247,7 @@ def test_waits_for_the_pokemon_list_without_reaching_out(client, monkeypatch):
     monkeypatch.setattr(web.background, "start", lambda key, *a, **k: started.append(key))
     page = client.get("/grid").text
     assert "Getting the Pokémon list" in page and started == ["describe"]
-    assert "dg-tile" not in client.get("/").text  # Home never shows dexGRID (AC14)
+    assert "dg-tile" not in client.get("/").text  # Home's tile (#153) waits for the Pokémon list too
 
 
 def _fill(user_id, day, d, squares):
@@ -298,12 +298,12 @@ def test_remove_an_answer_opens_the_square_and_takes_its_points(client, dexfiles
     assert not grid.remove(main.conn, owner, today, 4)  # already open
 
 
-def test_tab_icon_mirrors_todays_squares_and_home_has_no_grid(client, dexfiles):
-    """AC13, AC14, AC18: the dexGRID tab shows today's filled squares; Home has no dexGRID tile."""
+def test_tab_icon_mirrors_todays_squares_and_home_tile(client, dexfiles):
+    """AC13, AC14: the dexGRID tab shows today's filled squares. Home's dexGRID tile came back in #153."""
     owner = _setup_with_set(client)
     _fill(owner, display.today(), dexfiles, [0, 4, 8])
     home = client.get("/").text
-    assert "dg-tile" not in home
+    assert "dg-tile" in home and "3 of 9 today" in home
     assert "dexGRID, 3 of 9 squares today" in home
     assert home.count('class="f"') >= 3  # the tab's filled squares (top bar and phone tab bar)
     assert grid.tab_squares(main.conn, owner, display.today()) == {0, 4, 8}

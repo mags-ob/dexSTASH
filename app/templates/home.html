@@ -10,8 +10,14 @@
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/home.css") }}">
 {#- #153: the theme Pokémon's dark colour fills the header, which holds the Pokémon, the value and the chart. -#}
-{# A small tile: the most valuable card, or the chase that got cheaper most this week. #}
+{# The small tiles: dexGRID, the most valuable card and the chase that got cheaper most this week. #}
 {% macro tiles() -%}
+  {% if dexgrid %}
+  <a class="tile dg-tile" href="/grid" aria-label="dexGRID, {{ dexgrid.squares | length }} of 9 squares today">
+    <span class="dg-mini" aria-hidden="true">{% for i in range(9) %}<i{% if i in dexgrid.squares %} class="f"{% endif %}></i>{% endfor %}</span>
+    <span class="tt"><b>dexGRID</b><span class="one">{% if dexgrid.squares %}{{ dexgrid.squares | length }} of 9 today{% else %}Play today's grid{% endif %}{% if dexgrid.streak %} &middot; {{ dexgrid.streak }}-day streak{% endif %}</span></span>
+  </a>
+  {% endif %}
   {% if stats.top %}
   <a class="tile" href="/cards/{{ stats.top.id }}">
     <span class="pic">{{ card_picture(card_pics(stats.top.id, stats.top.image_url), stats.top.name, stats.top.number, stats.top.logo_url, small=True, caption=False) }}</span>
@@ -64,7 +70,7 @@
       {% endif %}
       <p class="soft stamp">{% if updating %}Updating prices…{% elif prices_updated %}Prices updated {{ prices_updated | when }}{% else %}No price update yet{% endif %}{% if not updating and update_failed %}. {{ update_result }}{% endif %}</p>
     </div>
-    {% if stats.cards and (stats.top or cheaper) %}<div class="hf-side">{{ tiles() }}</div>{% endif %}
+    {% if stats.top or cheaper or dexgrid %}<div class="hf-side">{{ tiles() }}</div>{% endif %}
   </div>
 </section>
 {% if updating %}<script src="{{ asset("js/home.js") }}"></script>{% endif %}
@@ -93,7 +99,7 @@
 </section>
 {% endif %}
 
-{% if stats.cards and (stats.top or cheaper) %}<div class="tiles">{{ tiles() }}</div>{% endif %}
+{% if stats.top or cheaper or dexgrid %}<div class="tiles">{{ tiles() }}</div>{% endif %}
 
 {% if not stats.cards %}
 <section class="group empty" aria-label="No cards yet">

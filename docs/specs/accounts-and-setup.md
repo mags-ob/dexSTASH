@@ -49,14 +49,14 @@ place for their own settings, the collection's downloads and backups, and what c
     to its set); the collection value with the estimated part; the change since the last update and the card
     count; Update prices; the value chart with the Value page's ranges (1M, 3M default, 1Y, All); and when
     prices were last updated. On Home only, the top bar takes the same colour.
-14. Under the header on a phone: the release notice and Getting started when they show, then two tiles on the
-    theme's light colour, the most valuable card and the chase that got cheaper most this week. On a wide
-    screen the tiles sit in the header beside the chart.
+14. Under the header on a phone: the release notice and Getting started when they show, then tiles on the
+    theme's light colour: dexGRID (today's squares and streak, while dexGRID is on), the most valuable card and
+    the chase that got cheaper most this week. On a wide screen the tiles sit in the header beside the chart.
 15. Then Recently added as a grid of card pictures with price and who added it (6 on a phone, 8 on a wide
     screen), Chases that got cheaper, Today's movers (Up and Down) and Cards to review. On a wide screen the
     first two sit on the left and the other two on the right.
 16. With no cards the header keeps the Pokémon and Update prices, and one panel offers Find, Scan (when
-    scanning is on) and Import from CSV. Home shows nothing about dexGRID, which has its own tab.
+    scanning is on) and Import from CSV.
 17. Every colour on Home is a theme role, a neutral or up/down, so another Pokémon repaints it in light and
     dark.
 

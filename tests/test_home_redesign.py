@@ -3,7 +3,7 @@ newest cards as a grid, and today's things below."""
 import re
 from pathlib import Path
 
-from app import db, home, main, themes, web
+from app import db, grid, home, main, themes, web
 from test_app import _entry, _setup_with_set, client  # noqa: F401
 from test_round24 import _history, _moved
 
@@ -70,14 +70,18 @@ def test_recently_added_is_a_grid_above_movers(client, monkeypatch):  # AC4
     assert len(home.recently_added(main.conn, 1)) <= 8
 
 
-def test_tiles_show_top_card_and_no_dexgrid(client, monkeypatch):  # AC5
+def test_tiles_show_dexgrid_and_top_card(client, monkeypatch):  # AC5
     _moved(client, monkeypatch)
+    monkeypatch.setattr(grid, "ready", lambda folder=None: True)  # the Pokémon list is downloaded
     page = _content(client.get("/").text)
     phone = page.split('<div class="tiles">', 1)[1].split("</div>\n", 1)[0]
     wide = page.split('<div class="hf-side">', 1)[1].split("</div>\n", 1)[0]
-    assert "Most valuable card" in phone and "Most valuable card" in wide
+    for tiles in (phone, wide):
+        assert "Most valuable card" in tiles and 'class="tile dg-tile" href="/grid"' in tiles and "Play today's grid" in tiles
     assert page.index('<div class="tiles">') < page.index("Recently added")  # just under the header on a phone
-    assert "dexGRID" not in page and 'href="/grid"' not in page
+    grid.set_enabled(main.conn, False)
+    assert 'href="/grid"' not in _content(client.get("/").text)  # dexGRID off: no tile
+    grid.set_enabled(main.conn, True)
 
 
 def test_cheaper_chase_tile(client, monkeypatch):  # AC5

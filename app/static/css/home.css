@@ -58,7 +58,7 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
 .rng a[aria-current] { background:color-mix(in srgb, var(--on-dark) 18%, transparent); color:var(--on-dark) !important; }
 .stamp { font-size:12px; margin:10px 0 0; }
 
-/* The two tiles: the most valuable card and the top cheaper chase. On the theme's light colour under the header on a
+/* The tiles: dexGRID, the most valuable card and the top cheaper chase. On the theme's light colour under the header on a
    phone; inside the header on a wide screen. */
 .tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
 .tile { display:flex; gap:10px; align-items:center; min-width:0; padding:10px 12px; border-radius:var(--radius); background:var(--c-light);
@@ -68,6 +68,12 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
 .tile .tt { min-width:0; display:grid; }
 .tile b { font-size:16px; font-weight:800; }
 .tile .one { font-size:13px; color:var(--muted); }
+.tiles .tile:last-child:nth-child(odd) { grid-column:1 / -1; }  /* three tiles: the last one takes the row */
+.dg-mini { display:grid; grid-template-columns:repeat(3, 9px); gap:2px; flex:none; padding:0 2px; }
+.dg-mini i { width:9px; height:9px; border-radius:3px; background:var(--c-chip); }
+.dg-mini i.f { background:var(--accent); }
+.hf-side .dg-mini i { background:color-mix(in srgb, var(--on-dark) 18%, transparent); }
+.hf-side .dg-mini i.f { background:var(--c-second); }
 .hf-side { display:none; gap:12px; align-content:end; }
 .hf-side .tile { background:color-mix(in srgb, var(--on-dark) 9%, transparent); color:var(--on-dark); }
 .hf-side .tile .one { color:var(--soft); }

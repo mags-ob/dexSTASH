@@ -90,7 +90,7 @@ theme, dark mode and state (`?theme=bulbasaur&mode=dark`, `?state=first|empty|no
 
 - The other options in rounds 1 and 2 (see above), and keeping the neutral chrome with one accent.
 - A 1W chart button: dropped to match the Value page's ranges.
-- A dexGRID tile on Home: it has its own tab since #150.
+- A dexGRID tile on Home: first left off (own tab since #150), then brought back on 14 Dec (see Built).
 - The themed top bar on every page: Home only for now.
 
 ## Files (expected)
@@ -121,3 +121,5 @@ None. Answered 13 Dec (see How we got here).
 - Cards to review moved from above Recently added to the end, as the mockup shows; `test_round24` updated.
 - Tests: `tests/test_home_redesign.py`, one or more per criterion. Screenshots: `built-*.png` beside the mockups
   (demo data with made-up price history).
+- 14 Dec, maintainer's pick after testing: the dexGRID tile is back (today's squares and streak, from
+  `grid.tab_squares` and `grid.stats`; hidden when dexGRID is off). Phone: three tiles, the last taking the row.
