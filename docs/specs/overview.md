@@ -27,7 +27,7 @@ to date, without sending your collection anywhere.
    press in under a wash and ring of the theme colour, tabs get the theme pill, and links and rows the theme tint
    (#125 L6). The tab bar stays on the bottom of the screen: iOS 26 (Safari, and apps on its engine such as
    DuckDuckGo) can leave fixed bars part way up after its own bar hides or the keyboard closes, so the app moves it
-   back down after scrolls and resizes (#125 L14). Every page starts with a Skip to content link, hidden until a
+   back down after scrolls and resizes (#125 L14). Every page with the tab bar starts with a Skip to content link, hidden until a
    keyboard or screen reader reaches it, that jumps past the tab bar and the top bar to the page (#125).
 4. A new install starts with a first-run wizard (password, time zone and currency, languages, sites, downloads),
    then a Getting started list on Home.

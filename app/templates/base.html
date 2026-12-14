@@ -66,7 +66,7 @@
 {%- set dg_squares = dexgrid_tab(user) if user else none -%}
 <body class="{% if user %}has-tabs{% endif %}{% if generic %} generic-title{% endif %}"{% if keep_place %} data-keep-place{% endif %}>
   {#- The tab bar and the header come before the page, so keyboards and screen readers can jump straight to it. -#}
-  <a class="skip" href="#main">Skip to content</a>
+  {% if user %}<a class="skip" href="#main">Skip to content</a>{% endif %}
   <div class="ds-load" aria-hidden="true"></div>
   {#- #125 L4: the tab bar comes first in the page, so a phone that paints a page as it arrives draws the bar
      before any content, which can't show where the bar goes or jump when it appears. It's fixed to the bottom. -#}
