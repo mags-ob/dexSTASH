@@ -112,3 +112,43 @@
       document.addEventListener("scroll", let_go, {passive: true, capture: true});  // a scroll isn't a tap
       document.addEventListener("touchstart", () => {}, {passive: true});
     })();
+
+    // #125 L14: on iPhone (iOS 26, in Safari and in apps such as DuckDuckGo that use its engine) the tab bar can stay
+    // stuck part way up the screen after the browser's own bar hides or the keyboard closes, with cards showing below
+    // it. A known WebKit bug, so after every scroll and resize this measures where the visible screen ends and moves
+    // the bar back down when it sits too high. It never moves it up, and leaves it alone while typing or zoomed in.
+    (() => {
+      const bar = document.querySelector("nav.tabs"), vv = window.visualViewport;
+      if (!bar || !vv) return;
+      const phone = matchMedia("(max-width: 819px)");
+      const typing = () => document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]");
+      let shift = 0, queued = false, readout = null;
+      try {
+        if (location.hash === "#vv") sessionStorage.setItem("ds-vv", "1");
+        if (location.hash === "#novv") sessionStorage.removeItem("ds-vv");
+        if (sessionStorage.getItem("ds-vv") === "1") {  // a testing readout; taken out before the release
+          readout = document.createElement("pre");
+          readout.style.cssText = "position:fixed;z-index:99;top:env(safe-area-inset-top);left:4px;margin:0;padding:4px 6px;"
+            + "font:11px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.75);color:#fff;border-radius:6px;pointer-events:none";
+          document.body.append(readout);
+        }
+      } catch (err) {}
+      const fit = () => {
+        queued = false;
+        if (!phone.matches || getComputedStyle(bar).display === "none") return;
+        const bottom = bar.getBoundingClientRect().bottom - shift;       // where the bar would be without our help
+        const seen = Math.max(vv.offsetTop + vv.height, window.innerHeight);  // where the visible screen ends
+        let gap = Math.round(seen - bottom);
+        if (gap < 2 || gap > 240 || vv.scale > 1.01 || typing()) gap = 0;  // in place, or something we shouldn't follow
+        if (gap !== shift) { shift = gap; bar.style.transform = gap ? `translateY(${gap}px)` : ""; }
+        if (readout) readout.textContent = `inner ${window.innerHeight}  client ${document.documentElement.clientHeight}\n`
+          + `vv ${Math.round(vv.height)} @${Math.round(vv.offsetTop)} x${vv.scale.toFixed(2)}\n`
+          + `bar bottom ${Math.round(bottom)}  moved ${shift}`;
+      };
+      const soon = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
+      ["scroll", "resize"].forEach(t => { vv.addEventListener(t, soon); window.addEventListener(t, soon, {passive: true}); });
+      document.addEventListener("focusout", () => setTimeout(soon, 350));  // after the keyboard has gone
+      window.addEventListener("pageshow", soon);
+      document.addEventListener("scrollend", soon);
+      soon();
+    })();

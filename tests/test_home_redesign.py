@@ -213,3 +213,14 @@ def test_theme_sprite_is_bigger_with_its_colours_and_review_comes_first():
     assert 'class="review-sec" aria-label="Cards to review"' in home
     css = (root / "static/css/home.css").read_text()
     assert ".home-cols .movers, .home-cols .review-sec { order:-1; }" in css and ".poke-tile img { width:96px" in css
+
+
+def test_tab_bar_is_put_back_on_the_bottom():
+    """#125 L14: iOS 26 (Safari and apps on its engine, such as DuckDuckGo) can leave the tab bar stuck part way up
+    after its own bar hides or the keyboard closes. base-2.js measures the visible screen after scrolls and resizes
+    and moves the bar back down, never up, and leaves it alone while typing or zoomed in."""
+    js = (Path(main.__file__).parent / "static/js/base-2.js").read_text()
+    assert 'document.querySelector("nav.tabs")' in js and "Math.max(vv.offsetTop + vv.height, window.innerHeight)" in js
+    assert "gap < 2 || gap > 240 || vv.scale > 1.01 || typing()" in js and "translateY(${gap}px)" in js
+    assert 'vv.addEventListener(t, soon)' in js and '"focusout"' in js
+

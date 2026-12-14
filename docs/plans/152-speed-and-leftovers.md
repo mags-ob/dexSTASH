@@ -37,6 +37,11 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   7 days, her "Thur") and `grid.scores` replace month and finished, catalog note gone; `grid.shared_squares` /
   `day_points` add `SHARED` (15, her card pending) when another login of the collection has the same Pokémon in the
   same square, worked out when read (no database step); the Account switch and `POST /account/dexgrid` are gone.
+- **L14** (partner's iPhone 16 Pro Max in DuckDuckGo, 14 Dec 16:10Z: tab bar about 69 pt up, cards under it; go
+  16:13Z, no screen changes). Matches WebKit bug 297779 / Apple forum thread 800125 (iOS 26 fixed bottom bars stuck
+  after the browser bar hides or the keyboard closes). Can't run WebKit here, so base-2.js measures: bar bottom (less
+  our own shift) against max(visualViewport bottom, innerHeight); moves it down by the gap (2..240 px), never up,
+  not while typing or zoomed. `#vv` turns on a readout for the session (`#novv` off); remove before merge.
 - **L13** (go 14 Dec 15:59Z, mockup [proposed-l13.png](../specs/wireframes/leftovers-1-1-1/proposed-l13.png)): grid.html includes
   `_describe.html`; results carry `data-describe-pick`; grid.js closes Describe and runs the pick search with the name.
 - **L1 rework** (her iPhone, 14 Dec 14:38Z: e72072d unchanged; title scrolled off after typing). Caching ruled out
