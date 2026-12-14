@@ -43,7 +43,8 @@ design: the name, look and rules aren't taken from any other grid game.
 12. A filled square shows the Pokémon's sprite (when the sprites are downloaded), name and points.
 13. The page fits a phone screen (#125 L10). At the top, today's points and squares, and the streak: a flame,
     the number and a tick in green once today counts, or the flame, the number and "N more" in amber before that.
-    Then the grid; the last 7 days (Mon, Tue, Wed, Thur, Fri, Sat, Sun; darker = more squares, today outlined);
+    Then the grid; the last 7 days (Mon, Tue, Wed, Thur, Fri, Sat, Sun; a ring for 1 or 2 squares, filled in the
+    theme colour from 3, filled with a ring for all 9, today outlined);
     the stats on their own line; everyone's points; and a short how-to.
 13a. The pick sheet has Find's "Don't know the name? Describe it" (#125 L13). It opens the same Describe sheet;
     tapping a Pokémon there puts its name in the pick sheet's search, which shows it with its Pick button.
