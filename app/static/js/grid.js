@@ -25,9 +25,10 @@ document.addEventListener("click", e => {
   setTimeout(() => q.focus(), 50);
 });
 
-// #125 L1: on a phone the keyboard covers the bottom of the page, where the pick sheet sits, leaving a gap above the
-// keyboard and the matches out of sight. While it's open, the page behind it can't scroll, and the sheet fills the
-// visible part of the screen, measured again whenever that moves (iOS scrolls the page when the keyboard opens).
+// #125 L1: on a phone the keyboard covers the bottom of the page, where the pick sheet sits. While the keyboard is
+// open, the sheet sits right on top of it: as tall as what it holds, never taller than the part of the screen you can
+// see (the matches then scroll inside it, under its title and search box). It is measured again whenever the visible
+// part moves (iOS scrolls the page and slides the keyboard in), and whenever the matches change.
 (() => {
   const vv = window.visualViewport;
   const sheet = document.getElementById("dg-pick");
@@ -37,16 +38,23 @@ document.addEventListener("click", e => {
     const keyboard = window.innerHeight - vv.height > 120;
     if (!sheet.open || !keyboard) {
       sheet.classList.remove("on-keyboard");
-      sheet.style.top = sheet.style.height = "";
+      sheet.style.top = sheet.style.maxHeight = "";
       return;
     }
     sheet.classList.add("on-keyboard");
-    sheet.style.top = (vv.offsetTop + 12) + "px";
-    sheet.style.height = (vv.height - 12) + "px";
+    sheet.style.maxHeight = (vv.height - 12) + "px";
+    sheet.style.top = Math.round(vv.offsetTop + vv.height - sheet.offsetHeight) + "px";
+  };
+  // While the keyboard slides in, iOS reports its size late, so keep measuring for a moment after the search box gets focus.
+  const settle = () => {
+    const end = performance.now() + 700;
+    const step = () => { fit(); if (performance.now() < end) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
   };
   vv.addEventListener("resize", fit);
   vv.addEventListener("scroll", fit);
   addEventListener("scroll", fit, {passive: true});
-  sheet.addEventListener("focusin", () => setTimeout(fit, 50));
+  sheet.addEventListener("focusin", settle);
   sheet.addEventListener("close", fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
 })();

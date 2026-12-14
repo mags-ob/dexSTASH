@@ -19,8 +19,9 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   names the set and why.
 - **#125 L3** Already done in 1.1.0 (`trade_link._searched` drops invites gone quiet). Nothing to change.
 
-- **L1** (go 14 Dec) The pick sheet's matches start under the box; with the keyboard open, `grid.js` sizes the sheet
-  to `visualViewport` (class `on-keyboard`). **L2** (go 14 Dec) the notice summary is clamped to 2 lines under 600 px.
+- **L1** (go 14 Dec) The pick sheet's matches start under the box; with the keyboard open, `grid.js` sits the sheet
+  on the keyboard (`visualViewport`, class `on-keyboard`), content height, capped at the visible height (her iPhone
+  test 14 Dec: filling the whole space left a gap with no matches and pushed the title off with many). **L2** (go 14 Dec) the notice summary is clamped to 2 lines under 600 px.
   [Mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png),
   [built, light and dark](../specs/wireframes/leftovers-1-1-1/built-l1-l2.png) (keyboard drawn in, as a browser
   can't open one).
