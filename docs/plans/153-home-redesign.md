@@ -125,3 +125,38 @@ None. Answered 13 Dec (see How we got here).
   `grid.tab_squares` and `grid.stats`; hidden when dexGRID is off). Phone: three tiles, the last taking the row.
 - 14 Dec, maintainer: Today's movers above Recently added. On a phone the columns flatten (`display:contents`)
   and movers takes `order:-1`; a wide screen keeps movers at the top of the right column.
+
+## Added 14 Dec 2026: fixes from a design audit
+
+The maintainer asked for these to join this pull request. They come from a design audit of 18 screens on this branch
+(demo data, 390px and 1280px, dark and light). Mockups: `polish-*.png` beside the others, each "Now" and "Proposed"
+side by side, made by applying the change to the running page in the browser.
+
+Home (from this redesign):
+- Text links (See all, Getting started, the release notice's button) use `--ink`, not `--accent`. In light mode
+  `--accent` (#399494) on the page is 3.3:1; `--ink` is the colour every other page uses for links.
+  `home.css:82,125,130,135`. Mockup: `polish-home-light.png`.
+- The most valuable card and cheaper chase tiles wrap their label to two lines instead of cutting it to
+  "Most valuable c…" on a phone (`.tile .one`).
+- Update prices gets the `dollar` icon. It sat next to the top bar's Refresh this page button with the same
+  `refresh` icon, for a different action. `home.html:7,49,62`.
+- See all links are at least 24px tall to tap (they were 22px).
+
+The rest of the app:
+- Log in, Create the admin account and Change your password get visible labels above each field. Placeholders
+  disappear as you type and screen readers don't treat them as a label. The short admin rows on Account (reset a
+  password, add a person, type RESTORE or CLEAR) keep their placeholders and get an `aria-label`, so the rows stay
+  one line. Mockups: `polish-login.png`, `polish-account-password.png`.
+- Placeholder text uses `--muted`: the browser default is 3.7:1 on dark fields; `--muted` is about 7:1 in dark and
+  6.7:1 in light. One rule in `base.css`. Mockup: `polish-find-placeholder.png`.
+- My Stash tabs: 13px text up to 419px wide (was up to 359px), so Spending isn't cut off at 390px.
+  Mockup: `polish-stash-tabs.png`.
+- Collector numbers on card tiles are 11px (were 10.3px: `.cno` is .86em of the 12px line).
+- Chases: the price move moves from an inline `style="font-size:11px"` into `chases.css` at 12px.
+- The Pokémon's set link on a card and Download my chases on Chases are at least 24px tall to tap.
+
+Left out, for a separate issue if wanted: paging the Pokémon page (Pikachu shows 192 cards, 17,500px tall at phone
+width; pictures already load lazily). It changes behaviour, not just looks.
+
+Checked and not a problem: the Account download links use `a.button`, which is styled like `a.btn`; they measured
+23px only because they are inline, and their padding still takes taps.
