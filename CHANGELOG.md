@@ -28,6 +28,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Every page's top bar takes your theme colour**, rounded at the bottom like Home's (#125).
 - **Home shows your theme Pokémon bigger, with its colours**, and Cards to review comes before Recently added on a phone (#125).
 - **dexGRID is always on**: the switch in Account is gone (#125).
+- **Chases is shorter**: two rows of single cards with the biggest price drops first, three rows of the Pokémon you follow (a new mix each day, evolutions kept together) and two rows of artists, each with See all (#125).
 - **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is now worked out for English, Japanese and Chinese cards separately once there are enough of each, and Near Mint prices worked out from played listings no longer skew it.
 
 ### Technical

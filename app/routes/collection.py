@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
 from .. import catalog, collection, display, export, inventory, notes, prices, spending, wants
-from .. import binders, value as worth, chase_pages, themes
+from .. import binders, value as worth, chase_pages, chase_preview, themes
 from .. import web
 from ..web import (_Route, _binder_choice, _cards_data, _cards_page, _chart, _my_cards_filters, _NOT_FILTERS,
                    _price, _price_options, background, conn, current_user,
@@ -243,11 +243,15 @@ def _chases_context(request: Request, user, q: str, language: str, price: str) -
         items = [w for w in items if collection.in_price_range(w["price"], price)]
     active = _my_cards_filters(q, language, "", "", "", None, "", price, [], [])
     params = dict(request.query_params)
+    moves = worth.chase_moves(conn, user["collection_id"])
+    artists = chase_preview.by_owned([dict(a, running=background.running(f"follow:{a['dex_id']}"))
+                                      for a in chase_pages.followed_artist_list(conn, user["collection_id"])])
     return {
-        "user": user, "wants": items, "groups": groups, "error": request.query_params.get("error"),
-        "artists": [dict(a, running=background.running(f"follow:{a['dex_id']}"))
-                    for a in chase_pages.followed_artist_list(conn, user["collection_id"])],
-        "moves": worth.chase_moves(conn, user["collection_id"]), "chase_days": worth.CHASE_DAYS,
+        "user": user, "wants": chase_preview.by_drop(items, moves), "error": request.query_params.get("error"),
+        "groups": chase_preview.daily_mix(groups, user["collection_id"], display.today()),
+        "groups_by_score": chase_preview.by_score(groups), "artists": artists,
+        "filter_query": urlencode([(k, v) for k, v in (("q", q), ("language", language), ("price", price)) if v]),
+        "moves": moves, "chase_days": worth.CHASE_DAYS,
         "sprites_ready": themes.counts(conn)["normal"] > 0, "owned_species": sorted(themes.owned_species(conn, web.names)),
         "q": q, "language": language, "price": price, "price_options": _price_options(),
         "language_options": [(k, collection.LANGUAGE_FILTERS[k]) for k in languages],
@@ -323,3 +327,32 @@ def chases_view(request: Request, q: str = "", language: str = "", price: str = 
     language = language if language in collection.LANGUAGE_FILTERS else ""
     price = price if price in collection.PRICE_RANGES else ""
     return templates.TemplateResponse(request, "chases.html", _chases_context(request, user, q, language, price))
+
+
+CHASE_PARTS = {"cards": "Single cards", "pokemon": "Pokémon", "artists": "Artists"}
+
+
+def _chases_all(request: Request, user, part: str, q: str = "", language: str = "", price: str = ""):
+    """See all for one Chases section: every single card (biggest drop first, with the filters), every
+    followed family (most arts owned first) or every artist (the same)."""
+    language = language if language in collection.LANGUAGE_FILTERS else ""
+    price = price if price in collection.PRICE_RANGES else ""
+    data = _chases_context(request, user, q, language, price)
+    data.update(part=part, part_title=CHASE_PARTS[part],
+                clear={k: v.replace("/chases?", "/chases/cards?", 1).replace("?clear=1", "") for k, v in data["clear"].items()})
+    return templates.TemplateResponse(request, "chases_all.html", data)
+
+
+@router.get("/chases/cards")
+def chases_all_cards(request: Request, q: str = "", language: str = "", price: str = "", user=Depends(current_user)):
+    return _chases_all(request, user, "cards", q, language, price)
+
+
+@router.get("/chases/pokemon")
+def chases_all_pokemon(request: Request, user=Depends(current_user)):
+    return _chases_all(request, user, "pokemon")
+
+
+@router.get("/chases/artists")
+def chases_all_artists(request: Request, user=Depends(current_user)):
+    return _chases_all(request, user, "artists")

@@ -17,3 +17,18 @@
 /* #153 audit: the price move at a readable size, and Download my chases tall enough to tap. */
 .mv { font-size:12px; white-space:nowrap; }
 .dl-link { font-size:13px; display:inline-flex; align-items:center; min-height:24px; }
+
+/* #125 L15: Chases shows short previews. 3 across on a phone, 4 on a tablet, 6 on a wide screen, on the
+   page and its See all pages alike; single cards and artists stop after 2 rows (chases.js stops Pokémon at 3). */
+.chase-cols { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+@media (min-width: 600px) { .chase-cols { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .chase-cols { grid-template-columns:repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .chase-preview:not(.mon-grid) > :nth-child(n+7) { display:none; } }
+@media (min-width: 600px) and (max-width: 1023px) { .chase-preview:not(.mon-grid) > :nth-child(n+9) { display:none; } }
+@media (min-width: 1024px) { .chase-preview:not(.mon-grid) > :nth-child(n+13) { display:none; } }
+.mon-grid .mtile[hidden] { display:none; }
+/* Only Single cards has a line under its title; the others keep the same room above their grid. */
+.chase-h + .chase-sub { margin:-4px 2px 8px; font-size:13px; }
+.chase-acts { display:flex; align-items:center; gap:12px; }
+.see-all { font-size:14px; font-weight:600; white-space:nowrap; min-height:24px; display:inline-flex; align-items:center; }
+.see-all::after { content:" ›"; white-space:pre; }

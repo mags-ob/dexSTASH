@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% from "_mycards.html" import active_chips, chip_group %}
+{% import "_chases_parts.html" as parts with context %}
+{% block title %}{{ part_title }} · Chases · {{ app_name }}{% endblock %}
+{% block heading %}{{ part_title }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/chases", "Chases") }}{% endblock %}
+{% block filters %}{% if part == "cards" %}
+<form method="get" action="/chases/cards">
+  <h2>Filters <a href="/chases/cards">Clear filters</a></h2>
+  <label class="sbox small">{{ icon("search", 18) }}<input name="q" value="{{ q }}" placeholder="Name or number" aria-label="Name or number" enterkeyhint="search" {{ no_correct }}><button type="button" class="sbox-x" data-sbox-x aria-label="Clear" title="Clear" hidden>{{ icon("x", 14) }}</button></label>
+  {% if language_options | length > 1 or language %}{{ chip_group("Language", "language", language_options, language) }}{% endif %}
+  {{ chip_group("Price", "price", price_options, price, "Any price") }}
+  <button>Show chases</button>
+</form>
+{% endif %}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/chases.css") }}">
+{% if part == "cards" %}
+{{ active_chips(active, clear) }}
+<p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>
+{{ parts.card_tiles(wants) }}
+{% elif part == "pokemon" %}
+{% if groups_by_score %}
+{{ parts.family_tiles(groups_by_score) }}
+<script src="{{ asset("js/chases.js") }}"></script>
+{% else %}<p class="muted">You don't follow any Pokémon yet.</p>{% endif %}
+{% else %}
+{% if artists %}{{ parts.artist_tiles(artists) }}{% else %}<p class="muted">You don't follow any artists yet.</p>{% endif %}
+{% endif %}
+{% endblock %}
