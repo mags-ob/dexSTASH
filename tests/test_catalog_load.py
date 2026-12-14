@@ -152,3 +152,12 @@ def test_step_27_adds_the_catalog_columns(tmp_path):
     columns = {r[1] for r in conn.execute("PRAGMA catalog.table_info(index_sets)")}
     assert {"name", "release_date", "printed_total", "logo"} <= columns
     conn.close()
+
+
+def test_a_set_with_a_note_on_one_of_its_cards_stays_overnight(client):
+    _setup_with_set(client)
+    _index_set()
+    catalog.copy_set(main.conn, NoNetwork(), "nx1")
+    assert client.post("/cards/nx1-2/notes", data={"text": "seen at the show"}).status_code == 200
+    assert catalog_load.drop_unkept_sets(main.conn) == 0
+    assert main.conn.execute("SELECT text FROM notes WHERE card_id = 'nx1-2'").fetchone()[0] == "seen at the show"
