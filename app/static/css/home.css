@@ -16,7 +16,11 @@ body:has(.home-field) { overflow-x:clip; }
 .home-field .soft { color:var(--soft); }
 .home-field a { color:inherit; text-decoration:none; }
 .poke-tile { display:flex; align-items:center; gap:10px; padding-top:4px; margin-bottom:18px; font-size:13px; color:var(--soft); }  /* room before the price (#125) */
-.poke-tile img { width:96px; height:96px; image-rendering:pixelated; flex:none; margin:-8px -4px; }  /* #125 L7: bigger */
+.poke-tile .pk-stage { position:relative; flex:none; margin:-8px -4px; }
+.poke-tile img { width:96px; height:96px; position:relative; display:block; image-rendering:pixelated; }  /* #125 L7: bigger */
+/* A pixel shadow for the sprite to stand on, to match its pixel art (#125). Sprites' feet sit near the bottom of their square, so it peeks out around them. */
+.pk-stage::before { content:""; position:absolute; left:15px; width:66px; bottom:4px; height:12px; image-rendering:pixelated;
+                    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 4' shape-rendering='crispEdges'><rect x='5' y='0' width='12' height='1' fill='%23000' fill-opacity='.28'/><rect x='1' y='1' width='20' height='1' fill='%23000' fill-opacity='.28'/><rect x='1' y='2' width='20' height='1' fill='%23000' fill-opacity='.28'/><rect x='5' y='3' width='12' height='1' fill='%23000' fill-opacity='.28'/><rect x='8' y='0' width='6' height='1' fill='%23000' fill-opacity='.28'/><rect x='4' y='1' width='14' height='1' fill='%23000' fill-opacity='.28'/><rect x='4' y='2' width='14' height='1' fill='%23000' fill-opacity='.28'/><rect x='8' y='3' width='6' height='1' fill='%23000' fill-opacity='.28'/></svg>") center / 100% 100% no-repeat; }
 .pk-sw { display:flex; gap:4px; margin-top:4px; }  /* #125 L7: the theme Pokémon's colours, back from before #153 */
 .pk-sw i { width:14px; height:14px; border-radius:4px; box-shadow:0 0 0 1px color-mix(in srgb, var(--on-dark) 25%, transparent); }
 .poke-tile .pk { flex:1; min-width:0; }

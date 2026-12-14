@@ -36,7 +36,7 @@
     <div class="hf-main">
       {% if home_theme and home_theme.sprite %}
       <a class="poke-tile" href="/pokemon/{{ home_theme.species_id }}" aria-label="{{ home_theme.name }}'s set">
-        <img src="{{ home_theme.sprite }}" alt="" width="96" height="96">
+        <span class="pk-stage"><img src="{{ home_theme.sprite }}" alt="" width="96" height="96"></span>
         <span class="pk"><b>{{ home_theme.name }}</b> &middot; #{{ "%03d" % home_theme.species_id }}{% if home_theme.shiny %} &middot; Shiny{% endif %}
           {% if home_theme.swatches %}<span class="pk-sw" aria-hidden="true">{% for c in home_theme.swatches %}<i style="background:{{ c }}"></i>{% endfor %}</span>{% endif %}
           {% if fact %}<span class="fact">{{ fact }}</span>{% endif %}</span>

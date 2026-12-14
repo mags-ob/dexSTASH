@@ -51,7 +51,7 @@ place for their own settings, the collection's downloads and backups, and what c
     prices were last updated. The top bar takes the same colour on every page, rounded at the bottom on every page (#125 L9).
     At the top of Home it runs into the header with no seam; once you scroll past the header, its curve shows over
     the page. Bars that stick under it (Find's search, a set's filters) fill in behind its curve, so nothing scrolling
-    underneath shows through. The theme Pokémon shows at 96 px with its colour swatches.
+    underneath shows through. The theme Pokémon shows at 96 px, standing on a small pixel shadow, with its colour swatches.
 14. Under the header on a phone: the release notice and Getting started when they show, then tiles on the
     theme's light colour: dexGRID (today's squares and its streak on its own line), the most valuable card and
     the chase that got cheaper most this week. On a wide screen the tiles sit in the header beside the chart.

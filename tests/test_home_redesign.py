@@ -240,3 +240,10 @@ def test_room_between_the_pokemon_and_the_price():
     """#125: the theme Pokémon's tile keeps clear space above the collection's value."""
     css = (Path(main.__file__).parent / "static/css/home.css").read_text()
     assert "padding-top:4px; margin-bottom:18px;" in css
+
+
+def test_theme_sprite_stands_on_a_pixel_shadow():
+    """#125: the theme Pokémon's sprite stands on a small pixel-art shadow."""
+    css = (Path(main.__file__).parent / "static/css/home.css").read_text()
+    assert ".pk-stage::before" in css and "shape-rendering='crispEdges'" in css
+    assert '<span class="pk-stage"><img src="{{ home_theme.sprite }}"' in (Path(main.__file__).parent / "templates/home.html").read_text()
