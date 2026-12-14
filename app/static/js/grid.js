@@ -40,17 +40,22 @@ document.addEventListener("click", e => {
   const vv = window.visualViewport;
   const sheet = document.getElementById("dg-pick");
   if (!vv || !sheet) return;
+  const list = sheet.querySelector("#dg-results");
   const fit = () => {
     document.documentElement.classList.toggle("dg-picking", sheet.open);
     const keyboard = window.innerHeight - vv.height > 120;
     if (!sheet.open || !keyboard) {
       sheet.classList.remove("on-keyboard");
-      sheet.style.top = sheet.style.maxHeight = "";
+      sheet.style.top = list.style.maxHeight = "";
       return;
     }
     sheet.classList.add("on-keyboard");
-    sheet.style.maxHeight = (vv.height - 12) + "px";
-    sheet.style.top = Math.round(vv.offsetTop + vv.height - sheet.offsetHeight) + "px";
+    // Only the list of matches scrolls (her iPhone test: with the whole sheet scrolling, iOS pushed the title and
+    // search box off the top). The list gets what's left of the visible part once the title and box are in.
+    const rest = sheet.offsetHeight - list.offsetHeight;
+    list.style.maxHeight = Math.max(60, vv.height - 12 - rest) + "px";
+    const top = vv.offsetTop + vv.height - sheet.offsetHeight;
+    sheet.style.top = Math.round(Math.max(top, vv.offsetTop + 12)) + "px";  // never above the visible part
   };
   // While the keyboard slides in, iOS reports its size late, so keep measuring for a moment after the search box gets focus.
   const settle = () => {

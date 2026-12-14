@@ -20,7 +20,7 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
 - **#125 L3** Already done in 1.1.0 (`trade_link._searched` drops invites gone quiet). Nothing to change.
 
 - **L1** (go 14 Dec) The pick sheet's matches start under the box; with the keyboard open, `grid.js` sits the sheet
-  on the keyboard (`visualViewport`, class `on-keyboard`), content height, capped at the visible height; the page behind is pinned (body fixed) while it is open, and the sheet colour runs down behind iOS 26's floating keyboard bar (her iPhone
+  on the keyboard (`visualViewport`, class `on-keyboard`), content height, capped at the visible height; the page behind is pinned (body fixed) while it is open, only the matches list scrolls (the sheet never above the visible top), and the sheet colour runs down behind iOS 26's floating keyboard bar (her iPhone
   test 14 Dec: filling the whole space left a gap with no matches and pushed the title off with many). **L2** (go 14 Dec) the notice summary is clamped to 2 lines under 600 px.
   [Mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png),
   [built, light and dark](../specs/wireframes/leftovers-1-1-1/built-l1-l2.png) (keyboard drawn in, as a browser
