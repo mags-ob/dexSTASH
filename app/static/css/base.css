@@ -120,8 +120,9 @@
                         display:grid; place-items:center; background:var(--accent); color:#fff;
                         box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
       .tabs .scan-fab svg { width:26px; height:26px; }
-      .tabs > a.scan-tab.on { color:var(--ink); }
-      .tabs > a.scan-tab.on .scan-fab { outline:3px solid var(--accent-tint); outline-offset:2px; }
+      /* #125 L5: on the Scan pages the round button and its label take the highlight colour, like a current tab. */
+      .tabs > a.scan-tab.on { color:var(--ink); font-weight:600; }
+      .tabs > a.scan-tab.on .scan-fab { background:var(--ink); color:var(--bg); }
       body.has-tabs main { padding-bottom:calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 820px) {
@@ -871,9 +872,19 @@
     input, select, textarea { border-radius:12px; }
     button, a.btn, a.chip, .chip, .tabs a, .top nav a, .head-btn, .back-fab, summary, .ctile > a, .bt-tap, .scan-tap {
            touch-action:manipulation; }
-    button, a.btn, .head-btn, .back-fab, .tabs a, .top nav a, .chip { transition:transform 120ms var(--ease), background-color 120ms var(--ease); }
-    button:active:not(:disabled), a.btn:active, .head-btn:active, .back-fab:active, .tabs a:active, .top nav a:active, a.chip:active,
-    label.chip:active, .ds-pressed { transform:scale(.98); transition-duration:80ms; }
+    button, a, summary, .head-btn, .back-fab, .tabs a, .top nav a, .chip, .tile {
+      transition:transform 120ms var(--ease), background-color 120ms var(--ease), filter 120ms var(--ease), opacity 120ms var(--ease); }
+    /* #125 L6: a clear pressed look on everything you can tap (base-2.js adds ds-pressed on touch, so iPhone shows it too):
+       buttons, chips and tiles shrink and darken, tabs get a grey pill, plain links and rows fade. */
+    a.ds-pressed, summary.ds-pressed, a:active, summary:active { opacity:.6; transition-duration:60ms; }
+    button:active:not(:disabled), a.btn:active, .head-btn:active, .back-fab:active, a.chip:active, label.chip:active, .tile:active,
+    .ctile > a:active, button.ds-pressed, a.btn.ds-pressed, .head-btn.ds-pressed, .back-fab.ds-pressed, a.chip.ds-pressed,
+    label.chip.ds-pressed, [role=button].ds-pressed, .tile.ds-pressed, .ctile > a.ds-pressed {
+      opacity:1; transform:scale(.95); filter:brightness(.82); transition-duration:60ms; }
+    .tabs a:active, .tabs a.ds-pressed, .top nav a:active, .top nav a.ds-pressed {
+      opacity:1; transform:scale(.94); background:color-mix(in srgb, var(--fg) 14%, transparent); transition-duration:60ms; }
+    .tabs > a.scan-tab.ds-pressed, .tabs > a.scan-tab:active { background:none; }
+    @media (prefers-reduced-motion: reduce) { .ds-pressed, :active { transform:none !important; } }
     .ds-working { position:relative; pointer-events:none; opacity:.8; }
     .ds-working::before { content:""; display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border-radius:50%;
                           border:2.5px solid currentColor; border-right-color:transparent; animation:spin .8s linear infinite; }

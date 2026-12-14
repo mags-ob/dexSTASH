@@ -10,6 +10,7 @@ design: the name, look and rules aren't taken from any other grid game.
 1. dexGRID has its own tab while it's on: Home, Find, Scan, dexGRID, My Stash on phones, and a pill in the top
    bar on iPad and PC. Its icon is a small 3×3 that mirrors today's grid: each square you've filled is filled in.
    On phones Scan is a raised circle in the middle of the tab bar, sticking up above the bar's straight top line;
+   on the Scan pages the circle and its label take the highlight colour (#125 L5);
    with scanning off the bar has four plain tabs. Home has a dexGRID tile with today's squares and the streak
    (#153); it goes with dexGRID when it's off.
 2. Each day has one grid, the same for every login on the server. It is made and saved the first time anyone

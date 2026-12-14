@@ -73,7 +73,7 @@
     <a href="/"{{ on(home_paths) }}>{{ icon("home", 24) }}Home</a>
     <a href="{{ find_href }}"{{ on(find_paths) }} data-find-tab>{{ icon("search", 24) }}Find</a>
     {#- Scan is the raised circle in the middle; with scanning off the bar has four plain tabs. -#}
-    {% if scanning_on() %}<a href="/scans" class="scan-tab"{{ on(["/scans"]) }}><span class="scan-fab">{{ icon("camera", 26) }}</span>Scan</a>{% endif %}
+    {% if scanning_on() %}<a href="/scans" class="scan-tab{% if lit(["/scans"]) == "1" %} on{% endif %}"{% if lit(["/scans"]) == "1" %} aria-current="page"{% endif %}><span class="scan-fab">{{ icon("camera", 26) }}</span>Scan</a>{% endif %}
     {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 24) }}dexGRID</a>{% endif %}
     <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 24) }}My Stash</a>
   </nav>

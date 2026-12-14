@@ -31,6 +31,12 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   first in the head, base.css before the scripts, a `head` block for a page's own stylesheet (Home and My Stash moved
   to it; other pages can follow), and the tab bar first in the page (before the header and content), since WebKit paints a page as it arrives;
   she saw it on Find and dexGRID too, so it's for every page.
+- **L5 + L6** (her 14 Dec report; go 14 Dec 11:48Z with one change: Scan only changes colour, no ring). L5 cause: the
+  Scan tab had `class="scan-tab"` and `on()` added a second `class="on"`, which browsers drop. Now one class attribute
+  plus `aria-current`; the circle and label take `--ink`. L6: iOS only shows `:active` when the page listens for touches,
+  and the tap flash is off, so `base-2.js` adds `ds-pressed` on `pointerdown` (kept at least 140 ms, cleared on
+  up, cancel or scroll) and listens for `touchstart`. Buttons, chips, tiles: scale .95 + brightness .82; tabs: grey
+  pill; plain links and rows: opacity .6. Mockup [proposed-l5-l6.png](../specs/wireframes/leftovers-1-1-1/proposed-l5-l6.png).
 - **Her 14 Dec report from 1.1.0** (Data sources stuck on old Japanese cards): `fill_details` keeps a card TCGdex
   answers 404 for without details (not asked again, one log line), and a catalog turn that got no further doesn't
   queue another; the nightly update carries on.

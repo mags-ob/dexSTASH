@@ -91,3 +91,24 @@
       });
     })();
   
+
+    // #125 L6: every tap shows at once. iPhone only shows a pressed look on pages that listen for touches, and a quick
+    // tap can end before it's painted, so the pressed look (ds-pressed) is added on touch and kept for a beat.
+    (() => {
+      const TAPPABLE = "a, button, summary, label.chip, [role=button], .tile, .ctile > a, input[type=checkbox] + label";
+      let held = null, since = 0;
+      const let_go = () => {
+        const el = held; held = null;
+        if (el) setTimeout(() => el.classList.remove("ds-pressed"), Math.max(0, 140 - (performance.now() - since)));
+      };
+      document.addEventListener("pointerdown", e => {
+        const el = e.target.closest(TAPPABLE);
+        if (!el || el.disabled || el.closest("[data-no-press]")) return;
+        let_go();
+        held = el; since = performance.now();
+        el.classList.add("ds-pressed");
+      }, {passive: true});
+      ["pointerup", "pointercancel", "dragstart"].forEach(t => document.addEventListener(t, let_go, {passive: true}));
+      document.addEventListener("scroll", let_go, {passive: true, capture: true});  // a scroll isn't a tap
+      document.addEventListener("touchstart", () => {}, {passive: true});
+    })();
