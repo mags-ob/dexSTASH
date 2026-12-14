@@ -14,7 +14,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Find is quick again when you misspell a set name** (#152).
 - **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
 - **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
-- **Home and My Stash no longer jump or show through the tab bar while they load** on a phone (#125).
+- **Home, My Stash, Chases, dexGRID and Find no longer jump or show through the tab bar while they load** on a phone (#125).
 - **The Scan button shows when you're on Scan**: its circle changes colour (#125).
 - **Skip to content**: with a keyboard or a screen reader, the first stop on every page jumps past the tabs and the top bar straight to the page (#125).
 - **Cleaner edges on the Scan Details sheet and picture search results**: no more coloured bar running into the rounded corners (#125).

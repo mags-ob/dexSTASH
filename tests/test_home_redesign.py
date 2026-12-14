@@ -178,6 +178,17 @@ def test_home_and_my_stash_have_their_styles_and_tab_bar_before_any_script(clien
         assert body.index('<nav class="tabs"') < body.index("<main") < body.index("js/base-2.js")  # bar before content
 
 
+def test_chases_dexgrid_and_find_have_their_styles_in_the_head(client):
+    """Chases, its See all pages, dexGRID and Find load their own stylesheet in the head too, like Home and My Stash,
+    so they don't paint before their styles."""
+    _setup_with_set(client)
+    for path, own in (("/chases", "css/chases.css"), ("/chases/cards", "css/chases.css"), ("/grid", "css/grid.css"),
+                      ("/search", "css/search.css")):
+        head, body = client.get(path).text.split("</head>", 1)
+        assert own in head and own not in body, path
+        assert head.index("css/base.css") < head.index(own) < head.index("<script"), path
+
+
 def test_scan_tab_is_marked_on_scan_pages(client, monkeypatch):
     """#125 L5: the Scan tab's own class and the current-tab class were two class attributes, so the browser dropped
     the second and Scan never looked selected. Now it has one class attribute, and the circle takes the theme's second

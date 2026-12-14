@@ -14,8 +14,8 @@
   <button>Show chases</button>
 </form>
 {% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/chases.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/chases.css") }}">
 {% if part == "cards" %}
 {{ active_chips(active, clear) }}
 <p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>

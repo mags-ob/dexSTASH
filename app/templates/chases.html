@@ -15,8 +15,8 @@
   <button>Show chases</button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/chases.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/chases.css") }}">
 {{ switcher("chases") }}
 {{ active_chips(active, clear) }}
 {% if error %}<p class="error" role="status">{{ error }}</p>{% endif %}
