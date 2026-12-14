@@ -26,12 +26,14 @@ document.addEventListener("click", e => {
 });
 
 // #125 L1: on a phone the keyboard covers the bottom of the page, where the pick sheet sits, leaving a gap above the
-// keyboard and the matches out of sight. While it's open, the sheet fills the visible part of the screen instead.
+// keyboard and the matches out of sight. While it's open, the page behind it can't scroll, and the sheet fills the
+// visible part of the screen, measured again whenever that moves (iOS scrolls the page when the keyboard opens).
 (() => {
   const vv = window.visualViewport;
   const sheet = document.getElementById("dg-pick");
   if (!vv || !sheet) return;
   const fit = () => {
+    document.documentElement.classList.toggle("dg-picking", sheet.open);
     const keyboard = window.innerHeight - vv.height > 120;
     if (!sheet.open || !keyboard) {
       sheet.classList.remove("on-keyboard");
@@ -44,5 +46,7 @@ document.addEventListener("click", e => {
   };
   vv.addEventListener("resize", fit);
   vv.addEventListener("scroll", fit);
+  addEventListener("scroll", fit, {passive: true});
+  sheet.addEventListener("focusin", () => setTimeout(fit, 50));
   sheet.addEventListener("close", fit);
 })();
