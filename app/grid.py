@@ -22,8 +22,8 @@ MIN_ANSWERS = 3  # every square of a grid has at least this many Pokémon that f
 STREAK_SQUARES = 3  # squares filled in a day for it to count towards the streak (all 9 is "solved")
 LOW, HIGH = 10, 100  # points for the most printed and the least printed answer of a square
 NEW_BONUS = 20  # a Pokémon this login hasn't used in an earlier grid
+SHARED = 15  # #125 L11: on the same wavelength, another login here answered the same square with the same Pokémon
 NO_COUNTS = 50  # points while the card catalog isn't built, so there's nothing to compare
-SETTING = "dexgrid"  # app_meta key; 'off' hides dexGRID everywhere
 
 GENERATIONS = 9
 STAGES = {"none": "Doesn't evolve", "first": "First stage", "final": "Final stage"}
@@ -239,16 +239,41 @@ def answer(conn: sqlite3.Connection, user_id: int, day: date, square: int, dex_i
     conn.execute("UPDATE grid_plays SET points = ?, solved_at = CASE WHEN ? = 9 THEN ? ELSE solved_at END "
                  "WHERE user_id = ? AND day = ?", (total, filled, clock.now(), user_id, key))
     conn.commit()
-    message = f"{name} fits! +{points}" + (" (new to you)" if new else "")
+    if square in shared_squares(conn, user_id, key):
+        points += SHARED
+        new_note = " (new to you, and someone else picked it too)" if new else " (someone else picked it too)"
+    else:
+        new_note = " (new to you)" if new else ""
+    message = f"{name} fits! +{points}{new_note}"
     return {"ok": True, "message": message, "points": points}
 
 
+def shared_squares(conn: sqlite3.Connection, user_id: int, key: str) -> set[int]:
+    """The squares of one login's grid on a day (ISO date) that another login of the same collection answered
+    with the same Pokémon. Worked out when asked, so it follows answers being added and removed."""
+    return {r[0] for r in conn.execute(
+        "SELECT DISTINCT a.square FROM grid_answers a "
+        "JOIN grid_answers b ON b.day = a.day AND b.square = a.square AND b.dex_id = a.dex_id AND b.user_id <> a.user_id "
+        "JOIN users ua ON ua.id = a.user_id JOIN users ub ON ub.id = b.user_id AND ub.collection_id = ua.collection_id "
+        "WHERE a.user_id = ? AND a.day = ?", (user_id, key))}
+
+
+def day_points(conn: sqlite3.Connection, user_id: int, key: str) -> int:
+    """One login's points on a day: its answers, plus SHARED for each square on the same wavelength."""
+    total = conn.execute("SELECT COALESCE(SUM(points), 0) FROM grid_answers WHERE user_id = ? AND day = ?",
+                         (user_id, key)).fetchone()[0]
+    return total + SHARED * len(shared_squares(conn, user_id, key))
+
+
 def board(conn: sqlite3.Connection, user_id: int, day: date, d: Dex) -> dict:
-    """The day's grid as one login sees it: rules, labels, the squares filled, points and guesses."""
+    """The day's grid as one login sees it: rules, labels, the squares filled (each with its points, the
+    same-wavelength bonus included, and whether it's shared), points and guesses."""
     key = day.isoformat()
     rules = today_grid(conn, day, d)
-    filled = {r["square"]: dict(r) for r in conn.execute(
-        "SELECT square, dex_id, points, new FROM grid_answers WHERE user_id = ? AND day = ?", (user_id, key))}
+    shared = shared_squares(conn, user_id, key)
+    filled = {r["square"]: {**dict(r), "shared": r["square"] in shared, "points": r["points"] + (SHARED if r["square"] in shared else 0)}
+              for r in conn.execute("SELECT square, dex_id, points, new FROM grid_answers WHERE user_id = ? AND day = ?",
+                                    (user_id, key))}
     play = conn.execute("SELECT guesses, points, solved_at FROM grid_plays WHERE user_id = ? AND day = ?",
                         (user_id, key)).fetchone()
     return {"day": key, "rules": rules, "labels": [d.rules[k]["label"] for k in rules], "squares": filled,
@@ -275,28 +300,26 @@ def stats(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
         run = run + 1 if last and day - last == timedelta(days=1) else 1
         best, last = max(best, run), day
     streak = run if last and today - last <= timedelta(days=1) else 0
-    plays = conn.execute("SELECT points, solved_at FROM grid_plays WHERE user_id = ?", (user_id,)).fetchall()
-    points = [p["points"] for p in plays if p["solved_at"]]
+    plays = conn.execute("SELECT day, solved_at FROM grid_plays WHERE user_id = ?", (user_id,)).fetchall()
+    points = [day_points(conn, user_id, p["day"]) for p in plays if p["solved_at"]]
     filled = counts.get(today, 0)
     return {"streak": streak, "best": best, "played": len(counts), "solved": len(points),
             "safe": filled >= STREAK_SQUARES, "need": max(0, STREAK_SQUARES - filled),
             "average": round(sum(points) / len(points)) if points else 0}
 
 
-def month(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
-    """This month as a calendar: blanks before the 1st (weeks start Monday), then each day up to
-    today with its squares filled."""
+DAY_NAMES = ("Mon", "Tue", "Wed", "Thur", "Fri", "Sat", "Sun")  # her spelling, 14 Dec 2026
+
+
+def week(conn: sqlite3.Connection, user_id: int, today: date) -> list[dict]:
+    """The last 7 days, ending today: each day's short name and squares filled (#125 L10)."""
     counts = _day_counts(conn, user_id)
-    first = today.replace(day=1)
-    days = [{"day": first + timedelta(days=i), "filled": counts.get(first + timedelta(days=i), 0)}
-            for i in range(today.day)]
-    return {"name": today.strftime("%B"), "blanks": first.weekday(), "days": days}
+    days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+    return [{"day": d, "name": DAY_NAMES[d.weekday()], "filled": counts.get(d, 0)} for d in days]
 
 
 def tab_squares(conn: sqlite3.Connection, user_id: int, day: date) -> set[int] | None:
-    """The squares this login has filled today, for the tab icon; None when dexGRID is off."""
-    if not enabled(conn):
-        return None
+    """The squares this login has filled today, for the tab icon. dexGRID is always on (#125 L12)."""
     return {r[0] for r in conn.execute("SELECT square FROM grid_answers WHERE user_id = ? AND day = ?",
                                        (user_id, day.isoformat()))}
 
@@ -315,23 +338,11 @@ def remove(conn: sqlite3.Connection, user_id: int, day: date, square: int) -> bo
     return bool(gone)
 
 
-def finished(conn: sqlite3.Connection, user: dict, day: date) -> list[dict]:
-    """The other logins of the same collection and their points on the day's grid once solved
-    (None until then). Never their answers."""
-    return [dict(r) for r in conn.execute(
-        "SELECT u.username, CASE WHEN p.solved_at IS NOT NULL THEN p.points END AS points "
-        "FROM users u LEFT JOIN grid_plays p ON p.user_id = u.id AND p.day = ? "
-        "WHERE u.collection_id = ? AND u.id <> ? ORDER BY p.solved_at IS NULL, p.solved_at, u.username",
-        (day.isoformat(), user["collection_id"], user["id"]))]
-
-
-def enabled(conn: sqlite3.Connection) -> bool:
-    """On unless an admin turned it off."""
-    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (SETTING,)).fetchone()
-    return not row or row[0] != "off"
-
-
-def set_enabled(conn: sqlite3.Connection, on: bool) -> None:
-    conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                 (SETTING, "on" if on else "off"))
-    conn.commit()
+def scores(conn: sqlite3.Connection, user: dict, day: date) -> list[dict]:
+    """Every login of the same collection with its points on the day's grid so far, you first, then the
+    highest. Never their answers."""
+    key = day.isoformat()
+    people = [dict(r) for r in conn.execute("SELECT id, username FROM users WHERE collection_id = ? ORDER BY username",
+                                            (user["collection_id"],))]
+    rows = [{"username": p["username"], "me": p["id"] == user["id"], "points": day_points(conn, p["id"], key)} for p in people]
+    return sorted(rows, key=lambda r: (not r["me"], -r["points"], r["username"]))

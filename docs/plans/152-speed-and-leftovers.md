@@ -31,11 +31,17 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   first in the head, base.css before the scripts, a `head` block for a page's own stylesheet (Home and My Stash moved
   to it; other pages can follow), and the tab bar first in the page (before the header and content), since WebKit paints a page as it arrives;
   she saw it on Find and dexGRID too, so it's for every page.
+- **L7 to L12** (her 14 Dec 15:01Z asks; mockup v2 [proposed-l7-l12-v2.png](../specs/wireframes/leftovers-1-1-1/proposed-l7-l12-v2.png),
+  her "look good" 15:27Z): Home sprite 96 px + `home_theme.swatches`, no "today's Pokémon", no chart-fills note;
+  `.review-sec` order -1 on phones; themed rounded `.top` for `body.has-tabs` in base.css; dexGRID `grid.week` (last
+  7 days, her "Thur") and `grid.scores` replace month and finished, catalog note gone; `grid.shared_squares` /
+  `day_points` add `SHARED` (15, her card pending) when another login of the collection has the same Pokémon in the
+  same square, worked out when read (no database step); the Account switch and `POST /account/dexgrid` are gone.
 - **L1 rework** (her iPhone, 14 Dec 14:38Z: e72072d unchanged; title scrolled off after typing). Caching ruled out
   (assets content-hashed and immutable, pages no-store, service worker network-first). Now the sheet never depends on
   telling whether the keyboard is open: on phones it is always placed on the bottom of `visualViewport`, capped at its
   height; the dialog is a flex column with `overflow:hidden` (its scroll reset to 0 if iOS scrolls it to show the
-  box) and only `#dg-results` scrolls. `#vv` on the address shows the numbers it works from, for checking on a phone.
+  box) and only `#dg-results` scrolls. Worked on her iPhone 14 Dec 15:01Z (a `#vv` debug readout used for checking was removed).
 - **L5 + L6** (her 14 Dec report; go 14 Dec 11:48Z with one change: Scan only changes colour, no ring). L5 cause: the
   Scan tab had `class="scan-tab"` and `on()` added a second `class="on"`, which browsers drop. Now one class attribute
   plus `aria-current`; the circle's fill changes to `--own` (the theme's second colour) with `--own-on` icon (her 12:07Z: a different colour from the theme). L6: iOS only shows `:active` when the page listens for touches,

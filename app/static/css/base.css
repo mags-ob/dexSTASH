@@ -71,6 +71,16 @@
                  border-radius:12px; white-space:nowrap; }
     .top nav a:hover { color:var(--fg); background:var(--bar); }
     .top nav a.on { color:var(--ink); background:var(--accent-tint); }
+    /* #125 L9: every signed-in page's top bar takes the theme's dark colour, like Home's, rounded at the bottom
+       (Home's runs straight on into its header instead, home.css). */
+    body.has-tabs::before { background:var(--c-dark, var(--surface)); }
+    body.has-tabs .top { background:var(--c-dark, var(--surface)); color:var(--on-dark, var(--fg)); border-bottom:0; border-radius:0 0 24px 24px; }
+    body.has-tabs .top .brand { color:var(--on-dark, var(--fg)); }
+    body.has-tabs .top nav a { color:color-mix(in srgb, var(--on-dark, var(--fg)) 78%, var(--c-dark, var(--surface))); }
+    body.has-tabs .top nav a:hover { color:var(--on-dark, var(--fg)); background:color-mix(in srgb, var(--on-dark, var(--fg)) 10%, transparent); }
+    body.has-tabs .top nav a.on { color:var(--on-dark, var(--fg)); background:color-mix(in srgb, var(--on-dark, var(--fg)) 16%, transparent); }
+    body.has-tabs .top .head-btn { background:color-mix(in srgb, var(--on-dark, var(--fg)) 10%, transparent); color:var(--on-dark, var(--fg)); border-color:transparent; }
+    body.has-tabs .top .avatar { background:var(--c-second, var(--accent)); color:var(--on-second, #fff); }
     /* dexGRID's icon: today's squares filled in, the rest outlined. */
     .dg-icon rect { fill:none; stroke:currentColor; stroke-width:1.6; }
     .dg-icon rect.f { fill:currentColor; }

@@ -51,7 +51,7 @@ def _chart_data(collection_id: int, key: str) -> dict:
 
 
 def _dexgrid_tile(user) -> dict | None:
-    """Home's dexGRID tile: the squares filled today and the streak; None when dexGRID is off or its Pokémon list
+    """Home's dexGRID tile: the squares filled today and the streak; None when its Pokémon list
     isn't downloaded yet. Never breaks Home."""
     try:
         if not grid.ready():

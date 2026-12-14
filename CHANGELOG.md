@@ -6,6 +6,9 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ## Unreleased
 
+### New
+- **Same wavelength in dexGRID**: when someone else here picks the same Pokémon for the same square, you both get 15 more points and the square shows ≈ (#125).
+
 ### Fixed
 - **Find is quick again when you misspell a set name** (#152).
 - **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
@@ -19,6 +22,10 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Opening many previews quickly no longer slows the app**: their sets load one at a time in the background (#152).
 
 ### Changed
+- **dexGRID fits on one phone screen**: points and streak on top, the grid, the last 7 days, your stats and everyone's points (#125).
+- **Every page's top bar takes your theme colour**, rounded at the bottom like Home's (#125).
+- **Home shows your theme Pokémon bigger, with its colours**, and Cards to review comes before Recently added on a phone (#125).
+- **dexGRID is always on**: the switch in Account is gone (#125).
 - **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is now worked out for English, Japanese and Chinese cards separately once there are enough of each, and Near Mint prices worked out from played listings no longer skew it.
 
 ### Technical

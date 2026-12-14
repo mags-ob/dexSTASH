@@ -734,8 +734,8 @@ templates.env.globals["scanning_on"] = lambda: SCANNER_MODE != "off"  # No Scan 
 
 
 def _dexgrid_tab(user) -> set[int] | None:
-    """The squares this person filled today, for the dexGRID tab's little grid; None hides the tab
-    (dexGRID off). Never breaks a page."""
+    """The squares this person filled today, for the dexGRID tab's little grid; None (no tab) only if
+    something breaks, so it never breaks a page."""
     try:
         return grid.tab_squares(conn, user["id"], display.today()) if user else None
     except Exception:
@@ -1656,7 +1656,6 @@ def _account_context(request: Request, user, message: str | None = None, error: 
         "owned_species": sorted(themes.owned_species(conn, names)),
         "theme_now": themes.for_user(conn, user["id"], names),
         "release_notes": release_notes.for_account(),
-        "dexgrid_on": grid.enabled(conn),
     }
 
 

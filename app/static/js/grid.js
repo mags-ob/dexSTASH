@@ -36,13 +36,11 @@ document.addEventListener("click", e => {
 // it's open, as tall as what it holds and never taller than that part (only the matches scroll, see grid.css). It's
 // placed again whenever that part moves or resizes (iOS slides the keyboard in and pans the screen), and whenever the
 // matches change. Nothing here depends on telling whether the keyboard is open: the visible part says it all.
-// Adding #vv to the address shows the numbers it works from, to check on a phone.
 (() => {
   const vv = window.visualViewport;
   const sheet = document.getElementById("dg-pick");
   if (!vv || !sheet) return;
   const phone = matchMedia("(max-width: 819px)");
-  const debug = location.hash === "#vv" && document.body.appendChild(Object.assign(document.createElement("div"), {className: "dg-vv"}));
   const fit = () => {
     document.documentElement.classList.toggle("dg-picking", sheet.open);
     if (!sheet.open || !phone.matches) {
@@ -52,11 +50,6 @@ document.addEventListener("click", e => {
       sheet.classList.add("dg-phone");
       sheet.style.maxHeight = Math.floor(vv.height - 12) + "px";
       sheet.style.top = Math.round(Math.max(vv.offsetTop + vv.height - sheet.offsetHeight, vv.offsetTop + 12)) + "px";
-    }
-    if (debug) {
-      const r = sheet.getBoundingClientRect();
-      debug.textContent = `inner ${innerHeight} vv ${Math.round(vv.height)}@${Math.round(vv.offsetTop)} scroll ${Math.round(scrollY)}\n` +
-        `sheet ${Math.round(r.top)}-${Math.round(r.bottom)} top ${sheet.style.top} max ${sheet.style.maxHeight} sc ${sheet.scrollTop}`;
     }
   };
   // While the keyboard slides in, iOS reports its size late, so keep placing it for a moment after the search box gets focus.
@@ -81,5 +74,4 @@ document.addEventListener("click", e => {
     }
   });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
-  if (debug) setInterval(fit, 500);
 })();

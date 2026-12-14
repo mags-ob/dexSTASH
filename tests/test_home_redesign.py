@@ -57,7 +57,7 @@ def test_chart_waits_for_history(client, monkeypatch):  # AC3
     main.conn.execute("DELETE FROM price_snapshots")
     main.conn.commit()
     page = client.get("/").text
-    assert 'class="vchart"' not in page and "The chart fills in each night" in page
+    assert 'class="vchart"' not in page and "The chart fills in each night" not in page  # #125: her pick, no note either
 
 
 def test_recently_added_is_a_grid_below_movers(client, monkeypatch):  # AC4
@@ -65,7 +65,7 @@ def test_recently_added_is_a_grid_below_movers(client, monkeypatch):  # AC4
     page = _content(client.get("/").text)
     grid = page.split('<div class="rgrid">', 1)[1].split("</section>", 1)[0]
     assert grid.count('<a href="/cards/') == 2 and "$5.00" in grid and "by misty" in grid  # price and who added it
-    assert ".home-cols .movers { order:-1; }" in CSS  # on a phone Today's movers sits above Recently added
+    assert ".home-cols .movers, .home-cols .review-sec { order:-1; }" in CSS  # on a phone Today's movers sits above Recently added
     assert ".rgrid a:nth-child(n+7) { display:none; }" in CSS and "repeat(4, minmax(0, 1fr))" in CSS  # 6 on a phone, 8 wide
     assert len(home.recently_added(main.conn, 1)) <= 8
 
@@ -79,9 +79,6 @@ def test_tiles_show_dexgrid_and_top_card(client, monkeypatch):  # AC5
     for tiles in (phone, wide):
         assert "Most valuable card" in tiles and 'class="tile dg-tile" href="/grid"' in tiles and "Play today's grid" in tiles
     assert page.index('<div class="tiles">') < page.index("Recently added")  # just under the header on a phone
-    grid.set_enabled(main.conn, False)
-    assert 'href="/grid"' not in _content(client.get("/").text)  # dexGRID off: no tile
-    grid.set_enabled(main.conn, True)
 
 
 def test_cheaper_chase_tile(client, monkeypatch):  # AC5
@@ -204,3 +201,15 @@ def test_every_tap_shows_a_pressed_look():
     css = (static / "css/base.css").read_text()
     assert "button.ds-pressed" in css and ".tile.ds-pressed" in css and "outline:2px solid var(--accent)" in css
     assert ".tabs a.ds-pressed" in css and "a.ds-pressed, summary.ds-pressed" in css
+
+
+def test_theme_sprite_is_bigger_with_its_colours_and_review_comes_first():
+    """#125 L7, L8: a 96 px theme sprite with its colour swatches and no "today's Pokémon" label; on a phone Cards to
+    review sits with Today's movers, above Recently added."""
+    root = Path(main.__file__).parent
+    home = (root / "templates/home.html").read_text()
+    tile = home.split('<a class="poke-tile"', 1)[1].split("</a>", 1)[0]
+    assert 'width="96" height="96"' in tile and "home_theme.swatches" in tile and "today's Pokémon" not in tile
+    assert 'class="review-sec" aria-label="Cards to review"' in home
+    css = (root / "static/css/home.css").read_text()
+    assert ".home-cols .movers, .home-cols .review-sec { order:-1; }" in css and ".poke-tile img { width:96px" in css
