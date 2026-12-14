@@ -40,8 +40,8 @@
   <button>Show cards</button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/search.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/search.css") }}">
 {# Finding the card for a photo or an import row is this same screen, with a banner on top. #}
 {% if scan_fix %}<div class="for-banner">{% if scan_fix.photo %}<img src="/scans/photo/{{ scan_fix.id }}?v={{ scan_fix.photo[:12] }}" alt="Your photo">{% endif %}
   <div><b>For your photo</b>{% if scan_fix.reading.name or scan_fix.reading.number %}<br>Read as "{{ scan_fix.reading.search_text() }}".{% endif %} Tap "Use this" on the right card.</div></div>{% endif %}

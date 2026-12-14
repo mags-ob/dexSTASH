@@ -19,9 +19,9 @@ def _wait_for_jobs():
 def test_grid_pages_use_the_whole_window_and_reading_pages_dont(client):
     _setup_with_set(client)
     for path in ("/collection", "/chases", "/sets/t1"):
-        assert '<main class="wide">' in client.get(path).text, path
+        assert '<main id="main" tabindex="-1" class="wide">' in client.get(path).text, path
     for path in ("/account", "/cards/t1-1", "/collection/binders"):
-        assert '<main class="wide">' not in client.get(path).text, path
+        assert '<main id="main" tabindex="-1" class="wide">' not in client.get(path).text, path
 
 
 def test_card_page_puts_the_picture_on_top_and_tags_in_their_own_row(client):
@@ -479,3 +479,10 @@ def test_checker_runs_queued_cards_on_its_own_thread(client, tmp_path):
     checker.poke(wait=True)
     assert main.conn.execute("SELECT saved_from FROM cards WHERE id = 't1-1'").fetchone()[0] == ""
     assert not checker.running
+
+
+def test_skip_link_comes_first_and_jumps_to_the_page(client):
+    _setup_with_set(client)
+    page = client.get("/collection").text
+    body = page.split("<body", 1)[1]
+    assert body.index('<a class="skip" href="#main">Skip to content</a>') < body.index('<nav class="tabs"') < body.index('<main id="main"')

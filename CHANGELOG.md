@@ -14,8 +14,11 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Find is quick again when you misspell a set name** (#152).
 - **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
 - **dexGRID's Pokémon search sits right on the keyboard** on a phone, with the matches just under the search box instead of a gap (#125).
-- **Home and My Stash no longer jump or show through the tab bar while they load** on a phone (#125).
+- **Home, My Stash, Chases, dexGRID and Find no longer jump or show through the tab bar while they load** on a phone (#125).
 - **The Scan button shows when you're on Scan**: its circle changes colour (#125).
+- **dexGRID's week is easy to read with every theme**, in dark mode too: a ring for a day you started, the theme colour once it counts, and a ring around it for a full grid (#125).
+- **Skip to content**: with a keyboard or a screen reader, the first stop on every page with the tab bar jumps past the tabs and the top bar straight to the page (#125).
+- **Cleaner edges on the Scan Details sheet and picture search results**: no more coloured bar running into the rounded corners (#125).
 - **Every tap shows at once**, on iPhone too: buttons, tiles, tabs, links and rows light up in your theme colour as you press them (#125).
 - **The tab bar stays on the bottom of the screen on iPhone**, in Safari and in browsers like DuckDuckGo, instead of floating part way up with cards showing underneath (#125).
 - **Home's dexGRID tile shows your streak on its own line** (#125).
@@ -28,6 +31,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Every page's top bar takes your theme colour**, rounded at the bottom, on Home too once you scroll down. Find's search bar fills in behind it, so cards no longer peek through around the curve (#125).
 - **Home shows your theme Pokémon bigger, standing on a little pixel shadow, with its colours**, and Cards to review comes before Recently added on a phone (#125).
 - **dexGRID is always on**: the switch in Account is gone (#125).
+- **Chases is shorter**: two rows of single cards with the biggest price drops first, three rows of the Pokémon you follow (a new mix each day, evolutions kept together) and two rows of artists, each with See all (#125).
 - **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is now worked out for English, Japanese and Chinese cards separately once there are enough of each, and Near Mint prices worked out from played listings no longer skew it.
 
 ### Technical

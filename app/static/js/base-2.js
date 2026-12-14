@@ -122,17 +122,7 @@
       if (!bar || !vv) return;
       const phone = matchMedia("(max-width: 819px)");
       const typing = () => document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]");
-      let shift = 0, queued = false, readout = null;
-      try {
-        if (location.hash === "#vv") sessionStorage.setItem("ds-vv", "1");
-        if (location.hash === "#novv") sessionStorage.removeItem("ds-vv");
-        if (sessionStorage.getItem("ds-vv") === "1") {  // a testing readout; taken out before the release
-          readout = document.createElement("pre");
-          readout.style.cssText = "position:fixed;z-index:99;top:env(safe-area-inset-top);left:4px;margin:0;padding:4px 6px;"
-            + "font:11px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.75);color:#fff;border-radius:6px;pointer-events:none";
-          document.body.append(readout);
-        }
-      } catch (err) {}
+      let shift = 0, queued = false;
       const fit = () => {
         queued = false;
         if (!phone.matches || getComputedStyle(bar).display === "none") return;
@@ -141,9 +131,6 @@
         let gap = Math.round(seen - bottom);
         if (gap < 2 || gap > 240 || vv.scale > 1.01 || typing()) gap = 0;  // in place, or something we shouldn't follow
         if (gap !== shift) { shift = gap; bar.style.transform = gap ? `translateY(${gap}px)` : ""; }
-        if (readout) readout.textContent = `inner ${window.innerHeight}  client ${document.documentElement.clientHeight}\n`
-          + `vv ${Math.round(vv.height)} @${Math.round(vv.offsetTop)} x${vv.scale.toFixed(2)}\n`
-          + `bar bottom ${Math.round(bottom)}  moved ${shift}`;
       };
       const soon = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
       ["scroll", "resize"].forEach(t => { vv.addEventListener(t, soon); window.addEventListener(t, soon, {passive: true}); });

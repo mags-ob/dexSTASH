@@ -2,8 +2,8 @@
 {% from "_macros.html" import x_close %}
 {% block title %}dexGRID · {{ app_name }}{% endblock %}
 {% block heading %}dexGRID{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/grid.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/grid.css") }}">
 {% if waiting %}
 <section class="panel" role="status">
   <p style="margin-top:0"><b>Getting the Pokémon list.</b> dexGRID uses the same Pokédex files as Describe a Pokémon. They download once, in the background.</p>
