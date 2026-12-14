@@ -234,3 +234,9 @@ def test_header_curve_shows_when_scrolling_and_nothing_peeks_around_it():
     assert "body:has(.home-field) .top { border-radius:0; }" not in home and ".home-field::before" in home
     assert ".find-bar::before" in (static / "search.css").read_text()
     assert ".sticky-block::before" in (static / "base.css").read_text()
+
+
+def test_room_between_the_pokemon_and_the_price():
+    """#125: the theme Pokémon's tile keeps clear space above the collection's value."""
+    css = (Path(main.__file__).parent / "static/css/home.css").read_text()
+    assert "padding-top:4px; margin-bottom:18px;" in css
