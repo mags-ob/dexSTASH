@@ -28,7 +28,8 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   iPhone. Not reproducible in Chromium (it holds the old page until the new one is styled); in WebKit, a stylesheet
   inside the page and a tab bar after the body's scripts can paint late. Now: `color-scheme` and the page colour
   first in the head, base.css before the scripts, a `head` block for a page's own stylesheet (Home and My Stash moved
-  to it; other pages can follow), and the tab bar before the scripts at the end of the page.
+  to it; other pages can follow), and the tab bar first in the page (before the header and content), since WebKit paints a page as it arrives;
+  she saw it on Find and dexGRID too, so it's for every page.
 - **Her 14 Dec report from 1.1.0** (Data sources stuck on old Japanese cards): `fill_details` keeps a card TCGdex
   answers 404 for without details (not asked again, one log line), and a catalog turn that got no further doesn't
   queue another; the nightly update carries on.
