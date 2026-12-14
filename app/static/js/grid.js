@@ -75,3 +75,16 @@ document.addEventListener("click", e => {
   });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
 })();
+
+// #125 L13: in dexGRID, a Pokémon tapped in Describe goes into the pick sheet's search, which shows it with its Pick
+// button, instead of opening Find.
+document.addEventListener("click", e => {
+  const pick = e.target.closest("#describe-results [data-describe-pick]");
+  const sheet = document.getElementById("dg-pick");
+  if (!pick || !sheet) return;
+  e.preventDefault();
+  document.getElementById("describe").close();
+  const q = sheet.querySelector("input[name=q]");
+  q.value = pick.dataset.describePick;
+  htmx.trigger(q, "search");
+});

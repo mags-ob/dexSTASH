@@ -37,6 +37,8 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   7 days, her "Thur") and `grid.scores` replace month and finished, catalog note gone; `grid.shared_squares` /
   `day_points` add `SHARED` (15, her card pending) when another login of the collection has the same Pokémon in the
   same square, worked out when read (no database step); the Account switch and `POST /account/dexgrid` are gone.
+- **L13** (go 14 Dec 15:59Z, mockup [proposed-l13.png](../specs/wireframes/leftovers-1-1-1/proposed-l13.png)): grid.html includes
+  `_describe.html`; results carry `data-describe-pick`; grid.js closes Describe and runs the pick search with the name.
 - **L1 rework** (her iPhone, 14 Dec 14:38Z: e72072d unchanged; title scrolled off after typing). Caching ruled out
   (assets content-hashed and immutable, pages no-store, service worker network-first). Now the sheet never depends on
   telling whether the keyboard is open: on phones it is always placed on the bottom of `visualViewport`, capped at its

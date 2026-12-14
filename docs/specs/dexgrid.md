@@ -45,6 +45,8 @@ design: the name, look and rules aren't taken from any other grid game.
     the number and a tick in green once today counts, or the flame, the number and "N more" in amber before that.
     Then the grid; the last 7 days (Mon, Tue, Wed, Thur, Fri, Sat, Sun; darker = more squares, today outlined);
     the stats on their own line; everyone's points; and a short how-to.
+13a. The pick sheet has Find's "Don't know the name? Describe it" (#125 L13). It opens the same Describe sheet;
+    tapping a Pokémon there puts its name in the pick sheet's search, which shows it with its Pick button.
 14. Tapping a filled square opens a sheet with the answer, its points, Remove and a link to its Pokémon page.
     Remove opens the square again and takes its points off today's total (and "solved" if it was). Removing is
     free.

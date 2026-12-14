@@ -61,3 +61,6 @@ html.dg-picking, html.dg-picking body { overflow:hidden; overscroll-behavior:non
 dialog.sheet.dg-pick.dg-phone { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0;
   box-shadow:0 220px 0 var(--bg); }  /* iOS 26's keyboard bar floats over the page: the sheet's colour carries on down behind it */
 dialog.sheet.dg-pick.dg-phone .sheet-body { padding-bottom:12px; }
+/* #125 L13: Find's "Don't know the name? Describe it" in the pick sheet. */
+.dg-describe { margin:0; font-size:15px; font-weight:600; }
+.dg-describe a { display:inline-flex; gap:6px; align-items:center; text-decoration:none; color:var(--ink); }

@@ -7,6 +7,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ## Unreleased
 
 ### New
+- **Describe a Pokémon in dexGRID**: Find's "Don't know the name? Describe it" is in dexGRID's search too (#125).
 - **Same wavelength in dexGRID**: when someone else here picks the same Pokémon for the same square, you both get 15 more points and the square shows ≈ (#125).
 
 ### Fixed

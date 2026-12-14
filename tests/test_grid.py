@@ -3,6 +3,7 @@ points from the local card catalog. Nothing reaches another site."""
 import csv
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -327,3 +328,17 @@ def test_same_pick_on_the_same_square_scores_for_both(client, dexfiles):
     assert 'class="dg-same"' in page and "someone else picked it too" in page and f"+{alone + grid.SHARED}<" in page
     assert grid.remove(main.conn, brock, today, 0)
     assert grid.day_points(main.conn, owner, today.isoformat()) == alone and "dg-same" not in client.get("/grid").text
+
+
+def test_describe_it_in_the_pick_sheet(client, dexfiles):
+    """#125 L13: the pick sheet has Find's "Don't know the name? Describe it"; a Pokémon tapped there goes into the
+    pick sheet's search instead of opening Find."""
+    _setup_with_set(client)
+    page = client.get("/grid").text
+    sheet = page.split('id="dg-pick"', 1)[1].split("</dialog>", 1)[0]
+    assert "data-describe-open" in sheet and "Don't know the name? Describe it" in sheet
+    assert '<dialog class="sheet describe" id="describe"' in page and "js/describe.js" in page
+    root = Path(main.__file__).parent
+    assert 'data-describe-pick="{{ r.name }}"' in (root / "templates/_describe_results.html").read_text()
+    js = (root / "static/js/grid.js").read_text()
+    assert '#describe-results [data-describe-pick]' in js and 'htmx.trigger(q, "search")' in js
