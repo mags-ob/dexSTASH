@@ -27,9 +27,9 @@
   <h2>Change your password</h2>
   <p class="muted">First, pick a password of your own for {{ me.username }}. Other devices signed in to this account are signed out.</p>
   {% if from_env %}<p class="banner" role="status">This account came from <code>DEXSTASH_ADMIN_PASSWORD</code> in <code>.env</code>. Once you've changed it here, take that line out of <code>.env</code>: it's only used to make the first account.</p>{% endif %}
-  <input name="current" type="password" placeholder="Current password" autocomplete="current-password" required>
-  <input name="new" type="password" placeholder="New password" autocomplete="new-password" minlength="{{ min_password }}" required>
-  <input name="again" type="password" placeholder="New password again" autocomplete="new-password" minlength="{{ min_password }}" required>
+  <label class="fld">Current password<input name="current" type="password" autocomplete="current-password" required></label>
+  <label class="fld">New password<input name="new" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
+  <label class="fld">New password again<input name="again" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
   <p class="muted wz-small">At least {{ min_password }} characters.</p>
   <div class="wz-acts"><button>Next</button></div>
 </form>

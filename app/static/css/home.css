@@ -1,88 +1,173 @@
-  .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
-  .stats .big { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
-  .stat-n { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.15; }
-  .stat-l { font-size:12px; color:var(--muted); }
-  .up { color:var(--ok); } .down { color:var(--danger-text); }
-  .top-card { grid-column:1 / -1; display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none;
-              border-top:1px solid var(--line); padding-top:10px; }
-  .top-card .pic { width:40px; flex:none; }
-  .strip { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; }
-  .strip a { flex:none; width:92px; color:inherit; text-decoration:none; font-size:12px; line-height:1.3; scroll-snap-align:start; }
-  .strip a .card-ph, .strip a img { width:100%; }
-  .strip .down { color:var(--ok); font-weight:600; }  /* cheaper is good news for a chase */
-  .home-h { display:flex; justify-content:space-between; align-items:baseline; margin:22px 0 8px; }
-  .home-h h2 { margin:0; }
-  .review a { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; padding:8px 0; border-top:1px solid var(--line); }
-  .review a:first-child { border-top:0; }
-  .review .pic { width:34px; flex:none; }
-  .review .tag { background:none; padding:0; font-size:13px; font-weight:400; color:var(--muted); white-space:nowrap; }  /* D5: quiet text, not a pill */
-  /* The theme's Pokémon: sprite on the left; number, English name and its colours on the right. */
-  /* Round 25: the theme's colours stay on the Pokémon tile; the value card is a plain surface, Update prices the accent. */
-  .poke-tile { display:flex; align-items:center; gap:8px 14px; margin:0 0 12px; padding:6px 16px 6px 6px; border-radius:16px;
-               background:var(--c-dark); color:var(--on-dark); text-decoration:none; }
-  .poke-tile .num, .poke-tile .go { color:color-mix(in srgb, var(--on-dark) 75%, transparent) !important; }
-  .stats.value-card { border-radius:16px; }
-  /* Round 24: the Pokémon tile across the top; the value card, then today's movers (side by side on a wide screen). */
-  .home-top { display:grid; gap:12px; }
-  /* Wide screen: the value card and Today's movers end on one line; the most valuable card fills the free height,
-     its picture up to 96px wide. */
-  @media (min-width: 820px) { .home-top { grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; }
-    .home-top > .value-card { grid-template-rows:auto 1fr; margin:0; }
-    .home-top > .movers { margin:0; }
-    .value-card .top-card { align-self:stretch; }
-    .value-card .top-card .pic { width:clamp(40px, 22%, 96px); } }
-  .poke-tile { flex-wrap:wrap; }
-  .poke-main { display:flex; align-items:center; gap:14px; flex:1 1 100%; min-width:0; color:inherit; text-decoration:none; }
-  .poke-main > div { text-align:left; flex:1; }
-  .poke-tile .fact { flex:1 1 100%; margin:0 0 0 8px; font-size:14px; line-height:1.4; }
-  .poke-tile .fact span { font-weight:600; margin-right:4px; color:color-mix(in srgb, var(--on-dark) 75%, transparent); }
-  .card-count { font-size:14px; font-weight:600; margin-top:2px; }
-  .movers { padding:10px 14px; }
-  .mhead { display:flex; justify-content:space-between; align-items:baseline; }
-  .mhead h2 { margin:0; font-size:17px; }
-  .mtabs { margin-top:8px; }
-  .mseg { display:flex; gap:4px; padding:3px; border-radius:12px; background:var(--bar); }
-  .mtabs input { position:absolute; opacity:0; pointer-events:none; }
-  .mtabs label { flex:1; text-align:center; padding:6px 10px; border-radius:8px; font-weight:500; font-size:14px; color:var(--muted); cursor:pointer; }
-  #mv-up:checked ~ .mseg [for=mv-up], #mv-down:checked ~ .mseg [for=mv-down] { background:var(--surface-2); color:var(--fg); box-shadow:0 0 0 1px var(--line); }
-  #mv-up:focus-visible ~ .mseg [for=mv-up], #mv-down:focus-visible ~ .mseg [for=mv-down] { outline:2px solid var(--accent); outline-offset:2px; }
-  .mlist { flex:1 1 100%; }
-  .mlist p { margin:8px 0 2px; }
-  .mv-down, #mv-down:checked ~ .mv-up { display:none; }
-  #mv-down:checked ~ .mv-down { display:block; }
-  .mrow { display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; padding:8px 0; border-top:1px solid var(--line); }
-  .mrow:first-child { border-top:0; }
-  .mrow .pic { width:34px; flex:none; }
-  .mmain { flex:1; min-width:0; display:grid; }
-  .mchg { display:grid; justify-items:end; text-align:right; flex:none; }
-  .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .poke-tile .go { color:var(--muted); font-size:22px; flex:none; }
-  .price-btn { width:44px; height:44px; min-height:44px; padding:0; border-radius:50%;
-               background:var(--accent); color:var(--on); display:inline-flex; align-items:center; justify-content:center; }
-  .price-btn.spinning span { display:inline-block; animation:spin 1s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  .strip a { padding-bottom:6px; }
-  .poke-img { width:56px; height:56px; image-rendering:pixelated; justify-self:center; }
-  .poke-tile img { width:128px; height:128px; image-rendering:pixelated; margin:-8px 0; flex:none; }
-  .poke-tile .num { font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.04em; font-variant-numeric:tabular-nums; }
-  .poke-tile .nm { font-size:26px; font-weight:600; line-height:1.1; margin-top:2px; overflow-wrap:anywhere; }
-  .poke-tile .sw { display:flex; gap:6px; margin-top:8px; }
-  .poke-tile .sw i { width:18px; height:18px; border-radius:50%; border:1px solid rgba(0,0,0,.1); }
+/* Home (#153): the usual layout (value, chart, cards) painted in the login's theme Pokémon. The theme's dark colour
+   fills the top bar and the header; the card pictures are the only other strong colour. Colours come only from the
+   theme roles (--c-dark, --c-second, --c-light, --c-chip, --accent) plus the neutrals and up/down. */
+
+/* The top bar takes the header's colour on Home only; other pages keep the neutral bar. */
+body:has(.home-field)::before { background:var(--c-dark); }
+body:has(.home-field) { overflow-x:clip; }
+body:has(.home-field) .top { background:var(--c-dark); color:var(--on-dark); border-bottom:0; }
+body:has(.home-field) .top .brand { color:var(--on-dark); }
+body:has(.home-field) .top nav a { color:color-mix(in srgb, var(--on-dark) 78%, var(--c-dark)); }
+body:has(.home-field) .top nav a:hover { color:var(--on-dark); background:color-mix(in srgb, var(--on-dark) 10%, transparent); }
+body:has(.home-field) .top nav a.on { color:var(--on-dark); background:color-mix(in srgb, var(--on-dark) 16%, transparent); }
+body:has(.home-field) .top .head-btn { background:color-mix(in srgb, var(--on-dark) 10%, transparent); color:var(--on-dark); border-color:transparent; }
+body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-second); }
+
+/* The header: full width under the top bar, rounded at the bottom. */
+.home-field { --soft:color-mix(in srgb, var(--on-dark) 80%, var(--c-dark)); --hf-up:#8ff0b5; --hf-down:#ffb4ab;
+              background:var(--c-dark); color:var(--on-dark); margin:-16px calc(50% - 50vw) 0;
+              padding:0 calc(50vw - 50%) 14px; border-radius:0 0 28px 28px; }
+.hf-in { display:grid; gap:20px; }
+.home-field .soft { color:var(--soft); }
+.home-field a { color:inherit; text-decoration:none; }
+.poke-tile { display:flex; align-items:center; gap:10px; padding-top:4px; font-size:13px; color:var(--soft); }
+.poke-tile img { width:56px; height:56px; image-rendering:pixelated; flex:none; margin:-4px; }
+.poke-tile .pk { flex:1; min-width:0; }
+.poke-tile b { color:var(--on-dark); font-size:15px; font-weight:800; }
+.poke-tile .fact { display:block; font-size:14px; line-height:1.35; }
+.poke-tile .go { flex:none; opacity:.8; }
+.worth { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-top:10px; }
+.worth .v { display:block; font-size:42px; font-weight:900; letter-spacing:-.025em; line-height:1; }
+.worth .est { font-size:12px; margin-top:4px; }
+.worth .chg { font-size:14px; margin-top:6px; }
+.worth .chg b { font-weight:800; color:var(--on-dark); }
+.worth .chg b.up { color:var(--hf-up); } .worth .chg b.down { color:var(--hf-down); }
+.worth form { margin:0; }
+.tnum { font-variant-numeric:tabular-nums; }
+
+/* Update prices: a pill in the theme's second colour, in the header on a phone and the top bar on a wide screen. */
+.upd { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:10px 18px; border:0; border-radius:999px;
+       background:var(--c-second); color:var(--on-second); font:inherit; font-size:15px; font-weight:800; white-space:nowrap; cursor:pointer;
+       transition:transform .2s var(--ease), filter .2s; }
+.upd:hover { filter:brightness(1.06); } .upd:active { transform:scale(.97); }
+.upd[disabled] { cursor:default; filter:saturate(.75); }
+.upd[disabled] svg { animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .upd[disabled] svg { animation:none; } .upd, .tile { transition:none; } }
+
+/* The value chart, in the second colour, with the Value page's ranges. */
+.hf-chart { margin-top:12px; }
+.home-field .vchart { height:72px; }
+.home-field .vchart .line { stroke:var(--c-second); stroke-width:2.5; }
+.home-field .vchart .area, .home-field .vchart .band { fill:var(--c-second); opacity:.16; }
+.home-field .vchart .dot { fill:var(--c-second); }
+.home-field .hf-chart > p { font-size:12px; }
+.nochart { margin:4px 0 0; font-size:13px; }
+.rng { display:flex; gap:4px; margin-top:6px; padding:3px; border-radius:12px; background:color-mix(in srgb, var(--on-dark) 8%, transparent); }
+.rng a { flex:1; text-align:center; padding:6px 0; border-radius:9px; font-size:13px; font-weight:700; color:var(--soft) !important; }
+.rng a[aria-current] { background:color-mix(in srgb, var(--on-dark) 18%, transparent); color:var(--on-dark) !important; }
+.stamp { font-size:12px; margin:10px 0 0; }
+
+/* The tiles: dexGRID, the most valuable card and the top cheaper chase. On the theme's light colour under the header on a
+   phone; inside the header on a wide screen. */
+.tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+.tile { display:flex; gap:10px; align-items:center; min-width:0; padding:10px 12px; border-radius:var(--radius); background:var(--c-light);
+        color:var(--fg); text-decoration:none; transition:transform .2s var(--ease); }
+.tile:active { transform:scale(.98); }
+.tile .pic { width:32px; flex:none; }
+.tile .tt { min-width:0; display:grid; }
+.tile b { font-size:16px; font-weight:800; }
+.tile .one { font-size:13px; color:var(--muted); white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }  /* two lines, not cut short */
+.tiles .tile:last-child:nth-child(odd) { grid-column:1 / -1; }  /* three tiles: the last one takes the row */
+.dg-mini { display:grid; grid-template-columns:repeat(3, 9px); gap:2px; flex:none; padding:0 2px; }
+.dg-mini i { width:9px; height:9px; border-radius:3px; background:var(--c-chip); }
+.dg-mini i.f { background:var(--accent); }
+.hf-side .dg-mini i { background:color-mix(in srgb, var(--on-dark) 18%, transparent); }
+.hf-side .dg-mini i.f { background:var(--c-second); }
+.hf-side { display:none; gap:12px; align-content:end; }
+.hf-side .tile { background:color-mix(in srgb, var(--on-dark) 9%, transparent); color:var(--on-dark); }
+.hf-side .tile .one { color:var(--soft); }
+.hf-side .tile .pic { width:40px; }
+
+/* Body: grouped sections on the page ground. */
+.group { background:var(--surface); border-radius:18px; box-shadow:var(--shadow); padding:12px 14px; }
+.rows { padding:0 14px; }
+.home-h { display:flex; justify-content:space-between; align-items:baseline; margin:22px 4px 8px; }
+.home-h h2 { margin:0; font-size:20px; font-weight:900; letter-spacing:-.01em; }
+.home-h h2 small { font-size:15px; font-weight:600; color:var(--muted); }
+.home-h a { color:var(--ink); font-weight:800; font-size:15px; text-decoration:none; display:inline-flex; align-items:center; min-height:24px; }
+.one { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.up { color:var(--ok); } .down { color:var(--danger-text); }
+.cheaper { color:var(--ok); font-size:12px; }  /* a cheaper chase is good news */
+
+.rgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 12px; }
+.rgrid a { min-width:0; color:inherit; text-decoration:none; font-size:13px; line-height:1.3; }
+.rgrid strong { margin-top:6px; font-weight:800; }
+.rgrid a:nth-child(n+7) { display:none; }  /* 6 on a phone, 8 on a wide screen */
+
+.mrow { display:flex; gap:12px; align-items:center; color:inherit; text-decoration:none; padding:10px 0; min-height:60px; border-top:1px solid var(--line); }
+.mrow:first-child, .mlist .mrow:first-child { border-top:0; }
+.mrow .pic { width:36px; flex:none; }
+.mmain { flex:1; min-width:0; display:grid; }
+.mmain strong { font-weight:800; }
+.mmain .muted { font-size:13px; }
+.mchg { display:grid; justify-items:end; text-align:right; flex:none; }
+.mchg b { font-weight:800; }
+.mchg .muted { font-size:12px; }
+.review .tag { background:none; padding:0; font-size:13px; font-weight:400; color:var(--muted); white-space:nowrap; }
+.review svg { color:var(--muted); opacity:.6; flex:none; }
+.movers .rows > p { margin:12px 0; }
+.mtabs { padding-top:12px; }
+.mseg { display:flex; gap:4px; padding:3px; border-radius:12px; background:var(--bar); margin-bottom:4px; }
+.mtabs input { position:absolute; opacity:0; pointer-events:none; }
+.mtabs label { flex:1; text-align:center; padding:6px 10px; border-radius:9px; font-weight:700; font-size:14px; color:var(--muted); cursor:pointer; }
+#mv-up:checked ~ .mseg [for=mv-up], #mv-down:checked ~ .mseg [for=mv-down] { background:var(--surface-2); color:var(--fg); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+#mv-up:focus-visible ~ .mseg [for=mv-up], #mv-down:focus-visible ~ .mseg [for=mv-down] { outline:2px solid var(--accent); outline-offset:2px; }
+.mlist p { margin:10px 0; }
+.mv-down, #mv-down:checked ~ .mv-up { display:none; }
+#mv-down:checked ~ .mv-down { display:block; }
+
 /* Getting started, after the first-run wizard. */
-.getting-started { margin-bottom:14px; }
+.getting-started, .rn-notice { margin-top:14px; }
 .getting-started .gs-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .getting-started h2 { margin:0; font-size:17px; }
-.getting-started ul { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; }
+.getting-started ul { list-style:none; margin:10px 0 0; padding:0; display:grid; }
+.getting-started li { display:flex; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--line); }
+.getting-started li:first-child { border-top:0; }
+.getting-started .ck { width:22px; height:22px; border-radius:50%; border:2px solid var(--c-chip); flex:none; display:grid; place-items:center;
+                       font-size:13px; font-weight:900; }
 .getting-started li.done { color:var(--muted); }
+.getting-started li.done .ck { background:var(--accent); border-color:var(--accent); color:var(--on); }
+.getting-started li a { color:var(--ink); font-weight:800; }
 .getting-started .gs-hint { margin:10px 0 0; font-size:13px; }
 
 /* Release notes notice after an update (#142) */
-.rn-notice { display:flex; gap:10px; align-items:flex-start; border-left:4px solid var(--accent); margin-bottom:14px; }
+.rn-notice { display:flex; gap:12px; align-items:flex-start; }
+.rn-notice .ic { width:36px; height:36px; border-radius:11px; background:var(--c-light); color:var(--accent); display:grid; place-items:center; flex:none; }
 .rn-notice > div { flex:1; min-width:0; }
 .rn-notice b { display:block; font-size:15px; }
-.rn-notice p { margin:4px 0 8px; font-size:14px; }
+.rn-notice p { margin:2px 0 6px; font-size:14px; color:var(--muted); }
 .rn-notice form { margin:0; }
-.rn-notice a, .rn-notice .rn-read { font-size:14px; }
-.rn-notice .rn-read { background:none; border:0; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; font-size:14px; }
+.rn-notice .rn-read { background:none; border:0; padding:0; color:var(--ink); font:inherit; font-size:14px; font-weight:800; cursor:pointer; min-height:0; }
 .rn-notice .rn-close { background:none; border:0; color:var(--muted); font-size:22px; line-height:1; min-width:36px; min-height:36px;
                        padding:0; cursor:pointer; }
+
+/* No cards yet: one panel with the ways to add cards. */
+.empty { margin-top:14px; padding:22px 18px; text-align:center; }
+.empty h2 { margin:0 0 4px; font-size:20px; font-weight:900; }
+.empty p { margin:0 auto 14px; max-width:34ch; }
+.acts { display:grid; gap:8px; max-width:320px; margin:0 auto; }
+.acts .btn { display:flex; justify-content:center; align-items:center; gap:8px; min-height:46px; border-radius:14px; font-weight:800;
+             background:var(--accent); color:var(--on); text-decoration:none; }
+.acts .btn.alt { background:var(--c-light); color:var(--fg); }
+
+/* Phones: Today's movers comes first, above Recently added; the columns below only exist on a wide screen. */
+@media (max-width: 819px) {
+  .home-cols { display:flex; flex-direction:column; }
+  .home-cols > div { display:contents; }
+  .home-cols .movers { order:-1; }
+}
+
+/* Wide screens: the header splits into value and chart, and the tiles; the body into two columns. */
+@media (min-width: 820px) {
+  .home-field { margin-top:-16px; padding-bottom:22px; border-radius:0 0 36px 36px; }
+  .hf-in { grid-template-columns:1.4fr 1fr; gap:28px; align-items:end; }
+  .poke-tile { padding-top:14px; }
+  .worth .v { font-size:56px; }
+  .home-field .vchart { height:110px; }
+  .home-cols { display:grid; grid-template-columns:1.5fr 1fr; gap:28px; align-items:start; }
+  .rgrid { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .rgrid a:nth-child(n+7) { display:block; }
+  .hf-side { display:grid; } .tiles { display:none; }
+}
+.solo { margin:12px 0 0; }

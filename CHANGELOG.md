@@ -21,6 +21,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Invite the other person to a trade** (#62): a QR code, link and 6-character code let them join on their own phone with no login. They see both sides live, take photos and review their own cards, look at yours on a View page, settle their own duplicates, and agree on their phone. While they're on, their cards are theirs to change and your phone shows them on the same View page. Each invite works on one phone and ends after 4 hours, at Finish or Delete, or after 10 wrong codes. To keep the rest of the app at home, see [Letting a trade partner in](docs/deploy.md#letting-a-trade-partner-in).
 
 ### Fixed
+- **Easier to read and tap** (#153). Log in, Create the admin account and Change your password show a label above each field, and placeholder text is easier to read. Spending no longer gets cut off in My Stash's tabs on a phone, collector numbers are a little bigger, and small links like See all, Download my chases and a Pokémon's set link are easier to tap. Update prices has a $ icon, so it doesn't look like the Refresh button beside it.
 - **Japanese and Chinese cards in scans and trades show their set in English**, or by its code when there's no English name, as Data sources › Names on Japanese and Chinese cards says, and a mainland Chinese card's picture shows on the other person's phone (#62).
 - **Back after Save on the review page goes to the batch** from the Matched list, instead of back to the review page (#62).
 - **Prices fetched while you review a batch show up straight away** in its piles, Batch value and trade totals, instead of only after a reload (#62).
@@ -42,6 +43,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
 
 ### Changed
+- **A new Home in your theme Pokémon's colours** (#153). The header, in your Pokémon's dark colour, holds today's Pokémon and its fun fact, your collection's value, Update prices and a value chart with 1M, 3M, 1Y and All. Today's movers come first, then your newest cards as a grid of pictures with their price, Chases that got cheaper and Cards to review. dexGRID, your most valuable card and the chase that got cheapest sit right under the header.
 - **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
 - **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
 - **CardTrader's price favours the cheapest listings.** Each condition's price is an average where the cheapest listings count most, so one pricey listing no longer pulls it up. TCGplayer, whose price comes from sales, counts twice in the average (#137).

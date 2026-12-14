@@ -74,8 +74,8 @@ the stash.
     has a price) and how it moved over the last 30 days, then the followed Pokémon and artists.
 13. Single chases can be searched by name or number and filtered by language and price range. Filters are
     remembered per login.
-14. Home shows chases whose cheapest printing fell 10% or more in the last week. Value over time can show
-    movers among chases.
+14. Home shows chases whose cheapest printing fell 10% or more in the last week, the biggest drop also as a
+    tile under the header (#153). Value over time can show movers among chases.
 15. The chases download is a CSV of single chases: name, English name, set, set code, number, language,
     printing, price with its currency and date, chasing since, who added it, and the Chase box's shop links.
     Prices paid are never in it.

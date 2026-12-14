@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from .. import pwa, release_notes
 from .. import db, home as home_page, prices
-from .. import value as worth, display, facts, themes, welcome
+from .. import value as worth, display, facts, grid, themes, welcome
 from ..tcgdex import LANGUAGES
 from .. import web
 from ..web import (_Route, _account_page, _en_name, _sprite, _sprite_for, conn, current_user, log, templates, updater)
@@ -13,11 +13,17 @@ router = APIRouter(route_class=_Route)
 
 
 @router.get("/")
-def home(request: Request, user=Depends(current_user)):
+def home(request: Request, range: str = worth.DEFAULT_RANGE, user=Depends(current_user)):
+    """Home (#153): the theme Pokémon's header with the value and its chart (the Value page's history and ranges),
+    then the newest cards, cheaper chases, today's movers and cards to review."""
     collection_id = user["collection_id"]
     theme = _theme_for(user)
-    return templates.TemplateResponse(request, "home.html", {  # Your sets, then Your Pokémon (round 24), left Home
-        "user": user, "languages": LANGUAGES, "cheaper": worth.cheaper_chases(conn, collection_id), "stats": home_page.stats(conn, collection_id),
+    stats = home_page.stats(conn, collection_id)
+    chart_data = _chart_data(collection_id, range) if stats["cards"] else {"points": [], "range": worth.DEFAULT_RANGE}
+    return templates.TemplateResponse(request, "home.html", {
+        "user": user, "languages": LANGUAGES, "cheaper": worth.cheaper_chases(conn, collection_id), "stats": stats,
+        "chart_data": chart_data, "chart": web._chart(chart_data["points"], 640, 140) if chart_data["points"] else None,
+        "ranges": worth.RANGE_LABELS, "wide": True, "dexgrid": _dexgrid_tile(user),
         "movers": home_page.movers(conn, collection_id),
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),
         "prices_updated": prices.last_updated(conn), "updating": updater.running, "update_result": updater.last_result, "update_failed": updater.last_failed,
@@ -33,6 +39,29 @@ def release_notes_seen(to: str = Form(""), user=Depends(current_user)):
     is sent the browser's own way (data-native), which keeps #release-notes through the redirect."""
     release_notes.mark_seen(conn, user["id"])
     return RedirectResponse("/account#release-notes" if to == "notes" else "/", status_code=303)
+
+
+def _chart_data(collection_id: int, key: str) -> dict:
+    """Home's value chart, as the Value page draws it. Never breaks the page."""
+    try:
+        return worth.series(conn, collection_id, key if key in worth.RANGE_LABELS else worth.DEFAULT_RANGE)
+    except Exception:
+        log.exception("home chart")
+        return {"points": [], "range": worth.DEFAULT_RANGE}
+
+
+def _dexgrid_tile(user) -> dict | None:
+    """Home's dexGRID tile: the squares filled today and the streak; None when dexGRID is off or its Pokémon list
+    isn't downloaded yet. Never breaks Home."""
+    try:
+        if not grid.ready():
+            return None
+        today = display.today()
+        squares = grid.tab_squares(conn, user["id"], today)
+        return None if squares is None else {"squares": squares, "streak": grid.stats(conn, user["id"], today)["streak"]}
+    except Exception:
+        log.exception("dexGRID tile")
+        return None
 
 
 def _fact(theme: dict | None) -> str | None:

@@ -79,13 +79,13 @@ def movers(conn: sqlite3.Connection, collection_id: int, today: date | None = No
 
 
 def recently_added(conn: sqlite3.Connection, collection_id: int, limit: int = 8) -> list[dict]:
-    """The last cards added that you still have, newest first, with who added them."""
+    """The last cards added that you still have, newest first, with who added them and the added printing's price."""
     out, seen = [], set()
     for r in conn.execute(
-        """SELECT l.card_id, l.at, l.variant, c.name, c.number, c.image_url, s.name AS set_name, s.logo_url,
+        """SELECT l.card_id, l.at, l.variant, c.name, c.number, c.image_url, s.name AS set_name, s.logo_url, p.price,
                   COALESCE(u.username, CASE WHEN l.user_id IS NULL THEN NULL ELSE 'a removed user' END) AS by
            FROM inventory_log l JOIN cards c ON c.id = l.card_id JOIN sets s ON s.set_id = c.set_id
-           LEFT JOIN users u ON u.id = l.user_id
+           LEFT JOIN users u ON u.id = l.user_id LEFT JOIN prices p ON p.card_id = l.card_id AND p.variant = l.variant
            WHERE l.collection_id = ? AND l.delta > 0
              AND EXISTS (SELECT 1 FROM inventory i WHERE i.user_id = l.collection_id AND i.card_id = l.card_id)
            ORDER BY l.id DESC LIMIT 200""", (collection_id,)):

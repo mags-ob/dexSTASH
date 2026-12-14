@@ -13,3 +13,7 @@
   .artist-tile { color:inherit; text-decoration:none; }
   .artist-ic { width:72px; height:72px; display:grid; place-items:center; color:var(--ink); }
   .follow-box[hidden] { display:none; }
+
+/* #153 audit: the price move at a readable size, and Download my chases tall enough to tap. */
+.mv { font-size:12px; white-space:nowrap; }
+.dl-link { font-size:13px; display:inline-flex; align-items:center; min-height:24px; }

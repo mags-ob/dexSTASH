@@ -46,7 +46,7 @@ def test_home_price_area(client, monkeypatch):
     main.conn.commit()
     page = client.get("/").text
     assert "spent" not in page and "/spending" not in page  # H1
-    assert '<div class="card-count">2 cards</div>' in page and "since " in page  # H2
+    assert '<span class="card-count">2 cards</span>' in page and "since " in page  # H2
     assert "Most valuable card" in page  # H3
     assert "Today's movers" in page and 'href="/value?moves=1d#movers"' in page  # H4
     up, down = page.index('class="mlist mv-up"'), page.index('class="mlist mv-down"')
@@ -62,7 +62,7 @@ def test_movers_fill_in_and_review_comes_first(client, monkeypatch):
     main.conn.commit()
     page = client.get("/").text
     assert "Moves fill in day by day" in page
-    assert page.index("Cards to review") < page.index("Recently added")
+    assert page.index("Recently added") < page.index("Cards to review")  # #153: cards before review (movers first on a phone, by CSS)
 
 
 def test_value_page_shows_todays_movers(client, monkeypatch):
