@@ -8,7 +8,7 @@
 .dg-rm-who { margin:0 0 12px; }
 #dg-remove form { margin:0 0 10px; }
 #dg-remove button.danger-outline { display:inline-flex; align-items:center; gap:8px; }
-/* #125 L10: one phone screen. The week, stats and everyone's points are small rows under the grid. */
+/* #125: one phone screen. The week, stats and everyone's points are small rows under the grid. */
 .dg-top { color:var(--muted); font-size:15px; } .dg-top b { color:var(--fg); font-size:20px; font-variant-numeric:tabular-nums; }
 .dg-me, .dg-who, .dg-how { max-width:480px; margin:12px auto 0; }
 .dg-week { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
@@ -19,7 +19,9 @@
 .dg-week .l1 { color:var(--fg); box-shadow:inset 0 0 0 2px var(--accent); }
 .dg-week .l2, .dg-week .l3 { background:var(--accent); color:var(--on); }
 .dg-week .l3 { box-shadow:inset 0 0 0 2px var(--fg); }
-.dg-week .today { outline:2px solid #e0a526; outline-offset:-2px; }
+/* Today: an outline just outside the square in the text colour, so it shows on every theme (a fixed amber vanished on
+   yellow ones) and never reads as the ring inside a full day. */
+.dg-week .today { outline:2px solid var(--fg); outline-offset:2px; }
 .dg-stats { display:flex; justify-content:space-around; margin:8px 0 0; text-align:center; }
 .dg-stats b { display:block; font-size:18px; line-height:1.2; font-variant-numeric:tabular-nums; }
 .dg-stats span { font-size:12px; color:var(--muted); }
@@ -52,7 +54,7 @@ button.dg-sq { min-height:0; }
 .dg-res-nm { flex:1; min-width:0; }
 .dg-res-nm small { display:block; font-size:12px; }
 .dg-wrong { margin:0; padding:8px 10px; border-radius:10px; background:var(--danger-soft); color:var(--danger-text); font-size:14px; }
-/* #125 L1: the pick sheet never scrolls as a whole: its title and search box stay, and only the matches scroll
+/* #125: the pick sheet never scrolls as a whole: its title and search box stay, and only the matches scroll
    under them. On a phone grid.js keeps it on the bottom of the part of the screen you can see (above the keyboard
    when it's open), never taller than that part. */
 dialog.sheet.dg-pick[open] { display:flex; flex-direction:column; overflow:hidden; }
@@ -64,6 +66,6 @@ html.dg-picking, html.dg-picking body { overflow:hidden; overscroll-behavior:non
 dialog.sheet.dg-pick.dg-phone { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0;
   box-shadow:0 220px 0 var(--bg); }  /* iOS 26's keyboard bar floats over the page: the sheet's colour carries on down behind it */
 dialog.sheet.dg-pick.dg-phone .sheet-body { padding-bottom:12px; }
-/* #125 L13: Find's "Don't know the name? Describe it" in the pick sheet. */
+/* #125: Find's "Don't know the name? Describe it" in the pick sheet. */
 .dg-describe { margin:0; font-size:15px; font-weight:600; }
 .dg-describe a { display:inline-flex; gap:6px; align-items:center; text-decoration:none; color:var(--ink); }
