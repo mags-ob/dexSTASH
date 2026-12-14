@@ -117,13 +117,12 @@
       /* Scan is a raised circle that sticks up above the bar's straight top line. */
       .tabs > a.scan-tab { position:relative; justify-content:flex-end; padding-bottom:4px; background:none; overflow:visible; }
       .tabs .scan-fab { position:absolute; top:-24px; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:50%;
-                        display:grid; place-items:center; background:var(--accent); color:#fff;
-                        box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+                        display:grid; place-items:center; background:var(--accent); color:#fff; }
       .tabs .scan-fab svg { width:26px; height:26px; }
       /* #125 L5: on the Scan pages the circle changes to the theme's second colour (the owned-ring colour, with its
          readable icon colour), with the label in ink. Same size. */
       .tabs > a.scan-tab.on { color:var(--ink); }
-      .tabs > a.scan-tab.on .scan-fab { background:var(--own); color:var(--own-on); box-shadow:0 4px 14px color-mix(in srgb, var(--own) 45%, transparent); }
+      .tabs > a.scan-tab.on .scan-fab { background:var(--own); color:var(--own-on); }
       body.has-tabs main { padding-bottom:calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 820px) {
