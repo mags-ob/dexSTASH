@@ -52,5 +52,6 @@ button.dg-sq { min-height:0; }
    fills the space above it (grid.js sets its top and height from the visible part of the screen). */
 dialog.sheet.dg-pick .sheet-body { align-content:start; }
 html.dg-picking, html.dg-picking body { overflow:hidden; overscroll-behavior:none; }  /* the page stays put behind the sheet */
-dialog.sheet.dg-pick.on-keyboard { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0; }
+dialog.sheet.dg-pick.on-keyboard { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0;
+  box-shadow:0 220px 0 var(--bg); }  /* iOS 26's keyboard bar floats above the keyboard and shows the page through and around it: the sheet's colour carries on down behind it */
 dialog.sheet.dg-pick.on-keyboard .sheet-body { padding-bottom:12px; }  /* the keyboard sits right under it, so no home-bar space */
