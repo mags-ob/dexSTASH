@@ -75,10 +75,11 @@ def status(conn: sqlite3.Connection) -> dict:
             "paused": card_index.paused(conn), "on": card_index.enabled()}
 
 
-# Cards the main file keeps their set for: kept for prices (prices.KEPT_SQL; opened ones for a day) or pulled from a pack.
+# Cards the main file keeps their set for: kept for prices (prices.KEPT_SQL; opened ones for a day), pulled from a
+# pack, or with a note, so a note on a card nobody keeps isn't deleted with its set.
 def _in_use() -> str:
     from . import prices
-    return f"{prices.KEPT_SQL} UNION SELECT card_id FROM pulls"
+    return f"{prices.KEPT_SQL} UNION SELECT card_id FROM pulls UNION SELECT card_id FROM notes"
 
 
 def drop_unkept_sets(conn: sqlite3.Connection) -> int:

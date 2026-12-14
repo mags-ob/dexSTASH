@@ -93,7 +93,7 @@ each site's terms. A new source, or a new use of an old one, starts here.
     each language's sets and cards (or "Waiting"), Pause / Carry on, and ⋯ Load again. Opening or adding a card
     whose set isn't in the main file copies the set from the catalog with no download (only kept cards' full
     details are fetched, for their prices). Each night, main-file sets nobody keeps a card from (and no purchase
-    names, none added by hand or from the Chinese list) are removed when the catalog has them.
+    names, none added by hand or from the Chinese list, and no card with a note) are removed when the catalog has them.
     Wireframe: [catalog load](wireframes/catalog-load/catalog-load-wireframe.png).
 17. Each part's About is two short sentences with a link to [docs/data-sources.md](../data-sources.md), which has
     the rest (#124). The Activity log shows Uvicorn's "uvicorn.error" lines as "Web server".
