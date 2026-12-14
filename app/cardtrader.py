@@ -602,8 +602,9 @@ def learn_gap(conn: sqlite3.Connection) -> dict | None:
         usd, _ = fx.in_usd(r["ct"], r["currency"])
         if usd:
             ratios.append(r["tcg"] / usd)
-            if r["language"]:  # a quote whose card isn't stored counts only towards the overall gap
-                by_group.setdefault(_lang_group(r["language"]), []).append(r["tcg"] / usd)
+            group = _lang_group(r["language"])
+            if group:  # other languages, and a quote whose card isn't stored, count only towards the overall gap
+                by_group.setdefault(group, []).append(r["tcg"] / usd)
     gap = None
     if len(ratios) >= GAP_MIN_CARDS:
         gap = {**_share(ratios), "at": _now(),
@@ -617,9 +618,13 @@ def _share(ratios: list[float]) -> dict:
     return {"share": round(min(1.0, max(GAP_LOWEST, _median(sorted(ratios)))), 3), "cards": len(ratios)}
 
 
-def _lang_group(language: str) -> str:
-    """'en', 'ja' or 'zh' (mainland and Taiwan Chinese together), as the language tags group them."""
-    return "zh" if language.startswith("zh") else language
+GAP_GROUPS = ("en", "ja", "zh")  # the languages that learn their own gap; the rest use the overall one
+
+
+def _lang_group(language: str | None) -> str | None:
+    """'en', 'ja' or 'zh' (mainland and Taiwan Chinese together); None for any other language."""
+    group = "zh" if (language or "").startswith("zh") else language
+    return group if group in GAP_GROUPS else None
 
 
 def _near_mint_from_played(conditions: str | None) -> bool:
@@ -642,7 +647,7 @@ def share_for(saved_gap: dict | None, language: str | None) -> float:
     overall gap, else 1.0 (no change)."""
     if not saved_gap:
         return 1.0
-    own = (saved_gap.get("groups") or {}).get(_lang_group(language or "en"))
+    own = (saved_gap.get("groups") or {}).get(_lang_group(language or "en") or "")
     return (own or saved_gap)["share"]
 
 

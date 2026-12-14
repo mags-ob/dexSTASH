@@ -431,6 +431,17 @@ def test_the_gap_is_learned_for_each_language_group_with_enough_cards(client):
     assert cardtrader.share_for(None, "ja") == 1.0
 
 
+def test_only_english_japanese_and_chinese_learn_their_own_gap(client):
+    """Other languages count towards the overall gap and use it; they never get a group of their own."""
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _language_cards("en", 25, 8.0, 10.0)
+    _language_cards("fr", 25, 5.0, 10.0)
+    gap = cardtrader.learn_gap(main.conn)
+    assert gap["cards"] == 50 and set(gap["groups"]) == {"en"}
+    assert cardtrader.share_for(gap, "fr") == gap["share"] and cardtrader.share_for(gap, "de") == gap["share"]
+
+
 def test_a_japanese_card_with_no_sales_price_uses_the_japanese_gap(client):
     _setup_with_set(client)
     main.conn.execute("DELETE FROM price_quotes")
