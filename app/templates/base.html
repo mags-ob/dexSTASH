@@ -65,6 +65,8 @@
 {%- endmacro -%}
 {%- set dg_squares = dexgrid_tab(user) if user else none -%}
 <body class="{% if user %}has-tabs{% endif %}{% if generic %} generic-title{% endif %}"{% if keep_place %} data-keep-place{% endif %}>
+  {#- The tab bar and the header come before the page, so keyboards and screen readers can jump straight to it. -#}
+  <a class="skip" href="#main">Skip to content</a>
   <div class="ds-load" aria-hidden="true"></div>
   {#- #125 L4: the tab bar comes first in the page, so a phone that paints a page as it arrives draws the bar
      before any content, which can't show where the bar goes or jump when it appears. It's fixed to the bottom. -#}
@@ -114,7 +116,7 @@
   <div class="filters" id="filters" role="dialog" aria-label="Filters" hidden><span class="sheet-x">{{ x_close("", "Close filters", "data-filter-close") }}</span>{{ filter_panel }}</div>
   {% endif %}
   {% if user and upgrade_finishing() %}<p class="muted upgrade-note" role="status">Finishing the upgrade: prices may be out of date for a few minutes.</p>{% endif %}
-  <main{% if wide %} class="wide"{% endif %}>{% block content %}{% endblock %}</main>
+  <main id="main" tabindex="-1"{% if wide %} class="wide"{% endif %}>{% block content %}{% endblock %}</main>
   <div class="ds-over" id="ds-over" role="alertdialog" aria-modal="true" aria-live="polite" aria-labelledby="ds-over-text" hidden>
     <div class="ds-over-card"><div class="ds-spin" aria-hidden="true"></div><b id="ds-over-text"></b>
       <div class="bar loose" data-over-bar><span></span></div><span class="muted" data-over-note>Please stay on this page.</span>
