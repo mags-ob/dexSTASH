@@ -224,3 +224,13 @@ def test_tab_bar_is_put_back_on_the_bottom():
     assert "gap < 2 || gap > 240 || vv.scale > 1.01 || typing()" in js and "translateY(${gap}px)" in js
     assert 'vv.addEventListener(t, soon)' in js and '"focusout"' in js
 
+
+
+def test_header_curve_shows_when_scrolling_and_nothing_peeks_around_it():
+    """#125: the top bar is curved on Home too (the header fills in behind it at the top of the page), and sticky
+    bars under it (Find's search, a set's filters) carry their background up behind its curve."""
+    static = Path(main.__file__).parent / "static/css"
+    home = (static / "home.css").read_text()
+    assert "body:has(.home-field) .top { border-radius:0; }" not in home and ".home-field::before" in home
+    assert ".find-bar::before" in (static / "search.css").read_text()
+    assert ".sticky-block::before" in (static / "base.css").read_text()

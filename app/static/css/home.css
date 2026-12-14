@@ -4,12 +4,14 @@
 
 /* The top bar takes the theme colour on every page (base.css, #125 L9); on Home it runs straight on into the header. */
 body:has(.home-field) { overflow-x:clip; }
-body:has(.home-field) .top { border-radius:0; }
 
 /* The header: full width under the top bar, rounded at the bottom. */
 .home-field { --soft:color-mix(in srgb, var(--on-dark) 80%, var(--c-dark)); --hf-up:#8ff0b5; --hf-down:#ffb4ab;
               background:var(--c-dark); color:var(--on-dark); margin:-16px calc(50% - 50vw) 0;
-              padding:0 calc(50vw - 50%) 14px; border-radius:0 0 24px 24px; }  /* the same curve as every page's top bar */
+              padding:0 calc(50vw - 50%) 14px; border-radius:0 0 28px 28px; position:relative; z-index:0; }
+/* The top bar keeps its curve, as on every page; at the top of Home the field fills in behind it so the two read
+   as one, and once you scroll past the field the bar's own curve shows over the page. */
+.home-field::before { content:""; position:absolute; z-index:-1; left:0; right:0; bottom:100%; height:32px; background:var(--c-dark); pointer-events:none; }
 .hf-in { display:grid; gap:20px; }
 .home-field .soft { color:var(--soft); }
 .home-field a { color:inherit; text-decoration:none; }
@@ -159,7 +161,7 @@ body:has(.home-field) .top { border-radius:0; }
 
 /* Wide screens: the header splits into value and chart, and the tiles; the body into two columns. */
 @media (min-width: 820px) {
-  .home-field { margin-top:-16px; padding-bottom:22px; border-radius:0 0 24px 24px; }
+  .home-field { margin-top:-16px; padding-bottom:22px; border-radius:0 0 36px 36px; }
   .hf-in { grid-template-columns:1.4fr 1fr; gap:28px; align-items:end; }
   .poke-tile { padding-top:14px; }
   .worth .v { font-size:56px; }

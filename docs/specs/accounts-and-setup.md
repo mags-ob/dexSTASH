@@ -48,8 +48,10 @@ place for their own settings, the collection's downloads and backups, and what c
 13. Home opens with a header in the theme Pokémon's dark colour: its sprite, number and fun fact (tapping goes
     to its set); the collection value with the estimated part; the change since the last update and the card
     count; Update prices; the value chart with the Value page's ranges (1M, 3M default, 1Y, All); and when
-    prices were last updated. The top bar takes the same colour on every page, rounded at the bottom except on Home,
-    where it runs into the header (#125 L9). The theme Pokémon shows at 96 px with its colour swatches.
+    prices were last updated. The top bar takes the same colour on every page, rounded at the bottom on every page (#125 L9).
+    At the top of Home it runs into the header with no seam; once you scroll past the header, its curve shows over
+    the page. Bars that stick under it (Find's search, a set's filters) fill in behind its curve, so nothing scrolling
+    underneath shows through. The theme Pokémon shows at 96 px with its colour swatches.
 14. Under the header on a phone: the release notice and Getting started when they show, then tiles on the
     theme's light colour: dexGRID (today's squares and its streak on its own line), the most valuable card and
     the chase that got cheaper most this week. On a wide screen the tiles sit in the header beside the chart.

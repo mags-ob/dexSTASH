@@ -312,6 +312,8 @@
     /* Big chips for filters that sit on the page, kept in view under the header. */
     .sticky-block { position:sticky; top:var(--top-h,57px); z-index:5; background:var(--bg); margin:0 -16px 14px; padding:8px 16px 10px;
                     border-bottom:1px solid var(--line); display:grid; gap:8px; }
+    .sticky-block::before { content:""; position:absolute; z-index:-1; left:0; right:0; bottom:100%; height:calc(var(--head-h, 64px) + 2px);
+                            background:var(--bg); pointer-events:none; }  /* fills in behind the header's curve */
     .big-chips .chip { font-size:15px; padding:8px 16px; }
     .set-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-top:8px; }
     @media (min-width: 820px) { .set-grid { grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:14px; } }
