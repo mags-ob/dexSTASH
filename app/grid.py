@@ -265,6 +265,19 @@ def day_points(conn: sqlite3.Connection, user_id: int, key: str) -> int:
     return total + SHARED * len(shared_squares(conn, user_id, key))
 
 
+def points_by_day(conn: sqlite3.Connection, user_id: int) -> dict[str, int]:
+    """One login's points on every day it played (ISO date -> points), same-wavelength bonus included: two
+    queries however long the history, so the average on the dexGRID page doesn't slow down over the years."""
+    totals = dict(conn.execute("SELECT day, SUM(points) FROM grid_answers WHERE user_id = ? GROUP BY day", (user_id,)))
+    for day, n in conn.execute(
+            "SELECT a.day, COUNT(DISTINCT a.square) FROM grid_answers a "
+            "JOIN grid_answers b ON b.day = a.day AND b.square = a.square AND b.dex_id = a.dex_id AND b.user_id <> a.user_id "
+            "JOIN users ua ON ua.id = a.user_id JOIN users ub ON ub.id = b.user_id AND ub.collection_id = ua.collection_id "
+            "WHERE a.user_id = ? GROUP BY a.day", (user_id,)):
+        totals[day] = totals.get(day, 0) + SHARED * n
+    return totals
+
+
 def board(conn: sqlite3.Connection, user_id: int, day: date, d: Dex) -> dict:
     """The day's grid as one login sees it: rules, labels, the squares filled (each with its points, the
     same-wavelength bonus included, and whether it's shared), points and guesses."""
@@ -300,8 +313,9 @@ def stats(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
         run = run + 1 if last and day - last == timedelta(days=1) else 1
         best, last = max(best, run), day
     streak = run if last and today - last <= timedelta(days=1) else 0
-    plays = conn.execute("SELECT day, solved_at FROM grid_plays WHERE user_id = ?", (user_id,)).fetchall()
-    points = [day_points(conn, user_id, p["day"]) for p in plays if p["solved_at"]]
+    by_day = points_by_day(conn, user_id)
+    points = [by_day.get(r[0], 0) for r in conn.execute(
+        "SELECT day FROM grid_plays WHERE user_id = ? AND solved_at IS NOT NULL", (user_id,))]
     filled = counts.get(today, 0)
     return {"streak": streak, "best": best, "played": len(counts), "solved": len(points),
             "safe": filled >= STREAK_SQUARES, "need": max(0, STREAK_SQUARES - filled),

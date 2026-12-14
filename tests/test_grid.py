@@ -351,3 +351,34 @@ def test_week_strip_day_names_sit_only_on_readable_colour_pairs():
     week = "\n".join(line for line in css.splitlines() if line.startswith(".dg-week"))
     assert "color-mix" not in week
     assert ".dg-week .l2, .dg-week .l3 { background:var(--accent); color:var(--on); }" in week
+
+
+def test_average_takes_the_same_few_queries_however_many_days(client, dexfiles):
+    """The average on the dexGRID page is worked out in a fixed number of queries, not two per solved day, and
+    still counts the same-wavelength bonus."""
+    owner = _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
+    today = display.today()
+
+    def queries():
+        seen = []
+        main.conn.raw.set_trace_callback(seen.append)
+        try:
+            s = grid.stats(main.conn, owner, today)
+        finally:
+            main.conn.raw.set_trace_callback(None)
+        return s, len(seen)
+
+    _solve(owner, today - timedelta(days=1), dexfiles)
+    one, few = queries()
+    for n in range(2, 21):
+        _solve(owner, today - timedelta(days=n), dexfiles)
+    pick = main.conn.execute("SELECT dex_id FROM grid_answers WHERE user_id = ? AND day = ? AND square = 0",
+                             (owner, (today - timedelta(days=2)).isoformat())).fetchone()[0]
+    assert grid.answer(main.conn, brock, today - timedelta(days=2), 0, pick, dexfiles, "It")["ok"]  # one shared square
+    many, more = queries()
+    assert more == few and many["solved"] == 20
+    days = [(today - timedelta(days=n)).isoformat() for n in range(1, 21)]
+    assert grid.points_by_day(main.conn, owner) == {d: grid.day_points(main.conn, owner, d) for d in days}
+    assert many["average"] == round(sum(grid.day_points(main.conn, owner, d) for d in days) / 20)
