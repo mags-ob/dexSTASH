@@ -62,7 +62,7 @@ def test_movers_fill_in_and_review_comes_first(client, monkeypatch):
     main.conn.commit()
     page = client.get("/").text
     assert "Moves fill in day by day" in page
-    assert page.index("Recently added") < page.index("Today's movers") < page.index("Cards to review")  # #153: cards first
+    assert page.index("Recently added") < page.index("Cards to review")  # #153: cards before review (movers first on a phone, by CSS)
 
 
 def test_value_page_shows_todays_movers(client, monkeypatch):

@@ -60,12 +60,12 @@ def test_chart_waits_for_history(client, monkeypatch):  # AC3
     assert 'class="vchart"' not in page and "The chart fills in each night" in page
 
 
-def test_recently_added_is_a_grid_above_movers(client, monkeypatch):  # AC4
+def test_recently_added_is_a_grid_below_movers(client, monkeypatch):  # AC4
     _moved(client, monkeypatch)
     page = _content(client.get("/").text)
     grid = page.split('<div class="rgrid">', 1)[1].split("</section>", 1)[0]
     assert grid.count('<a href="/cards/') == 2 and "$5.00" in grid and "by misty" in grid  # price and who added it
-    assert page.index("Recently added") < page.index("Today's movers")
+    assert ".home-cols .movers { order:-1; }" in CSS  # on a phone Today's movers sits above Recently added
     assert ".rgrid a:nth-child(n+7) { display:none; }" in CSS and "repeat(4, minmax(0, 1fr))" in CSS  # 6 on a phone, 8 wide
     assert len(home.recently_added(main.conn, 1)) <= 8
 

@@ -52,9 +52,9 @@ place for their own settings, the collection's downloads and backups, and what c
 14. Under the header on a phone: the release notice and Getting started when they show, then tiles on the
     theme's light colour: dexGRID (today's squares and streak, while dexGRID is on), the most valuable card and
     the chase that got cheaper most this week. On a wide screen the tiles sit in the header beside the chart.
-15. Then Recently added as a grid of card pictures with price and who added it (6 on a phone, 8 on a wide
-    screen), Chases that got cheaper, Today's movers (Up and Down) and Cards to review. On a wide screen the
-    first two sit on the left and the other two on the right.
+15. Then Today's movers (Up and Down) and Recently added as a grid of card pictures with price and who added it (6 on a phone, 8 on a wide
+    screen), Chases that got cheaper and Cards to review. On a wide screen Recently added and Chases that got
+    cheaper sit on the left, Today's movers and Cards to review on the right.
 16. With no cards the header keeps the Pokémon and Update prices, and one panel offers Find, Scan (when
     scanning is on) and Import from CSV.
 17. Every colour on Home is a theme role, a neutral or up/down, so another Pokémon repaints it in light and

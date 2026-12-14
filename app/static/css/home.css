@@ -151,6 +151,13 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
              background:var(--accent); color:var(--on); text-decoration:none; }
 .acts .btn.alt { background:var(--c-light); color:var(--fg); }
 
+/* Phones: Today's movers comes first, above Recently added; the columns below only exist on a wide screen. */
+@media (max-width: 819px) {
+  .home-cols { display:flex; flex-direction:column; }
+  .home-cols > div { display:contents; }
+  .home-cols .movers { order:-1; }
+}
+
 /* Wide screens: the header splits into value and chart, and the tiles; the body into two columns. */
 @media (min-width: 820px) {
   .home-field { margin-top:-16px; padding-bottom:22px; border-radius:0 0 36px 36px; }

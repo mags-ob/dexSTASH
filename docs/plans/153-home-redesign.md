@@ -123,3 +123,5 @@ None. Answered 13 Dec (see How we got here).
   (demo data with made-up price history).
 - 14 Dec, maintainer's pick after testing: the dexGRID tile is back (today's squares and streak, from
   `grid.tab_squares` and `grid.stats`; hidden when dexGRID is off). Phone: three tiles, the last taking the row.
+- 14 Dec, maintainer: Today's movers above Recently added. On a phone the columns flatten (`display:contents`)
+  and movers takes `order:-1`; a wide screen keeps movers at the top of the right column.
