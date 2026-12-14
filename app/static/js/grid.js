@@ -22,7 +22,7 @@ document.addEventListener("click", e => {
   sheet.querySelector("#dg-results").textContent = "";
   const q = sheet.querySelector("input[name=q]");
   q.value = "";
-  // #125 L1: on iPhone where the page behind is scrolled moves the sheet against the keyboard (her test: a gap at the
+  // #125 L1: on iPhone where the page behind is scrolled moves the sheet against the keyboard (seen in testing: a gap at the
   // top of the page, the title off screen at the bottom). So while you pick, the page is pinned where it is and can't
   // scroll at all; it's let go, at the same place, when the sheet closes.
   if (!sheet.dataset.backTo) {

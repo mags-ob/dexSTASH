@@ -18,7 +18,7 @@
 {% block content %}
 {% if part == "cards" %}
 {{ active_chips(active, clear) }}
-<p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>
+{% if wants %}<p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>{% endif %}
 {{ parts.card_tiles(wants) }}
 {% elif part == "pokemon" %}
 {% if groups_by_score %}

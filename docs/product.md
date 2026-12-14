@@ -37,8 +37,8 @@ A self-hosted app that keeps a household's collection on its own server and show
 - A collector can add, find and price a card from a phone in a few taps.
 - Nothing a person keeps leaves their server unless they choose to share it.
 
-Priority: R1 and R5 Must; R2 and R3 Should; R4 and R6 Could (scanning is off by default; dexGRID is on by
-default and can be turned off).
+Priority: R1 and R5 Must; R2 and R3 Should; R4 and R6 Could (scanning is off by default;
+dexGRID is always on).
 
 ## Out of scope
 

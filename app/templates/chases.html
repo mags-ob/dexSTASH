@@ -23,7 +23,7 @@
 
 {% set more = "?" ~ filter_query if filter_query else "" %}
 <div class="chase-h"><h2>Single cards</h2>{% if wants %}<a class="see-all" href="/chases/cards{{ more }}">See all {{ wants | length }}</a>{% endif %}</div>
-<p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>
+{% if wants %}<p class="chase-sub muted">Biggest price drops first ({{ chase_days }} days)</p>{% endif %}
 {{ parts.card_tiles(wants[:12], "chase-preview") }}
 
 <div class="chase-h"><h2>Pokémon</h2>
