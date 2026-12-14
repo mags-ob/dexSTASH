@@ -79,3 +79,10 @@ def test_previews_stop_after_two_rows_at_3_4_and_6_across():
         assert f":nth-child({n}) {{ display:none; }}" in css
     js = (STATIC / "js" / "chases.js").read_text()
     assert "dataset.rows" in js and "t.hidden = at < 0" in js
+
+
+def test_see_all_is_a_full_tap_target_and_its_arrow_is_not_read_out():
+    css = (STATIC / "css" / "chases.css").read_text()
+    rule = css.split(".see-all {", 1)[1].split("}", 1)[0]
+    assert "min-height:44px" in rule and "margin:-10px -8px" in rule  # 44px to tap; the heading row keeps its size
+    assert 'content:" ›" / ""' in css.split(".see-all::after {", 1)[1].split("}", 1)[0]
