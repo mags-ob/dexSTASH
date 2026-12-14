@@ -304,6 +304,7 @@ def test_tab_icon_mirrors_todays_squares_and_home_tile(client, dexfiles):
     _fill(owner, display.today(), dexfiles, [0, 4, 8])
     home = client.get("/").text
     assert "dg-tile" in home and "3 of 9 today" in home
+    assert "3 of 9 today</span>" in home and '<span class="one dg-streak">1-day streak</span>' in home  # #125: own line
     assert "dexGRID, 3 of 9 squares today" in home
     assert home.count('class="f"') >= 3  # the tab's filled squares (top bar and phone tab bar)
     assert grid.tab_squares(main.conn, owner, display.today()) == {0, 4, 8}

@@ -15,7 +15,7 @@
   {% if dexgrid %}
   <a class="tile dg-tile" href="/grid" aria-label="dexGRID, {{ dexgrid.squares | length }} of 9 squares today">
     <span class="dg-mini" aria-hidden="true">{% for i in range(9) %}<i{% if i in dexgrid.squares %} class="f"{% endif %}></i>{% endfor %}</span>
-    <span class="tt"><b>dexGRID</b><span class="one">{% if dexgrid.squares %}{{ dexgrid.squares | length }} of 9 today{% else %}Play today's grid{% endif %}{% if dexgrid.streak %} &middot; {{ dexgrid.streak }}-day streak{% endif %}</span></span>
+    <span class="tt"><b>dexGRID</b><span class="one">{% if dexgrid.squares %}{{ dexgrid.squares | length }} of 9 today{% else %}Play today's grid{% endif %}</span>{% if dexgrid.streak %}<span class="one dg-streak">{{ dexgrid.streak }}-day streak</span>{% endif %}</span>
   </a>
   {% endif %}
   {% if stats.top %}

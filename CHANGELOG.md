@@ -13,6 +13,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Home and My Stash no longer jump or show through the tab bar while they load** on a phone (#125).
 - **The Scan button shows when you're on Scan**: its circle changes colour (#125).
 - **Every tap shows at once**, on iPhone too: buttons, tiles, tabs, links and rows light up in your theme colour as you press them (#125).
+- **Home's dexGRID tile shows your streak on its own line** (#125).
 - **The update notice on Home is two lines on a phone**, with Read the release notes for the rest (#125).
 - **Downloading every set no longer gets stuck** on old Japanese cards TCGdex has no page for, asking for them again and again; they're kept without details and the download finishes (#125).
 - **Opening many previews quickly no longer slows the app**: their sets load one at a time in the background (#152).
