@@ -36,10 +36,11 @@
   <button>Show cards</button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/collection.css") }}">
+{% if in_binder %}<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">{% endif %}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/collection.css") }}">
 {{ switcher("binders" if in_binder else "cards") }}
-{% if in_binder %}<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">{% include "_binder_head.html" %}{% endif %}
+{% if in_binder %}{% include "_binder_head.html" %}{% endif %}
 {{ active_chips(active, clear) }}
 {% if did_you_mean %}<p class="did-you-mean" style="font-size:15px;margin:4px 2px 12px">Did you mean <a href="{{ did_you_mean.href }}" data-replace><strong>{{ did_you_mean.name }}</strong></a>?</p>{% endif %}
 {% if done %}<p role="status">{{ done }}</p>{% endif %}

@@ -5,6 +5,9 @@
 <html lang="en" data-mode="{{ mode }}">
 <head>
   <meta charset="utf-8">
+  {#- #125 L4: the page's own colour from the first byte, so a phone never paints a blank page before the styles. -#}
+  <meta name="color-scheme" content="{{ mode }}">
+  <style>html { background:var(--bg, {{ '#111113' if mode == 'dark' else '#f5f5f7' }}); }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
   {% set theme = theme_for(user) if user is defined and user else none %}
@@ -25,10 +28,13 @@
   <link rel="apple-touch-icon" sizes="167x167" href="{{ asset("icon-167.png") }}">
   {% for s in splash_links() %}<link rel="apple-touch-startup-image" media="{{ s.media }}" href="{{ s.href }}">
   {% endfor %}
+  {#- #125 L4: the styles before the scripts, and each page's own stylesheet (block head) here, not in the page, so
+     WebKit never paints a page before its styles (content jumping and showing through the tab bar). -#}
+  <link rel="stylesheet" href="{{ asset("css/base.css") }}">
+  {% block head %}{% endblock %}
   <script src="/static/htmx-2.0.4.min.js"></script>{# Shipped with the app (BSD licence, static/htmx-LICENSE.txt) #}
   <script src="{{ asset("js/base.js") }}"></script>
   <script src="{{ asset("js/actions.js") }}"></script>
-  <link rel="stylesheet" href="{{ asset("css/base.css") }}">
   {% if theme %}
   <style id="theme-style">
     /* The signed-in login's Pokémon colours (app/themes.py). */
@@ -102,9 +108,7 @@
       <div class="bar loose" data-over-bar><span></span></div><span class="muted" data-over-note>Please stay on this page.</span>
       <button type="button" data-over-act hidden></button><button type="button" class="quiet" data-over-act2 hidden></button></div></div>
   {% if user and got_waiting(user) %}<div data-got hidden></div>{% endif %}{# "You got it!" (_got.html) #}
-  <script src="{{ asset("js/base-2.js") }}"></script>
-  <script src="{{ asset("js/base-nav.js") }}" data-close-icon="{{ icon("x", 22) | forceescape }}"></script>
-  {%- if false %}{% block filters %}{% endblock %}{% block back %}{% endblock %}{% endif %}
+  {#- #125 L4: the tab bar comes before the scripts, so it's painted with the page. -#}
   {% if user %}
   <nav class="tabs" aria-label="Main">
     <a href="/"{{ on(home_paths) }}>{{ icon("home", 24) }}Home</a>
@@ -114,7 +118,10 @@
     {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 24) }}dexGRID</a>{% endif %}
     <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 24) }}My Stash</a>
   </nav>
-  <script src="{{ asset("js/base-3.js") }}"></script>
   {% endif %}
+  <script src="{{ asset("js/base-2.js") }}"></script>
+  <script src="{{ asset("js/base-nav.js") }}" data-close-icon="{{ icon("x", 22) | forceescape }}"></script>
+  {%- if false %}{% block filters %}{% endblock %}{% block back %}{% endblock %}{% endif %}
+  {% if user %}<script src="{{ asset("js/base-3.js") }}"></script>{% endif %}
 </body>
 </html>

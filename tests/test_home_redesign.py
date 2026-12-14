@@ -165,3 +165,17 @@ def test_small_text_and_tap_sizes():
     chases = (static / "chases.css").read_text()
     assert ".mv { font-size:12px;" in chases and "min-height:24px" in chases.split(".dl-link {", 1)[1].split("}", 1)[0]
     assert "font-size:11px" not in (Path(main.__file__).with_name("templates") / "chases.html").read_text()
+
+
+def test_home_and_my_stash_have_their_styles_and_tab_bar_before_any_script(client):
+    """#125 L4: on a phone, content jumped and showed through the tab bar while Home and My Stash loaded, because
+    their stylesheets sat in the page and the tab bar after the scripts. Now every style is in the head, before any
+    script, with the page's colour from the first byte, and the tab bar comes before the scripts at the end."""
+    _setup_with_set(client)
+    for path, own in (("/", "css/home.css"), ("/collection", "css/collection.css")):
+        page = client.get(path).text
+        head, body = page.split("</head>", 1)
+        assert '<meta name="color-scheme" content="dark">' in head and "html { background:var(--bg, #111113)" in head
+        assert own in head and own not in body
+        assert head.index("css/base.css") < head.index(own) < head.index("<script")
+        assert body.index('<nav class="tabs"') < body.index("js/base-2.js")

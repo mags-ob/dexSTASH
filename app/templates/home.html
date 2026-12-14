@@ -7,8 +7,8 @@
   <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("dollar", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/home.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/home.css") }}">
 {#- #153: the theme Pokémon's dark colour fills the header, which holds the Pokémon, the value and the chart. -#}
 {# The small tiles: dexGRID, the most valuable card and the chase that got cheaper most this week. #}
 {% macro tiles() -%}

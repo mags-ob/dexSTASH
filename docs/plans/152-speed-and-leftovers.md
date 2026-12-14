@@ -24,6 +24,11 @@ Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125
   [Mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png),
   [built, light and dark](../specs/wireframes/leftovers-1-1-1/built-l1-l2.png) (keyboard drawn in, as a browser
   can't open one).
+- **L4** (her 14 Dec report and go): Home and My Stash jumped and showed through the tab bar while loading on her
+  iPhone. Not reproducible in Chromium (it holds the old page until the new one is styled); in WebKit, a stylesheet
+  inside the page and a tab bar after the body's scripts can paint late. Now: `color-scheme` and the page colour
+  first in the head, base.css before the scripts, a `head` block for a page's own stylesheet (Home and My Stash moved
+  to it; other pages can follow), and the tab bar before the scripts at the end of the page.
 - **Her 14 Dec report from 1.1.0** (Data sources stuck on old Japanese cards): `fill_details` keeps a card TCGdex
   answers 404 for without details (not asked again, one log line), and a catalog turn that got no further doesn't
   queue another; the nightly update carries on.
