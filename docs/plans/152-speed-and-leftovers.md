@@ -1,0 +1,31 @@
+# #152 and #125 leftovers: fixes for 1.1.1
+
+Built together on `fix/speed-and-leftovers` (the maintainer asked for #152, #125 C1 to C3 and the leftovers, 14 Dec 2026).
+
+## Built
+
+- **#152 AC1** `_close_sets` runs the quick check the as-you-type suggestions use (`spelling.alike`), not a full
+  comparison per set. Same sets come back.
+- **#152 AC2** The price box polls `/cards/<id>/cardtrader-check` (or `/preview/<lang>/<id>/cardtrader-check`), which
+  answers 204 while CardTrader is read and 286 with `HX-Trigger: cardtrader-done` once done; only then is the price
+  box fetched again.
+- **#152 AC3** Preview set loads go into one queue worked by one thread (`web._queue_preview`).
+- **#152 AC4** `learn_gap` keeps one gap per language group with 20+ cards (`groups`), the overall one as fallback
+  (`share_for`), and skips Near Mint prices worked out from played listings.
+- **#125 C1** `get_card_cached` saves TCGdex's "not found" for a week (`CardNotFound`).
+- **#125 C2** A language whose TCG Pocket series is "not found" isn't asked again for a week.
+- **#125 C3** A failed catalog set is skipped until the nightly update (`retry_failed`), the failure time is the
+  last one (it was the first, so after two days a set that kept failing was asked for on every search), and the log
+  names the set and why.
+- **#125 L3** Already done in 1.1.0 (`trade_link._searched` drops invites gone quiet). Nothing to change.
+
+## Waiting for a go
+
+- **L1** dexGRID pick sheet on a phone with the keyboard open, and **L2** the Home update notice cut to 2 lines on
+  phones: [mockup](../specs/wireframes/leftovers-1-1-1/proposed-l1-l2.png).
+
+## Tests
+
+`tests/test_condition_prices.py` (gap per language, price box check, preview queue), `tests/test_recent_searches.py`
+(close set spelling), `tests/test_tcgdex_asks.py` (C1 to C3). `tests/test_round18.py` now expects the failed set's
+reason in its problem line.

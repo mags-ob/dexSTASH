@@ -65,7 +65,8 @@ it on a page that says what it is, what you have of it and what it's worth.
     made to fix a scan or an import, and a deeper step of a search already shown aren't kept. Up to 30 are kept,
     in `user_prefs`. Removing a login removes its recent searches, recently viewed cards and settings.
     Spelling help (#120): when no set's name contains what was typed, sets whose name is a close spelling of it,
-    words in any order, show at the top as Sets (the same cutoff as a set name read from the words). "Did you
+    words in any order, show at the top as Sets (the same cutoff as a set name read from the words; checked with the
+    same quick check as the suggestions as you type, so a search stays as quick as before, #152). "Did you
     mean" offers one name, the closest Pokémon, set or artist (an exact name gives none; a Pokémon wins a tie),
     saying "(set)" or "(artist)". The suggestions as you type offer close Pokémon, set and artist names, from
     lists already kept here only: typing never asks another site.

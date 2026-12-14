@@ -387,10 +387,47 @@ def ask_cardtrader(card_id: str) -> str | None:
     return "none" if opened and opened["checked_at"] else "checking"
 
 
+def cardtrader_check_reply(done: bool) -> Response:
+    """The answer to the price box's check (#152): nothing while the read goes on; once it's done, htmx stops
+    asking (286) and the price box loads again (the cardtrader-done event)."""
+    if not done:
+        return Response(status_code=204)
+    return Response(status_code=286, headers={"HX-Trigger": "cardtrader-done"})
+
+
 _preview_loads: dict[str, str] = {}  # TCGdex sets being loaded for a preview's CardTrader read: id -> 'loading' or 'failed'
 _preview_lock = threading.Lock()
 _preview_failed_at: dict[str, float] = {}
 FAILED_FOR = 600  # seconds a set that didn't load for a preview isn't asked for again
+
+
+_preview_queue: list = []  # #152: previews' set loads waiting their turn, run one at a time by one thread
+_preview_worker = {"on": False}
+
+
+def _queue_preview(run) -> None:
+    """Queue a preview's set load. One thread works through the queue, so opening many previews quickly never
+    starts a thread for each."""
+    with _preview_lock:
+        _preview_queue.append(run)
+        if _preview_worker["on"]:
+            return
+        _preview_worker["on"] = True
+    jobs.thread(_work_previews, "cardtrader-preview")
+
+
+def _work_previews() -> None:
+    """The preview queue's thread: each waiting load in turn, until none is left."""
+    while True:
+        with _preview_lock:
+            if not _preview_queue:
+                _preview_worker["on"] = False
+                return
+            run = _preview_queue.pop(0)
+        try:
+            run()
+        except Exception as e:  # one broken load mustn't stop the rest
+            log.warning("a preview's set load stopped: %s", e)
 
 
 def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
@@ -428,7 +465,7 @@ def ask_cardtrader_preview(lang: str, set_id: str, card_id: str) -> str | None:
     if updater.inline is not None:  # tests: at once
         run()
     else:
-        jobs.thread(run, "cardtrader-preview")
+        _queue_preview(run)
     with _preview_lock:
         return "none" if _preview_loads.get(key) == "failed" else "checking"
 

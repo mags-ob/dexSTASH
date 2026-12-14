@@ -582,32 +582,68 @@ GAP_LOWEST = 0.5    # never lowered by more than half, and never raised
 def learn_gap(conn: sqlite3.Connection) -> dict | None:
     """Work out and save how far CardTrader sits above TCGplayer: the median of TCGplayer's price over CardTrader's
     Near Mint price, in dollars, over every printing both price (CardTrader's whole-card price against the card's one
-    Normal or Holo TCGplayer price). Returns {share, cards} (share 1.0 = no change), or None with too few cards."""
+    Normal or Holo TCGplayer price). #152: also one gap per language group (en, ja, zh) that has enough cards, and a
+    Near Mint price worked out from played listings isn't used. Returns {share, cards, groups} (share 1.0 = no
+    change), or None with too few cards."""
     from . import fx
     pairs = conn.execute(
-        """SELECT ct.price AS ct, ct.currency, t.price AS tcg FROM price_quotes ct
+        """SELECT ct.price AS ct, ct.currency, ct.conditions, t.price AS tcg, s.language FROM price_quotes ct
            JOIN price_quotes t ON t.card_id = ct.card_id AND t.source = 'tcgplayer'
             AND (t.variant = ct.variant OR (ct.variant = '' AND t.variant IN ('normal', 'holo')
                  AND (SELECT COUNT(*) FROM price_quotes o WHERE o.card_id = ct.card_id AND o.source = 'tcgplayer'
                       AND o.variant IN ('normal', 'holo')) = 1))
+           LEFT JOIN cards c ON c.id = ct.card_id LEFT JOIN sets s ON s.set_id = c.set_id
            WHERE ct.source = 'cardtrader' AND t.price > 0""").fetchall()
-    ratios = []
+    ratios: list[float] = []
+    by_group: dict[str, list[float]] = {}
     for r in pairs:
+        if _near_mint_from_played(r["conditions"]):
+            continue
         usd, _ = fx.in_usd(r["ct"], r["currency"])
         if usd:
             ratios.append(r["tcg"] / usd)
+            if r["language"]:  # a quote whose card isn't stored counts only towards the overall gap
+                by_group.setdefault(_lang_group(r["language"]), []).append(r["tcg"] / usd)
     gap = None
     if len(ratios) >= GAP_MIN_CARDS:
-        share = min(1.0, max(GAP_LOWEST, _median(sorted(ratios))))
-        gap = {"share": round(share, 3), "cards": len(ratios), "at": _now()}
+        gap = {**_share(ratios), "at": _now(),
+               "groups": {g: _share(rs) for g, rs in sorted(by_group.items()) if len(rs) >= GAP_MIN_CARDS}}
     _set_meta(conn, GAP_KEY, json.dumps(gap) if gap else "")
     return gap
 
 
+def _share(ratios: list[float]) -> dict:
+    """{share, cards} for a list of TCGplayer-over-CardTrader ratios."""
+    return {"share": round(min(1.0, max(GAP_LOWEST, _median(sorted(ratios)))), 3), "cards": len(ratios)}
+
+
+def _lang_group(language: str) -> str:
+    """'en', 'ja' or 'zh' (mainland and Taiwan Chinese together), as the language tags group them."""
+    return "zh" if language.startswith("zh") else language
+
+
+def _near_mint_from_played(conditions: str | None) -> bool:
+    """A quote whose Near Mint price was worked out from a played condition's listings (no Near Mint listing)."""
+    try:
+        saved = json.loads(conditions or "null") or {}
+    except ValueError:
+        return False
+    return bool(((saved.get("by") or {}).get("NM") or {}).get("from"))
+
+
 def gap(conn: sqlite3.Connection) -> dict | None:
-    """The saved gap: {share, cards, at}, or None (nothing learned yet, or too few cards)."""
+    """The saved gap: {share, cards, at, groups}, or None (nothing learned yet, or too few cards)."""
     saved = _meta(conn, GAP_KEY)
     return json.loads(saved) if saved else None
+
+
+def share_for(saved_gap: dict | None, language: str | None) -> float:
+    """The share to lower a card's CardTrader price by: its language group's own gap when it has one, else the
+    overall gap, else 1.0 (no change)."""
+    if not saved_gap:
+        return 1.0
+    own = (saved_gap.get("groups") or {}).get(_lang_group(language or "en"))
+    return (own or saved_gap)["share"]
 
 
 def status(conn: sqlite3.Connection) -> dict:

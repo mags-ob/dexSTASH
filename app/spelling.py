@@ -71,6 +71,12 @@ def _scored(typed: str, names: list[str], any_order: bool, floor: float) -> list
     return found
 
 
+def alike(typed: str, names: list[str], floor: float, any_order: bool = False) -> list[tuple[float, str]]:
+    """(score, name) for each name at least floor alike, best first, as _score works it out, but quick enough to run
+    over every set name on each search (#152): most names are skipped before the full comparison."""
+    return sorted(_scored(typed, names, any_order, floor), key=lambda t: -t[0])
+
+
 def suggest(typed: str, names: list[str], n: int = 5, cutoff: float = 0.7, any_order: bool = False) -> list[str]:
     """The closest names, best first. Names starting with what was typed come first
     (typing 'pika' offers Pikachu); an exact name gives nothing (it's spelt right)."""

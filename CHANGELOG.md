@@ -4,6 +4,19 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### Fixed
+- **Find is quick again when you misspell a set name** (#152).
+- **A card that's checking CardTrader no longer reloads the whole page every few seconds**: only its price box updates once the price is in (#152).
+- **Opening many previews quickly no longer slows the app**: their sets load one at a time in the background (#152).
+
+### Changed
+- **Fairer estimated sales for Japanese and Chinese cards** (#152). The gap between CardTrader's asking prices and TCGplayer's sales is now worked out for English, Japanese and Chinese cards separately once there are enough of each, and Near Mint prices worked out from played listings no longer skew it.
+
+### Technical
+- Fewer repeat requests to TCGdex (#125): a card it hasn't got and a language with no TCG Pocket sets are remembered for a week, and a set that fails to download waits for the nightly update instead of being asked for on every search. The Activity log names each failed set and why.
+
 ## 1.1.0
 
 A new Home in your theme Pokémon's colours, a daily Pokémon puzzle, a new way to review scans and trade in person, every set ready to open, recent searches on Find, and prices that follow each card's condition.

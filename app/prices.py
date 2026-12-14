@@ -430,8 +430,8 @@ def resolve(conn: sqlite3.Connection, card_id: str) -> None:
         usd, was = paid(t["price"], t["currency"])
         add(t["variant"], t["kind"], usd, updated_at=t["typed_at"] or now, paid=was, basis="read" if t["was_read"] else None)
     from . import cardtrader
-    ct_gap = cardtrader.gap(conn)
-    ct_share = ct_gap["share"] if ct_gap else 1.0
+    language = conn.execute("SELECT language FROM sets WHERE set_id = ?", (card["set_id"],)).fetchone()
+    ct_share = cardtrader.share_for(cardtrader.gap(conn), language[0] if language else None)  # #152: per language
     for q in quotes:
         usd, was = paid(q["price"], q["currency"])
         if q["variant"]:

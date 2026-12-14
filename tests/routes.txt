@@ -21,6 +21,7 @@ POST /sets/{set_id}/remove remove_set
 GET /sets/{set_id} set_view
 GET /cards/new card_new_form
 GET /cards/{card_id} card_view
+GET /cards/{card_id}/cardtrader-check card_cardtrader_check
 POST /cards/{card_id}/binder card_binder
 POST /pokemon/{dex}/words/add pokemon_word_add
 POST /pokemon/{dex}/words/remove pokemon_word_remove
@@ -51,6 +52,7 @@ GET /describe describe_pokemon
 GET /set-preview/{lang}/{set_id} set_preview
 POST /preview/{lang}/{card_id}/modify preview_modify
 POST /preview/{lang}/{card_id}/link/{site} preview_found_link
+GET /preview/{lang}/{card_id}/cardtrader-check preview_cardtrader_check
 GET /preview/{lang}/{card_id} preview
 POST /search/add search_add
 POST /cards/new card_new

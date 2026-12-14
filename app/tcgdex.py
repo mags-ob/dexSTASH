@@ -108,6 +108,16 @@ def _page_call(send):
             _down_until = time.monotonic() + DOWN_PAUSE
         raise
 DISK_DAYS = 7  # saved replies for browsing are used for this long
+NOT_FOUND = {"not_found": True}  # #125 C1: saved in place of a card TCGdex hasn't got
+
+
+class CardNotFound(LookupError):
+    """TCGdex hasn't got the card (it said so, now or earlier this week)."""
+
+
+def _not_found(e: Exception) -> bool:
+    """TCGdex answered 'not found' (404), not a network problem."""
+    return isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 404
 
 
 class DiskCache:
@@ -380,13 +390,20 @@ class TCGdex:
                 self._sets_fetching = False
 
     def _refresh_pocket(self) -> None:
-        """The TCG Pocket set ids, from TCGdex's tcgp series; the last list is kept when this fails."""
+        """The TCG Pocket set ids, from TCGdex's tcgp series; the last list is kept when this fails. #125 C2: a
+        language with no Pocket sets (TCGdex answers 'not found') isn't asked again for a week, restarts too."""
+        none_key = f"{self.lang}/series/tcgp/none"
+        if DISK.get(none_key):
+            return
         try:
             series = self._get("/series/tcgp")
             ids = {x["id"] for x in (series.get("sets") or []) if x.get("id")}
             if ids:
                 _save_pocket(ids | set(POCKET_FALLBACK))
         except Exception as e:
+            if _not_found(e):
+                DISK.put(none_key, True)
+                return
             log.info("TCG Pocket set list not refreshed: %s", e)
 
     def get_set(self, set_id: str) -> dict:
@@ -434,8 +451,16 @@ class TCGdex:
             return hit[1]
         key = f"{self.lang}/cards/{card_id}"
         card = DISK.get(key)
+        if card == NOT_FOUND:  # #125 C1: TCGdex said it hasn't got this card this week; don't ask again
+            raise CardNotFound(f"TCGdex has no {self.lang} card {card_id}")
         if card is None:
-            card = self.get_card(card_id)
+            try:
+                card = self.get_card(card_id)
+            except Exception as e:
+                if _not_found(e):
+                    DISK.put(key, NOT_FOUND)
+                    raise CardNotFound(f"TCGdex has no {self.lang} card {card_id}") from e
+                raise
             DISK.put(key, card)
         if len(self._cards) > 5000:
             self._cards.clear()

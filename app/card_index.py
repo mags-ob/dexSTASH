@@ -171,11 +171,14 @@ def _set_reply(api, set_id: str) -> dict:
     return (getattr(api, "get_set_cached", None) or api.get_set)(set_id)
 
 
-def _fetch_set(api, set_id: str) -> list[dict] | None:
+def _fetch_set(api, set_id: str, why: list | None = None) -> list[dict] | None:
     """A set's cards with their details, by GraphQL; with the basic fields if TCGdex refuses the others; else
     the set's REST reply (names and numbers only, no rarity). Cards that came without a field TCGdex refused
-    (tcgdex.graphql_set) are kept as having no details, so they keep the ones they had or are asked later."""
+    (tcgdex.graphql_set) are kept as having no details, so they keep the ones they had or are asked later.
+    With none, why gets the reason (#125 C3)."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", set_id or ""):
+        if why is not None:
+            why.append("its id can't be asked for")
         return None
     from .tcgdex import graphql_set
     for fields in (FIELDS, BASIC_FIELDS):
@@ -193,6 +196,8 @@ def _fetch_set(api, set_id: str) -> list[dict] | None:
         return _set_reply(api, set_id).get("cards") or []
     except Exception as e:
         log.info("index: set %s %s not fetched: %s", api.lang, set_id, e)
+        if why is not None:
+            why.append(str(e) or type(e).__name__)
         return None
 
 
@@ -296,7 +301,7 @@ def _failed_key(lang: str) -> str:
 
 
 def failed(conn, lang: str) -> set[str]:
-    """0.18.2: the sets of a language TCGdex wouldn't send in the last FAILED_FOR (tried again each fetch)."""
+    """0.18.2: the sets of a language TCGdex wouldn't send in the last FAILED_FOR (tried again each night)."""
     row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (_failed_key(lang),)).fetchone()
     try:
         seen = json.loads(row[0]) if row else {}
@@ -313,13 +318,18 @@ def _note_failed(conn, lang: str, tried: set[str], bad: set[str]) -> None:
     except ValueError:
         seen = {}
     now = clock.now()
-    seen = {k: v for k, v in seen.items() if k not in tried} | {k: seen.get(k, now) for k in bad}
+    # #125 C3: the time of the last failure, so a set that keeps failing stays waiting for the nightly update
+    # instead of being asked for on every search once FAILED_FOR had passed since its first failure.
+    seen = {k: v for k, v in seen.items() if k not in tried} | {k: now for k in bad}
     conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
                  (_failed_key(lang), json.dumps(seen)))
 
 
-def build(api, conn=None, sleep=time.sleep, limit: int | None = None, stop=lambda: False) -> tuple[int, list[str]]:
-    """Fetch the sets of api's language that are due (until stop() says so). Returns (sets fetched, problems)."""
+def build(api, conn=None, sleep=time.sleep, limit: int | None = None, stop=lambda: False,
+          retry_failed: bool = False) -> tuple[int, list[str]]:
+    """Fetch the sets of api's language that are due (until stop() says so). Returns (sets fetched, problems).
+    #125 C3: a set that failed lately is tried again only with retry_failed (the nightly update), not on each
+    search; each failed set is named in the log with why."""
     from .tcgdex import is_pocket
     conn = conn or _db()
     make_names(conn)
@@ -327,13 +337,18 @@ def build(api, conn=None, sleep=time.sleep, limit: int | None = None, stop=lambd
     with db.transaction(conn):  # #125: how many sets the language has, for Data sources
         conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (f"catalog_listed:{api.lang}", str(len(sets))))
     fetched, errors, tried, bad = 0, [], set(), set()
-    for s in due(conn, api.lang, sets)[:limit]:
+    skip = set() if retry_failed else failed(conn, api.lang)
+    for s in [s for s in due(conn, api.lang, sets) if s["id"] not in skip][:limit]:
         if stop():
             break
-        cards = _fetch_set(api, s["id"])
+        why: list[str] = []
+        cards = _fetch_set(api, s["id"], why)
         tried.add(s["id"])
         if cards is None:
-            errors.append(f"{api.lang} {s['id']}")
+            reason = why[-1] if why else "no reply"
+            log.warning("card index %s: set %s not fetched (%s); tried again with the nightly update",
+                        api.lang, s["id"], reason)
+            errors.append(f"{api.lang} {s['id']} ({reason})")
             bad.add(s["id"])
         else:
             try:  # #125: the set itself, so it can be copied into the main file with no download
@@ -379,7 +394,7 @@ def refresh(conn, api_for) -> list[str]:
     filled = 0
     for lang in languages(conn):
         try:
-            errors += build(api_for(lang), conn)[1]
+            errors += build(api_for(lang), conn, retry_failed=True)[1]
             filled += fill_details(api_for(lang), conn, limit=FILL_EACH)  # #125: the rest in the background
             if to_fill(conn, lang):
                 start(api_for(lang), priority=1)

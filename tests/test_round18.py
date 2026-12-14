@@ -41,8 +41,8 @@ def test_a_set_tcgdex_wont_send_doesnt_send_every_search_to_tcgdex(client, monke
     monkeypatch.setattr(card_index, "start", lambda api: None)
     sv1 = INDEX_CARDS.pop("sv1")
     try:
-        monkeypatch.setattr(card_index, "_fetch_set", lambda api, set_id: INDEX_CARDS.get(set_id))
-        assert card_index.build(fake.api, main.conn, sleep=lambda s: None) == (1, ["en sv1"])
+        monkeypatch.setattr(card_index, "_fetch_set", lambda api, set_id, why=None: INDEX_CARDS.get(set_id))
+        assert card_index.build(fake.api, main.conn, sleep=lambda s: None) == (1, ["en sv1 (no reply)"])  # #125 C3: named
     finally:
         INDEX_CARDS["sv1"] = sv1
     card_index.forget()
