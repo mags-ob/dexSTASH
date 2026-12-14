@@ -22,6 +22,13 @@ document.addEventListener("click", e => {
   sheet.querySelector("#dg-results").textContent = "";
   const q = sheet.querySelector("input[name=q]");
   q.value = "";
+  // #125 L1: on iPhone where the page behind is scrolled moves the sheet against the keyboard (her test: a gap at the
+  // top of the page, the title off screen at the bottom). So while you pick, the page is pinned where it is and can't
+  // scroll at all; it's let go, at the same place, when the sheet closes.
+  if (!sheet.dataset.backTo) {
+    sheet.dataset.backTo = scrollY;
+    Object.assign(document.body.style, {position: "fixed", top: -scrollY + "px", left: "0", right: "0"});
+  }
   setTimeout(() => q.focus(), 50);
 });
 
@@ -55,6 +62,13 @@ document.addEventListener("click", e => {
   vv.addEventListener("scroll", fit);
   addEventListener("scroll", fit, {passive: true});
   sheet.addEventListener("focusin", settle);
-  sheet.addEventListener("close", fit);
+  sheet.addEventListener("close", () => {
+    fit();
+    if (sheet.dataset.backTo) {
+      Object.assign(document.body.style, {position: "", top: "", left: "", right: ""});
+      scrollTo(0, +sheet.dataset.backTo);
+      delete sheet.dataset.backTo;
+    }
+  });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
 })();
