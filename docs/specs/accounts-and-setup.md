@@ -36,7 +36,7 @@ place for their own settings, the collection's downloads and backups, and what c
    1.1.0 show as they were written, with any update steps under Technical.
 9. Issue numbers link to the issue on GitHub, and links to files in the repository open them on GitHub.
 10. After the app updates, Home shows a notice just under its header: "dexSTASH updated to <version>",
-    the version's summary, Read the release notes, and ✕. ✕ hides it; Read the release notes hides it and
+    the version's summary (two lines on a phone, ending "…", #125 L2), Read the release notes, and ✕. ✕ hides it; Read the release notes hides it and
     opens Account at Release notes. Either one counts for that login only.
 11. A login made on this version, including the first account of a new install, gets no notice for it. A
     login with no seen version yet (everyone, the first time this ships) gets the notice once.
@@ -48,11 +48,14 @@ place for their own settings, the collection's downloads and backups, and what c
 13. Home opens with a header in the theme Pokémon's dark colour: its sprite, number and fun fact (tapping goes
     to its set); the collection value with the estimated part; the change since the last update and the card
     count; Update prices; the value chart with the Value page's ranges (1M, 3M default, 1Y, All); and when
-    prices were last updated. On Home only, the top bar takes the same colour.
+    prices were last updated. The top bar takes the same colour on every page, rounded at the bottom on every page (#125 L9).
+    At the top of Home it runs into the header with no seam; once you scroll past the header, its curve shows over
+    the page. Bars that stick under it (Find's search, a set's filters) fill in behind its curve, so nothing scrolling
+    underneath shows through. The theme Pokémon shows at 96 px, standing on a small pixel shadow, with its colour swatches.
 14. Under the header on a phone: the release notice and Getting started when they show, then tiles on the
-    theme's light colour: dexGRID (today's squares and streak, while dexGRID is on), the most valuable card and
+    theme's light colour: dexGRID (today's squares and its streak on its own line), the most valuable card and
     the chase that got cheaper most this week. On a wide screen the tiles sit in the header beside the chart.
-15. Then Today's movers (Up and Down) and Recently added as a grid of card pictures with price and who added it (6 on a phone, 8 on a wide
+15. Then Today's movers (Up and Down), Cards to review (on a phone, #125 L8) and Recently added as a grid of card pictures with price and who added it (6 on a phone, 8 on a wide
     screen), Chases that got cheaper and Cards to review. On a wide screen Recently added and Chases that got
     cheaper sit on the left, Today's movers and Cards to review on the right.
 16. With no cards the header keeps the Pokémon and Update prices, and one panel offers Find, Scan (when

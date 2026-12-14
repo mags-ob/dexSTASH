@@ -370,14 +370,18 @@ def _set_href(x: dict, stored: bool) -> str:
 def _close_sets(q: str, pairs: list[tuple[dict, str | None]], limit: int = 3) -> list[dict]:
     """Sets whose name (or English name) is a close spelling of what was typed, words in any order (#120),
     closest first. The same cutoff as a set name read from the search (smart.read), so plain words aren't
-    taken for set names."""
-    scored = []
-    for x, english_name in pairs:
-        names = [n for n in (x.get("plain_name"), english_name) if n]
-        if names:
-            scored.append((max(spelling._score(q, n, any_order=True) for n in names), x))
-    scored.sort(key=lambda t: -t[0])
-    return [x for score, x in scored[:limit] if score >= 0.85]
+    taken for set names. #152: the quick check the as-you-type suggestions use, not a full comparison per set."""
+    by_name: dict[str, list[int]] = {}
+    for i, (x, english_name) in enumerate(pairs):
+        for n in (x.get("plain_name"), english_name):
+            if n:
+                by_name.setdefault(n, []).append(i)
+    best: dict[int, float] = {}
+    for score, n in spelling.alike(q, list(by_name), 0.85, any_order=True):
+        for i in by_name[n]:
+            best[i] = max(best.get(i, 0.0), score)
+    ranked = sorted(best, key=lambda i: (-best[i], i))  # a tie keeps the sets' own order
+    return [pairs[i][0] for i in ranked[:limit]]
 
 
 def _artist_words(artists: list[str]) -> dict[str, str]:
@@ -868,6 +872,15 @@ def preview_found_link(lang: str, card_id: str, site: str, set_id: str = Form(..
     return _save_found_link(_ensure_card(lang, set_id, card_id), site, url, user, pc_price)
 
 
+@router.get("/preview/{lang}/{card_id}/cardtrader-check")
+def preview_cardtrader_check(lang: str, card_id: str, set_id: str = "", user=Depends(current_user)):
+    """#152: a preview's "Checking CardTrader…" asks here instead of loading the whole page each time. Done once the
+    set is stored (the preview then opens as the card's page) or the read can't go on."""
+    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (catalog.local_id(lang, card_id),)).fetchone():
+        return web.cardtrader_check_reply(True)
+    return web.cardtrader_check_reply(web.ask_cardtrader_preview(lang, set_id, card_id) != "checking")
+
+
 @router.get("/preview/{lang}/{card_id}")
 def preview(request: Request, lang: str, card_id: str, user=Depends(current_user)):
     """A card from search, before it's added. Cards from sets you've loaded
@@ -906,6 +919,7 @@ def preview(request: Request, lang: str, card_id: str, user=Depends(current_user
         "user": user, "card": card, "preview": True, "holdings": [], "chase": None, "notes": [], "history": [],
         "fix_row": _fix_row(user, fix), "scan_fix": _scan_fix(user, scan),
         "prices": card_prices, "cardtrader_check": cardtrader_check,
+        "cardtrader_poll": f"/preview/{lang}/{quote(card_id, safe='')}/cardtrader-check?set_id={quote(card['set_id'] or '')}",
         "lang": lang, "tcgdex_card_id": card_id, "tcgdex_set": card["set_id"],
         "tcgdex_links": _tcgdex_links(card, lang, card_id, card["set_id"]),
         "pics": pics, "picture_waiting": picture_waiting, "picture_id": our_card_id,

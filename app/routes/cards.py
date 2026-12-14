@@ -107,6 +107,7 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "fix_row": _fix_row(user, request.query_params.get("fix")),
         "scan_fix": _scan_fix(user, request.query_params.get("scan")),
         "prices": card_prices, "cardtrader_check": cardtrader_check,
+        "cardtrader_poll": f"/cards/{quote(card_id, safe='')}/cardtrader-check",
         "hand_by": _username(card["hand_added_by"]), "hand_error": request.query_params.get("hand_error"),
         "twin_url": None,  # A mainland card's English version isn't shown
         "lang": lang, "tcgdex_card_id": tcgdex_card_id, "tcgdex_set": tcgdex_set,
@@ -132,6 +133,13 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "condition": request.session.get("entry_condition", "NM"),
         "origins": inventory.ORIGINS, "origin": request.session.get("entry_origin", ""),
     })
+
+
+@router.get("/cards/{card_id}/cardtrader-check")
+def card_cardtrader_check(card_id: str, user=Depends(current_user)):
+    """#152: the price box's "Checking CardTrader…" asks here instead of loading the whole page each time."""
+    done = bool(prices.card_prices(conn, card_id)) or web.ask_cardtrader(card_id) != "checking"
+    return web.cardtrader_check_reply(done)
 
 
 @router.post("/cards/{card_id}/binder")

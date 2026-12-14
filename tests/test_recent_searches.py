@@ -211,3 +211,17 @@ def test_spelling_help_stays_quick_with_long_lists():
         found = spelling.suggest(typed, artists, n=2, any_order=True)
     assert spelling.suggest("Arita Mitsuhiro", artists, n=2, any_order=True) == ["Mitsuhiro Arita"]
     assert time.perf_counter() - start < 1.0, found
+
+
+def test_a_close_set_spelling_uses_the_quick_check_and_finds_the_same_sets(monkeypatch):
+    """#152 AC1: no full comparison against every set on each search, and the same closest sets come back."""
+    sets = [({"id": f"s{n}", "plain_name": f"Made Up Set {n}", "set_id": f"s{n}", "lang": "en"}, None) for n in range(300)]
+    sets.append(({"id": "pe", "plain_name": "Paldea Evolved", "set_id": "pe", "lang": "en"}, None))
+    sets.append(({"id": "ja-pe", "plain_name": "Clay Burst", "set_id": "ja:sv2d", "lang": "ja"}, "Paldea Evolved"))
+    full = []
+    real = spelling._score
+    monkeypatch.setattr(spelling, "_score", lambda *a, **kw: full.append(a) or real(*a, **kw))
+    found = search_pages._close_sets("Evolved Paldae", sets)
+    assert [x["id"] for x in found] == ["pe", "ja-pe"]  # by its own name and by its English name
+    assert full == []  # never the slow comparison per set
+    assert search_pages._close_sets("Charizard", sets) == []

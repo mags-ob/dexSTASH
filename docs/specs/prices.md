@@ -29,7 +29,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      Near Mint is the best played condition's price over its condition share (Lightly Played $8 at 80% gives $10),
      and Every price says "Near Mint from Lightly Played listings". Listings are asking prices, so each price update learns the **listing
      margin**: how far CardTrader sits above TCGplayer (the median over every printing both price, from at least
-     20), kept between half and no change. A printing with no sales price (no TCGplayer or PriceCharting price)
+     20), kept between half and no change. Each language group (English, Japanese, Chinese) with at least 20 such
+     printings gets its own margin; the others use the overall one. A Near Mint price worked out from played
+     listings isn't used to learn it (#152). A printing with no sales price (no TCGplayer or PriceCharting price)
      counts CardTrader's price and condition prices lowered by the margin, as an **estimated sale**; elsewhere
      CardTrader counts as listed. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
@@ -100,10 +102,10 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
     read in the background for the next visit.
 16a. A card nobody keeps that has no price to show (often a Chinese card) is kept for a day when opened, and its
     set is read in the background (a short run, 21), at most once a day; the page never waits. Its price box says
-    "Checking CardTrader…" and refreshes itself every 4 seconds until the read has run, then shows the price, or "No
-    price found". A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
+    "Checking CardTrader…" and asks a small address every 4 seconds whether the read has run (nothing is rendered
+    meanwhile); once it has, the price box alone loads again and shows the price, or "No price found" (#152). A set CardTrader doesn't have says "No price found" at once, with no request (#137, 12 Dec).
     Opening any Find preview loads its set from TCGdex in the background (as adding a card does; nothing goes in your
-    stash), then does the same, so the card opens as its own page from then on. A price already shown (TCGplayer's,
+    stash; previews' loads wait in one queue and run one at a time, #152), then does the same, so the card opens as its own page from then on. A price already shown (TCGplayer's,
     from the set's file) stays meanwhile, with no "Checking" line; CardTrader joins it on the next visit. A read
     that breaks still ends the check, and after 10 minutes "Checking" gives up and says "No price found". The
     box's refresh doesn't count as another view in Recently viewed.

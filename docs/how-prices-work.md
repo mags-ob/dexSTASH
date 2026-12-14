@@ -70,6 +70,10 @@ both a TCGplayer price and a CardTrader price (at least 20 of them):
 
 It is kept between 0.5 and 1, so it never lowers a price by more than half and never raises one.
 
+English, Japanese and Chinese cards each get their own margin once at least 20 cards of that language have both
+prices; until then they use the margin of all cards together. A CardTrader Near Mint price worked out from played
+listings (no Near Mint listing) isn't used to learn the margin.
+
 The margin is used **only for a printing with no sales price** (no TCGplayer or PriceCharting price: most Chinese and some Japanese cards):
 
     estimated sale = CardTrader price × margin

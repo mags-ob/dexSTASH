@@ -396,3 +396,99 @@ def test_a_card_added_shows_the_tcgcsv_price_the_batch_showed_in_my_stash(client
     row = main.conn.execute("SELECT price FROM prices WHERE card_id = 't1-2' AND variant = 'holo'").fetchone()
     assert row is not None and row[0] == 12.5
     assert "$12.50" in client.get("/collection").text
+
+
+# --- #152: the gap per language group, and the price box's small check ----------------------------------------------
+
+def _language_cards(lang, count, tcg, ct, played=False):
+    """count stored cards of a set in lang, priced by both TCGplayer (tcg) and CardTrader (ct)."""
+    set_id = f"{lang}:gap"
+    main.conn.execute("INSERT OR IGNORE INTO sets (set_id, name, language, printed_total, total) VALUES (?, 'Gap', ?, 99, 99)",
+                      (set_id, lang))
+    for n in range(count):
+        card_id = f"{set_id}-{n}"
+        main.conn.execute("INSERT OR IGNORE INTO cards (id, set_id, number, sort_number, is_main_set, name, has_normal) "
+                          "VALUES (?, ?, ?, ?, 1, 'Gap card', 1)", (card_id, set_id, str(n), n))
+        _quote(card_id, "normal", "tcgplayer", tcg, basis="tcgcsv")
+        _quote(card_id, "", "cardtrader", ct, basis="nm")
+        if played:  # no Near Mint listing: Near Mint worked out from Lightly Played ones
+            main.conn.execute("UPDATE price_quotes SET conditions = ? WHERE card_id = ? AND source = 'cardtrader'",
+                              (json.dumps({"by": {"NM": {"price": ct, "from": "LP"}}}), card_id))
+
+
+def test_the_gap_is_learned_for_each_language_group_with_enough_cards(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _language_cards("en", 25, 8.0, 10.0)      # English: CardTrader 25% above
+    _language_cards("ja", 25, 5.0, 10.0)      # Japanese: twice as high
+    _language_cards("zh-tw", 5, 9.0, 10.0)    # too few Chinese cards for their own
+    _language_cards("zh-cn", 30, 1.0, 10.0, played=True)  # Near Mint from played listings: not used
+    gap = cardtrader.learn_gap(main.conn)
+    assert gap["cards"] == 55 and set(gap["groups"]) == {"en", "ja"}
+    assert (gap["groups"]["en"]["share"], gap["groups"]["ja"]["share"]) == (0.8, 0.5)
+    assert cardtrader.share_for(gap, "ja") == 0.5 and cardtrader.share_for(gap, "en") == 0.8
+    assert cardtrader.share_for(gap, "zh-tw") == gap["share"]  # falls back to the overall gap
+    assert cardtrader.share_for(None, "ja") == 1.0
+
+
+def test_only_english_japanese_and_chinese_learn_their_own_gap(client):
+    """Other languages count towards the overall gap and use it; they never get a group of their own."""
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _language_cards("en", 25, 8.0, 10.0)
+    _language_cards("fr", 25, 5.0, 10.0)
+    gap = cardtrader.learn_gap(main.conn)
+    assert gap["cards"] == 50 and set(gap["groups"]) == {"en"}
+    assert cardtrader.share_for(gap, "fr") == gap["share"] and cardtrader.share_for(gap, "de") == gap["share"]
+
+
+def test_a_japanese_card_with_no_sales_price_uses_the_japanese_gap(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    _language_cards("en", 25, 8.0, 10.0)
+    _language_cards("ja", 25, 5.0, 10.0)
+    cardtrader.learn_gap(main.conn)
+    main.conn.execute("DELETE FROM price_quotes WHERE card_id = 'ja:gap-0' AND source = 'tcgplayer'")
+    with db.transaction(main.conn):
+        prices.resolve(main.conn, "ja:gap-0")
+    row = prices.card_prices(main.conn, "ja:gap-0")[0]
+    assert row["price"] == 5.0  # $10 listed, lowered by Japanese cards' own gap (half), not English cards'
+
+
+def test_the_price_box_asks_a_small_address_and_reloads_once_when_done(client, monkeypatch):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM price_quotes")
+    main.conn.execute("DELETE FROM prices")
+    _fake_cardtrader(monkeypatch, FakeCardTrader())
+    monkeypatch.setattr(main.web.updater, "start_sets", lambda set_ids: True)  # queued, not run yet
+    page = client.get("/cards/t1-1").text
+    assert 'hx-get="/cards/t1-1/cardtrader-check" hx-trigger="every 4s" hx-swap="none"' in page
+    assert 'hx-trigger="cardtrader-done from:body"' in page  # the price box loads again only when told
+    still = client.get("/cards/t1-1/cardtrader-check")
+    assert still.status_code == 204 and not still.text  # nothing rendered while it waits
+    main.conn.execute("UPDATE opened_cards SET checked_at = '2026-12-12T00:00:00Z'")
+    done = client.get("/cards/t1-1/cardtrader-check")
+    assert done.status_code == 286 and done.headers["HX-Trigger"] == "cardtrader-done"  # htmx stops asking
+
+
+def test_previews_from_many_new_sets_load_one_at_a_time_on_one_thread(monkeypatch):
+    web = main.web
+    threads, ran = [], []
+    monkeypatch.setattr(web.jobs, "thread", lambda target, name, *a: threads.append(name))
+    monkeypatch.setattr(web, "_preview_queue", [])
+    monkeypatch.setattr(web, "_preview_worker", {"on": False})
+    for n in range(5):
+        web._queue_preview(lambda n=n: ran.append(n))
+    assert threads == ["cardtrader-preview"] and len(web._preview_queue) == 5  # one thread, not five
+
+    def broken():
+        raise RuntimeError("TCGdex down")
+    web._queue_preview(broken)
+    web._work_previews()  # what that thread runs
+    assert ran == [0, 1, 2, 3, 4] and web._preview_queue == [] and web._preview_worker == {"on": False}
+
+
+def test_a_previews_check_is_done_once_its_card_is_stored(client):
+    _setup_with_set(client)
+    done = client.get("/preview/en/t1-1/cardtrader-check", params={"set_id": "t1"})
+    assert done.status_code == 286 and done.headers["HX-Trigger"] == "cardtrader-done"

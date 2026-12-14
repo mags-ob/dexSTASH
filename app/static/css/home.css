@@ -2,26 +2,27 @@
    fills the top bar and the header; the card pictures are the only other strong colour. Colours come only from the
    theme roles (--c-dark, --c-second, --c-light, --c-chip, --accent) plus the neutrals and up/down. */
 
-/* The top bar takes the header's colour on Home only; other pages keep the neutral bar. */
-body:has(.home-field)::before { background:var(--c-dark); }
+/* The top bar takes the theme colour on every page (base.css, #125); on Home it runs straight on into the header. */
 body:has(.home-field) { overflow-x:clip; }
-body:has(.home-field) .top { background:var(--c-dark); color:var(--on-dark); border-bottom:0; }
-body:has(.home-field) .top .brand { color:var(--on-dark); }
-body:has(.home-field) .top nav a { color:color-mix(in srgb, var(--on-dark) 78%, var(--c-dark)); }
-body:has(.home-field) .top nav a:hover { color:var(--on-dark); background:color-mix(in srgb, var(--on-dark) 10%, transparent); }
-body:has(.home-field) .top nav a.on { color:var(--on-dark); background:color-mix(in srgb, var(--on-dark) 16%, transparent); }
-body:has(.home-field) .top .head-btn { background:color-mix(in srgb, var(--on-dark) 10%, transparent); color:var(--on-dark); border-color:transparent; }
-body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-second); }
 
 /* The header: full width under the top bar, rounded at the bottom. */
 .home-field { --soft:color-mix(in srgb, var(--on-dark) 80%, var(--c-dark)); --hf-up:#8ff0b5; --hf-down:#ffb4ab;
               background:var(--c-dark); color:var(--on-dark); margin:-16px calc(50% - 50vw) 0;
-              padding:0 calc(50vw - 50%) 14px; border-radius:0 0 28px 28px; }
+              padding:0 calc(50vw - 50%) 14px; border-radius:0 0 28px 28px; position:relative; z-index:0; }
+/* The top bar keeps its curve, as on every page; at the top of Home the field fills in behind it so the two read
+   as one, and once you scroll past the field the bar's own curve shows over the page. */
+.home-field::before { content:""; position:absolute; z-index:-1; left:0; right:0; bottom:100%; height:32px; background:var(--c-dark); pointer-events:none; }
 .hf-in { display:grid; gap:20px; }
 .home-field .soft { color:var(--soft); }
 .home-field a { color:inherit; text-decoration:none; }
-.poke-tile { display:flex; align-items:center; gap:10px; padding-top:4px; font-size:13px; color:var(--soft); }
-.poke-tile img { width:56px; height:56px; image-rendering:pixelated; flex:none; margin:-4px; }
+.poke-tile { display:flex; align-items:center; gap:10px; padding-top:4px; margin-bottom:18px; font-size:13px; color:var(--soft); }  /* room before the price (#125) */
+.poke-tile .pk-stage { position:relative; flex:none; margin:-8px -4px; }
+.poke-tile img { width:96px; height:96px; position:relative; display:block; image-rendering:pixelated; }  /* #125: bigger */
+/* A pixel shadow for the sprite to stand on, to match its pixel art (#125). Sprites' feet sit near the bottom of their square, so it peeks out around them. */
+.pk-stage::before { content:""; position:absolute; left:15px; width:66px; bottom:4px; height:12px; image-rendering:pixelated;
+                    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 4' shape-rendering='crispEdges'><rect x='5' y='0' width='12' height='1' fill='%23000' fill-opacity='.28'/><rect x='1' y='1' width='20' height='1' fill='%23000' fill-opacity='.28'/><rect x='1' y='2' width='20' height='1' fill='%23000' fill-opacity='.28'/><rect x='5' y='3' width='12' height='1' fill='%23000' fill-opacity='.28'/><rect x='8' y='0' width='6' height='1' fill='%23000' fill-opacity='.28'/><rect x='4' y='1' width='14' height='1' fill='%23000' fill-opacity='.28'/><rect x='4' y='2' width='14' height='1' fill='%23000' fill-opacity='.28'/><rect x='8' y='3' width='6' height='1' fill='%23000' fill-opacity='.28'/></svg>") center / 100% 100% no-repeat; }
+.pk-sw { display:flex; gap:4px; margin-top:4px; }  /* #125: the theme Pokémon's colours, back from before #153 */
+.pk-sw i { width:14px; height:14px; border-radius:4px; box-shadow:0 0 0 1px color-mix(in srgb, var(--on-dark) 25%, transparent); }
 .poke-tile .pk { flex:1; min-width:0; }
 .poke-tile b { color:var(--on-dark); font-size:15px; font-weight:800; }
 .poke-tile .fact { display:block; font-size:14px; line-height:1.35; }
@@ -77,6 +78,7 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
 .hf-side { display:none; gap:12px; align-content:end; }
 .hf-side .tile { background:color-mix(in srgb, var(--on-dark) 9%, transparent); color:var(--on-dark); }
 .hf-side .tile .one { color:var(--soft); }
+.tile .one.dg-streak { white-space:nowrap; display:block; overflow:hidden; text-overflow:ellipsis; }  /* the streak is always its own whole line (#125) */
 .hf-side .tile .pic { width:40px; }
 
 /* Body: grouped sections on the page ground. */
@@ -137,6 +139,8 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
 .rn-notice > div { flex:1; min-width:0; }
 .rn-notice b { display:block; font-size:15px; }
 .rn-notice p { margin:2px 0 6px; font-size:14px; color:var(--muted); }
+/* #125: on a phone the summary shows two lines; Read the release notes has the rest. */
+@media (max-width: 599px) { .rn-notice p { display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } }
 .rn-notice form { margin:0; }
 .rn-notice .rn-read { background:none; border:0; padding:0; color:var(--ink); font:inherit; font-size:14px; font-weight:800; cursor:pointer; min-height:0; }
 .rn-notice .rn-close { background:none; border:0; color:var(--muted); font-size:22px; line-height:1; min-width:36px; min-height:36px;
@@ -151,11 +155,12 @@ body:has(.home-field) .top .avatar { background:var(--c-second); color:var(--on-
              background:var(--accent); color:var(--on); text-decoration:none; }
 .acts .btn.alt { background:var(--c-light); color:var(--fg); }
 
-/* Phones: Today's movers comes first, above Recently added; the columns below only exist on a wide screen. */
+/* Phones: Today's movers comes first, then Cards to review (#125), above Recently added; the columns below only
+   exist on a wide screen. */
 @media (max-width: 819px) {
   .home-cols { display:flex; flex-direction:column; }
   .home-cols > div { display:contents; }
-  .home-cols .movers { order:-1; }
+  .home-cols .movers, .home-cols .review-sec { order:-1; }
 }
 
 /* Wide screens: the header splits into value and chart, and the tiles; the body into two columns. */

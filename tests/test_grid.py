@@ -3,6 +3,7 @@ points from the local card catalog. Nothing reaches another site."""
 import csv
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -180,12 +181,11 @@ def test_streak_best_played_and_who_finished(client, dexfiles):
     assert grid.stats(main.conn, owner, today + timedelta(days=2))["streak"] == 0
 
     page = client.get("/grid").text
-    assert "Solved!" in page and "brock" in page and "not yet" in page
+    assert "Solved!" in page and '<span class="dg-chip"><b>brock</b> 0</span>' in page  # #125 L10: everyone's points so far
     _solve(brock, today, dexfiles)
-    brock_points = main.conn.execute("SELECT points FROM grid_plays WHERE user_id = ? AND day = ?",
-                                     (brock, today.isoformat())).fetchone()[0]
+    brock_points = grid.day_points(main.conn, brock, today.isoformat())
     page = client.get("/grid").text
-    assert f"brock &middot; {brock_points} points" in page
+    assert f'<span class="dg-chip"><b>brock</b> {brock_points}</span>' in page
     brock_pick = main.conn.execute("SELECT dex_id FROM grid_answers WHERE user_id = ? AND square = 4 AND day = ?",
                                    (brock, today.isoformat())).fetchone()[0]
     assert f"/pokemon/{brock_pick}\"" not in page or main.conn.execute(
@@ -213,28 +213,15 @@ def test_search_by_number_and_the_pick_sheet(client, dexfiles):
     assert "No Pokémon called that." in client.get("/grid/search", params={"q": "9999", "square": 0}).text
 
 
-def test_switch_off_hides_dexgrid_and_keeps_results(client, dexfiles):
-    """AC10: on by default; an admin turns it off; the tab and page go, results stay."""
-    user_id = _setup_with_set(client)
-    assert grid.enabled(main.conn)
-    assert 'href="/grid"' in client.get("/").text
-    _solve(user_id, display.today(), dexfiles)
-    r = client.post("/account/dexgrid", data={})
-    assert "dexGRID is off" in r.text
-    assert 'href="/grid"' not in client.get("/").text
-    assert client.get("/grid").status_code == 404
-    assert client.post("/grid/answer", data={"square": 0, "dex": 1}).status_code == 404
-    assert main.conn.execute("SELECT COUNT(*) FROM grid_answers WHERE user_id = ?", (user_id,)).fetchone()[0] == 9
-    client.post("/account/dexgrid", data={"on": "1"})
-    assert grid.enabled(main.conn) and client.get("/grid").status_code == 200
-
-
-def test_only_an_admin_turns_it_off(client, dexfiles):
+def test_dexgrid_is_always_on_with_no_switch(client, dexfiles):
+    """#125 L12 (replaces AC10's switch): dexGRID can't be turned off; Account has no switch and the old address is gone."""
     _setup_with_set(client)
-    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
-    brock = _login("brock", "onix-rocks1")
-    assert brock.post("/account/dexgrid", data={}).status_code == 403
-    assert grid.enabled(main.conn)
+    assert 'href="/grid"' in client.get("/").text and client.get("/grid").status_code == 200
+    account = client.get("/account").text
+    assert "/account/dexgrid" not in account and "Daily Pokémon puzzle on Home" not in account
+    assert client.post("/account/dexgrid", data={}).status_code in (404, 405)
+    main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('dexgrid', 'off')")  # an old switch setting
+    assert client.get("/grid").status_code == 200 and 'href="/grid"' in client.get("/").text
 
 
 def test_waits_for_the_pokemon_list_without_reaching_out(client, monkeypatch):
@@ -304,16 +291,94 @@ def test_tab_icon_mirrors_todays_squares_and_home_tile(client, dexfiles):
     _fill(owner, display.today(), dexfiles, [0, 4, 8])
     home = client.get("/").text
     assert "dg-tile" in home and "3 of 9 today" in home
+    assert "3 of 9 today</span>" in home and '<span class="one dg-streak">1-day streak</span>' in home  # #125: own line
     assert "dexGRID, 3 of 9 squares today" in home
     assert home.count('class="f"') >= 3  # the tab's filled squares (top bar and phone tab bar)
     assert grid.tab_squares(main.conn, owner, display.today()) == {0, 4, 8}
-    grid.set_enabled(main.conn, False)
-    assert grid.tab_squares(main.conn, owner, display.today()) is None
-    assert 'href="/grid"' not in client.get("/").text
-    grid.set_enabled(main.conn, True)
 
 
-def test_month_calendar(client, dexfiles):
+def test_week_row_and_chips_replace_the_month(client, dexfiles):
+    """#125 L10: the last 7 days by short name (today last), no month calendar, everyone's points as chips, you first,
+    and no catalog note."""
     owner = _setup_with_set(client)
-    m = grid.month(main.conn, owner, date(2026, 12, 13))
-    assert m["name"] == "December" and m["blanks"] == 1 and len(m["days"]) == 13  # 1 Dec 2026 is a Tuesday
+    w = grid.week(main.conn, owner, date(2026, 12, 14))  # a Monday
+    assert [d["name"] for d in w] == ["Tue", "Wed", "Thur", "Fri", "Sat", "Sun", "Mon"] and w[-1]["day"] == date(2026, 12, 14)
+    page = client.get("/grid").text
+    assert 'class="dg-week"' in page and "dg-cal" not in page and "December</h2>" not in page
+    assert page.index('class="dg-grid"') < page.index('class="dg-week"') < page.index('class="dg-who"') < page.index("dg-how")
+    assert page.index("points today") < page.index('class="dg-grid"')
+    assert '<span class="dg-chip me"><b>You</b> 0</span>' in page and "card catalog isn't built yet" not in page
+
+
+def test_same_pick_on_the_same_square_scores_for_both(client, dexfiles):
+    """#125 L11: two logins answer a square with the same Pokémon: both get SHARED more and the square shows the mark.
+    It follows removals."""
+    owner = _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
+    today = display.today()
+    _fill(owner, today, dexfiles, [0])
+    alone = grid.day_points(main.conn, owner, today.isoformat())
+    assert "dg-same" not in client.get("/grid").text
+    pick = main.conn.execute("SELECT dex_id FROM grid_answers WHERE user_id = ? AND square = 0", (owner,)).fetchone()[0]
+    result = grid.answer(main.conn, brock, today, 0, pick, dexfiles, "It")
+    assert result["ok"] and "someone else picked it too" in result["message"]
+    assert grid.day_points(main.conn, owner, today.isoformat()) == alone + grid.SHARED
+    page = client.get("/grid").text
+    assert 'class="dg-same"' in page and "someone else picked it too" in page and f"+{alone + grid.SHARED}<" in page
+    assert grid.remove(main.conn, brock, today, 0)
+    assert grid.day_points(main.conn, owner, today.isoformat()) == alone and "dg-same" not in client.get("/grid").text
+
+
+def test_describe_it_in_the_pick_sheet(client, dexfiles):
+    """#125 L13: the pick sheet has Find's "Don't know the name? Describe it"; a Pokémon tapped there goes into the
+    pick sheet's search instead of opening Find."""
+    _setup_with_set(client)
+    page = client.get("/grid").text
+    sheet = page.split('id="dg-pick"', 1)[1].split("</dialog>", 1)[0]
+    assert "data-describe-open" in sheet and "Don't know the name? Describe it" in sheet
+    assert '<dialog class="sheet describe" id="describe"' in page and "js/describe.js" in page
+    root = Path(main.__file__).parent
+    assert 'data-describe-pick="{{ r.name }}"' in (root / "templates/_describe_results.html").read_text()
+    js = (root / "static/js/grid.js").read_text()
+    assert '#describe-results [data-describe-pick]' in js and 'htmx.trigger(q, "search")' in js
+
+
+def test_week_strip_day_names_sit_only_on_readable_colour_pairs():
+    """The day names are small: they sit on the bar (in the text colour) or on the theme colour (in --on, which
+    themes.py keeps at 4.5:1), never on a mix of the two, which pale themes made unreadable in dark mode."""
+    css = (Path(__file__).parent.parent / "app" / "static" / "css" / "grid.css").read_text(encoding="utf-8")
+    week = "\n".join(line for line in css.splitlines() if line.startswith(".dg-week"))
+    assert "color-mix" not in week
+    assert ".dg-week .l2, .dg-week .l3 { background:var(--accent); color:var(--on); }" in week
+
+
+def test_average_takes_the_same_few_queries_however_many_days(client, dexfiles):
+    """The average on the dexGRID page is worked out in a fixed number of queries, not two per solved day, and
+    still counts the same-wavelength bonus."""
+    owner = _setup_with_set(client)
+    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
+    today = display.today()
+
+    def queries():
+        seen = []
+        main.conn.raw.set_trace_callback(seen.append)
+        try:
+            s = grid.stats(main.conn, owner, today)
+        finally:
+            main.conn.raw.set_trace_callback(None)
+        return s, len(seen)
+
+    _solve(owner, today - timedelta(days=1), dexfiles)
+    one, few = queries()
+    for n in range(2, 21):
+        _solve(owner, today - timedelta(days=n), dexfiles)
+    pick = main.conn.execute("SELECT dex_id FROM grid_answers WHERE user_id = ? AND day = ? AND square = 0",
+                             (owner, (today - timedelta(days=2)).isoformat())).fetchone()[0]
+    assert grid.answer(main.conn, brock, today - timedelta(days=2), 0, pick, dexfiles, "It")["ok"]  # one shared square
+    many, more = queries()
+    assert more == few and many["solved"] == 20
+    days = [(today - timedelta(days=n)).isoformat() for n in range(1, 21)]
+    assert grid.points_by_day(main.conn, owner) == {d: grid.day_points(main.conn, owner, d) for d in days}
+    assert many["average"] == round(sum(grid.day_points(main.conn, owner, d) for d in days) / 20)

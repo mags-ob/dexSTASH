@@ -7,15 +7,15 @@
   <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("dollar", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/home.css") }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/home.css") }}">
 {#- #153: the theme Pokémon's dark colour fills the header, which holds the Pokémon, the value and the chart. -#}
 {# The small tiles: dexGRID, the most valuable card and the chase that got cheaper most this week. #}
 {% macro tiles() -%}
   {% if dexgrid %}
   <a class="tile dg-tile" href="/grid" aria-label="dexGRID, {{ dexgrid.squares | length }} of 9 squares today">
     <span class="dg-mini" aria-hidden="true">{% for i in range(9) %}<i{% if i in dexgrid.squares %} class="f"{% endif %}></i>{% endfor %}</span>
-    <span class="tt"><b>dexGRID</b><span class="one">{% if dexgrid.squares %}{{ dexgrid.squares | length }} of 9 today{% else %}Play today's grid{% endif %}{% if dexgrid.streak %} &middot; {{ dexgrid.streak }}-day streak{% endif %}</span></span>
+    <span class="tt"><b>dexGRID</b><span class="one">{% if dexgrid.squares %}{{ dexgrid.squares | length }} of 9 today{% else %}Play today's grid{% endif %}</span>{% if dexgrid.streak %}<span class="one dg-streak">{{ dexgrid.streak }}-day streak</span>{% endif %}</span>
   </a>
   {% endif %}
   {% if stats.top %}
@@ -36,8 +36,9 @@
     <div class="hf-main">
       {% if home_theme and home_theme.sprite %}
       <a class="poke-tile" href="/pokemon/{{ home_theme.species_id }}" aria-label="{{ home_theme.name }}'s set">
-        <img src="{{ home_theme.sprite }}" alt="" width="56" height="56">
-        <span class="pk"><b>{{ home_theme.name }}</b> &middot; #{{ "%03d" % home_theme.species_id }}{% if home_theme.shiny %} &middot; Shiny{% endif %} &middot; today's Pokémon
+        <span class="pk-stage"><img src="{{ home_theme.sprite }}" alt="" width="96" height="96"></span>
+        <span class="pk"><b>{{ home_theme.name }}</b> &middot; #{{ "%03d" % home_theme.species_id }}{% if home_theme.shiny %} &middot; Shiny{% endif %}
+          {% if home_theme.swatches %}<span class="pk-sw" aria-hidden="true">{% for c in home_theme.swatches %}<i style="background:{{ c }}"></i>{% endfor %}</span>{% endif %}
           {% if fact %}<span class="fact">{{ fact }}</span>{% endif %}</span>
         <span class="go" aria-hidden="true">{{ icon("right", 22) }}</span>
       </a>
@@ -58,8 +59,6 @@
       <div class="hf-chart">
         {% if chart_data.points | length > 1 %}
         {% with chart = chart, label = "Collection value from " ~ (chart_data.start | short_date) %}{% include "_chart_svg.html" %}{% endwith %}
-        {% else %}
-        <p class="soft nochart">The chart fills in each night, after the price update.</p>
         {% endif %}
         <nav class="rng" aria-label="Chart range">{% for key, label in ranges.items() %}<a href="/?range={{ key }}"{% if key == chart_data.range %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
       </div>
@@ -176,7 +175,7 @@
     {% endif %}
 
     {% if review %}
-    <section aria-label="Cards to review">
+    <section class="review-sec" aria-label="Cards to review">
       <div class="home-h"><h2>Cards to review <small>&middot; {{ review | length }}</small></h2>{% if review | length > 5 %}<a href="/review">See all</a>{% endif %}</div>
       <div class="group rows review">
         {% for r in review[:5] %}

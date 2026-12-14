@@ -94,6 +94,9 @@ each site's terms. A new source, or a new use of an old one, starts here.
     whose set isn't in the main file copies the set from the catalog with no download (only kept cards' full
     details are fetched, for their prices). Each night, main-file sets nobody keeps a card from (and no purchase
     names, none added by hand or from the Chinese list, and no card with a note) are removed when the catalog has them.
+    A set TCGdex wouldn't send is named in the Activity log with why, and asked for again only with the nightly
+    update, not on each search (#125 C3). A card TCGdex hasn't got and a language with no TCG Pocket sets are
+    remembered for a week, so they aren't asked about again (#125 C1, C2).
     Wireframe: [catalog load](wireframes/catalog-load/catalog-load-wireframe.png).
 17. Each part's About is two short sentences with a link to [docs/data-sources.md](../data-sources.md), which has
     the rest (#124). The Activity log shows Uvicorn's "uvicorn.error" lines as "Web server".

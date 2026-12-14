@@ -5,6 +5,9 @@
 <html lang="en" data-mode="{{ mode }}">
 <head>
   <meta charset="utf-8">
+  {#- #125: the page's own colour from the first byte, so a phone never paints a blank page before the styles. -#}
+  <meta name="color-scheme" content="{{ mode }}">
+  <style>html { background:var(--bg, {{ '#111113' if mode == 'dark' else '#f5f5f7' }}); }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
   {% set theme = theme_for(user) if user is defined and user else none %}
@@ -25,10 +28,13 @@
   <link rel="apple-touch-icon" sizes="167x167" href="{{ asset("icon-167.png") }}">
   {% for s in splash_links() %}<link rel="apple-touch-startup-image" media="{{ s.media }}" href="{{ s.href }}">
   {% endfor %}
+  {#- #125: the styles before the scripts, and each page's own stylesheet (block head) here, not in the page, so
+     WebKit never paints a page before its styles (content jumping and showing through the tab bar). -#}
+  <link rel="stylesheet" href="{{ asset("css/base.css") }}">
+  {% block head %}{% endblock %}
   <script src="/static/htmx-2.0.4.min.js"></script>{# Shipped with the app (BSD licence, static/htmx-LICENSE.txt) #}
   <script src="{{ asset("js/base.js") }}"></script>
   <script src="{{ asset("js/actions.js") }}"></script>
-  <link rel="stylesheet" href="{{ asset("css/base.css") }}">
   {% if theme %}
   <style id="theme-style">
     /* The signed-in login's Pokémon colours (app/themes.py). */
@@ -59,7 +65,21 @@
 {%- endmacro -%}
 {%- set dg_squares = dexgrid_tab(user) if user else none -%}
 <body class="{% if user %}has-tabs{% endif %}{% if generic %} generic-title{% endif %}"{% if keep_place %} data-keep-place{% endif %}>
+  {#- The tab bar and the header come before the page, so keyboards and screen readers can jump straight to it. -#}
+  {% if user %}<a class="skip" href="#main">Skip to content</a>{% endif %}
   <div class="ds-load" aria-hidden="true"></div>
+  {#- #125: the tab bar comes first in the page, so a phone that paints a page as it arrives draws the bar
+     before any content, which can't show where the bar goes or jump when it appears. It's fixed to the bottom. -#}
+  {% if user %}
+  <nav class="tabs" aria-label="Main">
+    <a href="/"{{ on(home_paths) }}>{{ icon("home", 24) }}Home</a>
+    <a href="{{ find_href }}"{{ on(find_paths) }} data-find-tab>{{ icon("search", 24) }}Find</a>
+    {#- Scan is the raised circle in the middle; with scanning off the bar has four plain tabs. -#}
+    {% if scanning_on() %}<a href="/scans" class="scan-tab{% if lit(["/scans"]) == "1" %} on{% endif %}"{% if lit(["/scans"]) == "1" %} aria-current="page"{% endif %}><span class="scan-fab">{{ icon("camera", 26) }}</span>Scan</a>{% endif %}
+    {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 24) }}dexGRID</a>{% endif %}
+    <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 24) }}My Stash</a>
+  </nav>
+  {% endif %}
   <header class="top">
     {% if user %}<a class="brand" href="/" aria-label="{{ app_name }} home"><img src="{{ asset("logo.svg") }}" alt="" width="32" height="32"><span>{{ app_name }}</span></a>{% endif %}
     {% if back_html %}{{ back_html }}{% endif %}
@@ -96,7 +116,7 @@
   <div class="filters" id="filters" role="dialog" aria-label="Filters" hidden><span class="sheet-x">{{ x_close("", "Close filters", "data-filter-close") }}</span>{{ filter_panel }}</div>
   {% endif %}
   {% if user and upgrade_finishing() %}<p class="muted upgrade-note" role="status">Finishing the upgrade: prices may be out of date for a few minutes.</p>{% endif %}
-  <main{% if wide %} class="wide"{% endif %}>{% block content %}{% endblock %}</main>
+  <main id="main" tabindex="-1"{% if wide %} class="wide"{% endif %}>{% block content %}{% endblock %}</main>
   <div class="ds-over" id="ds-over" role="alertdialog" aria-modal="true" aria-live="polite" aria-labelledby="ds-over-text" hidden>
     <div class="ds-over-card"><div class="ds-spin" aria-hidden="true"></div><b id="ds-over-text"></b>
       <div class="bar loose" data-over-bar><span></span></div><span class="muted" data-over-note>Please stay on this page.</span>
@@ -105,16 +125,6 @@
   <script src="{{ asset("js/base-2.js") }}"></script>
   <script src="{{ asset("js/base-nav.js") }}" data-close-icon="{{ icon("x", 22) | forceescape }}"></script>
   {%- if false %}{% block filters %}{% endblock %}{% block back %}{% endblock %}{% endif %}
-  {% if user %}
-  <nav class="tabs" aria-label="Main">
-    <a href="/"{{ on(home_paths) }}>{{ icon("home", 24) }}Home</a>
-    <a href="{{ find_href }}"{{ on(find_paths) }} data-find-tab>{{ icon("search", 24) }}Find</a>
-    {#- Scan is the raised circle in the middle; with scanning off the bar has four plain tabs. -#}
-    {% if scanning_on() %}<a href="/scans" class="scan-tab"{{ on(["/scans"]) }}><span class="scan-fab">{{ icon("camera", 26) }}</span>Scan</a>{% endif %}
-    {% if dg_squares is not none %}<a href="/grid"{{ on(["/grid"]) }} aria-label="dexGRID, {{ dg_squares | length }} of 9 squares today">{{ grid_icon(dg_squares, 24) }}dexGRID</a>{% endif %}
-    <a href="/collection"{{ on(mycards_paths) }}>{{ icon("cards", 24) }}My Stash</a>
-  </nav>
-  <script src="{{ asset("js/base-3.js") }}"></script>
-  {% endif %}
+  {% if user %}<script src="{{ asset("js/base-3.js") }}"></script>{% endif %}
 </body>
 </html>

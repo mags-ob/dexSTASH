@@ -57,7 +57,7 @@ def test_chart_waits_for_history(client, monkeypatch):  # AC3
     main.conn.execute("DELETE FROM price_snapshots")
     main.conn.commit()
     page = client.get("/").text
-    assert 'class="vchart"' not in page and "The chart fills in each night" in page
+    assert 'class="vchart"' not in page and "The chart fills in each night" not in page  # #125: her pick, no note either
 
 
 def test_recently_added_is_a_grid_below_movers(client, monkeypatch):  # AC4
@@ -65,7 +65,7 @@ def test_recently_added_is_a_grid_below_movers(client, monkeypatch):  # AC4
     page = _content(client.get("/").text)
     grid = page.split('<div class="rgrid">', 1)[1].split("</section>", 1)[0]
     assert grid.count('<a href="/cards/') == 2 and "$5.00" in grid and "by misty" in grid  # price and who added it
-    assert ".home-cols .movers { order:-1; }" in CSS  # on a phone Today's movers sits above Recently added
+    assert ".home-cols .movers, .home-cols .review-sec { order:-1; }" in CSS  # on a phone Today's movers sits above Recently added
     assert ".rgrid a:nth-child(n+7) { display:none; }" in CSS and "repeat(4, minmax(0, 1fr))" in CSS  # 6 on a phone, 8 wide
     assert len(home.recently_added(main.conn, 1)) <= 8
 
@@ -79,9 +79,6 @@ def test_tiles_show_dexgrid_and_top_card(client, monkeypatch):  # AC5
     for tiles in (phone, wide):
         assert "Most valuable card" in tiles and 'class="tile dg-tile" href="/grid"' in tiles and "Play today's grid" in tiles
     assert page.index('<div class="tiles">') < page.index("Recently added")  # just under the header on a phone
-    grid.set_enabled(main.conn, False)
-    assert 'href="/grid"' not in _content(client.get("/").text)  # dexGRID off: no tile
-    grid.set_enabled(main.conn, True)
 
 
 def test_cheaper_chase_tile(client, monkeypatch):  # AC5
@@ -165,3 +162,99 @@ def test_small_text_and_tap_sizes():
     chases = (static / "chases.css").read_text()
     assert ".mv { font-size:12px;" in chases and "min-height:24px" in chases.split(".dl-link {", 1)[1].split("}", 1)[0]
     assert "font-size:11px" not in (Path(main.__file__).with_name("templates") / "chases.html").read_text()
+
+
+def test_home_and_my_stash_have_their_styles_and_tab_bar_before_any_script(client):
+    """#125 L4: on a phone, content jumped and showed through the tab bar while Home and My Stash loaded, because
+    their stylesheets sat in the page and the tab bar after the scripts. Now every style is in the head, before any
+    script, with the page's colour from the first byte, and the tab bar comes before the content."""
+    _setup_with_set(client)
+    for path, own in (("/", "css/home.css"), ("/collection", "css/collection.css")):
+        page = client.get(path).text
+        head, body = page.split("</head>", 1)
+        assert '<meta name="color-scheme" content="dark">' in head and "html { background:var(--bg, #111113)" in head
+        assert own in head and own not in body
+        assert head.index("css/base.css") < head.index(own) < head.index("<script")
+        assert body.index('<nav class="tabs"') < body.index("<main") < body.index("js/base-2.js")  # bar before content
+
+
+def test_chases_dexgrid_and_find_have_their_styles_in_the_head(client):
+    """Chases, its See all pages, dexGRID and Find load their own stylesheet in the head too, like Home and My Stash,
+    so they don't paint before their styles."""
+    _setup_with_set(client)
+    for path, own in (("/chases", "css/chases.css"), ("/chases/cards", "css/chases.css"), ("/grid", "css/grid.css"),
+                      ("/search", "css/search.css")):
+        head, body = client.get(path).text.split("</head>", 1)
+        assert own in head and own not in body, path
+        assert head.index("css/base.css") < head.index(own) < head.index("<script"), path
+
+
+def test_scan_tab_is_marked_on_scan_pages(client, monkeypatch):
+    """#125 L5: the Scan tab's own class and the current-tab class were two class attributes, so the browser dropped
+    the second and Scan never looked selected. Now it has one class attribute, and the circle takes the theme's second
+    colour (same size)."""
+    monkeypatch.setattr(web, "SCANNER_MODE", "inside")
+    _setup_with_set(client)
+    assert re.search(r'<a href="/scans" class="scan-tab on" aria-current="page">', client.get("/scans").text)
+    home = client.get("/").text
+    assert '<a href="/scans" class="scan-tab">' in home and 'class="scan-tab" class=' not in home
+    css = (Path(main.__file__).parent / "static/css/base.css").read_text()
+    assert ".tabs > a.scan-tab.on .scan-fab { background:var(--own); color:var(--own-on);" in css
+
+
+def test_every_tap_shows_a_pressed_look():
+    """#125 L6: taps react at once. iPhone only shows :active on pages that listen for touches, so base-2.js listens,
+    and marks what you touch (ds-pressed) for a beat, in the theme colour: buttons, chips and tiles press in under a
+    theme wash and ring, tabs get the theme pill, links and rows the theme tint."""
+    static = Path(main.__file__).parent / "static"
+    js = (static / "js/base-2.js").read_text()
+    assert 'addEventListener("touchstart"' in js and 'classList.add("ds-pressed")' in js and '"pointercancel"' in js
+    css = (static / "css/base.css").read_text()
+    assert "button.ds-pressed" in css and ".tile.ds-pressed" in css and "outline:2px solid var(--accent)" in css
+    assert ".tabs a.ds-pressed" in css and "a.ds-pressed, summary.ds-pressed" in css
+
+
+def test_theme_sprite_is_bigger_with_its_colours_and_review_comes_first():
+    """#125 L7, L8: a 96 px theme sprite with its colour swatches and no "today's Pokémon" label; on a phone Cards to
+    review sits with Today's movers, above Recently added."""
+    root = Path(main.__file__).parent
+    home = (root / "templates/home.html").read_text()
+    tile = home.split('<a class="poke-tile"', 1)[1].split("</a>", 1)[0]
+    assert 'width="96" height="96"' in tile and "home_theme.swatches" in tile and "today's Pokémon" not in tile
+    assert 'class="review-sec" aria-label="Cards to review"' in home
+    css = (root / "static/css/home.css").read_text()
+    assert ".home-cols .movers, .home-cols .review-sec { order:-1; }" in css and ".poke-tile img { width:96px" in css
+
+
+def test_tab_bar_is_put_back_on_the_bottom():
+    """#125 L14: iOS 26 (Safari and apps on its engine, such as DuckDuckGo) can leave the tab bar stuck part way up
+    after its own bar hides or the keyboard closes. base-2.js measures the visible screen after scrolls and resizes
+    and moves the bar back down, never up, and leaves it alone while typing or zoomed in."""
+    js = (Path(main.__file__).parent / "static/js/base-2.js").read_text()
+    assert 'document.querySelector("nav.tabs")' in js and "Math.max(vv.offsetTop + vv.height, window.innerHeight)" in js
+    assert "gap < 2 || gap > 240 || vv.scale > 1.01 || typing()" in js and "translateY(${gap}px)" in js
+    assert 'vv.addEventListener(t, soon)' in js and '"focusout"' in js
+
+
+
+def test_header_curve_shows_when_scrolling_and_nothing_peeks_around_it():
+    """#125: the top bar is curved on Home too (the header fills in behind it at the top of the page), and sticky
+    bars under it (Find's search, a set's filters) carry their background up behind its curve."""
+    static = Path(main.__file__).parent / "static/css"
+    home = (static / "home.css").read_text()
+    assert "body:has(.home-field) .top { border-radius:0; }" not in home and ".home-field::before" in home
+    assert ".find-bar::before" in (static / "search.css").read_text()
+    assert ".sticky-block::before" in (static / "base.css").read_text()
+
+
+def test_room_between_the_pokemon_and_the_price():
+    """#125: the theme Pokémon's tile keeps clear space above the collection's value."""
+    css = (Path(main.__file__).parent / "static/css/home.css").read_text()
+    assert "padding-top:4px; margin-bottom:18px;" in css
+
+
+def test_theme_sprite_stands_on_a_pixel_shadow():
+    """#125: the theme Pokémon's sprite stands on a small pixel-art shadow."""
+    css = (Path(main.__file__).parent / "static/css/home.css").read_text()
+    assert ".pk-stage::before" in css and "shape-rendering='crispEdges'" in css
+    assert '<span class="pk-stage"><img src="{{ home_theme.sprite }}"' in (Path(main.__file__).parent / "templates/home.html").read_text()

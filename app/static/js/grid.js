@@ -22,5 +22,69 @@ document.addEventListener("click", e => {
   sheet.querySelector("#dg-results").textContent = "";
   const q = sheet.querySelector("input[name=q]");
   q.value = "";
+  // #125: on iPhone where the page behind is scrolled moves the sheet against the keyboard (seen in testing: a gap at the
+  // top of the page, the title off screen at the bottom). So while you pick, the page is pinned where it is and can't
+  // scroll at all; it's let go, at the same place, when the sheet closes.
+  if (!sheet.dataset.backTo) {
+    sheet.dataset.backTo = scrollY;
+    Object.assign(document.body.style, {position: "fixed", top: -scrollY + "px", left: "0", right: "0"});
+  }
   setTimeout(() => q.focus(), 50);
+});
+
+// #125: on a phone the sheet sits on the bottom of the part of the screen you can see: right on the keyboard when
+// it's open, as tall as what it holds and never taller than that part (only the matches scroll, see grid.css). It's
+// placed again whenever that part moves or resizes (iOS slides the keyboard in and pans the screen), and whenever the
+// matches change. Nothing here depends on telling whether the keyboard is open: the visible part says it all.
+(() => {
+  const vv = window.visualViewport;
+  const sheet = document.getElementById("dg-pick");
+  if (!vv || !sheet) return;
+  const phone = matchMedia("(max-width: 819px)");
+  const fit = () => {
+    document.documentElement.classList.toggle("dg-picking", sheet.open);
+    if (!sheet.open || !phone.matches) {
+      sheet.classList.remove("dg-phone");
+      sheet.style.top = sheet.style.maxHeight = "";
+    } else {
+      sheet.classList.add("dg-phone");
+      sheet.style.maxHeight = Math.floor(vv.height - 12) + "px";
+      sheet.style.top = Math.round(Math.max(vv.offsetTop + vv.height - sheet.offsetHeight, vv.offsetTop + 12)) + "px";
+    }
+  };
+  // While the keyboard slides in, iOS reports its size late, so keep placing it for a moment after the search box gets focus.
+  const settle = () => {
+    const end = performance.now() + 900;
+    const step = () => { fit(); if (performance.now() < end) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  vv.addEventListener("resize", fit);
+  vv.addEventListener("scroll", fit);
+  addEventListener("scroll", fit, {passive: true});
+  sheet.addEventListener("focusin", settle);
+  sheet.addEventListener("input", settle);
+  sheet.addEventListener("htmx:afterSwap", settle);
+  sheet.addEventListener("scroll", () => { sheet.scrollTop = 0; });  // the sheet itself never scrolls, only its list
+  sheet.addEventListener("close", () => {
+    fit();
+    if (sheet.dataset.backTo) {
+      Object.assign(document.body.style, {position: "", top: "", left: "", right: ""});
+      scrollTo(0, +sheet.dataset.backTo);
+      delete sheet.dataset.backTo;
+    }
+  });
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
+})();
+
+// #125: in dexGRID, a Pokémon tapped in Describe goes into the pick sheet's search, which shows it with its Pick
+// button, instead of opening Find.
+document.addEventListener("click", e => {
+  const pick = e.target.closest("#describe-results [data-describe-pick]");
+  const sheet = document.getElementById("dg-pick");
+  if (!pick || !sheet) return;
+  e.preventDefault();
+  document.getElementById("describe").close();
+  const q = sheet.querySelector("input[name=q]");
+  q.value = pick.dataset.describePick;
+  htmx.trigger(q, "search");
 });
