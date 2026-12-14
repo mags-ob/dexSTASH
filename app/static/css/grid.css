@@ -48,12 +48,16 @@ button.dg-sq { min-height:0; }
 .dg-res-nm { flex:1; min-width:0; }
 .dg-res-nm small { display:block; font-size:12px; }
 .dg-wrong { margin:0; padding:8px 10px; border-radius:10px; background:var(--danger-soft); color:var(--danger-text); font-size:14px; }
-/* #125 L1: the pick sheet's matches start right under the search box, and with the phone's keyboard open the sheet
-   fills the space above it (grid.js sets its top and height from the visible part of the screen). */
-dialog.sheet.dg-pick .sheet-body { align-content:start; }
+/* #125 L1: the pick sheet never scrolls as a whole: its title and search box stay, and only the matches scroll
+   under them. On a phone grid.js keeps it on the bottom of the part of the screen you can see (above the keyboard
+   when it's open), never taller than that part. */
+dialog.sheet.dg-pick[open] { display:flex; flex-direction:column; overflow:hidden; }
+dialog.sheet.dg-pick .sheet-head { flex:none; }
+dialog.sheet.dg-pick .sheet-body { display:flex; flex-direction:column; gap:12px; flex:0 1 auto; min-height:0; }
+dialog.sheet.dg-pick .sheet-body > * { flex:none; }
+dialog.sheet.dg-pick .dg-results { flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 html.dg-picking, html.dg-picking body { overflow:hidden; overscroll-behavior:none; }  /* the page stays put behind the sheet */
-dialog.sheet.dg-pick.on-keyboard { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0;
-  box-shadow:0 220px 0 var(--bg); }  /* iOS 26's keyboard bar floats above the keyboard and shows the page through and around it: the sheet's colour carries on down behind it */
-dialog.sheet.dg-pick.on-keyboard .sheet-body { padding-bottom:12px; }
-dialog.sheet.dg-pick.on-keyboard { overflow:hidden; }
-dialog.sheet.dg-pick.on-keyboard .dg-results { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }  /* only the matches scroll */  /* the keyboard sits right under it, so no home-bar space */
+dialog.sheet.dg-pick.dg-phone { position:fixed; margin:0; bottom:auto; height:auto; border-radius:16px 16px 0 0;
+  box-shadow:0 220px 0 var(--bg); }  /* iOS 26's keyboard bar floats over the page: the sheet's colour carries on down behind it */
+dialog.sheet.dg-pick.dg-phone .sheet-body { padding-bottom:12px; }
+.dg-vv { position:fixed; z-index:99; left:4px; top:4px; padding:2px 6px; font:11px/1.3 ui-monospace, monospace; background:#000c; color:#0f0; pointer-events:none; white-space:pre; }

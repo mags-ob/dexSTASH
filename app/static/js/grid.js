@@ -32,34 +32,36 @@ document.addEventListener("click", e => {
   setTimeout(() => q.focus(), 50);
 });
 
-// #125 L1: on a phone the keyboard covers the bottom of the page, where the pick sheet sits. While the keyboard is
-// open, the sheet sits right on top of it: as tall as what it holds, never taller than the part of the screen you can
-// see (the matches then scroll inside it, under its title and search box). It is measured again whenever the visible
-// part moves (iOS scrolls the page and slides the keyboard in), and whenever the matches change.
+// #125 L1: on a phone the sheet sits on the bottom of the part of the screen you can see: right on the keyboard when
+// it's open, as tall as what it holds and never taller than that part (only the matches scroll, see grid.css). It's
+// placed again whenever that part moves or resizes (iOS slides the keyboard in and pans the screen), and whenever the
+// matches change. Nothing here depends on telling whether the keyboard is open: the visible part says it all.
+// Adding #vv to the address shows the numbers it works from, to check on a phone.
 (() => {
   const vv = window.visualViewport;
   const sheet = document.getElementById("dg-pick");
   if (!vv || !sheet) return;
-  const list = sheet.querySelector("#dg-results");
+  const phone = matchMedia("(max-width: 819px)");
+  const debug = location.hash === "#vv" && document.body.appendChild(Object.assign(document.createElement("div"), {className: "dg-vv"}));
   const fit = () => {
     document.documentElement.classList.toggle("dg-picking", sheet.open);
-    const keyboard = window.innerHeight - vv.height > 120;
-    if (!sheet.open || !keyboard) {
-      sheet.classList.remove("on-keyboard");
-      sheet.style.top = list.style.maxHeight = "";
-      return;
+    if (!sheet.open || !phone.matches) {
+      sheet.classList.remove("dg-phone");
+      sheet.style.top = sheet.style.maxHeight = "";
+    } else {
+      sheet.classList.add("dg-phone");
+      sheet.style.maxHeight = Math.floor(vv.height - 12) + "px";
+      sheet.style.top = Math.round(Math.max(vv.offsetTop + vv.height - sheet.offsetHeight, vv.offsetTop + 12)) + "px";
     }
-    sheet.classList.add("on-keyboard");
-    // Only the list of matches scrolls (her iPhone test: with the whole sheet scrolling, iOS pushed the title and
-    // search box off the top). The list gets what's left of the visible part once the title and box are in.
-    const rest = sheet.offsetHeight - list.offsetHeight;
-    list.style.maxHeight = Math.max(60, vv.height - 12 - rest) + "px";
-    const top = vv.offsetTop + vv.height - sheet.offsetHeight;
-    sheet.style.top = Math.round(Math.max(top, vv.offsetTop + 12)) + "px";  // never above the visible part
+    if (debug) {
+      const r = sheet.getBoundingClientRect();
+      debug.textContent = `inner ${innerHeight} vv ${Math.round(vv.height)}@${Math.round(vv.offsetTop)} scroll ${Math.round(scrollY)}\n` +
+        `sheet ${Math.round(r.top)}-${Math.round(r.bottom)} top ${sheet.style.top} max ${sheet.style.maxHeight} sc ${sheet.scrollTop}`;
+    }
   };
-  // While the keyboard slides in, iOS reports its size late, so keep measuring for a moment after the search box gets focus.
+  // While the keyboard slides in, iOS reports its size late, so keep placing it for a moment after the search box gets focus.
   const settle = () => {
-    const end = performance.now() + 700;
+    const end = performance.now() + 900;
     const step = () => { fit(); if (performance.now() < end) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
@@ -67,6 +69,9 @@ document.addEventListener("click", e => {
   vv.addEventListener("scroll", fit);
   addEventListener("scroll", fit, {passive: true});
   sheet.addEventListener("focusin", settle);
+  sheet.addEventListener("input", settle);
+  sheet.addEventListener("htmx:afterSwap", settle);
+  sheet.addEventListener("scroll", () => { sheet.scrollTop = 0; });  // the sheet itself never scrolls, only its list
   sheet.addEventListener("close", () => {
     fit();
     if (sheet.dataset.backTo) {
@@ -76,4 +81,5 @@ document.addEventListener("click", e => {
     }
   });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(sheet.querySelector(".sheet-body"));
+  if (debug) setInterval(fit, 500);
 })();
