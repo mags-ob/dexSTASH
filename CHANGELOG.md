@@ -4,63 +4,57 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
-## Unreleased
+## 1.1.0
+
+A new Home in your theme Pokémon's colours, a daily Pokémon puzzle, a new way to review scans and trade in person, every set ready to open, recent searches on Find, and prices that follow each card's condition.
 
 ### New
-- **dexGRID, a daily Pokémon puzzle with its own tab** (#150). Each row and column has a rule, like Fire type, Gen 4 or Doesn't evolve; fill each square with a Pokémon that fits both. Everyone gets the same grid each day and plays alone. Guesses are free, a Pokémon with fewer cards than the square's other answers scores more, and one you've never used before scores extra. Fill 3 squares a day to keep your streak, and tap a filled square to remove it. You get a month calendar and stats, and you can see who else has finished today. The dexGRID tab's icon fills in as you fill the grid, and Scan is now the round button in the middle of the tab bar. An admin can turn dexGRID off in Account. It replaces Home's PokéDoku link.
-- **Every set, ready to open.** English and the languages you use download once in the background, so any card opens at once, even from a set nobody has. Data sources › Card sets shows how far it is, with Pause. Japanese and Taiwan cards come one by one, so their first load takes a few hours; pages stay fast meanwhile (#125).
-- **Release notes in the app.** Account has a Release notes section with what changed in each version, and after an update Home shows what's new until you close it (#142).
-- **Recent searches on Find** (#120): an empty Find shows your last searches and set pages as tiles above Recently viewed, each with ✕, and Clear all. Only searches that found something are kept, spelt as Find read them.
-- **Spelling help for sets and artists** (#120): a misspelt set or artist, or a set's words in another order, still finds it, and "Did you mean" and the suggestions as you type offer set and artist names too.
-- **Each photo goes into the batch the moment you take it** (#63). The camera stays open; its strip marks each shot sending or sent, ✕ takes any shot out of the batch, and Done closes the camera. No more "Add to batch" or "Discard N photos?".
-- **A redesigned Scan tab** (#62): Start Scan and Start Trade, then your batches under To review and Completed, each with its note, date, photo count, value and how many are left to review. A batch nobody has changed for 24 hours moves under Inactive batches until it changes again. Each batch has a trash button that asks first, on the list and beside the note's pencil.
-- **A redesigned batch screen** (#62): the note is the title; Batch value, Matched and No price in one panel; the photos as piles (To review, Matched, Added, Duplicates, Reading and Removed with Put back), empty ones hidden. The count line, Set for all and the banners at the top are gone.
-- **A review page** (#62): your photo beside the match, its prices and links, then printing, condition, quantity and paid, up to four other matches and Search. ✕ is at the top left, and the footer has Back, Skip and Use match: Use match moves to the next photo, with Undo for 5 seconds, and Back retraces the photos you were on. Other matches and Not there? sit right under the prices, Remove photo is a button, and buttons press in when tapped. Find this card is a sheet where you tap a card, then Use.
-- **Duplicates you can settle** (#62): once every photo is read, photos of the same card (cards already added included) show side by side; drop repeat snaps, Keep N, or say Not this card.
-- **Trades with named sides** (#62): a totals bar with who's ahead, No price with Add price, and an Agree page where both people agree before Finish trade. Add price keeps a trade price for that card in the trade only, until a price source has one; a card you receive keeps it as its value until then, and each card's history says what it was traded at.
-- **Invite the other person to a trade** (#62): a QR code, link and 6-character code let them join on their own phone with no login. They see both sides live, take photos and review their own cards, look at yours on a View page, settle their own duplicates, and agree on their phone. While they're on, their cards are theirs to change and your phone shows them on the same View page. Each invite works on one phone and ends after 4 hours, at Finish or Delete, or after 10 wrong codes. To keep the rest of the app at home, see [Letting a trade partner in](docs/deploy.md#letting-a-trade-partner-in).
+- **dexGRID, a daily Pokémon puzzle** (#150). Fill each square with a Pokémon that fits its row and column, like Fire type and Gen 4. Everyone gets the same grid each day, a Pokémon with fewer cards scores more, and filling 3 squares a day keeps your streak. It has its own tab, and Scan is now the round button in the middle of the tab bar.
+- **A new way to review scans** (#62, #63). Each photo joins the batch the moment you take it, and the camera stays open. The batch shows its photos in piles (To review, Matched, Added, Duplicates), and the review page puts your photo beside the match with Use match, Skip and Back.
+- **Duplicates you can settle** (#62). Photos of the same card show side by side, so you can drop repeat snaps or keep several.
+- **Trade in person, on both phones** (#62). Each side has a name and a total, both people agree before Finish trade, and a card with no price can get a trade price. Invite the other person with a QR code or a 6-character code: they scan and review their own cards on their phone, with no login.
+- **Every set, ready to open** (#125). English and the languages you use download once in the background, so any card opens at once, even from a set nobody has. Data sources › Card sets shows how far it is. Japanese and Taiwan cards take a few hours the first time.
+- **Recent searches on Find** (#120). An empty Find shows your last searches and set pages above Recently viewed, each with ✕, and Clear all.
+- **Spelling help for sets and artists** (#120). A misspelt set or artist name still finds it, and "Did you mean" suggests set and artist names too.
+- **Release notes in the app** (#142). After an update, Home shows what's new until you close it, and Account › Release notes lists every version.
 
 ### Fixed
-- **Easier to read and tap** (#153). Log in, Create the admin account and Change your password show a label above each field, and placeholder text is easier to read. Spending no longer gets cut off in My Stash's tabs on a phone, collector numbers are a little bigger, and small links like See all, Download my chases and a Pokémon's set link are easier to tap. Update prices has a $ icon, so it doesn't look like the Refresh button beside it.
-- **Japanese and Chinese cards in scans and trades show their set in English**, or by its code when there's no English name, as Data sources › Names on Japanese and Chinese cards says, and a mainland Chinese card's picture shows on the other person's phone (#62).
-- **Back after Save on the review page goes to the batch** from the Matched list, instead of back to the review page (#62).
-- **Prices fetched while you review a batch show up straight away** in its piles, Batch value and trade totals, instead of only after a reload (#62).
-- **The header is sharp again in the iPhone Home Screen app on iOS 26 and later.** Dark now uses the normal status bar, as Light does. To pick this up, delete the Home Screen icon and add it again (#140).
-- **Find doesn't flood TCGdex.** A rarity or kind filter looks up at most 96 cards that aren't stored here, with the page's short wait, and a slow TCGdex can't hold the page for minutes. When TCGdex can't be reached, Find says so plainly, with the detail in the Activity log (#123).
-- **A price typed for a scanned card shows on its tile and in the batch or trade total straight away**, and a Chinese card on a scan shows its CardTrader price before you add it (#123).
-- **A backup is made before Clear collection and before an import that removes cards or lowers quantities**, and only an admin can remove cards with an import (#123).
-- **Wrong current passwords on Account count towards the sign-in lockout**, and one request takes at most 50 photos; batches stay unlimited (#123).
-- **TCG Pocket cards no longer show up on Pokémon pages**, and a Pokémon page says when TCGdex couldn't be reached instead of "No English cards found" (#121, #123).
-- **Shared binder pages load faster** and no longer ask for sprites that aren't downloaded (#123).
-- **"Add to a Pokémon set" saves every tick together**, and a card id with `#` or `?` in it returns to the right page after an error (#123).
-- **Find checks more cards as you scroll** when a filtered search stopped at 96, up to four steps, and says "Checking more cards…" while it works (#123).
-- **Text is easier to read**: grey labels, tabs and teal text on tinted chips pass the 4.5:1 contrast minimum in light and dark, and every theme works out its own readable teal (#124).
-- **Small things are easier to tap**: chart range chips, the ✕ on tags and tag links are at least 24 px (#124).
-- **Screen readers and keyboards**: the import file box has a label, the binder pages scroller shows its focus ring, Light and Dark are real radio buttons, and card pictures don't repeat the name shown under them (#124).
-- **Small phones**: Spending's date box and a set page's sort switch get their own rows, titles fit ("Value", "Add by hand"), and a set with no logo shows its code once (#124).
-- **Shared binders follow the visitor's light or dark setting**, their buttons pass contrast, and a shared card opened in its own tab looks right (#124).
-- **Shorter words** on Value, Import, the scanning-off notice and Data sources' About boxes, which link to a new [Data sources guide](docs/data-sources.md); the Activity log says "Web server" instead of "uvicorn.error" (#124).
-- **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller (#124).
+- **The header is sharp again in the iPhone Home Screen app** on iOS 26 and later. To pick this up, delete the Home Screen icon and add it again (#140).
+- **TCG Pocket cards no longer show on Pokémon pages** (#121).
+- **Prices show up straight away** while you review a batch, and a price you type for a scanned card shows at once on its tile and in the total (#62, #123).
+- **Japanese and Chinese cards in scans and trades show their set in English**, or by its code when there's no English name (#62).
+- **Back after Save on the review page goes to the batch** instead of back to the same page (#62).
+- **Find stays quick with filters.** A filtered search checks more cards as you scroll, says "Checking more cards…" while it works, and says plainly when TCGdex can't be reached (#123).
+- **A backup is made before you clear your collection** or import a file that removes cards, and only an admin can remove cards with an import (#123).
+- **Shared binders load faster** and follow the visitor's light or dark setting (#123, #124).
+- **"Add to a Pokémon set" saves every tick together** (#123).
+- **Easier to read and tap.** Grey labels and teal text are darker in every theme, small buttons, links and tags are bigger, and screens fit small phones better. Log in and Change your password label each field, and Update prices has a $ icon so it doesn't look like Refresh (#124, #153).
+- **Works better with screen readers and keyboards**: labelled boxes, visible focus, and card pictures that don't repeat their names (#124).
+- **Shorter, plainer words** on Value, Import and Data sources, with a new [Data sources guide](docs/data-sources.md) (#124).
 
 ### Changed
-- **A new Home in your theme Pokémon's colours** (#153). The header, in your Pokémon's dark colour, holds today's Pokémon and its fun fact, your collection's value, Update prices and a value chart with 1M, 3M, 1Y and All. Today's movers come first, then your newest cards as a grid of pictures with their price, Chases that got cheaper and Cards to review. dexGRID, your most valuable card and the chase that got cheapest sit right under the header.
-- **Recently viewed is per login** (#120): each login sees the cards it opened, not everyone's.
-- **Each copy counts at the price for its condition.** CardTrader gives a price for each condition from its listings; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25% (Damaged used to count as nothing, and the rest at the full price). The card page shows your copy's price, and Every price lists each condition (#137).
-- **CardTrader's price favours the cheapest listings.** Each condition's price is an average where the cheapest listings count most, so one pricey listing no longer pulls it up. TCGplayer, whose price comes from sales, counts twice in the average (#137).
-- **Cards with only played copies for sale get a CardTrader price.** When CardTrader's cheapest listings have no Near Mint copy (common for Japanese cards), Near Mint is worked out from the best played condition's listings (#137).
-- **Cards you don't own get a CardTrader price too.** Open a card nobody keeps that has no price (often a Chinese one) and it says "Checking CardTrader…", then shows the price a few seconds later. It's kept for a day (#137).
-- **Data sources explains how card prices are worked out.** Under Prices, "How card prices are calculated" sums up sales and listings, CardTrader, estimated sales, the average and conditions in plain words, with a link to the full explanation (#137).
-- **Estimated sale for cards with no sales price.** CardTrader's listings sit above what cards sell for, so for cards TCGplayer doesn't price (most Chinese ones) its price is lowered by the usual gap and shown as an estimated sale (#137).
-- **Every price says what it is:** Sales, Listings or Estimated sale, on the card page, Find and trades. The average says what it's made of, such as "1 sales price, 1 listing". How it's all worked out is in [How prices are worked out](docs/how-prices-work.md) (#137).
-- **CardTrader leaves out listings far from the rest**: over 3 times or under a third of the card's middle listing, each compared at its Near Mint value so cheap played copies don't push out Near Mint ones. A Chinese card with a $12,235 listing beside a $15.55 one no longer shows about $6,000 (#137).
+- **A new Home in your theme Pokémon's colours** (#153). The header holds today's Pokémon and its fun fact, your collection's value, Update prices and a value chart. Today's movers come first, then your newest cards as a grid of pictures, Chases that got cheaper and Cards to review, with dexGRID, your most valuable card and the chase that got cheapest just under the header.
+- **Each copy is valued at its condition** (#137). CardTrader gives a price for each condition; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. Damaged used to count as nothing, and the rest at full price.
+- **Fairer CardTrader prices** (#137). The cheapest listings count most, listings far from the rest are left out, and a card with only played copies for sale still gets a Near Mint price. A Chinese card with one $12,235 listing beside a $15.55 one no longer shows about $6,000.
+- **Cards you don't own get a CardTrader price too** (#137). Open one with no price and it says "Checking CardTrader…", then shows the price a few seconds later.
+- **Every price says what it is** (#137): Sales, Listings or Estimated sale. Cards with no sales price, like most Chinese ones, show an estimated sale worked out from CardTrader's listings. Data sources › Prices explains it all, with [How prices are worked out](docs/how-prices-work.md).
+- **Recently viewed is per login** (#120). Each login sees the cards it opened.
 
 ### Technical
-**After updating:** database steps add trade invites, trade prices, when each batch was last changed, and Recently viewed per login (the cards viewed before are copied to every login), cards opened but not kept, the whole card catalog, and dexGRID's tables (an older version won't start on the database afterwards). Another step keeps a price for each condition, and a background task works it out for every card. A background task removes TCG Pocket cards from Pokémon pages and groups those Pokémon's arts again (a Pocket card someone owns is kept). The container also starts faster, as it only changes the data folder's owner when it isn't yours already.
+**Before updating:** press Account › Backups › **Back up now** and **Download photos**, and keep both off the server. 1.0.0 won't start on a database 1.1.0 has updated; to go back, restore the backup made before the update (`data/backups/…-upgrade.db`), as [Updating](docs/updating.md) explains.
 
+**After updating:** database steps 21 to 28 add trade invites, trade prices, when each batch was last changed, Recently viewed per login (the cards viewed before are copied to every login), cards opened but not kept, a price for each condition, the whole card catalog, and dexGRID's tables. Background tasks then work out condition prices for every card, load the card catalog, and remove TCG Pocket cards from Pokémon pages and group those Pokémon's arts again (a Pocket card someone owns is kept). The container starts faster, as it only changes the data folder's owner when it isn't yours already. `DEXSTASH_VERSION=1.1` in `.env` follows the newest 1.1.x.
+
+- **Trade invites from outside your home network**: to let a trade partner in while keeping the rest of the app at home, see [Letting a trade partner in](docs/deploy.md#letting-a-trade-partner-in) (#62).
+- **An admin can turn dexGRID off** in Account. It replaces Home's PokéDoku link (#150).
+- **Each request takes at most 50 photos**; batches stay unlimited. Wrong current passwords on Account count towards the sign-in lockout (#123).
 - **Loading or refreshing a set no longer asks TCGdex card by card when its GraphQL refuses rarity** (as it does since 1 Dec 2026): the set is asked once more without it, and the rarities already stored are kept (#123).
-- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices, followed-picture checks and the work after a start (#123).
+- **All background work takes turns with other requests to each site**, including the photo reader, Enhanced Search, scan tile prices and followed-picture checks (#123).
+- **Backups stay small as you browse** (#125): every set is kept in the catalog file, which backups leave out. The main file keeps only sets someone keeps a card from.
+- **The Pokémon picker loads when you open it**, so Chases and Account pages are about 23 KB smaller; the Activity log says "Web server" instead of "uvicorn.error" (#124).
+- **TCGplayer counts twice in a card's average price**, as its price comes from sales (#137).
 - **Outdated notes** in NOTICE.md, `.env.example`, the deploy guide and two code descriptions now match what the app does (#58).
-- **Backups stay small as you browse** (#125): every set is kept in the catalog file, which backups leave out. The main file keeps only sets someone keeps a card from; a set stored because a card was opened goes each night and comes back from the catalog, with no download, when opened again.
+- **The secrets scan no longer flags a test token** (#134).
 - **Pull requests are short and easy to read,** like issues: a few bullets on what changed, tests run on one line, and detail in the plan file (#132).
 - **Release notes are written for collectors first**, with a Technical part like this one, and are reviewed with each release (#143).
 
