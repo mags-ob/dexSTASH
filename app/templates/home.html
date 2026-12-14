@@ -4,7 +4,7 @@
 {% block heading %}<a href="/" class="home-brand"><img src="{{ asset("logo.svg") }}" alt="" width="28" height="28"><span>{{ app_name }}</span></a>{% endblock %}{# Phones: the name, as the top bar shows it on iPad and PC #}
 {% block header_actions %}
 <form method="post" action="/prices/refresh" class="pc-only">
-  <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("refresh", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
+  <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("dollar", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
 </form>
 {% endblock %}
 {% block content %}
@@ -52,7 +52,7 @@
             <span class="card-count">{{ stats.cards }} card{{ "s" if stats.cards != 1 }}</span></div>
         </div>
         <form method="post" action="/prices/refresh" class="phone-only">
-          <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("refresh", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
+          <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("dollar", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
         </form>
       </div>
       <div class="hf-chart">
@@ -65,7 +65,7 @@
       </div>
       {% else %}
       <div class="solo"><form method="post" action="/prices/refresh" class="phone-only">
-        <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("refresh", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
+        <button class="upd" {% if updating %}disabled data-updating{% endif %}>{{ icon("dollar", 18) }}<span>{{ 'Updating prices…' if updating else 'Update prices' }}</span></button>
       </form></div>
       {% endif %}
       <p class="soft stamp">{% if updating %}Updating prices…{% elif prices_updated %}Prices updated {{ prices_updated | when }}{% else %}No price update yet{% endif %}{% if not updating and update_failed %}. {{ update_result }}{% endif %}</p>

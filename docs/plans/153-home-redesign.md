@@ -158,5 +158,8 @@ The rest of the app:
 Left out, for a separate issue if wanted: paging the Pokémon page (Pikachu shows 192 cards, 17,500px tall at phone
 width; pictures already load lazily). It changes behaviour, not just looks.
 
+Built 14 Dec (maintainer's pick: this thread builds them): all of the above. The labels use a new `.fld` rule in
+`base.css`; collector numbers use `font-size:max(.86em, 11px)`. Tests at the end of `tests/test_home_redesign.py`.
+
 Checked and not a problem: the Account download links use `a.button`, which is styled like `a.btn`; they measured
 23px only because they are inline, and their padding still takes taps.

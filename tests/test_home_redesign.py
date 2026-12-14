@@ -128,3 +128,40 @@ def test_history_rows_feed_home_chart(client, monkeypatch):  # AC3: the same his
     value_page = client.get("/value?range=1m").text
     points = re.findall(r'<polyline class="line" points="([^"]+)"', home_page)
     assert points and len(points[0].split()) == len(re.findall(r'<polyline class="line" points="([^"]+)"', value_page)[0].split())
+
+
+# Design-audit fixes that joined #153 (plan file, "Added 14 Dec 2026").
+
+def test_home_links_use_ink_and_update_prices_has_its_own_icon(client, monkeypatch):
+    _moved(client, monkeypatch)
+    rules = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    for link in (".home-h a {", ".getting-started li a {", ".rn-notice .rn-read {"):  # text links: --ink (4.5:1), not --accent
+        assert "color:var(--ink)" in rules.split(link, 1)[1].split("}", 1)[0]
+    assert "min-height:24px" in rules.split(".home-h a {", 1)[1].split("}", 1)[0]  # See all is tall enough to tap
+    assert "-webkit-line-clamp:2" in rules.split(".tile .one {", 1)[1].split("}", 1)[0]  # tile labels wrap to two lines
+    page = client.get("/").text
+    button = page.split('<button class="upd"', 1)[1].split("</button>", 1)[0]
+    assert "M12 3v18" in button  # the dollar icon, not Refresh this page's arrow
+
+
+def test_sign_in_and_password_fields_have_labels(client):
+    page = client.get("/setup").text
+    assert '<label class="fld">Setup code<input name="code"' in page and '<label class="fld">Username<input name="username"' in page
+    _setup_with_set(client)
+    page = client.get("/account").text
+    assert '<label class="fld">Current password<input name="current"' in page
+    assert 'placeholder="Username" aria-label="Username"' in page  # the short admin rows keep placeholders, with a label
+    client.post("/logout")
+    page = client.get("/login").text
+    assert '<label class="fld">Password<input name="password"' in page and 'placeholder="Password"' not in page
+
+
+def test_small_text_and_tap_sizes():
+    static = Path(main.__file__).with_name("static") / "css"
+    base = (static / "base.css").read_text()
+    assert "::placeholder { color:var(--muted); opacity:1; }" in base
+    assert "@media (max-width: 419px) { .stash-tabs a { font-size:13px; } }" in base
+    assert "font-size:max(.86em, 11px)" in base and "min-height:24px" in base.split(".pkline {", 1)[1].split("}", 1)[0]
+    chases = (static / "chases.css").read_text()
+    assert ".mv { font-size:12px;" in chases and "min-height:24px" in chases.split(".dl-link {", 1)[1].split("}", 1)[0]
+    assert "font-size:11px" not in (Path(main.__file__).with_name("templates") / "chases.html").read_text()
