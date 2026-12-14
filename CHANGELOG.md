@@ -9,7 +9,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 A new Home in your theme Pokémon's colours, a daily Pokémon puzzle, a new way to review scans and trade in person, every set ready to open, recent searches on Find, and prices that follow each card's condition.
 
 ### New
-- **dexGRID, a daily Pokémon puzzle** (#150). Fill each square with a Pokémon that fits its row and column, like Fire type and Gen 4. Everyone gets the same grid each day; rarer picks score more, and filling 3 squares a day keeps your streak. It has its own tab, and Scan is now the round button in the middle of the tab bar.
+- **dexGRID, a daily Pokémon puzzle** (#150). Fill each square with a Pokémon that fits its row and column, like Fire type and Gen 4. Everyone gets the same grid each day, a Pokémon with fewer cards scores more, and filling 3 squares a day keeps your streak. It has its own tab, and Scan is now the round button in the middle of the tab bar.
 - **A new way to review scans** (#62, #63). Each photo joins the batch the moment you take it, and the camera stays open. The batch shows its photos in piles (To review, Matched, Added, Duplicates), and the review page puts your photo beside the match with Use match, Skip and Back.
 - **Duplicates you can settle** (#62). Photos of the same card show side by side, so you can drop repeat snaps or keep several.
 - **Trade in person, on both phones** (#62). Each side has a name and a total, both people agree before Finish trade, and a card with no price can get a trade price. Invite the other person with a QR code or a 6-character code: they scan and review their own cards on their phone, with no login.
