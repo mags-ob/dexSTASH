@@ -4,11 +4,16 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
-## Unreleased
+## 1.1.2
+
+Two scan fixes: a batch with a card that has no price opens again, and English cards stay English in dim light.
 
 ### Fixed
 - **A scan batch opens again when it has a card with no price to find**, such as a Taiwanese promo: it showed "Internal error" and kept coming back about every 30 minutes. That card's tile now just shows no price (#162).
 - **An English card is no longer looked up as Chinese** when the scanner reads a few stray Chinese characters, often from the small print at the bottom (#162).
+
+### Technical
+- No database changes: 1.1.1 still starts on a 1.1.2 database if you need to go back.
 
 ## 1.1.1
 
