@@ -9,8 +9,9 @@ import pytest
 
 from app import binders, collectr, db, main, prices, scanning, scans, settings, spending, web
 from conftest import with_assets
-from test_app import _csv, _entry, _fake_pokeapi, _row, _setup_with_set, client  # noqa: F401
+from test_app import FARIGIRAF_ZH, _csv, _entry, _fake_pokeapi, _row, _setup_with_set, client  # noqa: F401
 from test_round8 import _shared_binder, _visitor
+from test_round12 import _lines
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -91,6 +92,15 @@ def test_one_stray_character_does_not_change_the_language():
     assert scans.detect_language(["Pikachu", "HP 60", "ーー"]) == (None, False)  # long-vowel marks aren't kana
     assert scans.detect_language(["피카츄", "HP 60"]) == ("ko", True)  # three Hangul letters still count
     assert scans.detect_language(["SVI EN 063/198", "ピカチュウ"]) == ("en", True)  # the printed EN code wins
+
+
+def test_mostly_english_text_stays_english_with_stray_han_characters():
+    """#162: an English Rowlet read three Han characters from its copyright line and was looked up in Chinese."""
+    rowlet = ["80", "Rowlet", "FindaFriend", "Search your deckfor a Pokemon, reveal it and put it into",
+              "your hand. Then, shuffle your deck.", "Tackle", "本车事"]
+    assert scans.detect_language(rowlet) == ("en", True)
+    assert scans.detect_language(["皮卡丘", "HP 60"]) == ("zh", False)  # a short Chinese card is still Chinese
+    assert scans.detect_language(_lines(FARIGIRAF_ZH)) == ("zh-cn", True)  # Chinese text with some English in it
 
 
 def test_unsure_photos_also_try_the_usual_language_and_english(client):

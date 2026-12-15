@@ -4,6 +4,12 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### Fixed
+- **A scan batch opens again when it has a card with no price to find**, such as a Taiwanese promo: it showed "Internal error" and kept coming back about every 30 minutes. That card's tile now just shows no price (#162).
+- **An English card is no longer looked up as Chinese** when the scanner reads a few stray Chinese characters, often from the small print at the bottom (#162).
+
 ## 1.1.1
 
 A shorter Chases page, a dexGRID that fits on one screen with two new ways to play, a quicker Find, and an app that feels steadier and answers every tap on iPhone.

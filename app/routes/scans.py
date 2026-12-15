@@ -392,7 +392,7 @@ def _offer_price(offer: dict, variant: str, condition: str = "NM") -> float | No
     price_map = offer["price_map"]
     if variant not in price_map and price_map:  # ≈ English only: the closest printing's
         variant = prices.nearest(variant, price_map) or variant
-    row = next((r for r in offer["rows"] if r.get("variant") == variant), {})
+    row = next((r for r in offer.get("rows") or [] if r.get("variant") == variant), {})
     return prices.copy_price(price_map.get(variant), condition, row.get("by_condition"))
 
 
@@ -493,7 +493,8 @@ class TilePrices:
                 conn.commit()
             except Exception as e:
                 log.info("tile price for %s: %s", our, e)
-                self._keep(our, {"our": our, "price_map": {}, "offered": ["normal"], "default": "normal"})  # not asked again at once
+                # not asked again at once; an empty price list, as the tile's condition price reads it (#162)
+                self._keep(our, {"our": our, "rows": [], "price_map": {}, "offered": ["normal"], "default": "normal"})
                 failed += 1
                 if failed >= self.FAILURES:
                     with self.lock:

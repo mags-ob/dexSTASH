@@ -1067,6 +1067,14 @@ _ENGLISH_CODE = re.compile(r"\b[A-Z0-9]{2,5} ?EN ?\d{1,3}/")  # "TSX EN 002/088"
 _MIN_CHARS = 3  # One or two kana, Hangul or Han characters are often a misread mark, not the card's language
 _ENGLISH_WORDS = re.compile(r"\b(?:weakness|resistance|retreat|basic|stage ?[12]|evolves|trainer|energy|"
                             r"supporter|item|ability|illus)\b", re.I)
+_ENGLISH_LETTERS = 30  # fewer English letters than this aren't enough to call a card English on their own
+
+
+def _clearly_english(text: str) -> bool:
+    """Whether the text is mostly English letters: a few stray Han characters (often read from the copyright line)
+    don't make an English card Chinese."""
+    letters = len(_LATIN.findall(text))
+    return letters >= _ENGLISH_LETTERS and letters >= 10 * len(_HAN.findall(text))
 
 
 def detect_language(lines: list[str]) -> tuple[str | None, bool]:
@@ -1079,7 +1087,7 @@ def detect_language(lines: list[str]) -> tuple[str | None, bool]:
         return "ja", True
     if len(_HANGUL.findall(text)) >= _MIN_CHARS:
         return "ko", True
-    if len(_HAN.findall(text)) >= _MIN_CHARS:
+    if len(_HAN.findall(text)) >= _MIN_CHARS and not _clearly_english(text):
         if _MAINLAND_CODE.search(text):
             return "zh-cn", True
         simple = sum(c in _SIMPLIFIED for c in text)
@@ -1089,7 +1097,7 @@ def detect_language(lines: list[str]) -> tuple[str | None, bool]:
         if traditional > simple:
             return "zh-tw", True
         return "zh", False
-    if _LATIN.search(text) and _ENGLISH_WORDS.search(text):
+    if _LATIN.search(text) and (_ENGLISH_WORDS.search(text) or _clearly_english(text)):
         return "en", True
     return None, False
 
