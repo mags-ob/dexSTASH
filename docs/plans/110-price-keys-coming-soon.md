@@ -28,3 +28,18 @@ Not planned yet. This file holds the context a plan will need. Nothing here is d
 
 - Stored PriceCharting quotes and their history: keep them, or remove them with the key?
 - UI/UX: no wireframe, the maintainer's call (19 Nov 2026).
+
+## Added 15 Dec 2026: the whole Data sources page, and #36
+
+Proposed, waiting for a go. Wireframe: [proposed.png](110-data-sources-cleanup/proposed.png).
+
+- Tabs: at 390 px wide, Settings is cut off and Activity log is off screen. Shorter labels fit.
+- The "Price and picture sites" box is on the Prices tab, but the spec puts the switches on Pictures & scanning,
+  and two of its three switches (Chinese sets, Bulbapedia) feed Cards. Each moves beside what it feeds.
+- The Prices tab is about 2,500 px tall on a phone. The condition paragraph and Clear price history are the
+  biggest pieces that can fold away.
+- Bug: `{% block title %}`, `heading` and `back` each carry a `<script src="js/data-sources.js">`, so the
+  browser title shows the tag and the script loads 5 times.
+- #36 data fixes: after-upgrade tasks (`app/upgrades.py`) already run once after the backup and are recorded
+  in `app_meta`; data fixes can be more of them, each checking hand fixes (`art_fixes`, picked set matches,
+  typed prices and links, `card_tag_hidden`) before it writes, and logging what it did.

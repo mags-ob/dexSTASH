@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px}
+h1{color:#222;font-size:20px;margin:0 0 4px}.sub{color:#444;margin:0 0 16px;font-size:13px}
+.row{display:flex;gap:18px;align-items:flex-start}
+.ph{width:390px;background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003}
+.cap{color:#222;font-weight:600;margin:0 0 6px}
+.top{background:#1d3b36;padding:14px 16px;font-size:20px;font-weight:600}
+.tabs{display:flex;gap:2px;margin:10px 12px;background:#22282c;border-radius:10px;padding:3px}
+.tabs span{flex:1;text-align:center;padding:7px 0;border-radius:8px;color:#aab;font-size:13px}.tabs .on{background:#3a4247;color:#fff}
+h3{margin:14px 16px 6px;font-size:16px}
+.card{margin:0 12px 10px;background:#1b2023;border:1px solid #2c3337;border-radius:12px;padding:10px 12px}
+.muted{color:#9aa4aa;font-size:12.5px}.btn{display:inline-block;background:#2a9d8f;color:#061;color:#04231f;padding:7px 12px;border-radius:9px;margin:6px 6px 2px 0;font-weight:600}
+.btn2{display:inline-block;border:1px solid #3c454a;padding:6px 10px;border-radius:9px;margin:6px 0 2px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #2c3337}
+.tog{width:34px;height:20px;border-radius:10px;background:#3a4247;position:relative}.tog:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:7px;background:#aab}
+.soon{font-size:11px;background:#2c3337;color:#aab;padding:1px 6px;border-radius:8px;margin-left:6px}
+.n{display:inline-block;background:#f4a261;color:#222;font-weight:700;font-size:11px;border-radius:9px;min-width:16px;text-align:center;padding:0 4px;margin-right:5px}
+.ok{color:#7bd389}.fold{color:#9aa4aa;font-size:12.5px;border-top:1px solid #2c3337;padding-top:6px;margin-top:6px}
+.dim{opacity:.55}
+.key{border-top:1px solid #2c3337;padding:7px 0}
+ol{color:#222;font-size:13px;max-width:1200px;padding-left:20px}ol li{margin:3px 0}
+</style></head><body>
+<h1>#110 widened: Data sources clean-up (proposed, phone width)</h1>
+<p class="sub">Orange numbers match the list under the phones. Anything not marked stays as it is today.</p>
+<div class="row">
+
+<div><p class="cap">Cards tab</p><div class="ph">
+<div class="top">Data sources</div>
+<div class="tabs"><span class="on">Cards</span><span>Prices</span><span>Pictures</span><span>Settings</span><span>Log</span></div>
+<div style="margin:-4px 14px 6px" class="muted"><span class="n">1</span>All five tabs fit; no sideways scroll</div>
+<h3>Update everything</h3>
+<div class="card">Checked Dec 15, 4:00 AM · 2 new sets<br><span class="btn">Check for updates</span>
+<div class="sw" style="margin-top:6px"><span><span class="n">7</span>Data fixes: 3 applied with 1.2.0 ›<br><span class="muted">Fixed set names and art matches. Your own edits were kept.</span></span></div>
+<div class="fold">▸ About</div></div>
+<h3>Card sets</h3>
+<div class="card"><div style="display:flex;justify-content:space-between"><span>English</span><span class="ok">Done</span></div>
+<div style="display:flex;justify-content:space-between"><span>Japanese</span><span class="ok">Done</span></div>
+<div class="sw"><span><span class="n">2</span>Mainland Chinese sets<br><span class="muted">PTCG-CHS-Datasets, personal use</span></span><span class="tog"></span></div>
+<div class="fold">▸ About</div></div>
+<h3>Pokémon data</h3>
+<div class="card">Pokédex · descriptions 1025/1025 · sprites 1025/1025
+<div class="sw"><span><span class="n">2</span>Descriptions from Bulbapedia<br><span class="muted">For Describe in Find</span></span><span class="tog"></span></div>
+<span class="btn">Download missing</span> ⋯<div class="fold">▸ About</div></div>
+</div></div>
+
+<div><p class="cap">Prices tab</p><div class="ph">
+<div class="top">Data sources</div>
+<div class="tabs"><span>Cards</span><span class="on">Prices</span><span>Pictures</span><span>Settings</span><span>Log</span></div>
+<h3>Prices</h3>
+<div class="card">17 cards priced · Dec 15, 11:31 AM<br>
+<span class="muted"><span class="n">3</span>TCGCSV 12 sets · TCGdex · CardTrader: no key, <u>add one</u></span><br>
+<span class="btn">Update prices</span> ⋯
+<div class="fold"><span class="n">3</span>▸ How card prices are calculated <span class="muted">(condition shares and outlier rule move in here)</span></div></div>
+<h3>Nightly price update</h3>
+<div class="card">✓ Every night at 4:00 AM <span class="btn2">Save</span></div>
+<h3>Price history</h3>
+<div class="card">52 rows · 16 kB · from Dec 15<br><span class="muted">Daily 30 days, weekly 12 months, monthly: keep all</span><br><span class="btn2">Save</span> ⋯
+<div class="muted" style="margin-top:4px"><span class="n">3</span>Clear price history moves under ⋯</div></div>
+<h3>API keys</h3>
+<div class="card">
+<div class="key">CardTrader<br><span class="muted">Near Mint prices, any language</span><br><span class="btn2">Paste your key</span> <span class="btn2">Save</span></div>
+<div class="key dim"><span class="n">4</span>PokemonPriceTracker<span class="soon">Coming soon</span><br><span class="muted">eBay sold and graded prices</span></div>
+<div class="key dim"><span class="n">4</span>PriceCharting<span class="soon">Coming soon</span><br><span class="muted">Not tested yet. A saved key was removed.</span></div>
+<div class="muted"><span class="n">4</span>eBay sold prices row removed</div>
+<div class="fold">▸ About</div></div>
+<div class="muted" style="margin:0 16px 14px"><span class="n">2</span>"Price and picture sites" box is gone from here</div>
+</div></div>
+
+<div><p class="cap">Pictures tab</p><div class="ph">
+<div class="top">Data sources</div>
+<div class="tabs"><span>Cards</span><span>Prices</span><span class="on">Pictures</span><span>Settings</span><span>Log</span></div>
+<h3>Pictures</h3>
+<div class="card">17 of 17 cards (100%) ›
+<div class="sw"><span><span class="n">2</span>Limitless TCG<br><span class="muted">Japanese pictures TCGdex doesn't have</span></span><span class="tog"></span></div>
+<div class="fold">▸ About</div></div>
+<h3>Scanning</h3>
+<div class="card">Off · On<br><span class="muted">Scanning is off on this server.</span><br><span class="btn">Turn on Enhanced Search</span><div class="fold">▸ About</div></div>
+<p class="cap" style="color:#e8ecef;margin:16px 16px 4px">Log tab</p>
+<div class="card"><span class="n">7</span>Dec 15 04:00 · Data fix 4: set names for SV2a ✓<br>Dec 15 04:00 · Data fix 5: kept your art fix on sv09-117<br><span class="muted">…the rest of the log as today</span></div>
+<div class="muted" style="margin:0 16px 14px"><span class="n">5</span>Browser tab reads "Data sources · dexSTASH" (today it shows code)</div>
+</div></div>
+</div>
+
+<ol>
+<li><b>Tabs fit a phone.</b> Today Settings is cut off and Activity log is off screen. Shorter names: Cards, Prices, Pictures, Settings, Log.</li>
+<li><b>Each switch sits by what it feeds.</b> The "Price and picture sites" box on Prices goes: Chinese sets to Card sets, Bulbapedia to Pokémon data, Limitless to Pictures. Same switches, same off-by-default.</li>
+<li><b>A shorter Prices tab</b> (about 2,500 px tall today). One line per source; the condition paragraph moves into "How card prices are calculated"; Clear price history moves under ⋯.</li>
+<li><b>API keys (the original #110):</b> eBay row gone, PokemonPriceTracker and PriceCharting "Coming soon", a saved PriceCharting key removed and no more PriceCharting requests.</li>
+<li><b>Page bug:</b> the browser tab title shows a script tag and the page loads its script 5 times.</li>
+<li><b>Spec and help text</b> match the page again (spec says the site switches are on Pictures; they're on Prices).</li>
+<li><b>Data fixes ship with releases (#36):</b> a release can carry numbered fixes, run once after the backup, never over your own edits, listed on Cards and in the Log.</li>
+</ol>
+</body></html>
