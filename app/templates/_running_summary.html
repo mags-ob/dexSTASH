@@ -1,0 +1,19 @@
+{# #110: the short Running now card on the Data sources list: only the job running now (and how many wait), or
+   else the newest failure. Hidden when there's nothing to say; the whole list is on its own page. #}
+{% set busy = running | selectattr("running") | rejectattr("waiting") | list %}
+{% set waiting = running | selectattr("waiting") | list %}
+{% set failed = running | rejectattr("running") | rejectattr("waiting") | selectattr("error") | list %}
+{% if busy or waiting or failed %}
+<a id="running" class="panel ds-now" href="/account/data/running"
+   {% if busy or waiting %}hx-get="/account/data/running?summary=1" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <b>Running now</b>
+  {% if busy %}{% set job = busy[0] %}
+  <span><span class="spin" aria-hidden="true"></span> {{ job.describe() }}</span>
+  {% if job.total %}<div class="bar"><span style="width:{{ (100 * job.done / job.total) | round | int }}%"></span></div>{% endif %}
+  {% elif waiting %}<span class="muted">{{ waiting[0].describe() }}</span>
+  {% elif failed[0].error == restarted %}<span class="muted">{{ icon("warning", 14) }} {{ failed[0].label }}: stopped by a restart.</span>
+  {% else %}<span class="error">{{ icon("warning", 14) }} {{ failed[0].label }} failed.</span>{% endif %}
+  {% set more = waiting | length - (0 if busy else 1) %}
+  {% if more > 0 %}<span class="muted">{{ more }} waiting</span>{% endif %}
+</a>
+{% endif %}

@@ -139,7 +139,7 @@ def test_data_sources_is_a_list_of_areas_each_its_own_page(client):
     assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources and keys"), ("pictures", "Pictures"),
                     ("scanning", "Scanning"), ("settings", "Settings"), ("log", "Activity log")]
     assert 'id="update"' in listing and "Check for updates" in listing
-    assert listing.index('class="ds-list"') > listing.index('id="running"')  # the running bar stays above
+    assert 'id="running"' not in listing  # nothing running: no Running now card
     for area, ids in {"cards": ("sets", "descriptions", "site-chinese", "site-bulbapedia"),
                       "prices": ("prices", "history", "how-prices"), "keys": ("sources", "cardtrader", "keys"),
                       "pictures": ("pictures", "site-limitless"), "scanning": ("scanner",),
@@ -371,3 +371,53 @@ def test_cardmarket_prices_are_off_for_now(client, monkeypatch):
     finally:
         from app import fx
         fx.save_currency(main.conn, "USD")
+
+
+def test_running_now_is_a_short_card_on_the_list_and_its_own_page(client, monkeypatch):
+    """#110 (15 Dec): the list shows only the job running now and how many wait, linking to Running now's own
+    page; area pages don't show it; a failure shows when nothing runs; nothing to say, no card."""
+    from app import jobs, web
+    _setup_with_set(client)
+    now, later, other = jobs.Job("prices", "Updating prices"), jobs.Job("a", "Saving pictures"), jobs.Job("b", "Other")
+    now.waiting, now.done, now.total = False, 120, 340
+    monkeypatch.setattr(web.background, "current", lambda: [now, later, other])
+    listing = client.get("/account/data").text
+    card = listing[listing.index('id="running"'):listing.index("</a>", listing.index('id="running"'))]
+    assert 'href="/account/data/running"' in listing and "Updating prices 120 of 340" in card and "2 waiting" in card
+    assert "Saving pictures" not in card and listing.index('id="running"') < listing.index('id="update"')
+    assert 'hx-get="/account/data/running?summary=1"' in card
+    for area in ("cards", "prices", "keys", "pictures", "scanning", "settings"):
+        assert 'id="running"' not in client.get(f"/account/data/{area}").text, area
+    page = client.get("/account/data/running").text
+    assert "<title>Running now" in page and "Saving pictures (waiting its turn)" in page and 'href="/account/data"' in page
+    assert "<html" not in client.get("/account/data/running", headers={"HX-Request": "true"}).text
+    assert "2 waiting" in client.get("/account/data/running?summary=1", headers={"HX-Request": "true"}).text
+    broke = jobs.Job("chs", "Loading Chinese sets")
+    broke.waiting, broke.finished, broke.error = False, 1.0, "no answer"
+    monkeypatch.setattr(web.background, "current", lambda: [broke])
+    assert "Loading Chinese sets failed." in client.get("/account/data").text
+    monkeypatch.setattr(web.background, "current", lambda: [])
+    assert 'id="running"' not in client.get("/account/data").text
+
+
+def test_the_prices_page_goes_button_numbers_problems_how_settings_runs(client, monkeypatch):
+    """#110 (15 Dec): Update prices first, then the numbers, anything wrong in one Needs a look callout, How and
+    About, the nightly and history settings, and the run details last."""
+    _setup_with_set(client)
+    page = client.get("/account/data/prices").text
+    order = ["Update prices</button>", "cards priced", 'id="how-prices"', "<b>Nightly price update</b>",
+             "<b>Price history</b>"]
+    places = [page.index(t) for t in order]
+    assert places == sorted(places)
+    assert "Needs a look" not in page  # nothing wrong
+    from app.routes import data_sources
+    real = data_sources._data_context
+
+    def with_error(*a, **k):
+        context = real(*a, **k)
+        context["nightly"] = {**context["nightly"], "error": "TCGCSV gave no answer."}
+        return context
+    monkeypatch.setattr(data_sources, "_data_context", with_error)
+    page = client.get("/account/data/prices").text
+    assert page.index("cards priced") < page.index("Needs a look") < page.index('id="how-prices"')
+    assert "The last nightly update failed: TCGCSV gave no answer." in page

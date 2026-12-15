@@ -89,7 +89,7 @@ def _tcgdex_forgets_refused_fields():
     yield
 
 
-DATA_AREAS = ("cards", "prices", "keys", "pictures", "scanning", "settings")
+DATA_AREAS = ("cards", "prices", "keys", "pictures", "scanning", "settings", "running")  # running: its own page
 
 
 def data_pages(client) -> str:

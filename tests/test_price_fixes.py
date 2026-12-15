@@ -94,7 +94,7 @@ def test_data_sources_shows_the_latest_run_only(client):
     _runs(["ok", "ok", "ok"])
     block = _runs_block(data_pages(client))
     assert block.count('class="ds-run"') == 1 and "3 sets read" in block and "2 sets read" not in block
-    assert "Last price update: all fine" in block and block.startswith('class="ds-runs" style="margin-top:10px">')  # closed
+    assert "Last price update: all fine" in block and block.startswith('class="ds-runs" id="runs">')  # closed
     assert '<a href="/account/data/price-updates">Older price updates (2) &rsaquo;</a>' in block
 
 
@@ -108,7 +108,7 @@ def test_a_failed_latest_run_still_opens_with_its_problems(client):
     _setup_with_set(client)
     _runs(["ok", "partial"])
     page = data_pages(client)
-    assert '<details class="ds-runs" style="margin-top:10px" open>' in page
+    assert '<details class="ds-runs" id="runs" open>' in page
     assert "some problems" in _runs_block(page) and "CardTrader answered 503" in _runs_block(page)
 
 

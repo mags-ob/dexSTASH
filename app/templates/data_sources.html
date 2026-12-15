@@ -19,7 +19,8 @@
 {% block content %}
 {% if message %}<p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>{% endif %}
 
-{% include "_running.html" %}
+{# Running now: a short card on the list only, the whole of it on its own page. #}
+{% if not area %}{% include "_running_summary.html" %}{% elif area == "running" %}{% include "_running.html" %}{% endif %}
 
 {% if not area %}
 <div class="panel ds" id="update">
@@ -119,11 +120,34 @@
 {% endif %}
 
 {% if area == "prices" %}
+{# #110 (15 Dec): Update prices first, then the numbers with anything wrong in one callout, then how prices
+   work, then the nightly and history settings, and the full run details last. #}
+<div class="ds-prices">
 <h2 id="prices">Prices</h2>
 <div class="panel ds">
+  <div class="ds-acts" style="margin-top:0">
+    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form>
+    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
+      <form method="post" action="/account/data/catalog/rebuild" data-confirm="Download the card data and prices from TCGCSV, TCGdex and CardTrader again? Your cards, prices you typed and history stay."><button class="quiet"{% if prices_running %} disabled{% endif %}>Rebuild downloaded data</button></form>
+    </details>
+  </div>
+</div>
+<div class="panel ds">
   <p class="ds-line">{{ priced }} cards priced{% if prices_updated %} &middot; updated {{ prices_updated | when }}{% endif %}.</p>
+  {% if price_runs %}<p class="muted ds-sub">Last run: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}.</p>{% endif %}
+  {% if coverage %}{# 0.20.1: how the printings you have and chase are priced, each count a list #}
+  <p class="ds-coverage" style="margin:10px 0 0">Your {{ coverage.total }} printing{{ "" if coverage.total == 1 else "s" }}:
+    {% set shown = coverage.parts | selectattr(2) | list %}{% for key, label, n in shown %}{% if key in ("no_price", "stale") %}<a href="/review?show={{ key }}">{{ n }} {{ label }}</a>{% else %}{{ n }} {{ label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
+</div>
+{% set run_problem = price_runs and price_runs[0].status in ("partial", "failed") %}
+{% if no_source or typed_guessed or run_problem or nightly.error %}
+<div class="ds-callout" role="note">
+  <b>{{ icon("warning", 14) }} Needs a look</b>
+  {% if nightly.error %}<p class="error">The last nightly update failed: {{ nightly.error }} It tries again the next night.</p>{% endif %}
+  {% if run_problem %}<p><a href="#runs">The last price update {{ "stopped" if price_runs[0].status == "failed" else "had some problems" }}</a></p>{% endif %}
   {% if no_source %}
-  <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ no_source | length }} of your set{{ "s" if no_source | length != 1 }} with no price source</summary>
+  <details class="ds-sub"><summary>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source</summary>
     <p class="muted" style="margin:6px 0">Neither TCGplayer nor CardTrader lists {{ "it" if no_source | length == 1 else "these" }}, so {{ "its" if no_source | length == 1 else "their" }} cards get no downloaded price. Search a site, or type a price on the card.</p>
     {% for u in no_source %}
     <div class="ns-row" style="margin-top:6px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span>
@@ -131,30 +155,40 @@
     {% endfor %}
   </details>
   {% endif %}
-  <div class="ds-acts">
-    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form>
-    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
-      <form method="post" action="/account/data/catalog/rebuild" data-confirm="Download the card data and prices from TCGCSV, TCGdex and CardTrader again? Your cards, prices you typed and history stay."><button class="quiet"{% if prices_running %} disabled{% endif %}>Rebuild downloaded data</button></form>
-    </details>
-  </div>
-  {% if coverage %}{# 0.20.1: how the printings you have and chase are priced, each count a list #}
-  <p class="ds-coverage" style="margin:10px 0 0">Your {{ coverage.total }} printing{{ "" if coverage.total == 1 else "s" }}:
-    {% set shown = coverage.parts | selectattr(2) | list %}{% for key, label, n in shown %}{% if key in ("no_price", "stale") %}<a href="/review?show={{ key }}">{{ n }} {{ label }}</a>{% else %}{{ n }} {{ label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-  {% endif %}
-  {% if price_runs or short_run %}
-  <details class="ds-runs" style="margin-top:10px"{% if price_runs and price_runs[0].status != "ok" %} open{% endif %}>
-    <summary>Last price update{% if price_runs %}: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}{% endif %}</summary>
-    {% for r in price_runs %}{% include "_price_run.html" %}{% endfor %}
-    {% if older_runs %}<p style="font-size:13px;margin:4px 0 8px"><a href="/account/data/price-updates">Older price updates ({{ older_runs }}) &rsaquo;</a></p>{% endif %}
-    {% if short_run %}<p class="muted" style="font-size:13px">Last update for cards just added: {{ short_run.ran_at | when }}, {{ short_run.sets }} set{{ "" if short_run.sets == 1 else "s" }}, {{ run_words[short_run.status] }}{% if short_run.errors %} ({{ short_run.first_errors | join("; ") }}){% endif %}.</p>{% endif %}
+  {% if typed_guessed %}
+  <details class="ds-guessed">
+    <summary>{{ typed_guessed | length }} typed price{{ "" if typed_guessed | length == 1 else "s" }} to check</summary>
+    <p class="muted" style="font-size:13px;margin:0 0 6px">A typed price is now for one printing. These cards had a price typed before, and you had several printings or none, so it went on the one shown. Open a card's Modify price to move it.</p>
+    <ul style="margin:0;padding-left:18px">{% for c in typed_guessed %}
+      <li><a href="/cards/{{ c.id | urlencode }}?open=mod-price">{{ c.name }} <span class="cno">#{{ c.number }}</span></a> <span class="muted">{{ c.set_name }} · {{ (c.variants or "").split(",") | map("replace", "_", " ") | join(", ") }}</span></li>{% endfor %}
+    </ul>
   </details>
   {% endif %}
-  <form method="post" action="/account/data/nightly" class="ds-nightly">
+</div>
+{% endif %}
+<div class="panel ds">
+  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
+  <details class="ds-about" id="how-prices" style="margin-top:0"><summary>How card prices are calculated</summary>
+    <ul class="muted ds-how">
+      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
+      <li><b>CardTrader.</b> Listings far from the rest are left out: one over 3 times or under a third of the card's middle listing, compared at Near Mint value. Then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
+      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
+      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
+      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
+      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
+    </ul>
+    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
+  </details>
+  <details class="ds-about"><summary>About</summary>
+    <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+  </details>
+</div>
+<div class="panel ds">
+  <form method="post" action="/account/data/nightly" class="ds-nightly" style="margin-top:0">
     <b>Nightly price update</b>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="on" value="1" {% if nightly.on %}checked{% endif %}> Update prices by itself every night</label>
     <label style="display:flex;gap:8px;align-items:center">At <input type="time" name="at" value="{{ nightly.time }}" style="width:170px" required> <span class="muted" style="font-size:13px">{{ zone }} time</span></label>
     <p class="muted" style="font-size:13px;margin:0">{% if nightly.last %}Last run {{ nightly.last }}{% else %}It hasn't run yet.{% endif %}</p>
-    {% if nightly.error %}<p class="error" style="margin:0">The last nightly update failed: {{ nightly.error }} It tries again the next night.</p>{% endif %}
     <div><button class="quiet">Save</button></div>
   </form>
   <form method="post" action="/account/data/history" class="ds-nightly" id="history"
@@ -174,30 +208,17 @@
       <div><button class="quiet">Clear price history</button> <span class="muted" style="font-size:13px">Deletes all of it. Today's prices stay.</span></div>
     </form>
   </details>
-  {% if typed_guessed %}
-  <div class="ds-guessed" style="margin-top:12px">
-    <p style="margin:0 0 6px"><b>Typed prices to check</b></p>
-    <p class="muted" style="font-size:13px;margin:0 0 6px">A typed price is now for one printing. These cards had a price typed before, and you had several printings or none, so it went on the one shown. Open a card's Modify price to move it.</p>
-    <ul style="margin:0;padding-left:18px">{% for c in typed_guessed %}
-      <li><a href="/cards/{{ c.id | urlencode }}?open=mod-price">{{ c.name }} <span class="cno">#{{ c.number }}</span></a> <span class="muted">{{ c.set_name }} · {{ (c.variants or "").split(",") | map("replace", "_", " ") | join(", ") }}</span></li>{% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
-  <details class="ds-about" id="how-prices"><summary>How card prices are calculated</summary>
-    <ul class="muted ds-how">
-      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
-      <li><b>CardTrader.</b> Listings far from the rest are left out: one over 3 times or under a third of the card's middle listing, compared at Near Mint value. Then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
-      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
-      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
-      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
-      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
-    </ul>
-    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
+</div>
+{% if price_runs or short_run %}
+<div class="panel ds">
+  <details class="ds-runs" id="runs"{% if price_runs and price_runs[0].status != "ok" %} open{% endif %}>
+    <summary>Last price update{% if price_runs %}: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}{% endif %}</summary>
+    {% for r in price_runs %}{% include "_price_run.html" %}{% endfor %}
+    {% if older_runs %}<p style="font-size:13px;margin:4px 0 8px"><a href="/account/data/price-updates">Older price updates ({{ older_runs }}) &rsaquo;</a></p>{% endif %}
+    {% if short_run %}<p class="muted" style="font-size:13px">Last update for cards just added: {{ short_run.ran_at | when }}, {{ short_run.sets }} set{{ "" if short_run.sets == 1 else "s" }}, {{ run_words[short_run.status] }}{% if short_run.errors %} ({{ short_run.first_errors | join("; ") }}){% endif %}.</p>{% endif %}
   </details>
-  <details class="ds-about"><summary>About</summary>
-    <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
-  </details>
+</div>
+{% endif %}
 </div>
 {% endif %}
 

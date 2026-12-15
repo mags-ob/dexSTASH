@@ -163,7 +163,7 @@ def test_data_sources_lists_your_sets_with_no_price_source(client, monkeypatch):
     main.conn.execute("DELETE FROM tcgcsv_sets")
     main.conn.commit()
     page = data_pages(client)
-    assert "1 of your set with no price source" in page and "cardtrader.com/en/search?q=Test+Set" in page
+    assert "1 of your sets has no price source" in page and "cardtrader.com/en/search?q=Test+Set" in page
     _group(5, "Not It", "NI")
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('tcgcsv_groups_at', '2026-11-04T00:00:00Z')")
     main.conn.commit()

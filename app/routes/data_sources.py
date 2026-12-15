@@ -24,7 +24,7 @@ AREAS = {"cards": "Cards", "prices": "Prices", "keys": "Price sources and keys",
          "scanning": "Scanning", "settings": "Settings"}
 ANCHORS = {
     "cards": ("cards", "sets", "card-catalog", "descriptions", "site-chinese", "site-bulbapedia"),
-    "prices": ("prices", "history", "how-prices", "conditions", "coverage"),
+    "prices": ("prices", "history", "how-prices", "conditions", "coverage", "runs"),
     "keys": ("keys", "tcgcsv", "cardtrader", "key-cardtrader", "key-pricecharting", "key-pokemonpricetracker"),
     "pictures": ("pictures", "picture-count", "site-limitless"),
     "scanning": ("scanning", "scanner", "illustrations", "picture-score"),
@@ -120,7 +120,8 @@ def _data_page(request: Request, user, message: str | None = None, error: bool =
     """The list (area None) or one area's page."""
     return templates.TemplateResponse(request, "data_sources.html",
                                       {**_data_context(request, user, message, error), "key_said": key_said,
-                                       "area": area, "areas": AREAS, "area_of": AREA_OF},
+                                       "area": area, "areas": {**AREAS, "running": "Running now"},
+                                       "area_of": AREA_OF},
                                       status_code=400 if error else 200)
 
 
@@ -158,8 +159,13 @@ def activity_log(request: Request, h: int = 1, only: str = "", user=Depends(owne
 
 
 @router.get("/account/data/running")
-def data_running(request: Request, user=Depends(owner_user)):
-    return templates.TemplateResponse(request, "_running.html", _data_context(request, user))
+def data_running(request: Request, summary: str = "", user=Depends(owner_user)):
+    """Running now: its own page, or (asked by htmx while it refreshes itself) just the box, or the short card
+    the list shows."""
+    if not request.headers.get("HX-Request"):
+        return _data_page(request, user, request.query_params.get("message"), area="running")
+    partial = "_running_summary.html" if summary else "_running.html"
+    return templates.TemplateResponse(request, partial, _data_context(request, user))
 
 
 def _started(started: bool, label: str) -> RedirectResponse:

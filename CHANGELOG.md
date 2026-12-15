@@ -9,7 +9,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ### Changed
 - **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources and keys, Pictures, Scanning, Settings, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
 - **Each site's switch sits next to what it feeds** (#110): Chinese card datasets under Card sets, Bulbapedia under Pokémon data, Limitless under Pictures. A switch saves as soon as you flip it.
-- **A shorter Prices page** (#110): the condition rules are in "How card prices are calculated", and Clear price history is under ⋯.
+- **A shorter Prices page** (#110): Update prices is at the top, then your numbers, then anything that needs a look in one orange box, then how prices work, the nightly settings and the last run. The condition rules are in "How card prices are calculated", and Clear price history is under ⋯.
+- **Running now has its own page** (#110). The Data sources list shows only what's running now and how many jobs wait. Tap it to see the rest. It's hidden when nothing is running, and the area pages no longer show it.
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources and keys, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed

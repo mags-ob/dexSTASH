@@ -20,3 +20,15 @@
 .ds-switch input[role=switch]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .ds-history-more { margin-top:6px; }
 .ds-clear { display:grid; gap:8px; }
+/* the short Running now card on the list; tap for its own page */
+.ds-now { display:grid; gap:4px; margin-bottom:20px; padding-right:40px; color:inherit; text-decoration:none; position:relative; font-size:14px; }
+.ds-now::after { content:"\203A"; position:absolute; right:16px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:20px; }
+.ds-now:hover { background:var(--accent-tint); }
+.ds-now .bar { margin-top:2px; }
+/* problems on an area page, gathered in one place */
+.ds-callout { border:1px solid #c98a2b; background:color-mix(in srgb, #f4a261 14%, var(--surface)); border-radius:var(--radius); padding:12px 14px; margin:12px 0; font-size:14px; }
+.ds-callout > b { color:#9a5b00; display:block; margin-bottom:4px; }
+:root[data-mode=dark] .ds-callout > b { color:#f4a261; }
+.ds-callout details, .ds-callout p { margin:4px 0 0; }
+.ds-prices > .panel { margin-top:12px; }
+.ds-prices > .panel > :first-child { margin-top:0; border-top:0; padding-top:0; }
