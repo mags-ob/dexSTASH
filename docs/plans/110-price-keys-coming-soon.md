@@ -73,7 +73,10 @@ Her calls 15 Dec: this issue builds how installs receive and apply fixes. Making
 - Repo side: a test checks every file in `data-fixes/` against the menu (no network). A pull request template for
   fixes. Only the maintainer merges.
 
+- The GitHub switch starts off on a new install, like other sites (her call 15 Dec). Setup step 3 lists it under
+  Extra sites, unticked, marked "suggested"; if left off, Getting started on Home shows one line under the theme
+  hint until it's on or the card is hidden ([wireframe](110-data-sources-cleanup/setup-hint.png)).
+
 ### Open
 
-- The GitHub switch on a new install: the spec says a new site that isn't needed starts off. Off, or on?
 - The new host goes in docs/deploy.md's firewall list and the README.
