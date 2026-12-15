@@ -17,7 +17,7 @@ The Python packages in `requirements/requirements.txt` (FastAPI, Uvicorn, Jinja,
 
 ## Downloaded while the app runs (never included)
 
-Every request uses the User-Agent `dexSTASH/<version> (+<this repository>)`. The sites marked *switch* are only contacted while they're on under Data sources › Price and picture sites; a new install starts with them off.
+Every request uses the User-Agent `dexSTASH/<version> (+<this repository>)`. The sites marked *switch* are only contacted while their switch is on in Data sources (each beside what it feeds); a new install starts with them off.
 
 | What | From | Terms |
 |---|---|---|
@@ -29,5 +29,5 @@ Every request uses the User-Agent `dexSTASH/<version> (+<this repository>)`. The
 | Japanese card pictures (*switch*) | Limitless TCG | Limitless's terms |
 | Pokémon descriptions (*switch*) | [Bulbapedia](https://bulbapedia.bulbagarden.net) | CC BY-NC-SA 2.5, personal use |
 | Picture matching model (CLIP ViT-B/32 as ONNX) | OpenAI CLIP, via Jina's clip-as-service | MIT |
-| Prices | TCGCSV (TCGplayer's prices) and TCGdex; CardTrader's and PriceCharting's official APIs with the host's own keys | Each source's terms; only for your own collection |
+| Prices | TCGCSV (TCGplayer's prices) and TCGdex; CardTrader's official API with the host's own key (PriceCharting's once it's tested) | Each source's terms; only for your own collection |
 | Exchange rates | [European Central Bank](https://www.ecb.europa.eu) reference rates | Free reuse with the source named |

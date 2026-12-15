@@ -184,6 +184,7 @@ GET /account/data data_sources
 GET /account/data/price-updates older_price_updates
 GET /account/data/log activity_log
 GET /account/data/running data_running
+GET /account/data/{area} data_area
 POST /account/data/descriptions data_descriptions
 POST /account/data/reset-tags data_reset_tags
 POST /account/data/describe data_describe

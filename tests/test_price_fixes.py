@@ -6,6 +6,7 @@ import pytest
 
 from app import cardtrader, keys, main, sync, upgrades
 from test_app import _login, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 # A CardTrader token is a signed JWT: header, payload and an RS256 signature, well over 500 characters.
 LONG_TOKEN = "eyJhbGciOiJSUzI1NiJ9." + "a" * 220 + "." + "b" * 342 + "Xk9Q"
@@ -25,7 +26,7 @@ def test_a_long_cardtrader_token_is_saved_and_read_back(client, key_folder, monk
     r = client.post("/account/data/keys/cardtrader", data={"key": LONG_TOKEN}, follow_redirects=False)
     assert "key_ok=1" in r.headers["location"] and r.headers["location"].endswith("#key-cardtrader")
     assert keys.get("cardtrader") == LONG_TOKEN and cardtrader.token() == LONG_TOKEN
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "CardTrader: no key" not in page and "&bull;&bull;&bull;&bull;Xk9Q" in page and LONG_TOKEN not in page
 
 
@@ -60,9 +61,9 @@ def test_save_says_what_happened_on_the_keys_row(client, key_folder, monkeypatch
     row = _row(client.post("/account/data/keys/cardtrader", data={"key": LONG_TOKEN}).text, "cardtrader")
     assert '<p class="error" role="status"' in row and "Saved. CardTrader refused this token." in row
     # Nothing pasted: red on the row, and nothing stored.
-    row = _row(client.post("/account/data/keys/pricecharting", data={"key": "  "}).text, "pricecharting")
+    row = _row(client.post("/account/data/keys/cardtrader", data={"key": "  "}).text, "cardtrader")
     assert '<p class="error" role="status"' in row and "Not saved: the box was empty." in row
-    assert keys.get("pricecharting") is None
+    assert keys.get("cardtrader") == LONG_TOKEN  # the saved one stays
 
 
 def test_a_long_env_token_moves_at_start_up(key_folder, monkeypatch):
@@ -91,7 +92,7 @@ def _runs_block(page: str) -> str:
 def test_data_sources_shows_the_latest_run_only(client):
     _setup_with_set(client)
     _runs(["ok", "ok", "ok"])
-    block = _runs_block(client.get("/account/data").text)
+    block = _runs_block(data_pages(client))
     assert block.count('class="ds-run"') == 1 and "3 sets read" in block and "2 sets read" not in block
     assert "Last price update: all fine" in block and block.startswith('class="ds-runs" style="margin-top:10px">')  # closed
     assert '<a href="/account/data/price-updates">Older price updates (2) &rsaquo;</a>' in block
@@ -100,13 +101,13 @@ def test_data_sources_shows_the_latest_run_only(client):
 def test_no_older_link_with_one_run(client):
     _setup_with_set(client)
     _runs(["ok"])
-    assert "Older price updates" not in _runs_block(client.get("/account/data").text)
+    assert "Older price updates" not in _runs_block(data_pages(client))
 
 
 def test_a_failed_latest_run_still_opens_with_its_problems(client):
     _setup_with_set(client)
     _runs(["ok", "partial"])
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert '<details class="ds-runs" style="margin-top:10px" open>' in page
     assert "some problems" in _runs_block(page) and "CardTrader answered 503" in _runs_block(page)
 

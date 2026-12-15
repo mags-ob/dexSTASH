@@ -9,6 +9,7 @@ import pytest
 from app import backup, cardtrader, keys, main, pricecharting, prices, sites, tcgcsv, tile_prices, upgrades, web
 from app.names import Names
 from test_app import _entry, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -161,12 +162,12 @@ def test_data_sources_lists_your_sets_with_no_price_source(client, monkeypatch):
     _entry(client, "t1", "1", "normal")
     main.conn.execute("DELETE FROM tcgcsv_sets")
     main.conn.commit()
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "1 of your set with no price source" in page and "cardtrader.com/en/search?q=Test+Set" in page
     _group(5, "Not It", "NI")
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('tcgcsv_groups_at', '2026-11-04T00:00:00Z')")
     main.conn.commit()
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "not matched on TCGplayer" in page and 'action="/account/data/tcgcsv/pick"' in page
 
 
@@ -207,23 +208,24 @@ def key_folder(tmp_path, monkeypatch):
 
 def test_a_key_is_sealed_never_shown_and_not_in_backups(client, key_folder, monkeypatch):
     _setup_with_set(client)
-    keys.save("pricecharting", "test-token-not-a-real-one")
+    keys.save("cardtrader", "test-token-not-a-real-one")
     raw = (key_folder / keys.FILE_NAME).read_text()
-    assert "test-token-not-a-real-one" not in raw and keys.get("pricecharting") == "test-token-not-a-real-one"
-    info = keys.info("pricecharting")
+    assert "test-token-not-a-real-one" not in raw and keys.get("cardtrader") == "test-token-not-a-real-one"
+    info = keys.info("cardtrader")
     assert info["last4"] == "-one" and "test-token" not in json.dumps(info)
     monkeypatch.setattr(web, "SECRET_KEY", "x" * 64)  # another install's secret key: no key, not garbage
-    assert keys.get("pricecharting") is None and keys.info("pricecharting")["unreadable"]
+    assert keys.get("cardtrader") is None and keys.info("cardtrader")["unreadable"]
     monkeypatch.undo()
     monkeypatch.setattr(keys, "folder", key_folder)
     made = backup.make(main.conn, key_folder / "backups")
     assert b"test-token" not in made.read_bytes() and b"sealed" not in made.read_bytes()
     with pytest.raises(ValueError):
-        keys.save("pricecharting", "   ")  # nothing pasted (spaces a paste brings along are dropped, #64)
-    with pytest.raises(ValueError):
-        keys.save("ebay", "anything")  # coming soon: no key yet
-    keys.remove("pricecharting")
-    assert keys.get("pricecharting") is None
+        keys.save("cardtrader", "   ")  # nothing pasted (spaces a paste brings along are dropped, #64)
+    for soon in ("pokemonpricetracker", "pricecharting", "ebay"):  # #110: coming soon, or gone (eBay): no key
+        with pytest.raises(ValueError):
+            keys.save(soon, "anything")
+    keys.remove("cardtrader")
+    assert keys.get("cardtrader") is None
 
 
 def test_the_cardtrader_token_moves_from_env_and_still_works_before(key_folder, monkeypatch):
@@ -238,11 +240,16 @@ def test_the_cardtrader_token_moves_from_env_and_still_works_before(key_folder, 
 def test_data_sources_keys_save_test_and_remove(client, key_folder, monkeypatch):
     _setup_with_set(client)
     monkeypatch.setattr(cardtrader, "test", lambda: (True, "Works (Misty's shop)."))
-    page = client.get("/account/data").text
-    assert '<h2 id="keys">API keys</h2>' in page and "Coming soon" in page and "eBay sold prices" in page
+    page = data_pages(client)
+    assert '<h2 id="keys">API keys</h2>' in page and "eBay sold prices" not in page  # #110
+    for soon in ("pokemonpricetracker", "pricecharting"):
+        start = page.index(f'id="key-{soon}"')
+        end = page.find('id="key-', start + 10)
+        row = page[start:end if end > 0 else page.index('<details class="ds-about">', start)]
+        assert "Coming soon" in row and "Not available yet" in row and 'name="key"' not in row
     r = client.post("/account/data/keys/cardtrader", data={"key": "test-token-not-a-real-one"}, follow_redirects=False)
     assert "key_ok=1" in r.headers["location"] and "key_message=Saved.%20Works" in r.headers["location"]
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "test-token-not-a-real-one" not in page and "&bull;&bull;&bull;&bull;-one" in page and "Works (Misty" in page
     assert client.post("/account/data/keys/nowhere", data={"key": "x"}).status_code == 404
     client.post("/account/data/keys/cardtrader/remove")
@@ -269,6 +276,8 @@ def test_pricecharting_matches_by_number_set_and_language():
 
 
 def test_pricecharting_prices_kept_cards_and_a_typed_price_wins(client, key_folder, monkeypatch):
+    """The PriceCharting code stays for when it's tested (#110 shows it as coming soon)."""
+    monkeypatch.setitem(keys.SITES, "pricecharting", {**keys.SITES["pricecharting"], "soon": False})
     _setup_with_set(client)
     _entry(client, "t1", "2", "normal")
     keys.save("pricecharting", "test-token-not-a-real-one")
@@ -305,4 +314,33 @@ def test_no_pricecharting_token_no_request(key_folder, monkeypatch):
 def test_env_example_and_docs_send_keys_to_the_app():
     env = (ROOT / ".env.example").read_text()
     assert "CARDTRADER_TOKEN" not in env and "API keys" in env
-    assert "Data sources › Prices › API keys" in (ROOT / "README.md").read_text()
+    assert "Data sources › Price sources and keys" in (ROOT / "README.md").read_text()  # #110: its own page
+
+
+def test_a_pricecharting_key_saved_before_is_never_used_and_goes_at_upgrade(client, key_folder, monkeypatch):
+    """#110: PriceCharting isn't tested yet. A key saved before isn't used, and the upgrade removes it and the
+    current PriceCharting prices, so they don't count in the average. Its price history stays."""
+    _setup_with_set(client)
+    _entry(client, "t1", "2", "normal")
+    with monkeypatch.context() as m:  # saved while it still took a key
+        m.setitem(keys.SITES, "pricecharting", {**keys.SITES["pricecharting"], "soon": False})
+        keys.save("pricecharting", "test-token-not-a-real-one")
+    assert keys.get("pricecharting") is None and pricecharting.token() is None
+    monkeypatch.setattr(sites, "client", lambda **kw: (_ for _ in ()).throw(AssertionError("asked PriceCharting")))
+    assert pricecharting.run(main.conn) == (0, [])
+    main.conn.execute("INSERT INTO price_quotes (card_id, variant, source, price, currency, updated_at, basis) "
+                      "VALUES ('t1-2', '', 'pricecharting', 12.34, 'USD', '2026-12-01', 'api')")
+    main.conn.execute("INSERT INTO price_snapshots (card_id, variant, source, price) VALUES ('t1-2', 'normal', 'pricecharting', 12.34)")
+    main.conn.commit()
+    prices.resolve(main.conn, "t1-2")
+
+    def from_pricecharting():
+        return [f for r in prices.card_prices(main.conn, "t1-2") for f in r["sources"] if f["origin"] == "pricecharting"]
+    assert from_pricecharting()  # it counted before the upgrade
+    task = next(t for t in upgrades.TASKS if t.run is upgrades.no_pricecharting)
+    assert task.number == 15 and task.slow
+    task.run(main.conn)
+    assert "pricecharting" not in json.loads((key_folder / keys.FILE_NAME).read_text())
+    assert not main.conn.execute("SELECT 1 FROM price_quotes WHERE source = 'pricecharting'").fetchone()
+    assert main.conn.execute("SELECT COUNT(*) FROM price_snapshots WHERE source = 'pricecharting'").fetchone()[0] == 1
+    assert not from_pricecharting()

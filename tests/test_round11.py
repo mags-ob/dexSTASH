@@ -1,5 +1,5 @@
 """Round 11: navigation and small fixes, pictures, prices and links (TCGCSV), Home, Find, Data sources and the log."""
-from conftest import template_with_assets, with_assets  # noqa: E402
+from conftest import data_pages, template_with_assets, with_assets# noqa: E402
 
 import re
 
@@ -401,18 +401,18 @@ def test_scan_review_link_route_answers_and_saves(client, monkeypatch):
 def test_data_sources_has_eight_sections_and_every_old_action(client):
     pytest.importorskip("onnxruntime")  # round 13: Enhanced Search needs the photo reader's libraries
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     heads = re.findall(r'<h2 id="\w+">([^<]+)</h2>', page)
-    assert heads == ["Update everything", "Card sets", "Pokémon data", "Prices", "API keys", "Price and picture sites", "Pictures",
-                     "Scanning"]  # round 19: in tabs; Settings and Activity log are tabs of their own; round 28: API keys
-    assert 'id="settings"' in page and 'id="log"' in page
-    assert page.count('<details class="ds-about">') == 9  # Settings explains itself; round 28: API keys
+    assert heads == ["Card sets", "Pokémon data", "Prices", "Price sources", "API keys", "Pictures",
+                     "Scanning"]  # #110: Update everything heads the list; each site's switch sits in its area
+    assert 'id="update"' in page and 'id="settings"' in page and "/account/data/log" in page
+    assert page.count('<details class="ds-about">') == 8  # Settings explains itself; the log is a row on the list
     for action in ("/account/data/check", "/account/data/tcgdex/clear", "/account/data/chs/all", "/account/data/prices",
                    "/account/data/nightly", "/account/data/pictures/on", "/account/data/pokemon-missing",
                    "/account/data/describe", "/account/data/sprites", "/account/data/descriptions",
                    "/account/data/reset-tags", "/account/data/vintage"):
         assert f'action="{action}"' in page, action
     assert "/account/data/no-pictures" in page and "/account/data/log" in page and "Pictures: 0 of 0 cards" in page
-    assert "Not checked yet." in page and "in the last hour." in page
+    assert "Not checked yet." in page and "problems in the last hour" in page
 
 

@@ -3,6 +3,7 @@ import json
 
 from app import main
 from test_app import _entry, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 XML = "<Cube><Cube time='2026-10-28'><Cube currency='USD' rate='1.2500'/><Cube currency='GBP' rate='0.8000'/></Cube></Cube>"
 
@@ -128,27 +129,42 @@ def test_select_remove_takes_copies_out_of_the_stash_and_keeps_the_rest(client):
     assert main.conn.execute("SELECT COUNT(*) FROM binder_copies").fetchone()[0] == 0
 
 
-def test_data_sources_is_in_five_tabs_with_every_section(client):
-    """Item 1: the same sections under Cards, Prices, Pictures & scanning, Settings and Activity log."""
+def test_data_sources_is_a_list_of_areas_each_its_own_page(client):
+    """Item 1, redone in #110: the list shows each area with a status line, and each area is its own page with the
+    same sections the tabs had."""
     import re
     _setup_with_set(client)
-    page = client.get("/account/data").text
-    tabs = re.findall(r'data-ds-tab="(\w+)">([^<]+)</button>', page)
-    assert tabs == [("cards", "Cards"), ("prices", "Prices"), ("pictures", "Pictures &amp; scanning"),
-                    ("settings", "Settings"), ("log", "Activity log")]
-    panes = {k: page[page.index(f'data-ds-pane="{k}"'):] for k, _ in tabs}
-    for k, ids in {"cards": ("update", "sets", "descriptions"), "prices": ("prices", "cardtrader", "history", "sites"),
-                   "pictures": ("pictures", "scanner"), "settings": ("settings", "region", "currency", "vintage", "reset-tags"),
-                   "log": ("log",)}.items():
-        pane = panes[k].split("data-ds-pane=")[1] if k != "log" else panes[k]
+    listing = client.get("/account/data").text
+    rows = re.findall(r'<a href="/account/data/(\w+)[^"]*"><b>([^<]+)</b>', listing)
+    assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources and keys"), ("pictures", "Pictures"),
+                    ("scanning", "Scanning"), ("settings", "Settings"), ("log", "Activity log")]
+    assert 'id="update"' in listing and "Check for updates" in listing
+    assert listing.index('class="ds-list"') > listing.index('id="running"')  # the running bar stays above
+    for area, ids in {"cards": ("sets", "descriptions", "site-chinese", "site-bulbapedia"),
+                      "prices": ("prices", "history", "how-prices"), "keys": ("sources", "cardtrader", "keys"),
+                      "pictures": ("pictures", "site-limitless"), "scanning": ("scanner",),
+                      "settings": ("settings", "region", "currency", "vintage", "reset-tags")}.items():
+        page = client.get(f"/account/data/{area}").text
         for i in ids:
-            assert f'id="{i}"' in pane.split('<div class="ds-pane"')[0], (k, i)
-    assert page.index("ds-tabs") > page.index("<main")  # the running bar stays above the tabs
-    assert 'data-ds-pane="prices" hidden' in page and 'data-ds-pane="cards">' in page
+            assert f'id="{i}"' in page, (area, i)
+        assert 'href="/account/data"' in page  # back to the list
+    assert client.get("/account/data/nowhere").status_code == 404
+    # A button sends you back to its section's page; an old link to a section (#history) is sent there too.
+    r = client.post("/account/data/vintage", data={"years": "20"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/account/data/settings?message=") and r.headers["location"].endswith("#vintage")
+    assert '"history": "prices"' in listing
     from pathlib import Path
     js = (Path(main.__file__).parent / "static" / "js" / "data-sources.js").read_text()
-    assert 'history.replaceState(history.state, "", location.pathname + location.search + "#" + name)' in js
-    assert 'target.closest("[data-ds-pane]")' in js
+    assert "location.replace(`/account/data/${area}${location.search}#${hash}`)" in js
+
+
+def test_the_data_sources_title_is_plain_text(client):
+    """#110: the browser tab's title had the page's script tag in it, and the script loaded on each block."""
+    _setup_with_set(client)
+    page = client.get("/account/data/prices").text
+    assert "<title>Prices · Data sources · " in page and page.count("js/data-sources.js") == 1
+    title = page[page.index("<title>"):page.index("</title>")]
+    assert "<script" not in title
 
 
 def test_download_my_stash_chases_and_a_binder_as_csv(client):

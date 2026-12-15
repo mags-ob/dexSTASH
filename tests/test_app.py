@@ -3,7 +3,7 @@ import json
 import re
 import sqlite3
 import time
-from conftest import template_with_assets, with_assets  # noqa: E402
+from conftest import data_pages, template_with_assets, with_assets# noqa: E402
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1874,7 +1874,7 @@ def _load(client):
 
 def test_load_chinese_set_with_star_printings_and_english_version(client, chs):
     owner = _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Load all Chinese sets" in page and "Nothing is running" in page
     job = _load(client)
     assert job.error is None and job.result == "Loaded 2 Chinese sets."
@@ -1889,7 +1889,7 @@ def test_load_chinese_set_with_star_printings_and_english_version(client, chs):
     page = client.get("/cards/zh-cn:CSV7C-141").text
     assert "English version: Farigiraf ex" not in page and "PriceCharting" in page  # round 11 (P): no English version
     assert "No price" in page and "q=Farigiraf+ex+141+Chinese" in page  # its own number, not the twin's
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Load all Chinese sets" not in page and "Chinese (mainland)</td><td class=\"num\">2 sets" in page
     # Gem Pack cards are numbered like the printed ones.
     gem = main.conn.execute("SELECT * FROM cards WHERE id = 'zh-cn:CBB4C-0601'").fetchone()
@@ -2111,7 +2111,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     (pictures.IMAGES / "en" / "old").mkdir(parents=True)
     (pictures.IMAGES / "en" / "old" / "1.webp").write_bytes(b"kept by an earlier version")
     assert pictures.drop_kept_images() == 1 and not pictures.IMAGES.exists()
-    r = client.get("/account/data")
+    r = client.get("/account/data/scanning")
     assert "Turn on Enhanced Search" in r.text and "fingerprints of every set" in r.text
     client.post("/account/data/pictures/on")
     _all_jobs_done()
@@ -2119,7 +2119,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     assert len(pics) == 3 and not pictures.IMAGES.exists()  # only fingerprints are kept
     rows = pictures.index_for("en").rows
     assert {r["card"] for r in rows} == {"t1-1", "t1-2", "t1-TG01"} and {r["name"] for r in rows} == {"Bulbasaur", "Ivysaur", "Venusaur"}
-    r = client.get("/account/data")
+    r = client.get("/account/data/scanning")
     assert "3 pictures" in r.text and "Rebuild" not in r.text.replace("Rebuild downloaded data", "")  # (round 15c: the catalog's button)
     # Check for updates adds new sets; a set it already has all of isn't fetched again.
     client.post("/account/data/check")
@@ -2145,7 +2145,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     assert results["Nightly new sets for Enhanced Search"] == "New sets are being added to Enhanced Search."
     assert results["Adding new sets to Enhanced Search"] == "Enhanced Search is up to date." and len(pics) == 3
     client.post("/account/data/pictures/off")
-    assert "Turn on Enhanced Search" in client.get("/account/data").text
+    assert "Turn on Enhanced Search" in data_pages(client)
 
 
 def test_picture_search_queue_finds_the_card_and_badges_other_languages(client, monkeypatch, pics):
@@ -2799,7 +2799,7 @@ def test_nightly_price_update(client, monkeypatch):
     _setup_with_set(client)
     s = sync.nightly_settings(main.conn)
     assert (s["on"], s["time"], s["last"]) == (True, "04:00", None)  # on by default
-    assert "Nightly price update" in client.get("/account/data").text
+    assert "Nightly price update" in data_pages(client)
     client.post("/account/data/nightly", data={"on": "1", "at": "5:30"})
     assert sync.nightly_settings(main.conn)["time"] == "05:30"
     assert "Use a time like" in client.post("/account/data/nightly", data={"on": "1", "at": "25:00"}).text

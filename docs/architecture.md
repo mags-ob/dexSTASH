@@ -4,7 +4,7 @@
 
 A request goes from the phone over HTTPS to your reverse proxy, then into the `dexstash` container on port 8000. Scan photos, Enhanced Search and picture lookups run in a second container, `dexstash-scanner`, at low priority, so pages and searches stay quick while a batch is being read. The two share the `data/` folder: the SQLite database (`dexstash.db`) and the downloaded data (`dexstash-catalog.db`), plus backups, photos, saved pictures and models. Backing up `data/` and `.env` backs up everything.
 
-Every request to another site, from either container, goes through `app/sites.py`. It sends one User-Agent, `dexSTASH/<version> (+<repository>)`, and refuses any site that is switched off under Data sources › Price and picture sites, redirects included. TCGdex, TCGCSV, the European Central Bank's rates and PokéAPI are always on. The README's "Where your data comes from" lists every source and its terms.
+Every request to another site, from either container, goes through `app/sites.py`. It sends one User-Agent, `dexSTASH/<version> (+<repository>)`, and refuses any site that is switched off in Data sources (each switch sits beside what its site feeds), redirects included. TCGdex, TCGCSV, the European Central Bank's rates and PokéAPI are always on. The README's "Where your data comes from" lists every source and its terms.
 
 ## Every part
 
@@ -47,7 +47,7 @@ Solid boxes run on your server; dashed boxes are on the internet. Both diagrams 
 | Enhanced Search | `_scan_details`, `data_sources` | `scans.py`: `/scans/item/{id}/picture`; `data_sources.py`: `/account/data/pictures/*` | `pictures.py`, PictureWorker | `picture_scores`, `picture_learned`, `data/models/`, `data/index/` |
 | Card pictures | every card tile | `pictures.py`: `/card-pictures/{name}`, `/pictures/*` | `card_pictures.py`, Checker and LookupWorker | `picture_lookups`, `data/card-pictures/` |
 | Prices and links | `card`, `data_sources` | `cards.py`: `/cards/{id}/link/{site}`; `data_sources.py`: `/account/data/prices`, `/account/data/cardtrader/pick` | `sync.py`, `prices.py`, `tcgcsv.py`, `cardtrader.py`, `extras.py`, `fx.py` | `price_quotes`, `prices`, `tcgcsv_*`, `ct_*`, `card_extras` |
-| Price and picture sites | `data_sources` | `data_sources.py`: `/account/data/sites` | `sites.py` | `app_meta` (`site_*`) |
+| Site switches (each in its area) | `data_sources` | `data_sources.py`: `/account/data/sites` | `sites.py` | `app_meta` (`site_*`) |
 | Chinese sets | `data_sources` | `data_sources.py`: `/account/data/chs/*`; `pictures.py`: `/chs-img/…` | `chinese.py`, Jobs thread | `cards`, `datasets`, `data/card-photos/chs/` |
 | Themes | `account`, `home` | `home.py`: `/account/theme`, `/account/mode`, `/account/pokemon-choices`, `/sprites/*` | `themes.py` | `user_theme`, `pokemon_palette`, `data/sprites/` |
 | Data sources and the log | `data_sources`, `_running`, `activity_log` | `data_sources.py`: `/account/data/*` | `jobs.py`, `activity.py` | `datasets`, `jobs`, `data/logs/` |

@@ -5,6 +5,7 @@ from pathlib import Path
 from app import main, recent, web
 from test_app import _entry, _setup_with_set, client  # noqa: F401
 from test_round8 import ManyAPI
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -115,7 +116,7 @@ def test_scanning_off_hides_the_scan_tab(client, monkeypatch):
 def test_the_scanning_switch_turns_the_reader_on_and_off(client, monkeypatch):
     _setup_with_set(client)
     _switchable(monkeypatch)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert 'action="/account/data/scanning"' in page and "Set in .env" not in page
     r = client.post("/account/data/scanning", data={"on": "1"}, follow_redirects=False)
     assert r.status_code == 303 and "#scanner" in r.headers["location"]
@@ -132,7 +133,7 @@ def test_the_scanning_switch_turns_the_reader_on_and_off(client, monkeypatch):
 def test_dot_env_wins_over_the_switch(client, monkeypatch):
     _setup_with_set(client)
     monkeypatch.setattr(web, "SCANNER_LOCKED", True)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Set in .env" in page and "disabled" in page
     before = web.SCANNER_MODE
     r = client.post("/account/data/scanning", data={"on": "0"}, follow_redirects=False)

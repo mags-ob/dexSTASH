@@ -18,6 +18,29 @@ from ..web import (_Route, _build_describe, _group_in_scanner, _index_pictures, 
 
 router = APIRouter(route_class=_Route)
 
+# #110: Data sources is a list of areas, each its own page. A section's id (the #name after a button is pressed,
+# or in an old link) belongs to one area; ids not listed here are on the list itself.
+AREAS = {"cards": "Cards", "prices": "Prices", "keys": "Price sources and keys", "pictures": "Pictures",
+         "scanning": "Scanning", "settings": "Settings"}
+ANCHORS = {
+    "cards": ("cards", "sets", "card-catalog", "descriptions", "site-chinese", "site-bulbapedia"),
+    "prices": ("prices", "history", "how-prices", "conditions", "coverage"),
+    "keys": ("keys", "tcgcsv", "cardtrader", "key-cardtrader", "key-pricecharting", "key-pokemonpricetracker"),
+    "pictures": ("pictures", "picture-count", "site-limitless"),
+    "scanning": ("scanning", "scanner", "illustrations", "picture-score"),
+    "settings": ("settings", "region", "currency", "ebay", "stale", "names", "vintage", "reset-tags"),
+}
+AREA_OF = {anchor: area for area, anchors in ANCHORS.items() for anchor in anchors}
+
+
+def _back(message: str | None, anchor: str = "") -> RedirectResponse:
+    """Back to the page a section is on, scrolled to it, with what happened shown at the top."""
+    area = AREA_OF.get(anchor)
+    address = f"/account/data/{area}" if area else "/account/data"
+    if message:
+        address += f"?message={quote(message)}"
+    return RedirectResponse(address + (f"#{anchor}" if anchor else ""), status_code=303)
+
 
 RUN_WORDS = {
     "run_words": {"ok": "all fine", "partial": "some problems", "failed": "stopped", None: "done"},
@@ -92,9 +115,12 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
     }
 
 
-def _data_page(request: Request, user, message: str | None = None, error: bool = False, key_said: dict | None = None):
+def _data_page(request: Request, user, message: str | None = None, error: bool = False, key_said: dict | None = None,
+               area: str | None = None):
+    """The list (area None) or one area's page."""
     return templates.TemplateResponse(request, "data_sources.html",
-                                      {**_data_context(request, user, message, error), "key_said": key_said},
+                                      {**_data_context(request, user, message, error), "key_said": key_said,
+                                       "area": area, "areas": AREAS, "area_of": AREA_OF},
                                       status_code=400 if error else 200)
 
 
@@ -109,10 +135,8 @@ def data_no_pictures(request: Request, all: str = "", user=Depends(owner_user)):
 
 @router.get("/account/data")
 def data_sources(request: Request, user=Depends(owner_user)):
-    q = request.query_params
-    key_said = ({"site": q["key_site"], "message": q.get("key_message", ""), "ok": q.get("key_ok") == "1"}
-                if q.get("key_site") in keys.SITES else None)
-    return _data_page(request, user, q.get("message"), key_said=key_said)
+    """The list of areas, each with a status line. An old link to a section (#prices) goes to its area's page."""
+    return _data_page(request, user, request.query_params.get("message"))
 
 
 @router.get("/account/data/price-updates")
@@ -140,7 +164,7 @@ def data_running(request: Request, user=Depends(owner_user)):
 
 def _started(started: bool, label: str) -> RedirectResponse:
     message = f"{label} started. It shows under Running now." if started else f"{label} is already running."
-    return RedirectResponse(f"/account/data?message={quote(message)}", status_code=303)
+    return _back(message)
 
 
 def _typed_guessed() -> list[dict]:
@@ -270,7 +294,7 @@ def check_updates(job_conn, job, nightly: bool = False) -> str:
 def data_check(user=Depends(owner_user)):
     """Check for updates now, from Data sources."""
     if background.running("chs"):
-        return RedirectResponse(f"/account/data?message={quote('Wait for the Chinese sets to finish loading.')}", status_code=303)
+        return _back('Wait for the Chinese sets to finish loading.')
     return _started(background.start("update", "Checking for updates", check_updates), "Checking for updates")
 
 
@@ -288,7 +312,7 @@ def data_catalog(action: str, user=Depends(owner_user)):
                "again": "Loading every set again."}[action]
     if action != "pause" and not started:
         message = "Every set is already here." if action == "resume" else message
-    return RedirectResponse(f"/account/data?message={quote(message)}#sets", status_code=303)
+    return _back(message, "sets")
 
 
 @router.post("/account/data/tcgdex/clear")
@@ -307,7 +331,7 @@ def data_tcgdex_clear(user=Depends(owner_user)):
             conn.execute("DELETE FROM cards WHERE set_id = ?", (set_id,))
             conn.execute("DELETE FROM sets WHERE set_id = ?", (set_id,))
     message = f"Cleared {len(sets)} set{'' if len(sets) == 1 else 's'} nobody has cards from."
-    return RedirectResponse(f"/account/data?message={quote(message)}", status_code=303)
+    return _back(message, "sets")
 
 
 @router.post("/account/data/nightly")
@@ -316,10 +340,10 @@ def data_nightly(on: str = Form(""), at: str = Form(sync.DEFAULT_TIME), user=Dep
     try:
         sync.save_nightly(conn, bool(on), at)
     except ValueError:
-        return RedirectResponse(f"/account/data?message={quote('Use a time like 04:00.')}#prices", status_code=303)
+        return _back('Use a time like 04:00.', "prices")
     s = sync.nightly_settings(conn)
     message = f"Prices update every night at {s['time']}." if s["on"] else "The nightly price update is off."
-    return RedirectResponse(f"/account/data?message={quote(message)}#prices", status_code=303)
+    return _back(message, "prices")
 
 
 @router.post("/account/data/scanning")
@@ -328,10 +352,10 @@ def data_scanning(on: str = Form(""), user=Depends(owner_user)):
     try:
         mode = web.set_scanning(on == "1")
     except ValueError as e:
-        return RedirectResponse(f"/account/data?message={quote(str(e))}#scanner", status_code=303)
+        return _back(str(e), "scanner")
     message = ("Scanning is on: the photo reader starts inside the app." if mode == "inside"
                else "Scanning is off. Photos you take are kept, unread.")
-    return RedirectResponse(f"/account/data?message={quote(message)}#scanner", status_code=303)
+    return _back(message, "scanner")
 
 
 @router.post("/account/data/zone")
@@ -340,9 +364,8 @@ def data_zone(zone: str = Form(...), user=Depends(owner_user)):
     try:
         region.save_zone(conn, zone)
     except ValueError:
-        return RedirectResponse(f"/account/data?message={quote('Pick a time zone from the list.')}#region", status_code=303)
-    return RedirectResponse(f"/account/data?message={quote('Times now show in ' + display.zone().key + '.')}#region",
-                            status_code=303)
+        return _back('Pick a time zone from the list.', "region")
+    return _back('Times now show in ' + display.zone().key + '.', "region")
 
 
 def fetch_rates_soon(fetch: bool = True) -> None:
@@ -368,7 +391,7 @@ def data_ebay(site: str = Form(...), user=Depends(owner_user)):
         prices.set_ebay_site(conn, site)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return RedirectResponse(f"/account/data?message={quote(f'Search eBay sold opens {site}.')}#ebay", status_code=303)
+    return _back(f'Search eBay sold opens {site}.', "ebay")
 
 
 @router.post("/account/data/names")
@@ -378,7 +401,7 @@ def data_names(how: str = Form(...), user=Depends(owner_user)):
         english.set_shown(conn, how)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return RedirectResponse(f"/account/data?message={quote('Saved how Japanese and Chinese names show.')}#names", status_code=303)
+    return _back('Saved how Japanese and Chinese names show.', "names")
 
 
 @router.post("/account/data/stale")
@@ -387,7 +410,7 @@ def data_stale(days: int = Form(...), user=Depends(owner_user)):
     days = max(1, min(int(days), 365))
     conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (prices.STALE_KEY, str(days)))
     conn.commit()
-    return RedirectResponse(f"/account/data?message={quote(f'A price is stale after {days} days.')}#stale", status_code=303)
+    return _back(f'A price is stale after {days} days.', "stale")
 
 
 @router.post("/account/data/currency")
@@ -397,7 +420,7 @@ def data_currency(currency: str = Form(...), user=Depends(owner_user)):
     try:
         fx.save_currency(conn, currency)
     except ValueError as e:
-        return RedirectResponse(f"/account/data?message={quote(str(e))}#currency", status_code=303)
+        return _back(str(e), "currency")
     fetching = fx.shown() != currency and settings.on("EURO_RATE")
     fetch_rates_soon(fetch=fetching)
     if fetching:
@@ -406,7 +429,7 @@ def data_currency(currency: str = Form(...), user=Depends(owner_user)):
         message = "Saved, but prices stay in US dollars: rates come from the European Central Bank, which is off in .env."
     else:
         message = f"Prices now show in {fx.CURRENCIES[currency][0].lower() if currency != 'USD' else 'US dollars'}."
-    return RedirectResponse(f"/account/data?message={quote(message)}#currency", status_code=303)
+    return _back(message, "currency")
 
 
 @router.post("/account/data/history")
@@ -416,33 +439,39 @@ def data_history(daily: int = Form(...), weekly: int = Form(...), monthly: int =
     try:
         new = worth.save_keep(conn, daily, weekly, monthly)
     except ValueError:
-        return RedirectResponse(f"/account/data?message={quote('Pick one of the listed choices.')}#history", status_code=303)
+        return _back('Pick one of the listed choices.', "history")
     message = "Saved. Older price history was turned into averages now." if worth.shorter(old, new) else \
         "Saved. More history is kept from now on."
-    return RedirectResponse(f"/account/data?message={quote(message)}#history", status_code=303)
+    return _back(message, "history")
 
 
 @router.post("/account/data/history/clear")
 def data_history_clear(confirm: str = Form(""), user=Depends(owner_user)):
     """Clear price history (type CLEAR). Today's prices stay."""
     if confirm.strip() != "CLEAR":
-        return RedirectResponse(f"/account/data?message={quote('Type CLEAR to clear the price history.')}#history", status_code=303)
+        return _back('Type CLEAR to clear the price history.', "history")
     n = worth.clear_history(conn)
     log.info("price history cleared by %s: %d rows", user["username"], n)
     message = "Price history cleared. Today's prices stay, and history starts again with the next price update."
-    return RedirectResponse(f"/account/data?message={quote(message)}#history", status_code=303)
+    return _back(message, "history")
 
 
 @router.post("/account/data/sites")
 async def data_sites(request: Request, user=Depends(owner_user)):
-    """Which price and picture sites the app may contact. Turning one off deletes nothing."""
+    """Which sites the app may contact. Each switch sits beside what its site feeds (#110), so a form carries
+    one site (`only`); without it, every site is set from the form. Turning one off deletes nothing."""
     form = await request.form()
+    only = form.get("only")
+    chosen = [only] if only in sites.SITES else list(sites.SITES)
     with db.transaction(conn):
-        for site in sites.SITES:
+        for site in chosen:
             sites.set_on(conn, site, form.get(site) == "1")
+    if only in sites.SITES:
+        state = "on" if sites.on(only) else "off. Nothing was deleted"
+        return _back(f"{sites.label(only)} is {state}.", f"site-{only}")
     off = [sites.label(s) for s in sites.SITES if not sites.on(s)]
     message = ("Saved. Off: " + ", ".join(off) + ". Nothing was deleted.") if off else "Saved. Every site is on."
-    return RedirectResponse(f"/account/data?message={quote(message)}#sites", status_code=303)
+    return _back(message)
 
 
 @router.post("/account/data/vintage")
@@ -450,7 +479,7 @@ def data_vintage(years: int = Form(...), user=Depends(owner_user)):
     """How old a set must be to count as vintage, 20 years by default."""
     smart.save_vintage_years(conn, years)
     message = f"Vintage now means sets from {smart.vintage_year(smart.vintage_years(conn)) - 1} and earlier."
-    return RedirectResponse(f"/account/data?message={quote(message)}#vintage", status_code=303)
+    return _back(message, "vintage")
 
 
 @router.post("/account/data/prices")
@@ -463,7 +492,7 @@ def data_catalog_rebuild(user=Depends(owner_user)):
     """Empty the downloaded card data and prices (the catalog) and fetch them again."""
     if updater.running:
         message = "A price update is running. Rebuild the downloaded data once it's done."
-        return RedirectResponse(f"/account/data?message={quote(message)}#prices", status_code=303)
+        return _back(message, "prices")
     db.rebuild_catalog(conn)
     card_index.forget()
     updater.start()
@@ -496,8 +525,8 @@ def _no_price_source() -> list[dict]:
 def _key_back(site: str, message: str, error: bool = False) -> RedirectResponse:
     """Back to the key's row, with what happened shown on the row itself (red when it failed): the page jumps
     there, so a message at the top of the page would be out of view."""
-    return RedirectResponse(f"/account/data?key_site={site}&key_ok={0 if error else 1}&key_message={quote(message)}"
-                            f"#key-{site}", status_code=303)
+    return RedirectResponse(f"/account/data/keys?key_site={site}&key_ok={0 if error else 1}"
+                            f"&key_message={quote(message)}#key-{site}", status_code=303)
 
 
 @router.post("/account/data/keys/{site}")
@@ -536,20 +565,20 @@ def data_tcgcsv_pick(set_id: str = Form(...), group: str = Form(""), user=Depend
         message = "Saved. Its TCGplayer prices come with the next price update."
     else:
         message = "Pick one of TCGplayer's sets listed."
-    return RedirectResponse(f"/account/data?message={quote(message)}#tcgcsv", status_code=303)
+    return _back(message, "tcgcsv")
 
 
 @router.post("/account/data/cardtrader/pick")
 def data_cardtrader_pick(set_id: str = Form(...), expansion: str = Form(""), user=Depends(owner_user)):
     """The CardTrader expansion for a set that didn't match by code or name ('' = CardTrader hasn't it)."""
     if conn.execute("SELECT 1 FROM sets WHERE set_id = ?", (set_id,)).fetchone() is None:
-        return RedirectResponse("/account/data#cardtrader", status_code=303)
+        return _back(None, "cardtrader")
     expansion_id = int(expansion) if expansion.isdigit() else None
     if expansion_id is not None and not conn.execute("SELECT 1 FROM ct_expansions WHERE id = ?", (expansion_id,)).fetchone():
         expansion_id = None
     cardtrader.pick(conn, set_id, expansion_id)
     message = "Saved. Its CardTrader prices come with the next price update." if expansion_id else "Saved. That set has no CardTrader prices."
-    return RedirectResponse(f"/account/data?message={quote(message)}#cardtrader", status_code=303)
+    return _back(message, "cardtrader")
 
 
 @router.post("/account/data/pokemon-missing")
@@ -582,7 +611,7 @@ def start_pokemon_data(with_descriptions: bool = True) -> bool:
 def data_pictures_score_reset(user=Depends(owner_user)):
     conn.execute("DELETE FROM picture_scores")
     conn.commit()
-    return RedirectResponse("/account/data#picture-score", status_code=303)
+    return _back(None, "picture-score")
 
 
 @router.post("/account/data/pictures/learned/forget")
@@ -590,14 +619,13 @@ def data_pictures_learned_forget(user=Depends(owner_user)):
     """Forget learned photos: the fingerprints go now; the index drops them on its next run."""
     conn.execute("DELETE FROM picture_learned")
     conn.commit()
-    return RedirectResponse("/account/data#picture-score", status_code=303)
+    return _back(None, "picture-score")
 
 
 @router.post("/account/data/pictures/on")
 def data_pictures_on(user=Depends(owner_user)):
     if not pictures.available():
-        return RedirectResponse(f"/account/data?message={quote('Enhanced Search needs onnxruntime, numpy and Pillow.')}",
-                                status_code=303)
+        return _back('Enhanced Search needs onnxruntime, numpy and Pillow.', "scanner")
     return _started(start_enhanced_search(), "Turning on Enhanced Search")
 
 
@@ -618,4 +646,15 @@ def data_pictures_off(user=Depends(owner_user)):
     pictures.set_on(conn, False)
     web.picture_encoder.unload_if_idle(now=float("inf"))
     message = "Enhanced Search is off. The model and fingerprints stay on the server, so turning it on again is quick."
-    return RedirectResponse(f"/account/data?message={quote(message)}", status_code=303)
+    return _back(message, "scanner")
+
+
+@router.get("/account/data/{area}")
+def data_area(area: str, request: Request, user=Depends(owner_user)):
+    """One area of Data sources (#110). Declared last, so the other pages under /account/data/ come first."""
+    if area not in AREAS:
+        raise HTTPException(404)
+    q = request.query_params
+    key_said = ({"site": q["key_site"], "message": q.get("key_message", ""), "ok": q.get("key_ok") == "1"}
+                if area == "keys" and q.get("key_site") in keys.SITES else None)
+    return _data_page(request, user, q.get("message"), key_said=key_said, area=area)

@@ -30,9 +30,10 @@ SITES = {
     "cardtrader": {"label": "CardTrader", "what": "Near Mint prices from CardTrader's marketplace, any language.",
                    "how": "cardtrader.com › Settings › API (free with an account). The token is a full key to that "
                           "account, so keep it private.", "env": "DEXSTASH_CARDTRADER_TOKEN"},
-    "pricecharting": {"label": "PriceCharting", "what": "Ungraded prices from PriceCharting's official API.",
-                      "how": "pricecharting.com › Subscriptions (a paid plan with API access), then your API token."},
-    "ebay": {"label": "eBay sold prices", "what": "Recent sold prices.", "soon": True},
+    # #110: not tested yet, so they take no key. eBay's own sold-price API is closed to new apps, so its row went.
+    "pokemonpricetracker": {"label": "PokemonPriceTracker", "what": "eBay sold and graded prices.", "soon": True},
+    "pricecharting": {"label": "PriceCharting", "what": "Ungraded prices from PriceCharting's official API. "
+                      "Not tested yet.", "soon": True},
 }
 FILE_NAME = "api_keys.json"
 MAX_LENGTH = 4000  # CardTrader's token is a signed JWT, well over 500 characters
@@ -103,7 +104,10 @@ def _write(data: dict) -> None:
 
 
 def get(site: str) -> str | None:
-    """The key for a site: the one entered on Data sources, else (CardTrader) the old .env token."""
+    """The key for a site: the one entered on Data sources, else (CardTrader) the old .env token. A site that's
+    coming soon has none, even if one was saved before (#110), so nothing is sent to it."""
+    if SITES.get(site, {}).get("soon"):
+        return None
     entry = _read().get(site) or {}
     value = unseal(entry["sealed"]) if entry.get("sealed") else None
     if value:
