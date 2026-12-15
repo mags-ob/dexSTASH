@@ -1,0 +1,125 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px;width:1880px}
+h1{color:#222;font-size:20px;margin:0 0 4px}.sub{color:#444;margin:0 0 14px;font-size:13px}
+.grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.col{width:360px}.cap{color:#222;font-weight:700;margin:0 0 2px;font-size:14px}.why{color:#333;font-size:12px;margin:0 0 6px;min-height:32px}
+.ph{background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003;padding-bottom:10px}
+.top{background:#1d3b36;padding:12px 14px;font-size:18px;font-weight:600;display:flex;gap:10px;align-items:center}.back{font-size:13px;font-weight:400;color:#bfe;}
+h3{margin:12px 16px 6px;font-size:14.5px}
+.card{margin:0 12px 8px;background:#1b2023;border:1px solid #2c3337;border-radius:12px;padding:9px 12px}
+.list{margin:0 12px 8px;background:#1b2023;border:1px solid #2c3337;border-radius:12px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-top:1px solid #2c3337;gap:8px}.li:first-child{border-top:0}
+.li b{font-weight:600}.chev{color:#6c777d;font-size:18px}
+.muted{color:#9aa4aa;font-size:12px}.ok{color:#7bd389}.warn{color:#f4a261}.err{color:#ef7b7b}
+.btn{display:inline-block;background:#2a9d8f;color:#04231f;padding:6px 11px;border-radius:9px;margin:6px 6px 0 0;font-weight:600;font-size:13px}
+.btn2{display:inline-block;border:1px solid #3c454a;padding:5px 9px;border-radius:9px;margin:6px 6px 0 0;font-size:13px}
+.inp{display:inline-block;border:1px solid #3c454a;border-radius:9px;padding:5px 9px;color:#7d878c;width:150px;font-size:13px}
+.tog{width:32px;height:19px;border-radius:10px;background:#3a4247;position:relative;flex:none}.tog:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:7px;background:#aab}
+.tog.onn{background:#2a9d8f}.tog.onn:after{left:16px;background:#fff}
+.soon{font-size:10.5px;background:#2c3337;color:#aab;padding:1px 6px;border-radius:8px;margin-left:5px}
+.fold{color:#9aa4aa;font-size:12px;border-top:1px solid #2c3337;padding-top:6px;margin-top:6px}
+.dim{opacity:.55}
+.seg{display:inline-flex;border:1px solid #3c454a;border-radius:9px;overflow:hidden;font-size:13px}.seg span{padding:4px 12px}.seg .on{background:#3a4247}
+.log{font:11.5px/1.45 ui-monospace,Menlo,monospace;color:#cfd6da}
+.notes{color:#222;font-size:13px;width:1840px}.notes li{margin:3px 0}
+</style></head><body>
+<h1>Data sources, layout B: one list, tap in for detail (phone width)</h1>
+<p class="sub">The list is the whole first page. Each row opens its own page with a back arrow. Orange or red on the list means something needs you. Nothing that isn't shown here is removed; it moves to the page named.</p>
+<div class="grid">
+
+<div class="col"><p class="cap">1. Data sources (the list)</p><p class="why">Running now stays on top while a job runs. Each row: name and one status line.</p>
+<div class="ph"><div class="top"><span class="back">‹ Account</span>Data sources</div>
+<div class="card" style="margin-top:10px"><b>Running now</b><br><span class="muted">Updating prices · 120 of 340</span></div>
+<div class="card">Everything checked · 4:00 AM today<br><span class="btn">Check for updates</span></div>
+<div class="list">
+<div class="li"><span><b>Cards</b><br><span class="muted">English, Japanese, Chinese · 2 new sets</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Prices</b><br><span class="muted">17 cards priced · nightly at 4:00 AM</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Price sources and keys</b><br><span class="warn">CardTrader: no key</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Pictures</b><br><span class="muted">17 of 17 cards</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Scanning</b><br><span class="muted">Off</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Data fixes</b><br><span class="muted">3 applied with 1.2.0</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Settings</b><br><span class="muted">US dollar · New York · ebay.com</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Activity log</b><br><span class="err">1 error in the last hour</span></span><span class="chev">›</span></div>
+</div></div></div>
+
+<div class="col"><p class="cap">2. Cards</p><p class="why">Today's Cards tab, plus the Chinese sets and Bulbapedia switches beside what they load.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Cards</div>
+<h3>Card sets</h3>
+<div class="card"><div class="li" style="padding:2px 0;border:0"><span>English</span><span class="ok">Done</span></div><div class="li" style="padding:2px 0;border:0"><span>Japanese</span><span class="ok">Done</span></div>
+<div class="muted">New sets are checked each night.</div><span class="btn2">⋯</span>
+<div class="li" style="padding:8px 0 0"><span>Mainland Chinese sets<br><span class="muted">PTCG-CHS-Datasets, personal use</span></span><span class="tog onn"></span></div>
+<div class="fold">▸ About</div></div>
+<h3>Pokémon data</h3>
+<div class="card">Pokédex ✓ · descriptions 1025/1025 · sprites 1025/1025<br><span class="btn">Download missing</span><span class="btn2">⋯</span>
+<div class="li" style="padding:8px 0 0"><span>Descriptions from Bulbapedia<br><span class="muted">For Describe in Find</span></span><span class="tog onn"></span></div>
+<div class="fold">▸ About</div></div></div></div>
+
+<div class="col"><p class="cap">3. Prices</p><p class="why">Update, nightly run and history. Clear history and the condition rules fold away.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Prices</div>
+<div class="card" style="margin-top:10px">17 cards priced · Dec 15, 11:31 AM<br><span class="muted">Your 17 printings: 17 TCGplayer</span><br><span class="btn">Update prices</span><span class="btn2">⋯</span>
+<div class="fold">▸ 1 of your sets has no price source</div>
+<div class="fold">▸ How card prices are calculated <span class="muted">(conditions, outliers)</span></div></div>
+<h3>Nightly price update</h3>
+<div class="card"><div class="li" style="padding:0;border:0"><span>Every night at 4:00 AM</span><span class="tog onn"></span></div><span class="btn2">Save</span></div>
+<h3>Price history</h3>
+<div class="card">52 rows · 16 kB · from Dec 15<br><span class="muted">Daily for 30 days, weekly for 12 months, then monthly, kept forever</span><br><span class="btn2">Change</span><span class="btn2">⋯ Clear history</span>
+<div class="fold">▸ About</div></div></div></div>
+
+<div class="col"><p class="cap">4. Price sources and keys</p><p class="why">Every price source in one place: what it gives, its last run, and any key. The original #110 rows.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Price sources and keys</div>
+<div class="list" style="margin-top:10px">
+<div class="li"><span><b>TCGCSV</b> <span class="muted">always on</span><br><span class="muted">TCGplayer prices · 12 sets matched</span></span><span class="ok">✓</span></div>
+<div class="li"><span><b>TCGdex</b> <span class="muted">always on</span><br><span class="muted">Prices TCGCSV doesn't have</span></span><span class="ok">✓</span></div>
+<div class="li"><span><b>Sets not matched</b><br><span class="muted">2 sets · pick the match</span></span><span class="chev">›</span></div>
+</div>
+<h3>Need your key</h3>
+<div class="card"><b>CardTrader</b> <span class="warn">no key</span><br><span class="muted">Near Mint prices from CardTrader, any language. Free with an account: cardtrader.com › Settings › API.</span><br><span class="inp">Paste your key</span> <span class="btn2">Save</span></div>
+<div class="card dim"><b>PokemonPriceTracker</b><span class="soon">Coming soon</span><br><span class="muted">eBay sold and graded prices</span></div>
+<div class="card dim"><b>PriceCharting</b><span class="soon">Coming soon</span><br><span class="muted">Not tested yet. A key saved earlier was removed.</span></div>
+<div class="card" style="background:none;border:0;padding-top:0"><span class="muted">No eBay sold prices row. "Search eBay sold" on card pages stays.</span></div>
+</div></div>
+
+<div class="col"><p class="cap">5. Pictures</p><p class="why">Picture count, plus the Limitless switch.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Pictures</div>
+<div class="card" style="margin-top:10px">17 of 17 cards have a picture (100%) ›
+<div class="li" style="padding:8px 0 0"><span>Limitless TCG<br><span class="muted">Japanese pictures TCGdex doesn't have</span></span><span class="tog"></span></div>
+<div class="fold">▸ About</div></div></div>
+<p class="cap" style="margin-top:14px">6. Scanning</p><p class="why">Today's Scanning section, unchanged.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Scanning</div>
+<div class="card" style="margin-top:10px"><span class="seg"><span class="on">Off</span><span>On</span></span><br><span class="muted">Scanning is off on this server. Photos aren't read and the Scan tab is hidden.</span><br><span class="btn">Turn on Enhanced Search</span><div class="fold">▸ About</div></div></div></div>
+
+<div class="col"><p class="cap">7. Data fixes (#36)</p><p class="why">Fixes a release carried, run once after the backup. Your own edits are never overwritten.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Data fixes</div>
+<div class="card" style="margin-top:10px">3 applied with 1.2.0 · Dec 15, 4:02 AM<br><span class="muted">Run once after the backup. Anything you typed or picked by hand was left as it was.</span></div>
+<div class="list">
+<div class="li"><span>Fixed English names for 4 Japanese sets<br><span class="muted">12 cards</span></span><span class="ok">✓</span></div>
+<div class="li"><span>Split a wrong art match<br><span class="muted">1 kept as you fixed it</span></span><span class="ok">✓</span></div>
+<div class="li"><span>Fixed a set's TCGplayer match<br><span class="muted">Prices update tonight</span></span><span class="ok">✓</span></div>
+</div><div class="card" style="background:none;border:0;padding-top:0"><span class="muted">Examples only; the first real fixes come with a later release.</span></div></div></div>
+
+<div class="col"><p class="cap">8. Settings</p><p class="why">Today's Settings tab, unchanged, each with its own Save.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Settings</div>
+<div class="list" style="margin-top:10px">
+<div class="li"><span>Time zone<br><span class="muted">America/New_York</span></span></div>
+<div class="li"><span>Currency<br><span class="muted">US dollar (USD)</span></span></div>
+<div class="li"><span>eBay site for links<br><span class="muted">ebay.com</span></span></div>
+<div class="li"><span>A price is stale after<br><span class="muted">14 days</span></span></div>
+<div class="li"><span>Names on Japanese and Chinese cards<br><span class="muted">English and original</span></span></div>
+<div class="li"><span>Vintage means sets older than<br><span class="muted">20 years</span></span></div>
+<div class="li"><span>Tags you removed<br><span class="muted">Reset tags</span></span></div>
+</div></div></div>
+
+<div class="col"><p class="cap">9. Activity log</p><p class="why">Today's log, with data fixes listed when they run.</p>
+<div class="ph"><div class="top"><span class="back">‹</span>Activity log</div>
+<div class="card log" style="margin-top:10px">04:00 Nightly update started<br>04:02 Data fix 1: English set names ✓<br>04:02 Data fix 2: kept your art fix<br>04:03 Prices: 17 cards<br><span class="err">06:12 TCGdex: set sv10 not sent (404)</span><br><span class="muted">…</span></div>
+<span class="btn2" style="margin-left:12px">Copy last hour</span></div></div>
+
+</div>
+<ol class="notes">
+<li>The list replaces the five tabs. Back from an area's page returns to the list, and Account › Data sources opens the list.</li>
+<li>Status lines on the list come from what each page shows today. A row turns orange when you need to act (a missing or refused key, sets not matched) and red when something failed.</li>
+<li>Each switch moves beside what it feeds. Switches, their defaults and what they do don't change.</li>
+<li>Price sources and keys is the original #110: the eBay sold row is gone, PokemonPriceTracker and PriceCharting are "Coming soon", and a saved PriceCharting key is removed.</li>
+<li>Also fixed: the browser tab title showing code, and the page loading its script 5 times.</li>
+</ol>
+</body></html>

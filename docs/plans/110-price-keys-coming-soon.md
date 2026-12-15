@@ -31,7 +31,7 @@ Not planned yet. This file holds the context a plan will need. Nothing here is d
 
 ## Added 15 Dec 2026: the whole Data sources page, and #36
 
-Proposed, waiting for a go. Wireframe: [proposed.png](110-data-sources-cleanup/proposed.png).
+Layout B chosen 15 Dec from [four options](110-data-sources-cleanup/options.png); [wireframe](110-data-sources-cleanup/layout-b.png). Waiting for a go.
 
 - Tabs: at 390 px wide, Settings is cut off and Activity log is off screen. Shorter labels fit.
 - The "Price and picture sites" box is on the Prices tab, but the spec puts the switches on Pictures & scanning,
