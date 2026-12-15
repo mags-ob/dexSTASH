@@ -120,7 +120,7 @@ def _data_page(request: Request, user, message: str | None = None, error: bool =
     """The list (area None) or one area's page."""
     return templates.TemplateResponse(request, "data_sources.html",
                                       {**_data_context(request, user, message, error), "key_said": key_said,
-                                       "area": area, "areas": {**AREAS, "running": "Running now"},
+                                       "area": area, "areas": {**AREAS, "running": "Jobs"},
                                        "area_of": AREA_OF},
                                       status_code=400 if error else 200)
 
@@ -160,8 +160,8 @@ def activity_log(request: Request, h: int = 1, only: str = "", user=Depends(owne
 
 @router.get("/account/data/running")
 def data_running(request: Request, summary: str = "", user=Depends(owner_user)):
-    """Running now: its own page, or (asked by htmx while it refreshes itself) just the box, or the short card
-    the list shows."""
+    """Jobs: its own page, or (asked by htmx while it refreshes itself) just the box, or the Jobs row the list
+    shows."""
     if not request.headers.get("HX-Request"):
         return _data_page(request, user, request.query_params.get("message"), area="running")
     partial = "_running_summary.html" if summary else "_running.html"
@@ -169,7 +169,7 @@ def data_running(request: Request, summary: str = "", user=Depends(owner_user)):
 
 
 def _started(started: bool, label: str) -> RedirectResponse:
-    message = f"{label} started. It shows under Running now." if started else f"{label} is already running."
+    message = f"{label} started. It shows under Jobs." if started else f"{label} is already running."
     return _back(message)
 
 

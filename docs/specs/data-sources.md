@@ -98,11 +98,10 @@ each site's terms. A new source, or a new use of an old one, starts here.
       show on Japanese and Chinese cards, and how old a set must be to count as vintage.
     - **Activity log**: the row opens the log page: the last hours of both containers' logs, with Copy last hour.
     Wireframe: [layout B](../plans/110-data-sources-cleanup/layout-b.png).
-16. Running now lists the jobs that are running or waiting, and those a restart stopped, on its own page
-    (`/account/data/running`). The list shows a short Running now card above Check for updates: the job running
-    now with its progress and how many wait, or else the newest failure; tapping it opens the page. With nothing
-    to say the card is hidden, and area pages don't show it. Wireframe:
-    [Running now](../plans/110-data-sources-cleanup/running-now.png).
+16. Jobs lists the jobs that are running or waiting, and those a restart stopped, on its own page
+    (`/account/data/running`). Jobs is always the first row of the list, so the list doesn't move: the job
+    running now with its progress and how many wait, or else the newest failure, or "Nothing running". Area pages
+    don't show jobs. The top panel has Update prices beside Check for updates.
 16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
     Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,
     index_sets and index_cards, with each set's own details and each card's printings), one turn at a time at

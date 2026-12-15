@@ -168,7 +168,7 @@ If you build on your server, unpack the new release over the old files (`sudo ta
 
 On start the app backs up the database (`data/backups/…-upgrade.db`) and then makes its numbered database changes in order, each all or nothing. [CHANGELOG.md](../CHANGELOG.md) says what a version changes and whether there's anything to do.
 
-A restart (an update, or `docker compose restart`) stops background jobs: anything that was running or waiting shows "Stopped by a restart" under Account › Data sources › Running now, and you start it again yourself. Scans pick up where they were. A nightly price update missed while the server was off isn't caught up; it runs the next night, or press Update prices.
+A restart (an update, or `docker compose restart`) stops background jobs: anything that was running or waiting shows "Stopped by a restart" under Account › Data sources › Jobs, and you start it again yourself. Scans pick up where they were. A nightly price update missed while the server was off isn't caught up; it runs the next night, or press Update prices.
 
 With an image file (below), updating is loading the new release's file and changing the version in `.env`. Before a big update, press Account › Backups › Back up now and Download photos and keep both somewhere else.
 

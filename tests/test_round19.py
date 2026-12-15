@@ -139,7 +139,7 @@ def test_data_sources_is_a_list_of_areas_each_its_own_page(client):
     assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources and keys"), ("pictures", "Pictures"),
                     ("scanning", "Scanning"), ("settings", "Settings"), ("log", "Activity log")]
     assert 'id="update"' in listing and "Check for updates" in listing
-    assert 'id="running"' not in listing  # nothing running: no Running now card
+    assert "<b>Jobs</b>" in listing  # always there, so the list doesn't move
     for area, ids in {"cards": ("sets", "descriptions", "site-chinese", "site-bulbapedia"),
                       "prices": ("prices", "history", "how-prices"), "keys": ("sources", "cardtrader", "keys"),
                       "pictures": ("pictures", "site-limitless"), "scanning": ("scanner",),
@@ -373,31 +373,41 @@ def test_cardmarket_prices_are_off_for_now(client, monkeypatch):
         fx.save_currency(main.conn, "USD")
 
 
-def test_running_now_is_a_short_card_on_the_list_and_its_own_page(client, monkeypatch):
-    """#110 (15 Dec): the list shows only the job running now and how many wait, linking to Running now's own
-    page; area pages don't show it; a failure shows when nothing runs; nothing to say, no card."""
+def test_jobs_is_always_a_row_on_the_list_and_its_own_page(client, monkeypatch):
+    """#110 (15 Dec): Jobs is always the first row of the list, so the page doesn't move: the job running now and how
+    many wait, or the newest failure, or Nothing running. It opens the Jobs page; area pages don't show jobs."""
     from app import jobs, web
     _setup_with_set(client)
     now, later, other = jobs.Job("prices", "Updating prices"), jobs.Job("a", "Saving pictures"), jobs.Job("b", "Other")
     now.waiting, now.done, now.total = False, 120, 340
     monkeypatch.setattr(web.background, "current", lambda: [now, later, other])
     listing = client.get("/account/data").text
-    card = listing[listing.index('id="running"'):listing.index("</a>", listing.index('id="running"'))]
-    assert 'href="/account/data/running"' in listing and "Updating prices 120 of 340" in card and "2 waiting" in card
-    assert "Saving pictures" not in card and listing.index('id="running"') < listing.index('id="update"')
-    assert 'hx-get="/account/data/running?summary=1"' in card
+    row = listing[listing.index('id="running"'):listing.index("</a>", listing.index('id="running"'))]
+    assert 'href="/account/data/running"' in row and "<b>Jobs</b>" in row
+    assert "Updating prices 120 of 340" in row and "2 waiting" in row and "Saving pictures" not in row
+    assert listing.index('class="ds-list"') < listing.index('id="running"') < listing.index('href="/account/data/cards"')
+    assert 'hx-get="/account/data/running?summary=1"' in row
     for area in ("cards", "prices", "keys", "pictures", "scanning", "settings"):
         assert 'id="running"' not in client.get(f"/account/data/{area}").text, area
     page = client.get("/account/data/running").text
-    assert "<title>Running now" in page and "Saving pictures (waiting its turn)" in page and 'href="/account/data"' in page
+    assert "<title>Jobs" in page and "Saving pictures (waiting its turn)" in page and 'href="/account/data"' in page
     assert "<html" not in client.get("/account/data/running", headers={"HX-Request": "true"}).text
     assert "2 waiting" in client.get("/account/data/running?summary=1", headers={"HX-Request": "true"}).text
     broke = jobs.Job("chs", "Loading Chinese sets")
     broke.waiting, broke.finished, broke.error = False, 1.0, "no answer"
     monkeypatch.setattr(web.background, "current", lambda: [broke])
-    assert "Loading Chinese sets failed." in client.get("/account/data").text
+    assert "Loading Chinese sets failed" in client.get("/account/data").text
     monkeypatch.setattr(web.background, "current", lambda: [])
-    assert 'id="running"' not in client.get("/account/data").text
+    listing = client.get("/account/data").text
+    assert "Nothing running" in listing and "hx-get" not in listing[listing.index('id="running"'):]
+
+
+def test_update_prices_sits_beside_check_for_updates(client):
+    """#110 (15 Dec): the list's top panel has Update prices next to Check for updates."""
+    _setup_with_set(client)
+    panel = client.get("/account/data").text.split('id="update"', 1)[1].split("</div>", 2)
+    top = "".join(panel[:2])
+    assert "Check for updates</button>" in top and 'action="/account/data/prices"' in top and "Update prices</button>" in top
 
 
 def test_the_prices_page_goes_button_numbers_problems_how_settings_runs(client, monkeypatch):

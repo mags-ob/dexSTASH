@@ -1,4 +1,4 @@
-{# The "Running now" box on Data sources: every job (jobs.py), running, then waiting its turn (yours first), then
+{# The Jobs box on Data sources: every job (jobs.py), running, then waiting its turn (yours first), then
    finished in the last few minutes. Refreshes itself while something runs or waits. #}
 {% set busy = running | selectattr("running") | list %}
 <div id="running" class="panel" {% if busy %}hx-get="/account/data/running" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>

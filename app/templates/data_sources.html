@@ -19,21 +19,23 @@
 {% block content %}
 {% if message %}<p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>{% endif %}
 
-{# Running now: a short card on the list only, the whole of it on its own page. #}
-{% if not area %}{% include "_running_summary.html" %}{% elif area == "running" %}{% include "_running.html" %}{% endif %}
+{% if area == "running" %}{% include "_running.html" %}{% endif %}
 
 {% if not area %}
 <div class="panel ds" id="update">
   <p class="ds-line">{% if updates_checked_at %}Last checked {{ updates_checked_at[0] | when }}.{% else %}Not checked yet.{% endif %}</p>
-  <div class="ds-acts"><form method="post" action="/account/data/check" data-heavy="Checking for updates…"><button>Check for updates</button></form></div>
+  <p class="muted ds-sub">{% if prices_updated %}Prices updated {{ prices_updated | when }}.{% else %}Prices not updated yet.{% endif %}</p>
+  <div class="ds-acts"><form method="post" action="/account/data/check" data-heavy="Checking for updates…"><button>Check for updates</button></form>
+    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form></div>
   <details class="ds-about"><summary>About</summary>
-    <p class="muted">Looks for new sets, new cards of the Pokémon you follow, and missing pictures. The nightly update does this too. <a href="{{ guide_url }}#check-for-updates" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+    <p class="muted">Check for updates looks for new sets, new cards of the Pokémon you follow, and missing pictures. Update prices gets today's prices for your cards. The nightly update does both. <a href="{{ guide_url }}#check-for-updates" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
 
 {% set ct = cardtrader %}
 {% set ps = picture_count %}
 <nav class="ds-list" aria-label="Data sources">
+  {% include "_running_summary.html" %}
   <a href="/account/data/cards"><b>Cards</b><span class="muted">{%- set cl = catalog -%}
 {%- if cl.on -%}{{ cl.langs | map(attribute="name") | join(", ") }}{% if chs.sets %}, Chinese (mainland){% endif %}{% if cl.running or cl.paused or cl.done < cl.total %} &middot; {{ "paused" if cl.paused else "loading" }} {{ cl.done }} of {{ cl.total }} sets{% endif %}
 {%- else -%}{% for l in languages_stored %}{{ language_names.get(l.language, l.language) }}{% if not loop.last %}, {% endif %}{% else %}Nothing stored yet{% endfor %}{% if chs.sets %}, Chinese (mainland){% endif %}{% endif -%}</span></a>
