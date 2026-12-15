@@ -8,6 +8,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ### Fixed
 - **A scan batch opens again when it has a card with no price to find**, such as a Taiwanese promo: it showed "Internal error" and kept coming back about every 30 minutes. That card's tile now just shows no price (#162).
+- **An English card is no longer looked up as Chinese** when the scanner reads a few stray Chinese characters, often from the small print at the bottom (#162).
 
 ## 1.1.1
 
