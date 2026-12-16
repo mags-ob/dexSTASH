@@ -29,7 +29,7 @@ Track set completion, find any card in any language, scan cards in batches and w
 | **Pokémon and artists** | A page for each Pokémon and artist, with cards grouped into arts: the same illustration in English, Japanese and Chinese. Follow one, and new cards come in with the nightly update. |
 | **Scan** | Photograph cards in batches with your phone. Off until an admin turns it on. |
 | **Trade** | Scan your cards and theirs, compare totals, and your stash updates when you finish. |
-| **Prices** | TCGplayer, CardTrader and PriceCharting, averaged, with history and top movers. Updated nightly. |
+| **Prices** | TCGplayer and CardTrader, averaged, with history and top movers. Updated nightly. |
 | **Organise** | Binders you can share by link, chases (cards, a Pokémon or an artist), conditions, spending and pack pulls. |
 | **Household** | Several logins sharing one collection, with who added what. |
 | **Your data** | Import and export CSV (including Collectr format). Nightly backups, and a backup before every upgrade. |
@@ -70,7 +70,7 @@ Card data and prices download into your own `data/` folder while the app runs; n
 
 - **Always on:** [TCGdex](https://tcgdex.dev) (sets, cards, pictures) and [PokéAPI](https://pokeapi.co) (Pokémon names, types, sprites).
 - **On by default:** [TCGCSV](https://tcgcsv.com) (TCGplayer prices) and the [European Central Bank](https://www.ecb.europa.eu) (exchange rates).
-- **Optional:** CardTrader and PriceCharting prices (your own API key, added in Data sources › Prices › API keys), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+- **Optional:** CardTrader prices (your own API key, added in Data sources › Price sources and keys), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
 
 [NOTICE.md](NOTICE.md) credits each source and its terms.
 

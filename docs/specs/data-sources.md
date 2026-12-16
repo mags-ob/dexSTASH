@@ -39,20 +39,23 @@ each site's terms. A new source, or a new use of an old one, starts here.
 
 ### Switched sites
 
-7. Three sites have a switch under Data sources › Price and picture sites, and a new install starts with
-   each off:
-   - **Limitless TCG**: Japanese card pictures.
-   - **Chinese card datasets**: mainland Chinese sets and pictures (PTCG-CHS-Datasets) and their English
-     names (PTCG-card-data), from GitHub.
-   - **Bulbapedia**: Pokémon descriptions for Describe, through its API.
+7. Three sites have a switch on Data sources, each beside what it feeds (#110), and a new install starts with
+   each off. Flipping one saves it straight away and changes only that site:
+   - **Limitless TCG** (Pictures): Japanese card pictures.
+   - **Chinese card datasets** (Cards › Card sets): mainland Chinese sets and pictures (PTCG-CHS-Datasets) and
+     their English names (PTCG-card-data), from GitHub.
+   - **Bulbapedia** (Cards › Pokémon data): Pokémon descriptions for Describe, through its API.
 8. A site that's off gets no request at all, redirects included, and its pictures aren't sent to the phone
    either. Turning one off deletes nothing; what was downloaded is used again once it's back on.
 9. The scanner container sees a change of switch within 15 seconds.
 
 ### Sites that need the host's own key
 
-10. **CardTrader** (official API v2) and **PriceCharting** (official API, a paid plan) are contacted only
-   when the host has entered a key under Data sources › Prices › API keys. Without one, nothing is sent.
+10. **CardTrader** (official API v2) is contacted only when the host has entered a key under Data sources ›
+   Price sources and keys. Without one, nothing is sent. **PokemonPriceTracker** and **PriceCharting** show as
+   coming soon and take no key until they're tested (#110); a PriceCharting key saved before is never used and
+   was removed at the upgrade, with PriceCharting's current prices (its price history stays). eBay's own
+   sold-price API isn't open to new apps, so it has no row.
 11. A key is stored in `data/api_keys.json`, encrypted with the app's secret key and signed, outside the
     database, so backups, restores and exports never hold one. Only its last four characters are shown again.
     It is never logged or put in an error message, and the scanner container never reads it.
@@ -72,20 +75,33 @@ each site's terms. A new source, or a new use of an old one, starts here.
 
 ### The Data sources page
 
-15. Account › Data sources is for the admin who set up the install. Its tabs:
-    - **Cards**: Check for updates (new and changed sets on TCGdex and in the Chinese sets, new cards of
-      followed Pokémon, new sprites, missing pictures; the nightly update runs it too, before prices), card sets and languages, Pokémon data (names, sprites,
-      descriptions).
-    - **Prices**: Update prices, the nightly update, rebuilding downloaded data, sets not matched on TCGCSV or CardTrader (with a way to
-      pick the match), sets with no price source, how many printings each source prices, the condition
-      shares and CardTrader's outlier rule, the latest full run (with CardTrader listings left out as outliers or
-      with no condition counted) (older ones on Older price updates, the last 30),
-      price history settings, and API keys.
-    - **Pictures & scanning**: the site switches, picture counts, and the scanner.
+15. Account › Data sources is for the admin who set up the install (#110, layout B). It opens as a list: Check
+    for updates, then one row per area with a one-line status, orange when the host must act (no key or a refused
+    key, sets not matched on TCGplayer, the scanner not running) and red when something failed (the last price
+    update, problems in the last hour). Each row opens its area's own page (`/account/data/<area>`), with a way
+    back to the list. A button on an area's page comes back to that page, at its section; an old link to a
+    section (`/account/data#history`) is sent to the page it's on now.
+    - **Cards**: Card sets (with the Chinese card datasets switch) and Pokémon data (names, sprites,
+      descriptions, with the Bulbapedia switch).
+    - **Prices**, in this order: Update prices (rebuilding downloaded data under ⋯); cards priced, the last run
+      and how the printings are priced; a "Needs a look" callout only when something is wrong (a failed nightly
+      update, a last run that stopped or had problems, sets with no price source, typed prices to check); How
+      card prices are calculated (condition shares and CardTrader's outlier rule) and About; the nightly update
+      and price history settings (Clear price history under ⋯); then the latest full run (with CardTrader
+      listings left out as outliers or with no condition counted), open when it didn't go well, with older
+      ones on Older price updates (the last 30). Wireframe: [Prices order](../plans/110-data-sources-cleanup/prices-order.png).
+    - **Price sources and keys**: TCGCSV and TCGdex, CardTrader, the sets not matched on TCGCSV or CardTrader
+      (with a way to pick the match), then API keys.
+    - **Pictures**: picture counts and the Limitless TCG switch.
+    - **Scanning**: the scanner and Enhanced Search.
     - **Settings**: time zone, currency, the eBay site for links, when a price counts as stale, which names
       show on Japanese and Chinese cards, and how old a set must be to count as vintage.
-    - **Activity log**: the last hours of both containers' logs, with Copy last hour.
-16. Running now lists the jobs that are running or waiting, and those a restart stopped.
+    - **Activity log**: the row opens the log page: the last hours of both containers' logs, with Copy last hour.
+    Wireframe: [layout B](../plans/110-data-sources-cleanup/layout-b.png).
+16. Jobs lists the jobs that are running or waiting, and those a restart stopped, on its own page
+    (`/account/data/running`). Jobs is always the first row of the list, so the list doesn't move: the job
+    running now with its progress and how many wait, or else the newest failure, or "Nothing running". Area pages
+    don't show jobs. The top panel has Update prices beside Check for updates.
 16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
     Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,
     index_sets and index_cards, with each set's own details and each card's printings), one turn at a time at
@@ -126,6 +142,5 @@ each site's terms. A new source, or a new use of an old one, starts here.
 
 ## Open questions
 
-- NOTICE.md's price row still names Cardmarket via TCGdex and leaves out PriceCharting's API; it should list
-  TCGCSV, TCGdex, CardTrader and PriceCharting.
-- eBay sold prices through a third party would be a new key-based source; its terms aren't checked yet.
+- eBay sold prices through a third party (PokemonPriceTracker) would be a new key-based source; its terms are
+  being checked in #111.

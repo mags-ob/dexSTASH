@@ -1,35 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Data sources · {{ app_name }}<script src="{{ asset("js/data-sources.js") }}"></script>
-{% endblock %}
-{% block heading %}Data sources<script src="{{ asset("js/data-sources.js") }}"></script>
-{% endblock %}
-{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/account", "Account") }}<script src="{{ asset("js/data-sources.js") }}"></script>
-{% endblock %}
+{# #110: Data sources is a list of areas, each with a status line; each area is its own page with its sections,
+   each a status line, its buttons and a folded About. Removing or clearing never deletes a card someone has or
+   chases. A site's switch sits beside what the site feeds. #}
+{% block title %}{% if area %}{{ areas[area] }} · {% endif %}Data sources · {{ app_name }}{% endblock %}
+{% block heading %}{{ areas[area] if area else "Data sources" }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{% if area %}{{ back_to("/account/data", "Data sources") }}{% else %}{{ back_to("/account", "Account") }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/data-sources.css") }}">{% endblock %}
+{% macro site_switch(key) %}{# one site's switch, saved as soon as it's flipped (the Save button is for no JavaScript) #}
+{% for k, label, use in sites if k == key %}
+<form method="post" action="/account/data/sites" class="ds-switch" id="site-{{ key }}" data-autosave>
+  <input type="hidden" name="only" value="{{ key }}">
+  <label class="ds-site"><span><b>{{ label }}</b><span class="muted">{{ use }}</span></span>
+    <input type="checkbox" role="switch" name="{{ key }}" value="1"{% if site_on[key] %} checked{% endif %}></label>
+  <button class="quiet" data-save>Save</button>
+</form>
+{% endfor %}
+{% endmacro %}
 {% block content %}
-{# Nine sections under five tabs, each a status line, its buttons and a folded About. Removing or clearing
-   never deletes a card someone has or chases. #}
 {% if message %}<p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>{% endif %}
 
-{% include "_running.html" %}
+{% if area == "running" %}{% include "_running.html" %}{% endif %}
 
-<nav class="seg ds-tabs" role="tablist" aria-label="Data sources">
-  <button type="button" role="tab" id="ds-tab-cards" aria-controls="ds-cards" aria-selected="true" class="on" data-ds-tab="cards">Cards</button>
-  <button type="button" role="tab" id="ds-tab-prices" aria-controls="ds-prices" aria-selected="false" data-ds-tab="prices">Prices</button>
-  <button type="button" role="tab" id="ds-tab-pictures" aria-controls="ds-pictures" aria-selected="false" data-ds-tab="pictures">Pictures &amp; scanning</button>
-  <button type="button" role="tab" id="ds-tab-settings" aria-controls="ds-settings" aria-selected="false" data-ds-tab="settings">Settings</button>
-  <button type="button" role="tab" id="ds-tab-log" aria-controls="ds-log" aria-selected="false" data-ds-tab="log">Activity log</button>
-</nav>
-
-<div class="ds-pane" id="ds-cards" role="tabpanel" aria-labelledby="ds-tab-cards" data-ds-pane="cards">
-<h2 id="update">Update everything</h2>
-<div class="panel ds">
+{% if not area %}
+<div class="panel ds" id="update">
   <p class="ds-line">{% if updates_checked_at %}Last checked {{ updates_checked_at[0] | when }}.{% else %}Not checked yet.{% endif %}</p>
-  <div class="ds-acts"><form method="post" action="/account/data/check" data-heavy="Checking for updates…"><button>Check for updates</button></form></div>
+  <p class="muted ds-sub">{% if prices_updated %}Prices updated {{ prices_updated | when }}.{% else %}Prices not updated yet.{% endif %}</p>
+  <div class="ds-acts"><form method="post" action="/account/data/check" data-heavy="Checking for updates…"><button>Check for updates</button></form>
+    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form></div>
   <details class="ds-about"><summary>About</summary>
-    <p class="muted">Looks for new sets, new cards of the Pokémon you follow, and missing pictures. The nightly update does this too. <a href="{{ guide_url }}#check-for-updates" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+    <p class="muted">Check for updates looks for new sets, new cards of the Pokémon you follow, and missing pictures. Update prices gets today's prices for your cards. The nightly update does both. <a href="{{ guide_url }}#check-for-updates" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
 
+{% set ct = cardtrader %}
+{% set ps = picture_count %}
+<nav class="ds-list" aria-label="Data sources">
+  {% include "_running_summary.html" %}
+  <a href="/account/data/cards"><b>Cards</b><span class="muted">{%- set cl = catalog -%}
+{%- if cl.on -%}{{ cl.langs | map(attribute="name") | join(", ") }}{% if chs.sets %}, Chinese (mainland){% endif %}{% if cl.running or cl.paused or cl.done < cl.total %} &middot; {{ "paused" if cl.paused else "loading" }} {{ cl.done }} of {{ cl.total }} sets{% endif %}
+{%- else -%}{% for l in languages_stored %}{{ language_names.get(l.language, l.language) }}{% if not loop.last %}, {% endif %}{% else %}Nothing stored yet{% endfor %}{% if chs.sets %}, Chinese (mainland){% endif %}{% endif -%}</span></a>
+  <a href="/account/data/prices"><b>Prices</b>
+    {%- if nightly.error or (price_runs and price_runs[0].status == "failed") %}<span class="error">The last price update {{ "failed" if nightly.error else "stopped" }}</span>
+    {%- else %}<span class="muted">{{ priced }} cards priced &middot; {% if nightly.on %}nightly at {{ nightly.time }}{% else %}nightly update off{% endif %}</span>{% endif %}</a>
+  <a href="/account/data/keys"><b>Price sources and keys</b>
+    {%- if ct.refused %}<span class="ds-warn">CardTrader refused your key</span>
+    {%- elif tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}<span class="ds-warn">{{ tcgcsv_unmatched | length }} set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</span>
+    {%- elif not ct.token %}<span class="ds-warn">CardTrader: no key</span>
+    {%- else %}<span class="muted">TCGCSV, TCGdex and CardTrader</span>{% endif %}</a>
+  <a href="/account/data/pictures"><b>Pictures</b><span class="muted">{{ ps.have }} of {{ ps.total }} cards</span></a>
+  <a href="/account/data/scanning"><b>Scanning</b>
+    {%- if scanner.mode == "off" %}<span class="muted">Off</span>
+    {%- elif scanner.external and not scanner.on %}<span class="ds-warn">{{ "Photo reader isn't running" if scanner.mode == "inside" else "Scanner is off" }}</span>
+    {%- else %}<span class="muted">On &middot; Enhanced Search {{ "on" if pictures_on else "off" }}</span>{% endif %}</a>
+  <a href="/account/data/settings"><b>Settings</b><span class="muted">{{ currencies[currency][0] }} &middot; {{ zone }} &middot; {{ ebay_site }}</span></a>
+  <a href="/account/data/log{% if log_problems %}?only=problems{% endif %}"><b>Activity log</b>
+    {%- if log_problems %}<span class="error">{{ log_problems }} problem{{ "s" if log_problems != 1 }} in the last hour</span>
+    {%- else %}<span class="muted">No problems in the last hour</span>{% endif %}</a>
+</nav>
+<script type="application/json" id="ds-areas">{{ area_of | tojson }}</script>
+{% endif %}
+
+{% if area == "cards" %}
 <h2 id="sets">Card sets</h2>
 <div class="panel ds">
   {% set cl = catalog %}
@@ -66,6 +97,7 @@
     </details>
   </div>
   {% endif %}
+  {{ site_switch("chinese") }}
   <details class="ds-about"><summary>About</summary>
     <p class="muted">Sets and cards come from TCGdex, and mainland Chinese sets from PTCG-CHS-Datasets ({{ catalog_terms }}). {% if cl.on %}Every set is kept in the catalog file, which backups leave out as it can be downloaded again; your backups keep only the sets you have cards in. Japanese and Taiwan cards come one by one, so the first load of those takes a few hours. {% endif %}{% if chs.sets %}Chinese sets loaded {{ chs.loaded_at | short_date }}.{% else %}Loading them downloads about 26 MB from GitHub once and keeps about 2 MB.{% endif %} <a href="{{ guide_url }}#cards" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
@@ -82,16 +114,121 @@
       {% if site_on.bulbapedia %}<form method="post" action="/account/data/descriptions"><button class="quiet"{% if descriptions_running %} disabled{% endif %}>Download descriptions</button></form>{% endif %}
     </details>
   </div>
+  {{ site_switch("bulbapedia") }}
   <details class="ds-about"><summary>About</summary>
     <p class="muted">The Pokédex and sprites come free from PokéAPI on GitHub, and descriptions for Describe from Bulbapedia ({{ bulbapedia_credit }}). Each is downloaded once and kept on your server; Download missing fetches only what isn't here. <a href="{{ guide_url }}#pokedex-descriptions-and-sprites" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
-</div>
+{% endif %}
 
-<div class="ds-pane" id="ds-prices" role="tabpanel" aria-labelledby="ds-tab-prices" data-ds-pane="prices" hidden>
+{% if area == "prices" %}
+{# #110 (15 Dec): Update prices first, then the numbers with anything wrong in one callout, then how prices
+   work, then the nightly and history settings, and the full run details last. #}
+<div class="ds-prices">
 <h2 id="prices">Prices</h2>
 <div class="panel ds">
+  <div class="ds-acts" style="margin-top:0">
+    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form>
+    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
+      <form method="post" action="/account/data/catalog/rebuild" data-confirm="Download the card data and prices from TCGCSV, TCGdex and CardTrader again? Your cards, prices you typed and history stay."><button class="quiet"{% if prices_running %} disabled{% endif %}>Rebuild downloaded data</button></form>
+    </details>
+  </div>
+</div>
+<div class="panel ds">
   <p class="ds-line">{{ priced }} cards priced{% if prices_updated %} &middot; updated {{ prices_updated | when }}{% endif %}.</p>
+  {% if price_runs %}<p class="muted ds-sub">Last run: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}.</p>{% endif %}
+  {% if coverage %}{# 0.20.1: how the printings you have and chase are priced, each count a list #}
+  <p class="ds-coverage" style="margin:10px 0 0">Your {{ coverage.total }} printing{{ "" if coverage.total == 1 else "s" }}:
+    {% set shown = coverage.parts | selectattr(2) | list %}{% for key, label, n in shown %}{% if key in ("no_price", "stale") %}<a href="/review?show={{ key }}">{{ n }} {{ label }}</a>{% else %}{{ n }} {{ label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
+</div>
+{% set run_problem = price_runs and price_runs[0].status in ("partial", "failed") %}
+{% if no_source or typed_guessed or run_problem or nightly.error %}
+<div class="ds-callout" role="note">
+  <b>{{ icon("warning", 14) }} Needs a look</b>
+  {% if nightly.error %}<p class="error">The last nightly update failed: {{ nightly.error }} It tries again the next night.</p>{% endif %}
+  {% if run_problem %}<p><a href="#runs">The last price update {{ "stopped" if price_runs[0].status == "failed" else "had some problems" }}</a></p>{% endif %}
+  {% if no_source %}
+  <details class="ds-sub"><summary>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source</summary>
+    <p class="muted" style="margin:6px 0">Neither TCGplayer nor CardTrader lists {{ "it" if no_source | length == 1 else "these" }}, so {{ "its" if no_source | length == 1 else "their" }} cards get no downloaded price. Search a site, or type a price on the card.</p>
+    {% for u in no_source %}
+    <div class="ns-row" style="margin-top:6px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span>
+      {% if u.tcgplayer %}<span class="muted" style="font-size:12px"> &middot; <a href="{{ u.tcgplayer }}" target="_blank" rel="noopener">TCGplayer</a> &middot; <a href="{{ u.cardtrader }}" target="_blank" rel="noopener">CardTrader</a> &middot; <a href="{{ u.pricecharting }}" target="_blank" rel="noopener">PriceCharting</a></span>{% endif %}</div>
+    {% endfor %}
+  </details>
+  {% endif %}
+  {% if typed_guessed %}
+  <details class="ds-guessed">
+    <summary>{{ typed_guessed | length }} typed price{{ "" if typed_guessed | length == 1 else "s" }} to check</summary>
+    <p class="muted" style="font-size:13px;margin:0 0 6px">A typed price is now for one printing. These cards had a price typed before, and you had several printings or none, so it went on the one shown. Open a card's Modify price to move it.</p>
+    <ul style="margin:0;padding-left:18px">{% for c in typed_guessed %}
+      <li><a href="/cards/{{ c.id | urlencode }}?open=mod-price">{{ c.name }} <span class="cno">#{{ c.number }}</span></a> <span class="muted">{{ c.set_name }} · {{ (c.variants or "").split(",") | map("replace", "_", " ") | join(", ") }}</span></li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+<div class="panel ds">
+  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
+  <details class="ds-about" id="how-prices" style="margin-top:0"><summary>How card prices are calculated</summary>
+    <ul class="muted ds-how">
+      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
+      <li><b>CardTrader.</b> Listings far from the rest are left out: one over 3 times or under a third of the card's middle listing, compared at Near Mint value. Then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
+      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
+      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
+      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
+      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
+    </ul>
+    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
+  </details>
+  <details class="ds-about"><summary>About</summary>
+    <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+  </details>
+</div>
+<div class="panel ds">
+  <form method="post" action="/account/data/nightly" class="ds-nightly" style="margin-top:0">
+    <b>Nightly price update</b>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="on" value="1" {% if nightly.on %}checked{% endif %}> Update prices by itself every night</label>
+    <label style="display:flex;gap:8px;align-items:center">At <input type="time" name="at" value="{{ nightly.time }}" style="width:170px" required> <span class="muted" style="font-size:13px">{{ zone }} time</span></label>
+    <p class="muted" style="font-size:13px;margin:0">{% if nightly.last %}Last run {{ nightly.last }}{% else %}It hasn't run yet.{% endif %}</p>
+    <div><button class="quiet">Save</button></div>
+  </form>
+  <form method="post" action="/account/data/history" class="ds-nightly" id="history"
+        data-keep="{{ keep.daily }} {{ keep.weekly }} {{ keep.monthly or 999999 }}">
+    <b>Price history</b>
+    <p class="muted" style="font-size:13px;margin:0">{% if history.rows %}{{ "{:,}".format(history.rows) }} rows &middot; {{ history.bytes | filesizeformat }} &middot; from {{ history.oldest | short_date }}{% else %}None stored yet: it starts with the next price update.{% endif %}</p>
+    {% for part, label in (("daily", "Keep daily prices for"), ("weekly", "then weekly averages for"), ("monthly", "then monthly averages for")) %}
+    <label style="display:flex;gap:8px;align-items:center;justify-content:space-between">{{ label }}
+      <select name="{{ part }}" style="width:150px">{% for days, name in keep_choices[part].items() %}<option value="{{ days }}"{% if keep[part] == days %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% endfor %}
+    <p class="muted" style="font-size:13px;margin:0">Prices are saved every night. Shorter settings turn older history into averages straight away, which can't be undone; longer ones apply from now on.</p>
+    <div class="ds-acts" style="margin-top:0"><button class="quiet">Save</button></div>
+  </form>
+  <details class="ds-more ds-history-more"><summary aria-label="More about price history">&#8943;</summary>
+    <form method="post" action="/account/data/history/clear" class="ds-clear" data-type-clear>
+      <label style="display:flex;gap:8px;align-items:center">Type CLEAR <input name="confirm" autocomplete="off" style="width:110px"></label>
+      <div><button class="quiet">Clear price history</button> <span class="muted" style="font-size:13px">Deletes all of it. Today's prices stay.</span></div>
+    </form>
+  </details>
+</div>
+{% if price_runs or short_run %}
+<div class="panel ds">
+  <details class="ds-runs" id="runs"{% if price_runs and price_runs[0].status != "ok" %} open{% endif %}>
+    <summary>Last price update{% if price_runs %}: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}{% endif %}</summary>
+    {% for r in price_runs %}{% include "_price_run.html" %}{% endfor %}
+    {% if older_runs %}<p style="font-size:13px;margin:4px 0 8px"><a href="/account/data/price-updates">Older price updates ({{ older_runs }}) &rsaquo;</a></p>{% endif %}
+    {% if short_run %}<p class="muted" style="font-size:13px">Last update for cards just added: {{ short_run.ran_at | when }}, {{ short_run.sets }} set{{ "" if short_run.sets == 1 else "s" }}, {{ run_words[short_run.status] }}{% if short_run.errors %} ({{ short_run.first_errors | join("; ") }}){% endif %}.</p>{% endif %}
+  </details>
+</div>
+{% endif %}
+</div>
+{% endif %}
+
+{% if area == "keys" %}
+<h2 id="sources">Price sources</h2>
+<div class="panel ds">
+  {% set ct = cardtrader %}
+  <p class="muted ds-sub">TCGdex: TCGplayer prices for printings TCGCSV doesn't price.</p>
   {% if tcgcsv_on %}<p class="muted ds-sub">TCGCSV: {{ tcgcsv.matched }} sets matched{% if tcgcsv.unmatched and tcgcsv.groups_at %}, {{ tcgcsv.unmatched }} not matched{% endif %}{% if tcgcsv.last %} &middot; {{ tcgcsv.priced }} cards &middot; last run {{ tcgcsv.last.at | when }}{% if tcgcsv.last.errors %}, {{ tcgcsv.last.errors }} problem{{ "s" if tcgcsv.last.errors != 1 }}{% endif %}{% else %} &middot; first run with the next price update{% endif %}.</p>{% endif %}
   {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
   <details class="ds-sub" id="tcgcsv" style="margin:4px 0 8px"><summary>{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</summary>
@@ -105,12 +242,10 @@
   </details>
   {% endif %}
   {% set ct = cardtrader %}
-  <p class="muted ds-sub" id="cardtrader">CardTrader: {% if not ct.token %}no key. Add one under <a href="#keys">API keys</a> for CardTrader's Near Mint prices.
-    {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it under <a href="#keys">API keys</a>.</span>
+  <p class="muted ds-sub" id="cardtrader">CardTrader: {% if not ct.token %}no key. Add one below for CardTrader's Near Mint prices.
+    {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it below.</span>
     {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
     {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
-  <p class="muted ds-sub" id="conditions">Each copy counts at the price for its condition: CardTrader's own, from its listings, when it has one; otherwise Lightly Played counts at 80% of Near Mint, Moderately Played 60%, Heavily Played 30% and Damaged 25%. A CardTrader listing over 3 times or under a third of the card's middle listing, compared at Near Mint value, is left out.</p>
-  {% if pc.token %}<p class="muted ds-sub" id="pricecharting">PriceCharting: {{ pc.matched }} cards found &middot; {{ pc.priced }} priced, with each price update.</p>{% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
   <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
     {% for u in ct.unmatched %}
@@ -122,80 +257,8 @@
     {% endfor %}
   </details>
   {% endif %}
-  {% if no_source %}
-  <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ no_source | length }} of your set{{ "s" if no_source | length != 1 }} with no price source</summary>
-    <p class="muted" style="margin:6px 0">Neither TCGplayer nor CardTrader lists {{ "it" if no_source | length == 1 else "these" }}, so {{ "its" if no_source | length == 1 else "their" }} cards get no downloaded price. Search a site, or type a price on the card.</p>
-    {% for u in no_source %}
-    <div class="ns-row" style="margin-top:6px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span>
-      {% if u.tcgplayer %}<span class="muted" style="font-size:12px"> &middot; <a href="{{ u.tcgplayer }}" target="_blank" rel="noopener">TCGplayer</a> &middot; <a href="{{ u.cardtrader }}" target="_blank" rel="noopener">CardTrader</a> &middot; <a href="{{ u.pricecharting }}" target="_blank" rel="noopener">PriceCharting</a></span>{% endif %}</div>
-    {% endfor %}
-  </details>
-  {% endif %}
-  <div class="ds-acts">
-    <form method="post" action="/account/data/prices"><button{% if prices_running %} disabled{% endif %}>Update prices</button></form>
-    <details class="ds-more"><summary aria-label="More">&#8943;</summary>
-      <form method="post" action="/account/data/catalog/rebuild" data-confirm="Download the card data and prices from TCGCSV, TCGdex and CardTrader again? Your cards, prices you typed and history stay."><button class="quiet"{% if prices_running %} disabled{% endif %}>Rebuild downloaded data</button></form>
-    </details>
-  </div>
-  {% if coverage %}{# 0.20.1: how the printings you have and chase are priced, each count a list #}
-  <p class="ds-coverage" style="margin:10px 0 0">Your {{ coverage.total }} printing{{ "" if coverage.total == 1 else "s" }}:
-    {% set shown = coverage.parts | selectattr(2) | list %}{% for key, label, n in shown %}{% if key in ("no_price", "stale") %}<a href="/review?show={{ key }}">{{ n }} {{ label }}</a>{% else %}{{ n }} {{ label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-  {% endif %}
-  {% if price_runs or short_run %}
-  <details class="ds-runs" style="margin-top:10px"{% if price_runs and price_runs[0].status != "ok" %} open{% endif %}>
-    <summary>Last price update{% if price_runs %}: {{ run_words[price_runs[0].status] }}, {{ price_runs[0].ran_at | when }}{% endif %}</summary>
-    {% for r in price_runs %}{% include "_price_run.html" %}{% endfor %}
-    {% if older_runs %}<p style="font-size:13px;margin:4px 0 8px"><a href="/account/data/price-updates">Older price updates ({{ older_runs }}) &rsaquo;</a></p>{% endif %}
-    {% if short_run %}<p class="muted" style="font-size:13px">Last update for cards just added: {{ short_run.ran_at | when }}, {{ short_run.sets }} set{{ "" if short_run.sets == 1 else "s" }}, {{ run_words[short_run.status] }}{% if short_run.errors %} ({{ short_run.first_errors | join("; ") }}){% endif %}.</p>{% endif %}
-  </details>
-  {% endif %}
-  <form method="post" action="/account/data/nightly" class="ds-nightly">
-    <b>Nightly price update</b>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="on" value="1" {% if nightly.on %}checked{% endif %}> Update prices by itself every night</label>
-    <label style="display:flex;gap:8px;align-items:center">At <input type="time" name="at" value="{{ nightly.time }}" style="width:170px" required> <span class="muted" style="font-size:13px">{{ zone }} time</span></label>
-    <p class="muted" style="font-size:13px;margin:0">{% if nightly.last %}Last run {{ nightly.last }}{% else %}It hasn't run yet.{% endif %}</p>
-    {% if nightly.error %}<p class="error" style="margin:0">The last nightly update failed: {{ nightly.error }} It tries again the next night.</p>{% endif %}
-    <div><button class="quiet">Save</button></div>
-  </form>
-  <form method="post" action="/account/data/history" class="ds-nightly" id="history"
-        data-keep="{{ keep.daily }} {{ keep.weekly }} {{ keep.monthly or 999999 }}">
-    <b>Price history</b>
-    <p class="muted" style="font-size:13px;margin:0">{% if history.rows %}{{ "{:,}".format(history.rows) }} rows &middot; {{ history.bytes | filesizeformat }} &middot; from {{ history.oldest | short_date }}{% else %}None stored yet: it starts with the next price update.{% endif %}</p>
-    {% for part, label in (("daily", "Keep daily prices for"), ("weekly", "then weekly averages for"), ("monthly", "then monthly averages for")) %}
-    <label style="display:flex;gap:8px;align-items:center;justify-content:space-between">{{ label }}
-      <select name="{{ part }}" style="width:150px">{% for days, name in keep_choices[part].items() %}<option value="{{ days }}"{% if keep[part] == days %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-    {% endfor %}
-    <p class="muted" style="font-size:13px;margin:0">Prices are saved every night. Shorter settings turn older history into averages straight away, which can't be undone; longer ones apply from now on.</p>
-    <div><button class="quiet">Save</button></div>
-  </form>
-  <form method="post" action="/account/data/history/clear" class="ds-nightly" style="margin-top:8px"
-        data-type-clear>
-    <label style="display:flex;gap:8px;align-items:center">Type CLEAR <input name="confirm" autocomplete="off" style="width:110px"></label>
-    <div><button class="quiet">Clear price history</button> <span class="muted" style="font-size:13px">Deletes all of it. Today's prices stay.</span></div>
-  </form>
-  {% if typed_guessed %}
-  <div class="ds-guessed" style="margin-top:12px">
-    <p style="margin:0 0 6px"><b>Typed prices to check</b></p>
-    <p class="muted" style="font-size:13px;margin:0 0 6px">A typed price is now for one printing. These cards had a price typed before, and you had several printings or none, so it went on the one shown. Open a card's Modify price to move it.</p>
-    <ul style="margin:0;padding-left:18px">{% for c in typed_guessed %}
-      <li><a href="/cards/{{ c.id | urlencode }}?open=mod-price">{{ c.name }} <span class="cno">#{{ c.number }}</span></a> <span class="muted">{{ c.set_name }} · {{ (c.variants or "").split(",") | map("replace", "_", " ") | join(", ") }}</span></li>{% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-  {# #137 (12 Dec): the pricing model in plain words; the math is in docs/how-prices-work.md. #}
-  <details class="ds-about" id="how-prices"><summary>How card prices are calculated</summary>
-    <ul class="muted ds-how">
-      <li><b>Sales and listings.</b> TCGplayer and PriceCharting prices come from sales. CardTrader's come from listings, what sellers are asking.</li>
-      <li><b>CardTrader.</b> Listings far from the rest are left out, then the cheapest listings count most. With no Near Mint listing, Near Mint is worked out from played ones.</li>
-      <li><b>Estimated sale.</b> Listings sit above what cards sell for. For a card with no sales price (most Chinese cards), CardTrader's price is lowered by the usual gap, learned from cards both price.</li>
-      <li><b>The price you see.</b> The average of every source, with TCGplayer counting twice because it comes from sales. A price far above the rest is left out; a price you type always counts.</li>
-      <li><b>Condition.</b> Each copy counts at its condition's price: CardTrader's own when it has listings, otherwise Lightly Played 80% of Near Mint, Moderately Played 60%, Heavily Played 30%, Damaged 25%.</li>
-      <li><b>Cards you browse.</b> Opening a card stores it, and CardTrader is checked for it in the background.</li>
-    </ul>
-    <p class="muted"><a href="{{ prices_guide_url }}" target="_blank" rel="noopener noreferrer">The full explanation, with examples</a></p>
-  </details>
   <details class="ds-about"><summary>About</summary>
-    <p class="muted">Each printing's price is the average of every source that has one: TCGplayer (through TCGCSV or TCGdex), CardTrader with a token, and prices you type. A price far above the others is left out, and dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+    <p class="muted">TCGCSV and TCGdex are always on. CardTrader is used once you add its key below. dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
 
@@ -227,34 +290,23 @@
     <p class="muted">A key lets dexSTASH read a site's prices through its official API. It's stored encrypted outside the database, never goes in backups, and only its last 4 characters show once saved. <a href="{{ guide_url }}#api-keys" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
+{% endif %}
 
-<h2 id="sites">Price and picture sites</h2>
-<div class="panel ds">
-  <form method="post" action="/account/data/sites" class="ds-sites">
-    {% for key, label, use in sites %}
-    <label class="ds-site"><input type="checkbox" name="{{ key }}" value="1"{% if site_on[key] %} checked{% endif %}>
-      <span><b>{{ label }}</b><span class="muted">{{ use }}</span></span></label>
-    {% endfor %}
-    <div><button class="quiet">Save</button></div>
-  </form>
-  <details class="ds-about"><summary>About</summary>
-    <p class="muted">The app only contacts a site here while it's on, and turning one off deletes nothing. TCGdex, TCGCSV, PokéAPI, the European Central Bank and CardTrader (with a token) are always on. <a href="{{ guide_url }}#sites-on-and-off" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
-  </details>
-</div>
-</div>
-
-<div class="ds-pane" id="ds-pictures" role="tabpanel" aria-labelledby="ds-tab-pictures" data-ds-pane="pictures" hidden>
+{% if area == "pictures" %}
 <h2 id="pictures">Pictures</h2>
 <div class="panel ds">
   {% set ps = picture_count %}
   <p class="ds-line" id="picture-count"><a href="/account/data/no-pictures">Pictures: {{ ps.have }} of {{ ps.total }} cards{% if ps.total %} ({{ ps.percent }}%){% endif %} &rsaquo;</a></p>
   {% if no_picture %}<p class="muted ds-sub"><strong>{{ no_picture }}</strong> of your cards {{ "has" if no_picture == 1 else "have" }} no picture.</p>{% endif %}
   {% if ps.langs | length > 1 %}<p class="muted ds-sub">{% for lang, have, total in ps.langs %}{{ language_names.get(lang, lang) }} {{ have }}/{{ total }}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endif %}
+  {{ site_switch("limitless") }}
   <details class="ds-about"><summary>About</summary>
     <p class="muted">A small copy of each card's picture is kept here ({{ saved_pictures }} so far{% if picture_check_running %}, checking now{% endif %}), so grids load fast. A card with no picture of its own borrows one, from TCGplayer, the same art in another language or your photo. <a href="{{ guide_url }}#pictures" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
+{% endif %}
 
+{% if area == "scanning" %}
 <h2 id="scanner">Scanning</h2>
 <div class="panel ds">
   {# The switch, when .env doesn't set DEXSTASH_SCANNER #}
@@ -305,9 +357,9 @@
     <p class="muted">Enhanced Search compares a photo with fingerprints of every set's card pictures, for photos whose text doesn't settle it. {% if pictures_on %}The model ({{ (picture_stats.model_bytes / 1048576) | round }} MB) only loads while it works.{% else %}Turning it on downloads the picture model once (about 335 MB) and fingerprints every set over a few hours.{% endif %}{% if scanner.external and scanner.seen %} The scanner was last heard from {{ scanner.seen | when_unix }}.{% endif %} <a href="{{ guide_url }}#scanning-and-enhanced-search" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>
 </div>
-</div>
+{% endif %}
 
-<div class="ds-pane" id="ds-settings" role="tabpanel" aria-labelledby="ds-tab-settings" data-ds-pane="settings" hidden>
+{% if area == "settings" %}
 <div class="panel ds" id="settings">
   <form method="post" action="/account/data/zone" id="region" style="display:grid;gap:8px">
     <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Time zone
@@ -354,17 +406,6 @@
   </div>
   {% if unknown_rarities %}<p class="muted ds-split" style="font-size:13px">Rarities without a symbol (they show as plain text): {{ unknown_rarities | join(", ") }}.</p>{% endif %}
 </div>
-</div>
-
-<div class="ds-pane" id="ds-log" role="tabpanel" aria-labelledby="ds-tab-log" data-ds-pane="log" hidden>
-<div class="panel ds" id="log">
-  <p class="ds-line">{% if log_problems %}{{ log_problems }} problem{{ "s" if log_problems != 1 }} in the last hour.{% else %}No problems in the last hour.{% endif %}</p>
-  <div class="ds-acts"><a class="button quiet" href="/account/data/log{% if log_problems %}?only=problems{% endif %}">View log</a></div>
-  <details class="ds-about"><summary>About</summary>
-    <p class="muted">What the app and the scanner did in the background, and every warning or error, kept for a few days and never with passwords or keys. Copy last hour puts it on the clipboard, ready to paste into a chat. <a href="{{ guide_url }}#activity-log" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
-  </details>
-</div>
-</div>
-
+{% endif %}
 <script src="{{ asset("js/data-sources.js") }}"></script>
 {% endblock %}

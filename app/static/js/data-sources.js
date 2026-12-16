@@ -1,37 +1,18 @@
 (() => {
-  // Five tabs, switched without a reload. The address keeps the tab (#prices), so Back and a refresh stay on it;
-  // a link to a section (#cardtrader, #history, #currency…) opens the tab it's in. After a button on a tab is
-  // pressed, the page comes back on the same tab.
-  const buttons = [...document.querySelectorAll("[data-ds-tab]")];
-  if (buttons.length) {
-    const panes = [...document.querySelectorAll("[data-ds-pane]")];
-    const names = buttons.map(b => b.dataset.dsTab);
-    const remember = name => { try { sessionStorage.setItem("ds-tab", name); } catch (e) { /* private window */ } };
-    const show = (name, address) => {
-      buttons.forEach(b => { const on = b.dataset.dsTab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
-      panes.forEach(p => { p.hidden = p.dataset.dsPane !== name; });
-      remember(name);
-      if (address) history.replaceState(history.state, "", location.pathname + location.search + "#" + name);
-    };
-    buttons.forEach(b => b.addEventListener("click", () => show(b.dataset.dsTab, true)));
-    const follow = () => {  // the tab a #name in the address points to; true when there was one
-      const hash = decodeURIComponent(location.hash.slice(1));
-      const target = hash && document.getElementById(hash);
-      if (names.includes(hash)) { show(hash); return true; }
-      if (target && target.closest("[data-ds-pane]")) {
-        show(target.closest("[data-ds-pane]").dataset.dsPane);
-        target.scrollIntoView({block: "start"});
-        return true;
-      }
-      return false;
-    };
-    let saved = null;
-    try { saved = sessionStorage.getItem("ds-tab"); } catch (e) { /* private window */ }
-    if (!follow() && saved && names.includes(saved) && document.referrer.includes("/account/data")) show(saved, true);
-    addEventListener("hashchange", follow);
-    // Tabs that don't fit on a phone scroll; the chosen one is kept in view.
-    document.querySelector(".ds-tabs .on")?.scrollIntoView({block: "nearest", inline: "nearest"});
+  // #110: the list page. An old link to a section (#prices, #history, #currency…) goes to the page it's on now.
+  const map = document.getElementById("ds-areas");
+  if (map) {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    const area = hash === "log" ? null : JSON.parse(map.textContent)[hash];
+    if (hash === "log") location.replace("/account/data/log");
+    else if (area) location.replace(`/account/data/${area}${location.search}#${hash}`);
   }
+
+  // A site's switch saves as soon as it's flipped; its Save button is only for a browser without JavaScript.
+  document.querySelectorAll("form[data-autosave]").forEach(f => {
+    f.querySelector("[data-save]").hidden = true;
+    f.addEventListener("change", () => f.requestSubmit());
+  });
 
   // Keeping less price history asks first.
   document.querySelectorAll("form[data-keep]").forEach(f => f.addEventListener("submit", e => {

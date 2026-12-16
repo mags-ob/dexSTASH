@@ -9,7 +9,7 @@ sale"); the math lives here. The exact rules are in [the prices spec](specs/pric
 | Source | What it is | Label in the app |
 | --- | --- | --- |
 | TCGplayer (through TCGCSV, else TCGdex) | Market price, worked out by TCGplayer from recent **sales** | Sales |
-| PriceCharting (paid key) | Ungraded price from **sales** | Sales |
+| PriceCharting (paid key; coming soon, not used yet) | Ungraded price from **sales** | Sales |
 | CardTrader (your key) | What sellers are **asking**: about the cheapest 25 listings per card | Listings, or Estimated sale (see 4) |
 | Your price, a PriceCharting price you typed | Typed by you | Your price |
 | Trade price | Added in a trade; used only while nothing else prices the card | Trade price |

@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px;width:1560px}
+h1{color:#222;font-size:19px;margin:0 0 4px}.sub{color:#444;margin:0 0 14px;font-size:13px}
+.row{display:flex;gap:16px;align-items:flex-start}.col{width:370px}.cap{color:#222;font-weight:700;margin:0 0 2px;font-size:14px}.why{color:#333;font-size:12px;margin:0 0 6px;min-height:32px}
+.ph{background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003;padding-bottom:12px}
+.top{background:#1d3b36;padding:12px 14px;font-size:18px;font-weight:600}
+.card{margin:10px 12px 0;background:#1b2023;border:1px solid #2c3337;border-radius:12px;padding:10px 12px}
+.gap{height:18px}
+.list{margin:0 12px;background:#1b2023;border:1px solid #2c3337;border-radius:12px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-top:1px solid #2c3337}.li:first-child{border-top:0}
+.muted{color:#9aa4aa;font-size:12px}.warn{color:#f4a261}.err{color:#ef7b7b}.ok{color:#7bd389}
+.btn{display:inline-block;background:#2a9d8f;color:#04231f;padding:6px 11px;border-radius:9px;margin-top:6px;font-weight:600;font-size:13px}
+.bar{height:6px;background:#2c3337;border-radius:3px;margin-top:6px}.bar span{display:block;height:6px;width:35%;background:#2a9d8f;border-radius:3px}
+.run{display:flex;justify-content:space-between;align-items:center;gap:8px}.chev{color:#6c777d;font-size:18px}
+.new{outline:2px dashed #f4a261;outline-offset:3px}
+h3{margin:12px 16px 6px;font-size:14.5px}
+ol{color:#222;font-size:13px}
+</style></head><body>
+<h1>Running now: a short line on the list, its own page for the rest</h1>
+<p class="sub">Dashed orange = changed. Everything else is as in PR 168.</p>
+<div class="row">
+<div class="col"><p class="cap">1. List, while something runs</p><p class="why">Only the job running now, with "N waiting". Tap for everything.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="card new"><div class="run"><span><b>Running now</b><br>Updating prices · 120 of 340<br><span class="muted">2 waiting</span></span><span class="chev">›</span></div><div class="bar"><span></span></div></div>
+<div class="gap"></div>
+<div class="card" style="margin-top:0">Not checked yet.<br><span class="btn">Check for updates</span></div>
+<div class="gap" style="height:10px"></div>
+<div class="list"><div class="li"><span><b>Cards</b><br><span class="muted">English</span></span><span class="chev">›</span></div><div class="li"><span><b>Prices</b><br><span class="muted">17 cards priced · nightly at 04:00</span></span><span class="chev">›</span></div><div class="li"><span class="muted">…the other rows</span></div></div>
+</div></div>
+<div class="col"><p class="cap">2. List, when a job failed</p><p class="why">The newest failure shows in red until it's out of the recent list. Idle with nothing to report: the box is gone.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="card new"><div class="run"><span><b>Running now</b><br><span class="err">⚠ Downloading the card catalog (English) failed</span></span><span class="chev">›</span></div></div>
+<div class="gap"></div>
+<div class="card" style="margin-top:0">Not checked yet.<br><span class="btn">Check for updates</span></div>
+<div class="gap" style="height:10px"></div>
+<div class="list"><div class="li"><span><b>Cards</b><br><span class="muted">English</span></span><span class="chev">›</span></div><div class="li"><span class="muted">…the other rows</span></div></div>
+</div></div>
+<div class="col"><p class="cap">3. Running now page</p><p class="why">Today's full box: running, waiting, then finished in the last few minutes, updating by itself.</p>
+<div class="ph"><div class="top">‹ Running now</div>
+<div class="card"><span>◌ Updating prices · 120 of 340</span><div class="bar"><span></span></div>
+<div style="margin-top:8px" class="muted">Waiting: Checking sprites</div>
+<div class="muted">Waiting: Downloading descriptions</div>
+<div style="margin-top:8px"><span class="ok">✓</span> Check for updates finished: 2 new sets.</div>
+<div class="err">⚠ Downloading the card catalog (English) failed: 403 Forbidden</div></div>
+</div></div>
+<div class="col"><p class="cap">4. An area page</p><p class="why">No Running now box on Cards, Prices and the rest.</p>
+<div class="ph"><div class="top">‹ Cards</div>
+<h3>Card sets</h3><div class="card" style="margin-top:0">English <span class="muted" style="float:right">Waiting</span><br><span class="muted">…as today</span></div>
+<h3>Pokémon data</h3><div class="card" style="margin-top:0"><span class="muted">…as today</span></div>
+</div></div>
+</div>
+<ol><li>The list shows only the job running now (or the newest failure), with padding below it. Tap it for the Running now page.</li>
+<li>When nothing is running and nothing failed recently, the box isn't shown.</li>
+<li>Area pages have no Running now box. Buttons that start a job (like Update prices) still come back with "started, see Running now".</li></ol>
+</body></html>

@@ -5,6 +5,7 @@ import pytest
 
 from app import catalog, catalog_load, card_index, db, main
 from test_app import _entry, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -114,11 +115,11 @@ def test_pause_stops_the_download_and_data_sources_shows_it(client, monkeypatch)
     _index_set()
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('catalog_listed:en', '4')")
     main.conn.commit()
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Loading every set" in page and "1 of 4 sets" in page and "/account/data/catalog-load/pause" in page
     client.post("/account/data/catalog-load/pause")
     assert card_index.paused(main.conn) and catalog_load.start_all(main.conn, main.web.api_for) == []
-    assert "Paused loading every set" in client.get("/account/data").text
+    assert "Paused loading every set" in data_pages(client)
     client.post("/account/data/catalog-load/resume")
     assert not card_index.paused(main.conn) and started[-1] == "en"
 
@@ -130,7 +131,7 @@ def test_a_whole_language_says_so(client, monkeypatch):
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('catalog_listed:en', '1')")
     main.conn.commit()
     assert catalog_load.whole(main.conn, "en")
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "All 1 sets" in page and "Loading every set" not in page
 
 

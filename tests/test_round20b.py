@@ -5,6 +5,7 @@ from app import cardtrader, db, fx, home, main, prices, sync, value, web
 from test_app import _entry, _setup_with_set, client  # noqa: F401
 from test_round15b import TOKEN, FakeCardTrader, _listing
 from test_round15d import _quote
+from conftest import data_pages  # noqa: E402
 
 
 # --- 20b: CardTrader -----------------------------------------------------------------------------------------
@@ -75,7 +76,7 @@ def test_each_full_run_records_a_summary(client):
     sync.refresh_all(main.conn, lambda lang: web.api)
     [run] = sync.runs(main.conn)
     assert run["status"] == "ok" and run["kind"] == "full" and run["finished_at"] and "tcgdex" in run["sources"]
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Last price update:" in page and "all fine" in page
 
 
@@ -124,7 +125,7 @@ def test_a_catalog_problem_is_named_in_the_summary(client, monkeypatch):
     [run] = sync.runs(main.conn)
     assert run["status"] == "partial" and "followed" not in run["sources"]
     assert run["sources"]["catalog"]["first_errors"] == ["TCGdex set ja:M9: no answer"]
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Find&#39;s card catalog: 1 problem" in page and "ja:M9: no answer" in page
 
 
@@ -289,7 +290,7 @@ def test_no_price_and_stale_flags_for_cards_you_have_or_chase(client):
     assert "Stale price" in page
     cov = prices.coverage(main.conn, uid)
     assert cov["total"] == 3 and dict((k, n) for k, _, n in cov["parts"])["no_price"] == 2
-    assert "Your 3 printings" in client.get("/account/data").text
+    assert "Your 3 printings" in data_pages(client)
 
 
 def test_the_stale_setting(client):
