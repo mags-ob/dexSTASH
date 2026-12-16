@@ -17,7 +17,10 @@
 {% endfor %}
 {% endmacro %}
 {% block content %}
-{% if message %}<p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>{% endif %}
+{% if message %}<div class="ds-said"><p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>
+{% if undo and ":" in undo %}{% set src, undo_set = undo.split(":", 1) %}{% if src in ("tcgcsv", "cardtrader") %}
+<form method="post" action="/account/data/{{ src }}/unpick" class="ds-undo"><input type="hidden" name="set_id" value="{{ undo_set }}"><button class="quiet">Undo</button></form>
+{% endif %}{% endif %}</div>{% endif %}
 
 {% if area == "running" %}{% include "_running.html" %}{% endif %}
 
@@ -258,27 +261,39 @@
 {% if needs_tc or needs_ct or no_source %}
 <div class="ds-callout" id="needs-fix" role="note">
   <b>{{ icon("warning", 14) }} Needs a fix</b>
+  {# #110 (16 Dec): Find a match opens a search; its results are a list you tap, then a card to confirm. Only Save
+     match saves, and Enter never does. Each pick is kept under Matched by you, with Undo. #}
+  {% macro find_match(u, source, action, field) %}
+  <div class="ds-match" data-source="{{ source }}" data-lang="{{ u.language }}">
+    <span>{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
+    <button type="button" class="quiet" data-find>Find a match</button>
+    <div class="ds-find" hidden>
+      <input type="search" data-search placeholder="Search {{ 'TCGplayer' if source == 'tcgcsv' else 'CardTrader' }} sets" aria-label="Search {{ 'TCGplayer' if source == 'tcgcsv' else 'CardTrader' }} sets" autocomplete="off" enterkeyhint="search">
+      <ul class="ds-results" data-results></ul>
+      <p class="muted" style="font-size:13px;margin:4px 0 0"><span data-count></span> &middot; <a href="" data-cancel>Cancel</a></p>
+    </div>
+    <form method="post" action="{{ action }}" class="ds-confirm" data-native hidden>
+      <input type="hidden" name="set_id" value="{{ u.set_id }}"><input type="hidden" name="{{ field }}" data-value>
+      <p style="margin:0"><b>Match these?</b></p>
+      <p style="margin:6px 0 0">Yours: <b>{{ set_label(u.set_id, u.name) }}</b> <span class="muted">({{ language_names.get(u.language, u.language) }})</span></p>
+      <p style="margin:4px 0 0">{{ 'TCGplayer' if source == 'tcgcsv' else 'CardTrader' }}: <b data-theirs></b></p>
+      <div class="ds-acts"><button>Save match</button> <button type="button" class="quiet" data-change>Change</button></div>
+    </form>
+  </div>
+  {% endmacro %}
   {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
   <details class="ds-sub" open><summary>{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</summary>
-    {% for u in tcgcsv_unmatched %}
-    <form method="post" action="/account/data/tcgcsv/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
-      <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
-      <select name="group" style="max-width:220px" data-filter="Search TCGplayer sets"><option value="">Pick TCGplayer's set</option>
-        {% for g in tcgcsv_groups.get(u.language, []) %}<option value="{{ g.group_id }}">{{ g.name }}</option>{% endfor %}</select>
-      <button class="quiet">Save</button></form>
-    {% endfor %}
+    {% for u in tcgcsv_unmatched %}{{ find_match(u, "tcgcsv", "/account/data/tcgcsv/pick", "group") }}{% endfor %}
   </details>
+  {% for lang in tcgcsv_unmatched | map(attribute="language") | unique %}
+  <script type="application/json" id="ds-sets-tcgcsv-{{ lang }}">{{ match_choices("tcgcsv", lang) | tojson }}</script>
+  {% endfor %}
   {% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
   <details class="ds-sub"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
-    {% for u in ct.unmatched %}
-    <form method="post" action="/account/data/cardtrader/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
-      <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
-      <select name="expansion" style="max-width:220px" data-filter="Search CardTrader sets"><option value="">Not on CardTrader</option>
-        {% for e in ct_expansions %}<option value="{{ e.id }}">{{ e.name }} ({{ e.code }})</option>{% endfor %}</select>
-      <button class="quiet">Save</button></form>
-    {% endfor %}
+    {% for u in ct.unmatched %}{{ find_match(u, "cardtrader", "/account/data/cardtrader/pick", "expansion") }}{% endfor %}
   </details>
+  <script type="application/json" id="ds-sets-cardtrader">{{ match_choices("cardtrader") | tojson }}</script>
   {% endif %}
   {% if no_source %}
   <details class="ds-sub"><summary>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source</summary>
@@ -290,6 +305,21 @@
   </details>
   {% endif %}
   <p class="muted" style="font-size:13px">A match you pick shows as "Your choice". A shared fix for the same set can come later.</p>
+</div>
+{% endif %}
+{% if picked_tc or picked_ct %}
+<div class="panel ds" id="matched-by-you">
+  <p class="ds-line">Matched by you</p>
+  {% for p in picked_tc %}
+  <form method="post" action="/account/data/tcgcsv/unpick" class="ds-picked"><input type="hidden" name="set_id" value="{{ p.set_id }}">
+    <span>{{ set_label(p.set_id, p.name) }}<span class="muted">TCGplayer: {{ p.match or "a set no longer listed" }}</span></span>
+    <button class="quiet">Undo</button></form>
+  {% endfor %}
+  {% for p in picked_ct %}
+  <form method="post" action="/account/data/cardtrader/unpick" class="ds-picked"><input type="hidden" name="set_id" value="{{ p.set_id }}">
+    <span>{{ set_label(p.set_id, p.name) }}<span class="muted">CardTrader: {% if p.match %}{{ p.match }} ({{ p.code }}){% else %}not on CardTrader{% endif %}</span></span>
+    <button class="quiet">Undo</button></form>
+  {% endfor %}
 </div>
 {% endif %}
 <div class="panel ds">

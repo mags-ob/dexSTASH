@@ -13,7 +13,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Jobs has its own page** (#110). "Jobs" (it was Running now) is always the first row on Data sources and shows what's running and how many wait. Tap it to see the rest. The area pages no longer show it, so nothing moves around as jobs come and go.
 - **Update prices is at the top of Data sources** (#110), next to Check for updates.
 - **Data fixes** (#110). Data sources has a new Data fixes page for small corrections to downloaded card data, like a wrong set name or two pictures joined as one art. They come with each release, and you can also get newer ones from GitHub a day after they're merged (off until you turn it on; setup suggests it). Anything you set yourself always wins, and you can turn any fix off.
-- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes, where you can pick a match.
+- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes. Find a match searches any words in a set's name, asks you to confirm before saving, and every match you pick can be undone under Matched by you.
 - **"Price sources and keys" is now "Price sources"** (#110).
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
