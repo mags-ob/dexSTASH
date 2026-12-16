@@ -88,8 +88,12 @@ Her calls 15 Dec: this issue builds how installs receive and apply fixes. Making
 - Apply shows a pop-up that covers the page until every fix is turned on or off, then says what changed (OK).
 - Two switches: "Get newer fixes from GitHub" (off on a new install) and "Turn on new fixes by themselves" (on by
   default). With it off, new fixes from a release or GitHub arrive off, marked New, until applied.
-- First fix types: set name, English set name, TCGplayer set match, keep two arts apart, join two arts, card
-  number. One JSON file per fix, with a format version.
+- "Needs a fix" (her ask 16 Dec): further down the page, an orange callout with the problems found on this
+  install, moved from Price sources and Prices: sets not matched on TCGplayer and on CardTrader (with today's pick
+  a match forms) and sets with no price source. Price sources and the Prices callout keep a count that links
+  here. A match picked by hand shows as "Your choice".
+- First fix types: set name, English set name, TCGplayer set match, CardTrader set match, keep two arts apart,
+  join two arts, card number. One JSON file per fix, with a format version.
 
 ### Open
 

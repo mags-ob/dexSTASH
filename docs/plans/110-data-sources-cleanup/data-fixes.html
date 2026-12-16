@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
-body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px;width:1960px}
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px;width:2350px}
 h1{color:#222;font-size:19px;margin:0 0 4px}.sub{color:#444;margin:0 0 14px;font-size:13px}
 .row{display:flex;gap:16px;align-items:flex-start}.col{width:370px}.cap{color:#222;font-weight:700;margin:0 0 2px;font-size:14px}.why{color:#333;font-size:12px;margin:0 0 6px;min-height:32px}
 .ph{background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003;padding-bottom:12px}
@@ -50,6 +50,16 @@ table{border-collapse:collapse;color:#222;font-size:12.5px;width:100%}td{border-
 </div>
 <p class="muted" style="margin:6px 14px 0">Apply turns on when a choice changes. Turn all on / Turn all off set every fix; nothing changes until Apply.</p>
 </div></div>
+<div class="col"><p class="cap">2b. Further down: Needs a fix</p><p class="why">Problems found on this install, moved here from Price sources and Prices. Pick a match here, as today.</p>
+<div class="ph"><div class="top">‹ Data fixes</div>
+<div class="muted" style="margin:10px 16px 0">… the fixes list above</div>
+<div class="new" style="margin:10px 12px 0;background:#3a2a12;border:1px solid #f4a261;border-radius:12px;padding:10px 12px"><b class="warn">⚠ Needs a fix</b>
+<p style="margin:6px 0 0">▾ 2 sets not matched on TCGplayer</p>
+<div style="margin:6px 0 0 12px"><span>Battle Partners <span class="muted">Japanese</span></span><br><span style="display:inline-block;border:1px solid #4a5257;border-radius:8px;padding:3px 8px;margin-top:4px;font-size:12px">Pick TCGplayer's set ▾</span> <span class="muted">Save</span></div>
+<p style="margin:8px 0 0">▸ 1 set not matched on CardTrader</p>
+<p style="margin:6px 0 0">▸ 1 set with no price source</p>
+<p class="muted" style="margin:8px 0 0">A match you pick shows as "Your choice". A shared fix for the same set can come later from GitHub.</p></div>
+</div></div>
 <div class="col"><p class="cap">3. Tap a fix</p><p class="why">The one place a single fix is turned on or off, with Apply.</p>
 <div class="ph"><div class="top">‹ Data fixes</div>
 <div class="card new"><b>Keep two arts apart</b><span class="chip gh">GitHub</span><br>
@@ -78,6 +88,7 @@ table{border-collapse:collapse;color:#222;font-size:12.5px;width:100%}td{border-
 <tr><td>Set name</td><td>A set's name in its own language. Example: a set named wrong or left blank by the source.</td></tr>
 <tr><td>English set name</td><td>The English name shown beside a Japanese or Chinese set.</td></tr>
 <tr><td>TCGplayer set match</td><td>Which TCGplayer set a set's prices come from, when the automatic match is wrong or missing.</td></tr>
+<tr><td>CardTrader set match</td><td>Which CardTrader expansion a set&#39;s prices come from (new, to match Needs a fix).</td></tr>
 <tr><td>Keep two arts apart</td><td>Never join these cards as one art (the Snorlax case).</td></tr>
 <tr><td>Join two arts</td><td>These cards are one art the matcher missed (the 30th Pikachu case, #131).</td></tr>
 <tr><td>Card number</td><td>A card's printed number, when the source has it wrong.</td></tr>
