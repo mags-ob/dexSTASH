@@ -19,6 +19,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
+- A spec for binders, written from how they work today (#59).
 - No database changes.
 
 ## 1.1.2

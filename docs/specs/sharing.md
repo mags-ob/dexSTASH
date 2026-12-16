@@ -74,4 +74,4 @@ for selling.
 ## Open questions
 
 - Sharing a chase list will reuse links and codes; what a visitor sees there isn't decided yet.
-- Binders themselves (layouts, pages, order) have their own spec, `binders.md`, not written yet.
+- Binders themselves (layouts, pages, order) have their own spec, [binders.md](binders.md).
