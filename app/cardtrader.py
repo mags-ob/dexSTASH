@@ -203,6 +203,21 @@ def pick(conn: sqlite3.Connection, set_id: str, expansion_id: int | None) -> Non
     conn.commit()
 
 
+def unpick(conn: sqlite3.Connection, set_id: str) -> bool:
+    """#110: undo an expansion picked by hand; the set is matched again at the next read. False when it wasn't
+    picked by hand. Commits."""
+    gone = conn.execute("DELETE FROM ct_sets WHERE set_id = ? AND picked = 1", (set_id,)).rowcount
+    conn.commit()
+    return bool(gone)
+
+
+def picked(conn: sqlite3.Connection) -> list[dict]:
+    """#110: sets whose CardTrader expansion was picked by hand (None: "not on CardTrader"), for "Matched by you"."""
+    return [dict(r) for r in conn.execute(
+        "SELECT t.set_id, s.name, s.language, e.name AS match, e.code FROM ct_sets t JOIN sets s ON s.set_id = t.set_id "
+        "LEFT JOIN ct_expansions e ON e.id = t.expansion_id WHERE t.picked = 1 ORDER BY s.name")]
+
+
 def printings_of(conn: sqlite3.Connection, expansion_id: int) -> list[tuple[int, str]]:
     """[(expansion id, variant)]: the expansion itself ('' = any printing) and its Poké Ball, Master Ball and
     reverse holo expansions."""

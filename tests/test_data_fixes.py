@@ -288,9 +288,15 @@ def test_setup_suggests_github_fixes_and_home_hints_until_on(client):
     data_fixes.set_github(main.conn, False)
 
 
-def test_the_set_pickers_can_be_searched(client, monkeypatch):
-    """Her ask 16 Dec: each pick-a-set list has a search box that narrows it by any part of the name."""
+def test_find_a_match_then_confirm_then_undo(client, monkeypatch):
+    """Her ask 16 Dec: no dropdown. Find a match searches a list you tap, a card confirms (only Save match saves,
+    Enter never does), and every pick stays under Matched by you with Undo, back to the automatic match."""
     _setup_with_set(client)
+    _clear()
+    main.conn.execute("INSERT OR REPLACE INTO tcgcsv_groups (category, group_id, name, published_on) "
+                      "VALUES (3, 900, 'SV9: Battle Partners', '2025-01-24')")
+    main.conn.execute("DELETE FROM tcgcsv_sets WHERE set_id = 't1'")
+    main.conn.commit()
     from app.routes import data_sources
     real = data_sources._data_context
 
@@ -300,8 +306,31 @@ def test_the_set_pickers_can_be_searched(client, monkeypatch):
                        tcgcsv={**context["tcgcsv"], "groups_at": "2026-12-01"})
         return context
     monkeypatch.setattr(data_sources, "_data_context", unmatched)
-    assert '<select name="group" style="max-width:220px" data-filter="Search TCGplayer sets">' in \
-        client.get("/account/data/fixes").text
+    page = client.get("/account/data/fixes").text
+    row = page[page.index('class="ds-match"'):]
+    assert "<select" not in row.split("</details>")[0] and "data-find>Find a match</button>" in row
+    assert 'type="search" data-search' in row and "Save match</button>" in row and 'data-change>Change' in row
+    assert '<script type="application/json" id="ds-sets-tcgcsv-en">' in page and '[900, "SV9: Battle Partners", "2025"]' in page
     script = (ROOT / "app/static/js/data-sources.js").read_text()
-    assert 'select[data-filter]' in script and "includes(w)" in script
-    assert 'data-filter="Search CardTrader sets"' in (ROOT / "app/templates/data_sources.html").read_text()
+    assert 'if (e.key === "Enter") e.preventDefault()' in script and "includes(w)" in script
+    r = client.post("/account/data/tcgcsv/pick", data={"set_id": "t1", "group": "900"}, follow_redirects=False)
+    assert "undo=tcgcsv%3At1" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert "Saved: Test Set → SV9: Battle Partners." in page and 'action="/account/data/tcgcsv/unpick"' in page
+    mine = page[page.index('id="matched-by-you"'):]
+    assert "TCGplayer: SV9: Battle Partners" in mine
+    r = client.post("/account/data/tcgcsv/unpick", data={"set_id": "t1"})
+    assert "Undone." in r.text and 'id="matched-by-you"' not in r.text
+    assert main.conn.execute("SELECT matched_by FROM tcgcsv_sets WHERE set_id = 't1' AND matched_by = 'you'").fetchone() is None
+
+
+def test_a_cardtrader_pick_can_be_undone(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM ct_sets WHERE set_id = 't1'")
+    main.conn.commit()
+    r = client.post("/account/data/cardtrader/pick", data={"set_id": "t1", "expansion": ""}, follow_redirects=False)
+    assert "undo=cardtrader%3At1" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert "Saved: Test Set → not on CardTrader." in page and "CardTrader: not on CardTrader" in page
+    client.post("/account/data/cardtrader/unpick", data={"set_id": "t1"})
+    assert main.conn.execute("SELECT 1 FROM ct_sets WHERE set_id = 't1'").fetchone() is None

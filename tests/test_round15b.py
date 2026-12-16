@@ -313,7 +313,7 @@ def test_unmatched_sets_can_be_picked(client, monkeypatch):
     assert cardtrader.match_set(main.conn, "t1", "Renamed") is None
     main.conn.commit()
     page = data_pages(client)
-    assert "1 set not matched on CardTrader" in page and '<option value="10">Test Set (zz)</option>' in page
+    assert "1 set not matched on CardTrader" in page and '[10, "Test Set", "zz"]' in page  # #110: Find a match searches it
     r = client.post("/account/data/cardtrader/pick", data={"set_id": "t1", "expansion": "10"})
     assert "Its CardTrader prices come with the next price update." in r.text
     assert cardtrader.match_set(main.conn, "t1", "Renamed") == 10  # a pick is kept

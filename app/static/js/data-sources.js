@@ -23,19 +23,43 @@
     f.addEventListener("change", () => { b.disabled = same(); });
   });
 
-  // #110: a long list of sets to pick from gets a search box above it: any part of the name, any case.
-  document.querySelectorAll("select[data-filter]").forEach(sel => {
-    const box = document.createElement("input");
-    box.type = "search"; box.placeholder = sel.dataset.filter; box.className = "ds-filter";
-    box.setAttribute("aria-label", sel.dataset.filter);
-    sel.before(box);
-    const all = [...sel.options];
-    box.addEventListener("input", () => {
-      const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
-      const keep = all.filter((o, i) => i === 0 || words.every(w => o.text.toLowerCase().includes(w)));
-      sel.replaceChildren(...keep);
-      if (keep.length === 2) sel.value = keep[1].value;  // one match: picked, ready to Save
+  // #110: Find a match. The search filters a list you tap (any part of the name, any order, any case); tapping one
+  // opens a card to confirm, and only its Save match saves. Enter in the search never sends anything.
+  document.querySelectorAll(".ds-match").forEach(row => {
+    const find = row.querySelector(".ds-find"), confirmCard = row.querySelector(".ds-confirm");
+    const search = row.querySelector("[data-search]"), results = row.querySelector("[data-results]");
+    const count = row.querySelector("[data-count]");
+    const source = row.dataset.source;
+    const data = document.getElementById(source === "tcgcsv" ? `ds-sets-tcgcsv-${row.dataset.lang}` : "ds-sets-cardtrader");
+    const sets = data ? JSON.parse(data.textContent) : [];
+    if (source === "cardtrader") sets.unshift(["", "Not on CardTrader", ""]);
+    const label = s => s[2] && source === "cardtrader" && s[0] !== "" ? `${s[1]} (${s[2]})` : s[1];
+    const show = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = sets.filter(s => words.every(w => `${s[1]} ${s[2]}`.toLowerCase().includes(w)));
+      results.replaceChildren(...hits.slice(0, 40).map(s => {
+        const li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button"; b.className = "ds-result";
+        b.textContent = label(s);
+        if (s[2] && source === "tcgcsv") { const y = document.createElement("span"); y.className = "muted"; y.textContent = ` · ${s[2]}`; b.append(y); }
+        b.addEventListener("click", () => {
+          confirmCard.querySelector("[data-value]").value = s[0];
+          confirmCard.querySelector("[data-theirs]").textContent = label(s);
+          find.hidden = true; confirmCard.hidden = false;
+        });
+        li.append(b); return li;
+      }));
+      count.textContent = `${hits.length} of ${sets.length} sets` + (hits.length > 40 ? ", the first 40 shown" : "");
+    };
+    row.querySelector("[data-find]").addEventListener("click", e => {
+      e.currentTarget.hidden = true; find.hidden = false; show(); search.focus();
     });
+    search.addEventListener("input", show);
+    search.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+    row.querySelector("[data-cancel]").addEventListener("click", e => {
+      e.preventDefault(); find.hidden = true; search.value = ""; row.querySelector("[data-find]").hidden = false;
+    });
+    row.querySelector("[data-change]").addEventListener("click", () => { confirmCard.hidden = true; find.hidden = false; search.focus(); });
   });
 
   // Keeping less price history asks first.

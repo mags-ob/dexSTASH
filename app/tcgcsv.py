@@ -201,7 +201,7 @@ def unmatched_sets(conn: sqlite3.Connection, kept_only: bool = False) -> list[di
 
 def groups(conn: sqlite3.Connection, lang: str) -> list[dict]:
     """A language's TCGplayer sets, newest first, for picking a set's match by hand."""
-    return [dict(r) for r in conn.execute("SELECT group_id, name, abbreviation FROM tcgcsv_groups WHERE category = ? "
+    return [dict(r) for r in conn.execute("SELECT group_id, name, abbreviation, published_on FROM tcgcsv_groups WHERE category = ? "
                                           "ORDER BY published_on DESC, name", (CATEGORIES.get(lang, 0),))]
 
 
@@ -221,6 +221,26 @@ def pick(conn: sqlite3.Connection, set_id: str, group_id: int) -> bool:
                  "matched_by = 'you', products_at = NULL, prices_at = NULL", (set_id, category, group_id))
     conn.commit()
     return True
+
+
+def unpick(conn: sqlite3.Connection, set_id: str) -> bool:
+    """#110: undo a TCGplayer set picked by hand: the set goes back to its automatic match, or none. False when it
+    wasn't picked by hand. Commits."""
+    if not conn.execute("SELECT 1 FROM tcgcsv_sets WHERE set_id = ? AND matched_by = 'you'", (set_id,)).fetchone():
+        return False
+    _rematched(conn, set_id)
+    conn.execute("DELETE FROM tcgcsv_sets WHERE set_id = ?", (set_id,))
+    match_sets(conn, [set_id], commit=False)
+    conn.commit()
+    return True
+
+
+def picked(conn: sqlite3.Connection) -> list[dict]:
+    """#110: sets whose TCGplayer set was picked by hand, with that set's name, for "Matched by you"."""
+    return [dict(r) for r in conn.execute(
+        "SELECT t.set_id, s.name, s.language, g.name AS match FROM tcgcsv_sets t JOIN sets s ON s.set_id = t.set_id "
+        "LEFT JOIN tcgcsv_groups g ON g.group_id = t.group_id AND g.category = t.category "
+        "WHERE t.matched_by = 'you' ORDER BY s.name")]
 
 
 def match_by_products(conn: sqlite3.Connection, get=fetch, sleep=time.sleep) -> int:
