@@ -21,7 +21,7 @@ there. Three ideas that came up are bigger than #59 and are drafted as new issue
 
 A review of the 16 Dec plan found one design problem and some gaps; all are fixed below in place. The maintainer also
 asked to bring covers and picture pockets (art found online, pasted into pockets or used as a binder cover) into
-this work, so they are now pull request 5 instead of a split-out issue (suggested; she can still split it out).
+this work, so they are now pull request 5 instead of a split-out issue (her call, 16 Dec).
 
 What changed in this file:
 
@@ -149,8 +149,9 @@ Covers and picture pockets (pull request 5):
     Paste picture". With a Pokémon chosen: PokéOS art search `https://www.pokeos.com/archive/art/search?q=<NAME>`
     and Pokémon Database `https://pokemondb.net/artwork/<name>`. Other sites get their home page only, no search.
     The app never reads these pages.
-26. **Check before saving**: preview, crop to the cover or pocket shape, optional **Art by** and **Found on**
-    (filled from the site link opened), and "Only use art you're allowed to share".
+26. **Check before saving**: preview, crop to the cover or pocket shape, optional **Art by** and **Found on**.
+    Found on is the link to where the art was found: filled in from the site link opened in the sheet, or pasted
+    by hand. It is only stored and shown as a link, never fetched, and "Only use art you're allowed to share".
 27. **A picture can span any block of pockets on one page**: 1 pocket, 2 wide, 2 tall, 2x2, a row or the whole
     page, never across the spine. Choose the size by tapping the block's far corner; cards inside go to Not placed
     yet (with Undo); chase pockets and other pictures stop the block. **Change size** later from the picture's menu.
@@ -159,8 +160,10 @@ Covers and picture pockets (pull request 5):
 29. **Covers**: the Binders list shows each binder's cover (its picture, or a colour with the name); with no cover
     it stays as today (the most valuable card). Binder colour moves here from #80.
 30. **Remove** a picture pocket or cover deletes its file when nothing else uses it.
-31. **Visitors** see covers and picture pockets, with the Art by / Found on credit when filled in. The share
-    sheet's "never your photos" becomes "never your photos of your cards".
+31. **Visitors** see covers and picture pockets, each with its credit (Art by, and Found on as a link to where it
+    was found) when filled in; nothing shows when both are empty. The share sheet's "never your photos" becomes
+    "never your photos of your cards", with a note that pasted art shows with where it was found.
+32. **Found on and Art by are kept with the picture** (its details), shown under it in the app and in exports.
 
 ## Screens
 
@@ -211,7 +214,8 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 18. A picture can fill a block of pockets on one page; cards in the way go to Not placed yet; it can be resized.
 19. A pasted or uploaded picture is saved within the size limit; the server never fetches from the site it came from.
 20. Removing a cover or picture pocket deletes the file when nothing else uses it; pictures are in backups.
-21. A shared binder shows covers, picture pockets and their credit.
+21. A shared binder shows covers and picture pockets, with Art by and a Found on link when filled in, and no
+    credit line when both are empty.
 
 ## Design for the build
 
@@ -259,7 +263,7 @@ Four, in order, each with its spec and changelog lines. Each can ship alone.
    menus, Not placed yet, Place all, push along, Undo, page sides, shared view.
 3. **Lay out, sections, Map and list order** (criteria 7, 11 to 13).
 4. **Chase pockets and guided arrange** (criteria 8, 14).
-5. **Covers and picture pockets** (criteria 17 to 21): its own database step, the picture sheet,
+5. **Covers and picture pockets** (criteria 17 to 21), one pull request: its own database step, the picture sheet,
    spanning pockets, covers on the list and shared view.
 
 If 1.2.0 can't wait for all five, 1 and 2 are a useful release alone.
@@ -326,13 +330,13 @@ No network, as always. One or more per criterion:
   conditions it takes the first and shows its condition with Change. A new copy is added the way scan review adds
   one. Needs #59's pockets; scanning must be on.
 
-## Open questions
+## Answered 16 Dec
 
-1. Covers and picture pockets as pull request 5 of #59 (suggested), or their own issue?
-2. Covers first, then picture pockets, in one pull request or two?
-3. Visitors see pasted pictures that may be someone else's art: show them on shared binders (with a note when
-   sharing), or keep pasted pictures private to the household?
-4. Shared binders: credit always shown, or only when filled in (suggested)?
+1. Covers and picture pockets stay in #59 (pull request 5).
+2. Covers and picture pockets are one pull request.
+3. Shared binders show pasted pictures, with a note of where each was found (the Found on link, kept in the
+   picture's details).
+4. The credit shows only when filled in.
 
 ## Set aside
 
