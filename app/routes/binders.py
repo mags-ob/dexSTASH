@@ -1,11 +1,11 @@
 """Binders pages."""
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
 from .. import collection, extras
-from .. import binder_pages, binder_pockets, binders, shared, web
+from .. import binder_pages, binder_pictures, binder_pockets, binders, shared, web
 from ..web import (_Route, _cards_page, _new_code, conn, current_user, templates)
 
 router = APIRouter(route_class=_Route)
@@ -20,9 +20,32 @@ def binders_view(request: Request, user=Depends(current_user)):
         "reorder": request.query_params.get("reorder") == "1",
         "shared_ids": shared.shared_ids(conn, user["collection_id"]),
         "chase_counts": {b["id"]: binder_pockets.chase_count(conn, b["id"]) for b in binders.all_for(conn, user["collection_id"])},
+        "looks": _looks(user),
         "extras_map": extras.all_extras(conn), "error": request.query_params.get("error"),
         "done": request.query_params.get("done"),
     })
+
+
+def _card_src(card_id: str) -> list:
+    return web.card_pictures.for_id(conn, card_id)
+
+
+def _owner_pics(pic: dict) -> list:
+    return binder_pictures.pictures_of(pic, lambda p: f"/binder-pictures/{p['file']}", _card_src)
+
+
+def _looks(user) -> dict:
+    """binder id -> {'cover': its cover picture's row (binder_pictures.rows_for) or None, 'colour': its colour}."""
+    out = {}
+    for r in conn.execute("SELECT id, cover_picture, colour FROM binders WHERE collection_id = ?", (user["collection_id"],)):
+        rows = binder_pictures.rows_for(conn, user["collection_id"], [r["cover_picture"]], _owner_pics) if r["cover_picture"] else {}
+        out[r["id"]] = {"cover": rows.get(r["cover_picture"]), "colour": binder_pictures.COLOURS.get(r["colour"] or "")}
+    return out
+
+
+def _picture_rows(user, spots: dict) -> dict:
+    ids = [r["picture_id"] for r in spots.values() if r.get("picture_id") is not None]
+    return binder_pictures.rows_for(conn, user["collection_id"], ids, _owner_pics)
 
 
 @router.post("/collection/binders")
@@ -47,17 +70,20 @@ def dex_of(row: dict) -> int | None:
     return web.names.species_id(row.get("twin_name") or row["name"])
 
 
-def pages_for(rows: list[dict], settings: dict, find: str, page: int, pictures, spots: dict | None = None) -> dict:
+def pages_for(rows: list[dict], settings: dict, find: str, page: int, pictures, spots: dict | None = None,
+              picture_rows: dict | None = None) -> dict:
     """The pages, the page to open and the pocket a search found (Pages view, owner's and shared).
     spots: the binder's stored pockets when it's in My order (binder_pockets.rows); its copies without a pocket
-    come back as waiting (Not placed yet), one row a line with how many."""
+    come back as waiting (Not placed yet), one row a line with how many. picture_rows: binder_pictures.rows_for,
+    for picture pockets."""
     waiting = []
     if spots is not None:
         lines = {r["inventory_id"]: r for r in rows}
-        pockets = binder_pockets.pocket_list(spots, lines, settings["layout"], binder_pockets.chase_rows(conn, spots))
+        pockets = binder_pockets.pocket_list(spots, lines, settings["layout"], binder_pockets.chase_rows(conn, spots),
+                                             picture_rows)
         placed: dict = {}
         for r in pockets:
-            if r is not None and not r.get("chase"):
+            if r is not None and r["inventory_id"] is not None:
                 placed[r["inventory_id"]] = placed.get(r["inventory_id"], 0) + 1
         for r in binder_pages.ordered(rows, "set"):
             left = int(r["quantity"] or 0) - placed.get(r["inventory_id"], 0)
@@ -67,13 +93,13 @@ def pages_for(rows: list[dict], settings: dict, find: str, page: int, pictures, 
         pockets = binder_pages.pockets(rows, settings["sort"], dex_of)
     pics = {}
     for r in [*pockets, *waiting]:
-        if r is not None and r["card_id"] not in pics:
+        if r is not None and not r.get("picture") and r["card_id"] not in pics:
             pics[r["card_id"]] = pictures(r)
     hit = None
     if find.strip():
         also = web.other_names(find)
         hit = binder_pages.page_of(pockets, settings["layout"],
-                                   lambda r: not r.get("chase") and collection.name_matches(find, r["name"], r.get("twin_name"), r["number"], also))
+                                   lambda r: r["inventory_id"] is not None and collection.name_matches(find, r["name"], r.get("twin_name"), r["number"], also))
     pages = binder_pages.pages(pockets, settings["layout"])
     page = hit[0] if hit else max(1, min(page or 1, len(pages)))
     first_side = settings.get("first_side", "right")
@@ -91,7 +117,16 @@ def _head(user, in_binder: dict, view: str, request: Request, find: str = "") ->
             "binder_rows": data["rows"],
             "binder_has_pockets": in_binder["id"] is not None and binder_pockets.has_any(conn, in_binder["id"]),
             "binder_sections": _sections_shown(in_binder["id"], binder_pages.settings(conn, cid, in_binder["id"])),
-            "sections_open": request.query_params.get("sections") == "1"}
+            "sections_open": request.query_params.get("sections") == "1",
+            "binder_spans": in_binder["id"] is not None and binder_pictures.has_spans(conn, in_binder["id"]),
+            "binder_colours": binder_pictures.COLOURS, **_cover_of(user, in_binder["id"])}
+
+
+def _cover_of(user, binder_id: int | None) -> dict:
+    if binder_id is None:
+        return {"binder_cover": None, "binder_colour": None}
+    look = _looks(user).get(binder_id, {})
+    return {"binder_cover": look.get("cover"), "binder_colour": look.get("colour")}
 
 
 def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
@@ -138,7 +173,7 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     arranging = bool(arrange) and bid is not None
     first = arranging and not mine  # the first Arrange (or coming back to My order) asks how to start
     built = pages_for(rows, kept, find, page, lambda r: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url")),
-                      spots if mine else None)
+                      spots if mine else None, _picture_rows(user, spots) if mine else None)
     if arranging and mine:  # one more page of empty pockets to carry a card onto
         built["pages"].append([None] * kept["layout"])
         built["sides"] = [binder_pockets.side(n, len(built["pages"]), kept["first_side"]) for n in range(1, len(built["pages"]) + 1)]
@@ -151,7 +186,7 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
         "user": user, "in_binder": in_binder, **head, **built,
         "arranging": arranging, "first_arrange": first, "had_pockets": bool(spots), "holding": holding,
         "asking": ask if holding and ask >= 0 else None, "asking_name": _name_at(spots, lines, ask),
-        "picking": picking, "chasing": chasing, "undo_text": binder_pockets.undo_text(conn, bid) if undo and bid is not None else None,
+        "picking": picking, "chasing": chasing, "picture_sizes": binder_pictures.SIZE_LABELS, "undo_text": binder_pockets.undo_text(conn, bid) if undo and bid is not None else None,
         "share": shared.info(conn, user["collection_id"], in_binder["id"]) if in_binder["id"] else None,
         "share_open": request.query_params.get("share") == "1", "new_code": _new_code(request, in_binder),
         "done": request.query_params.get("done"),
@@ -169,7 +204,10 @@ def binder_settings(binder_id: str, name: str = Form(""), layout: int = Form(9),
         if sort == "mine" and in_binder["id"] is not None and not binder_pockets.has_any(conn, in_binder["id"]):
             # My order with nothing arranged yet starts from Arrange, which asks how
             return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
+        was = binder_pages.settings(conn, user["collection_id"], in_binder["id"])["layout"]
         binder_pages.save(conn, user["collection_id"], in_binder["id"], layout, sort, first_side)
+        if in_binder["id"] is not None and layout != was:  # a picture's block can't survive the reflow
+            binder_pictures.reset_spans(conn, in_binder["id"])
     except ValueError as e:
         return RedirectResponse(f"/collection/binders/{binder_id}?done={quote(str(e))}", status_code=303)
     return RedirectResponse(f"/collection/binders/{binder_id}", status_code=303)
@@ -389,14 +427,17 @@ def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", us
     lines = {r["inventory_id"]: r for r in rows}
     spots = binder_pockets.rows(conn, binder_id)
     chases = binder_pockets.chase_rows(conn, spots)
-    built = pages_for(rows, kept, "", 1, lambda r: None, spots)
+    picture_rows = _picture_rows(user, spots)
+    built = pages_for(rows, kept, "", 1, lambda r: None, spots, picture_rows)
     first = (at // layout) * layout
     page_rows = []
     for p in range(first, first + layout):
         r = spots.get(p)
         row = None
         if r is not None:
-            row = lines.get(r["inventory_id"]) if r["inventory_id"] is not None else chases.get((r["card_id"], r["variant"]))
+            row = lines.get(r["inventory_id"]) if r["inventory_id"] is not None else \
+                chases.get((r["card_id"], r["variant"])) if binder_pockets.is_chase(r) else \
+                dict(picture_rows.get(r["picture_id"]) or {"picture": True, "name": "Picture"})
         page_rows.append({"pocket": p, "row": row, "here": p == at})
     now = page_rows[at - first]["row"]
     also = web.other_names(q) if q.strip() else ()
@@ -476,7 +517,7 @@ def binder_layout_page(request: Request, binder_id: int, user=Depends(current_us
     return templates.TemplateResponse(request, "binder_layout.html", {
         "user": user, "in_binder": in_binder, "orders": binder_pages.LAYOUT_ORDERS, "sections": secs, "total": total,
         "waiting": sum(binder_pockets.not_placed(conn, binder_id).values()) if kept["sort"] == "mine" else 0,
-        "chases": sum(1 for r in spots.values() if r["inventory_id"] is None), "mine": kept["sort"] == "mine",
+        "chases": sum(1 for r in spots.values() if binder_pockets.is_chase(r)), "mine": kept["sort"] == "mine",
     })
 
 
@@ -550,7 +591,11 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
         page_cells = []
         for k, r in enumerate(pg):
             at = n * layout + k
-            kind = "empty" if r is None and at not in spots else "card" if r is not None and not r.get("chase") else "chase"
+            here = spots.get(at)
+            kind = "empty" if here is None else "picture" if here.get("picture_id") is not None else \
+                "chase" if binder_pockets.is_chase(here) else "card"
+            if not mine:
+                kind = "card" if r is not None else "empty"
             page_cells.append(kind)
         cells.append(page_cells)
     secs = binder_pockets.sections(conn, bid) if mine else []
@@ -572,3 +617,144 @@ def _spreads(count: int, first_side: str) -> list[list]:
     if len(pages) % 2:
         pages.append(None)
     return [pages[i:i + 2] for i in range(0, len(pages), 2)]
+
+
+# --- Covers and picture pockets (#59 PR 5) -------------------------------------------------------------------------
+
+PICTURE_TABS = {"cards": "Cards", "pokemon": "Pokémon art", "yours": "Your picture"}
+
+
+def _picture_tab(user, tab: str) -> str:
+    """The tab asked for, remembered per login; else the last one used (Cards the first time)."""
+    if tab in PICTURE_TABS:
+        conn.execute("INSERT INTO user_prefs (user_id, key, value) VALUES (?, 'picture_tab', ?) "
+                     "ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value", (user["id"], tab))
+        conn.commit()
+        return tab
+    row = conn.execute("SELECT value FROM user_prefs WHERE user_id = ? AND key = 'picture_tab'", (user["id"],)).fetchone()
+    return row[0] if row and row[0] in PICTURE_TABS else "cards"
+
+
+def _picture_cards(user, q: str) -> list[dict]:
+    """Cards for a picture: your stash's matching cards first, then others the app knows; one row a card."""
+    if not q.strip():
+        return []
+    also = web.other_names(q)
+    seen, out = set(), []
+    for r in collection.cards(conn, user["collection_id"])["rows"]:
+        if r["card_id"] not in seen and collection.name_matches(q, r["name"], r.get("twin_name"), r["number"], also):
+            seen.add(r["card_id"])
+            out.append({"card_id": r["card_id"], "name": r["name"], "number": r["number"], "set_name": r["set_name"], "yours": True})
+    for r in _chase_cards(q):
+        if r["card_id"] not in seen:
+            seen.add(r["card_id"])
+            out.append(dict(r, yours=False))
+    for r in out[:24]:
+        r["src"] = (_card_src(r["card_id"]) or [("", "")])[0][0]
+    return out[:24]
+
+
+@router.get("/collection/binders/{binder_id}/pictures")
+def binder_picture_sheet(request: Request, binder_id: int, pocket: int = -1, cover: int = 0, tab: str = "", q: str = "",
+                         user=Depends(current_user)):
+    """Choose a picture, for the binder's cover or for an empty pocket (a block of pockets, on one page): a card,
+    Pokémon art, or your own picture (pasted or uploaded), with links to look for art on other sites."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    if pocket < 0 and not cover:
+        raise HTTPException(404)
+    kept = binder_pages.settings(conn, user["collection_id"], binder_id)
+    shown = _picture_tab(user, tab)
+    species = web.names.species_id(q) if shown == "pokemon" and q.strip() and web.names.available() else None
+    art = [{"kind": k, "label": label, "src": url.format(id=species)} for k, (label, url) in binder_pictures.POKEMON_ART.items()] \
+        if species else []
+    return templates.TemplateResponse(request, "binder_picture.html", {
+        "user": user, "in_binder": in_binder, "pocket": pocket, "cover": bool(cover), "tab": shown, "tabs": PICTURE_TABS,
+        "q": q.strip(), "cards": _picture_cards(user, q) if shown == "cards" else [], "species": species, "art": art,
+        "links": binder_pictures.links(q if shown != "cards" else ""), "sizes": binder_pictures.SIZE_LABELS,
+        "where": binder_pockets.where_label(pocket, kept["layout"]) if pocket >= 0 else None,
+        "error": request.query_params.get("error"),
+    })
+
+
+def _picture_back(binder_id: int, pocket: int, cover: bool, error: str = "", tab: str = "") -> RedirectResponse:
+    where = "cover=1" if cover else f"pocket={pocket}"
+    return RedirectResponse(f"/collection/binders/{binder_id}/pictures?{where}&tab={tab}&error={quote(error)}", status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/pictures")
+async def binder_picture_save(binder_id: int, pocket: int = Form(-1), cover: str = Form(""), card_id: str = Form(""),
+                              species: int = Form(0), art: str = Form(""), photo: UploadFile | None = File(None),
+                              art_by: str = Form(""), found_on: str = Form(""), size: str = Form("1x1"),
+                              user=Depends(current_user)):
+    """Save the picture chosen and put it in: the binder's cover, or a block of pockets from `pocket`."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    is_cover = cover == "1"
+    tab = "cards" if card_id else "pokemon" if art else "yours"
+    try:
+        if card_id:
+            picture_id = binder_pictures.create(conn, cid, card_id=card_id, art_by=art_by, found_on=found_on)
+        else:
+            if art:
+                name = binder_pictures.fetch_pokemon(species, art)
+            else:
+                data = await photo.read() if photo is not None else b""
+                if not data:
+                    raise ValueError("Paste or upload a picture first.")
+                name = binder_pictures.save_file(data)
+            picture_id = binder_pictures.create(conn, cid, file=name, art_by=art_by, found_on=found_on)
+        if is_cover:
+            binder_pictures.set_cover(conn, cid, binder_id, picture_id)
+            return RedirectResponse(f"/collection/binders/{binder_id}?done={quote('Cover saved.')}", status_code=303)
+        kept = binder_pages.settings(conn, cid, binder_id)
+        binder_pictures.place(conn, cid, binder_id, pocket, picture_id, size, kept["layout"])
+    except ValueError as e:
+        binder_pictures.clean_up(conn, cid)
+        return _picture_back(binder_id, pocket, is_cover, str(e), tab)
+    except Exception:  # the site the art comes from didn't answer
+        binder_pictures.clean_up(conn, cid)
+        return _picture_back(binder_id, pocket, is_cover, "That picture couldn't be fetched. Try another, or try later.", tab)
+    kept = binder_pages.settings(conn, cid, binder_id)
+    return RedirectResponse(_back(binder_id, pocket // kept["layout"] + 1, undo=1), status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/pictures/size")
+def binder_picture_size(binder_id: int, pocket: int = Form(...), size: str = Form("1x1"), page: int = Form(1),
+                        user=Depends(current_user)):
+    """Change size: the picture keeps its top-left pocket (a whole row or page starts at its edge)."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    found = binder_pictures.picture_at(conn, binder_id, pocket)
+    try:
+        if found is None:
+            raise ValueError("That picture isn't there any more.")
+        kept = binder_pages.settings(conn, cid, binder_id)
+        binder_pictures.place(conn, cid, binder_id, found[1], found[0], size, kept["layout"])
+    except ValueError as e:
+        return RedirectResponse(_back(binder_id, page) + f"&done={quote(str(e))}", status_code=303)
+    return RedirectResponse(_back(binder_id, page, undo=1), status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/cover")
+def binder_cover_remove(binder_id: int, user=Depends(current_user)):
+    """Remove the cover: the Binders list shows the most valuable card again."""
+    _binder_or_404(user, str(binder_id))
+    binder_pictures.set_cover(conn, user["collection_id"], binder_id, None)
+    return RedirectResponse(f"/collection/binders/{binder_id}?done={quote('Cover removed.')}", status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/colour")
+def binder_colour(binder_id: int, colour: str = Form(""), user=Depends(current_user)):
+    _binder_or_404(user, str(binder_id))
+    binder_pictures.set_colour(conn, user["collection_id"], binder_id, colour)
+    return RedirectResponse(f"/collection/binders/{binder_id}", status_code=303)
+
+
+@router.get("/binder-pictures/{name}")
+def binder_picture_file(name: str, user=Depends(current_user)):
+    """A saved picture, for anyone signed in to this collection."""
+    row = conn.execute("SELECT 1 FROM binder_pictures WHERE file = ? AND collection_id = ?", (name, user["collection_id"])).fetchone()
+    path = binder_pictures.path_of(name) if row else None
+    if path is None:
+        raise HTTPException(404)
+    return web._picture_reply(path, {"Cache-Control": "private, max-age=31536000, immutable"}, binder_pictures.media_type(path))

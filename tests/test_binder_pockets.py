@@ -293,7 +293,7 @@ def test_step_29_keeps_every_binder_and_lists_them_in_name_order(tmp_path):
     conn.execute("PRAGMA user_version = 28")
     conn.commit()
     db.init(conn)
-    assert db.version(conn) == 29
+    assert db.version(conn) == db.LATEST
     assert [r[0] for r in conn.execute("SELECT name FROM binders ORDER BY position")] == ["abra", "Moltres", "Zapdos"]
     assert conn.execute("SELECT COUNT(*) FROM binder_pockets").fetchone()[0] == 0
     assert conn.execute("SELECT sort FROM binders").fetchone()[0] == "set"

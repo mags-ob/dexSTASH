@@ -285,3 +285,10 @@ POST /collection/binders/{binder_id}/sections/{section_id}/{action} binder_secti
 POST /collection/binders/{binder_id}/pockets/chase binder_pocket_chase
 GET /collection/binders/{binder_id}/guide binder_guide
 POST /collection/binders/{binder_id}/guide binder_guide_place
+GET /collection/binders/{binder_id}/pictures binder_picture_sheet
+POST /collection/binders/{binder_id}/pictures binder_picture_save
+POST /collection/binders/{binder_id}/pictures/size binder_picture_size
+POST /collection/binders/{binder_id}/cover binder_cover_remove
+POST /collection/binders/{binder_id}/colour binder_colour
+GET /binder-pictures/{name} binder_picture_file
+GET /b/{token}/binder-picture/{picture_id} public_binder_art

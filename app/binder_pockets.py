@@ -25,11 +25,23 @@ def _check(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> None
         raise ValueError("That binder isn't there any more.")
 
 
+def spot(inventory_id: int | None = None, card_id: str | None = None, variant: str | None = None,
+         picture_id: int | None = None, cols: int = 1, rows: int = 1) -> dict:
+    """One used pocket: a card (inventory_id), a chase (card_id and variant), or a picture (picture_id; the
+    picture's top-left pocket has its block's cols and rows, the other pockets it covers have 0)."""
+    return {"inventory_id": inventory_id, "card_id": card_id, "variant": variant, "picture_id": picture_id,
+            "cols": cols, "rows": rows}
+
+
+def is_chase(r: dict | None) -> bool:
+    return r is not None and r["inventory_id"] is None and r.get("picture_id") is None and bool(r["card_id"])
+
+
 def rows(conn: sqlite3.Connection, binder_id: int) -> dict[int, dict]:
-    """pocket -> {'inventory_id', 'card_id', 'variant'} for every used pocket."""
-    return {r["pocket"]: {"inventory_id": r["inventory_id"], "card_id": r["card_id"], "variant": r["variant"]}
-            for r in conn.execute("SELECT pocket, inventory_id, card_id, variant FROM binder_pockets WHERE binder_id = ?",
-                                  (binder_id,))}
+    """pocket -> spot() for every used pocket."""
+    return {r["pocket"]: spot(r["inventory_id"], r["card_id"], r["variant"], r["picture_id"], r["cols"], r["rows"])
+            for r in conn.execute("SELECT pocket, inventory_id, card_id, variant, picture_id, cols, rows FROM binder_pockets "
+                                  "WHERE binder_id = ?", (binder_id,))}
 
 
 def has_any(conn: sqlite3.Connection, binder_id: int) -> bool:
@@ -38,12 +50,16 @@ def has_any(conn: sqlite3.Connection, binder_id: int) -> bool:
 
 def _write(conn: sqlite3.Connection, binder_id: int, spots: dict[int, dict]) -> None:
     conn.execute("DELETE FROM binder_pockets WHERE binder_id = ?", (binder_id,))
-    conn.executemany("INSERT INTO binder_pockets (binder_id, pocket, inventory_id, card_id, variant) VALUES (?, ?, ?, ?, ?)",
-                     [(binder_id, p, r["inventory_id"], r["card_id"], r["variant"]) for p, r in spots.items()])
+    conn.executemany("INSERT INTO binder_pockets (binder_id, pocket, inventory_id, card_id, variant, picture_id, cols, rows) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [(binder_id, p, *_flat(r)) for p, r in spots.items()])
+
+
+def _flat(r: dict) -> tuple:
+    return (r["inventory_id"], r["card_id"], r["variant"], r.get("picture_id"), r.get("cols", 1), r.get("rows", 1))
 
 
 def _fingerprint(spots: dict[int, dict]) -> str:
-    flat = sorted((p, r["inventory_id"], r["card_id"], r["variant"]) for p, r in spots.items())
+    flat = sorted((p, *_flat(r)) for p, r in spots.items())
     return hashlib.sha256(json.dumps(flat).encode()).hexdigest()[:16]
 
 
@@ -55,7 +71,7 @@ def sections(conn: sqlite3.Connection, binder_id: int) -> list[dict]:
 
 def _save_undo(conn: sqlite3.Connection, binder_id: int, before: dict[int, dict], after: dict[int, dict],
                text: str, sections_before: list[dict] | None = None) -> None:
-    saved = {"rows": [[p, r["inventory_id"], r["card_id"], r["variant"]] for p, r in before.items()],
+    saved = {"rows": [[p, *_flat(r)] for p, r in before.items()],
              "after": _fingerprint(after), "text": text, "sections": sections_before}
     conn.execute("UPDATE binders SET undo_pockets = ? WHERE id = ?", (json.dumps(saved), binder_id))
 
@@ -71,6 +87,10 @@ def _change(conn: sqlite3.Connection, binder_id: int, before: dict[int, dict], a
             for sec in new_sections:
                 conn.execute("UPDATE binder_sections SET first_pocket = ? WHERE id = ?", (sec["first_pocket"], sec["id"]))
         _save_undo(conn, binder_id, before, after, text, old_sections)
+    cid = conn.execute("SELECT collection_id FROM binders WHERE id = ?", (binder_id,)).fetchone()[0]
+    if conn.execute("SELECT 1 FROM binder_pictures WHERE collection_id = ? LIMIT 1", (cid,)).fetchone():
+        from . import binder_pictures  # a picture nothing (not even Undo) uses any more goes, with its file
+        binder_pictures.clean_up(conn, cid)
     return text
 
 
@@ -90,7 +110,7 @@ def undo(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> bool:
         return False
     saved = json.loads(conn.execute("SELECT undo_pockets FROM binders WHERE id = ?", (binder_id,)).fetchone()[0])
     with db.transaction(conn):
-        _write(conn, binder_id, {p: {"inventory_id": i, "card_id": c, "variant": v} for p, i, c, v in saved["rows"]})
+        _write(conn, binder_id, {row[0]: spot(*row[1:]) for row in saved["rows"]})
         for sec in saved.get("sections") or []:  # a section move comes back too
             conn.execute("UPDATE binder_sections SET first_pocket = ? WHERE id = ? AND binder_id = ?",
                          (sec["first_pocket"], sec["id"], binder_id))
@@ -138,14 +158,14 @@ def start(conn: sqlite3.Connection, collection_id: int, binder_id: int, keep: bo
         for inventory_id in order:
             if room.get(inventory_id, 0) > 0:
                 room[inventory_id] -= 1
-                spots[len(spots)] = {"inventory_id": inventory_id, "card_id": None, "variant": None}
+                spots[len(spots)] = _card(inventory_id)
     with db.transaction(conn):
         _write(conn, binder_id, spots)
         conn.execute("UPDATE binders SET sort = 'mine', undo_pockets = NULL WHERE id = ?", (binder_id,))
 
 
 def _card(inventory_id: int) -> dict:
-    return {"inventory_id": inventory_id, "card_id": None, "variant": None}
+    return spot(inventory_id)
 
 
 def _is_card(r: dict | None) -> bool:
@@ -166,6 +186,8 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, to: int,
     if pocket is not None:
         if pocket not in spots:
             raise ValueError("That pocket is empty now.")
+        if spots[pocket].get("picture_id") is not None:
+            raise ValueError("A picture stays where it is: change its size or remove it instead.")
         moving = spots.pop(pocket)
     elif line is not None:
         if not_placed(conn, binder_id).get(line, 0) < 1:
@@ -176,6 +198,8 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, to: int,
     if pocket == to:
         return ""
     there = spots.get(to)
+    if there is not None and there.get("picture_id") is not None and how != "push":
+        raise ValueError("A picture is in that pocket. Remove it first.")
     if there is None:
         spots[to] = moving
     elif how == "swap":
@@ -183,6 +207,8 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, to: int,
         if pocket is not None:
             spots[pocket] = there
     elif how == "push":
+        if there.get("picture_id") is not None:
+            raise ValueError("A picture is in that pocket. Remove it first.")
         spots[to], carry, at = moving, there, to + 1
         while carry is not None:
             if at >= MAX_POCKET:
@@ -205,6 +231,10 @@ def remove(conn: sqlite3.Connection, collection_id: int, binder_id: int, pocket:
     if pocket not in before:
         return ""
     spots = dict(before)
+    picture = spots[pocket].get("picture_id")
+    if picture is not None:  # a picture leaves its whole block
+        spots = {p: r for p, r in spots.items() if r.get("picture_id") != picture}
+        return _change(conn, binder_id, before, spots, "Removed the picture")
     del spots[pocket]
     return _change(conn, binder_id, before, spots, f"Took {name} out of its pocket" if name else "Emptied the pocket")
 
@@ -232,14 +262,18 @@ def fill(conn: sqlite3.Connection, collection_id: int, binder_id: int, where: st
     return _change(conn, binder_id, before, spots, f"Placed {n} card{'s' if n != 1 else ''}")
 
 
-def pocket_list(spots: dict[int, dict], lines: dict[int, dict], layout: int, chases: dict | None = None) -> list:
+def pocket_list(spots: dict[int, dict], lines: dict[int, dict], layout: int, chases: dict | None = None,
+                pictures: dict | None = None) -> list:
     """The binder's pockets in order for binder_pages.pages: each a line's row, a chase's row (chase_rows, with
-    chase set) or None."""
+    chase set), a picture's row (binder_pictures.rows_for, with picture, cols, rows and covered set) or None."""
     size = max(spots) + 1 if spots else 0
     out: list = [None] * size
     for p, r in spots.items():
         if r["inventory_id"] is not None:
             out[p] = lines.get(r["inventory_id"])
+        elif r.get("picture_id") is not None:
+            out[p] = (pictures or {}).get(r["picture_id"]) and dict(pictures[r["picture_id"]], cols=r["cols"], rows=r["rows"],
+                                                                     covered=not r["cols"])
         elif chases:
             out[p] = chases.get((r["card_id"], r["variant"]))
     return out
@@ -248,7 +282,7 @@ def pocket_list(spots: dict[int, dict], lines: dict[int, dict], layout: int, cha
 def chase_rows(conn: sqlite3.Connection, spots: dict[int, dict]) -> dict[tuple, dict]:
     """(card id, printing) -> a row to draw each chase pocket with: name, number, set name, picture, chase."""
     from .inventory import VARIANTS
-    keys = {(r["card_id"], r["variant"]) for r in spots.values() if r["inventory_id"] is None and r["card_id"]}
+    keys = {(r["card_id"], r["variant"]) for r in spots.values() if is_chase(r)}
     out = {}
     for card_id, variant in keys:
         row = conn.execute("SELECT c.id AS card_id, c.name, c.number, c.image_url, c.twin_name, s.name AS set_name "
@@ -293,7 +327,7 @@ def lay_out(conn: sqlite3.Connection, collection_id: int, binder_id: int, order:
             queue = _fit(queue, mine)
             at = lo
         else:
-            spots = {p: r for p, r in spots.items() if not _is_card(r) and keep_chases}
+            spots = {p: r for p, r in spots.items() if r.get("picture_id") is not None or (is_chase(r) and keep_chases)}
             room = held(conn, binder_id)
             queue = []
             for i in order:
@@ -399,12 +433,12 @@ def save_chase(conn: sqlite3.Connection, collection_id: int, binder_id: int, poc
     if pocket in before:
         raise ValueError("That pocket isn't empty any more.")
     spots = dict(before)
-    spots[pocket] = {"inventory_id": None, "card_id": card_id, "variant": variant or "normal"}
+    spots[pocket] = spot(card_id=card_id, variant=variant or "normal")
     return _change(conn, binder_id, before, spots, "Saved the pocket for a chase")
 
 
 def chase_count(conn: sqlite3.Connection, binder_id: int) -> int:
-    return conn.execute("SELECT COUNT(*) FROM binder_pockets WHERE binder_id = ? AND inventory_id IS NULL",
+    return conn.execute("SELECT COUNT(*) FROM binder_pockets WHERE binder_id = ? AND inventory_id IS NULL AND picture_id IS NULL",
                         (binder_id,)).fetchone()[0]
 
 
@@ -415,7 +449,7 @@ def fill_chases(conn: sqlite3.Connection, collection_id: int, card_id: str, vari
     from . import binders  # binders uses this module too
     waiting = conn.execute(
         "SELECT bp.binder_id, bp.pocket FROM binder_pockets bp JOIN binders b ON b.id = bp.binder_id "
-        "WHERE b.collection_id = ? AND bp.inventory_id IS NULL AND bp.card_id = ? AND bp.variant = ? "
+        "WHERE b.collection_id = ? AND bp.inventory_id IS NULL AND bp.picture_id IS NULL AND bp.card_id = ? AND bp.variant = ? "
         "ORDER BY b.position IS NULL, b.position, b.id, bp.pocket", (collection_id, card_id, variant)).fetchall()
     if not waiting:
         return 0

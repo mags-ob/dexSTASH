@@ -9,20 +9,24 @@
   const menu = document.getElementById("bp-menu");
   if (!menu) return;
   const card = menu.querySelector("[data-bp-menu-card]"), empty = menu.querySelector("[data-bp-menu-empty]");
+  const pic = menu.querySelector("[data-bp-menu-picture]");
   document.querySelectorAll("[data-pocket]").forEach(b => b.addEventListener("click", () => {
-    const at = b.dataset.pocket, name = b.dataset.name, chase = !!b.dataset.chase;
-    card.hidden = !name;
+    const at = b.dataset.pocket, name = b.dataset.name, chase = !!b.dataset.chase, picture = !!b.dataset.picture;
+    card.hidden = !name || picture;
     empty.hidden = !!name;
+    pic.hidden = !picture;
+    pic.querySelector("[data-bp-pocket-field]").value = at;
     menu.querySelector("[data-bp-menu-title]").textContent = name ? (chase ? `Saved for a chase: ${name}` : name) : "Empty pocket";
     menu.querySelector("[data-bp-open-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-chase]").hidden = !chase;
-    menu.querySelector("[data-bp-pocket-field]").value = at;
+    menu.querySelectorAll("[data-bp-pocket-field]").forEach(f => { f.value = at; });
     menu.querySelector("[data-bp-move]").href = `${here}?arrange=1&page=${page()}&hold=p${at}`;
     menu.querySelector("[data-bp-open-card]").href = b.dataset.href || "#";
     menu.querySelector("[data-bp-pick]").href = `${here}?arrange=1&page=${page()}&pick=${at}`;
     menu.querySelector("[data-bp-chase]").href = `${here}?arrange=1&page=${page()}&chase=${at}`;
     menu.querySelector("[data-bp-guide]").href = `${here}/guide?at=${at}`;
+    menu.querySelector("[data-bp-picture]").href = `${here}/pictures?pocket=${at}`;
     menu.showModal();
   }));
 })();

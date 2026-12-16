@@ -386,3 +386,21 @@ PR 4 (chase pockets, Arrange pocket by pocket), built 16 Dec on `feature/binder-
 - Visitors' chase pockets show the card's name and only web pictures (never a saved picture route for a card
   that isn't in the binder).
 - Phone screenshots: `built-chase.png`, `built-guide.png`.
+
+PR 5 (covers and picture pockets), built 16 Dec on `feature/binder-covers`:
+
+- Database step 30: `binder_pictures`, `binders.cover_picture` and `colour`, `binder_pockets.picture_id`, `cols`,
+  `rows`. A picture's other pockets are stored too (with 0 and 0), so push along, Place all and Lay out step
+  around them with no new rules.
+- Size is picked from a list (one pocket, two wide, two tall, two by two, the row, the page), not by tapping the
+  block's far corner: one form, no drag, works with a screen reader. Ask if the corner tap is still wanted.
+- No crop step: a picture fills its block (cover-fit). Check before saving is a preview.
+- Files go in the card photos folder (`handmade.FOLDER`), re-saved at most 1600 px; see-through art stays PNG.
+  They're deleted once no pocket, cover or Undo uses them.
+- Pokémon art comes from the same PokeAPI sprites repository the themes use (`sites.get`, so the queue applies);
+  the sheet's previews load straight from GitHub in the browser.
+- Binder colour (from #80) is nine colours or none, shown as a stripe on the Binders list. #80 itself isn't closed
+  by this; check with the maintainer what's left there.
+- Not in exports: Art by and Found on show in the app and on the shared link, but the CSV export is still copies
+  only (decision 32 said exports too). Ask before adding columns.
+- Phone screenshots: `built-picture-sheet.png`, `built-picture-pocket.png`.

@@ -4,7 +4,9 @@
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/public-binder.css") }}">
 <link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
-<header>
+<header{% if cover %} class="pb-has-cover"{% endif %}>
+  {% if cover %}{% from "_macros.html" import card_picture %}<figure class="pb-cover" aria-label="Cover of {{ binder.name }}">{{ card_picture(cover.pics, cover.name, cover.number, caption=False, alt="Cover of " ~ binder.name) }}
+    {% if cover.art_by or cover.found_on %}<figcaption class="muted">{% if cover.art_by %}Art by {{ cover.art_by }}{% endif %}{% if cover.art_by and cover.found_on %} &middot; {% endif %}{% if cover.found_on %}found on <a href="{{ cover.found_on }}" rel="noopener nofollow" target="_blank">{{ cover.found_host or "the web" }}</a>{% endif %}</figcaption>{% endif %}</figure>{% endif %}
   <h1>{{ binder.name }}</h1>
   <p class="muted" style="margin:0">{{ count }} card{{ "s" if count != 1 }} &middot; worth <b style="color:var(--fg)">{{ total | money }}</b> &middot; {{ sorted_by }}{% if updated %} &middot; prices updated {{ updated | short_date }}{% endif %}</p>
 </header>

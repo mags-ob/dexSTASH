@@ -80,7 +80,7 @@
       <form method="post" action="/collection/binders/{{ in_binder.id }}/codes/history/clear" data-confirm="Clear the code history? Codes that still work stay."
            ><button class="quiet" style="font-size:13px">Clear history</button></form>
       {% endif %}
-      <p class="muted" style="font-size:12px;margin-bottom:0">Visitors see each card's picture, name, set, number, rarity, printing, copies and price, and the binder's total. Never condition, notes, who added it, what you paid, where it came from, other binders, chases, or your photos.</p>
+      <p class="muted" style="font-size:12px;margin-bottom:0">Visitors see each card's picture, name, set, number, rarity, printing, copies and price, and the binder's total. Never condition, notes, who added it, what you paid, where it came from, other binders, chases, or your photos of your cards. Covers and pictures you put in pockets show, with where you found them when you filled that in.</p>
     </div>
   </dialog>
   <script src="{{ asset("js/collection.js") }}"></script>
@@ -92,7 +92,7 @@
     {% if in_binder.id %}<label>Name <input name="name" value="{{ in_binder.name }}" maxlength="40" required></label>{% endif %}
     <div class="fgroup"><b>Pockets a page</b>
       <div class="chips">{% for n in binder_layouts %}<label class="chip"><input type="radio" name="layout" value="{{ n }}"{% if n == binder_set.layout %} checked{% endif %}>{{ n }}</label>{% endfor %}</div>
-      {% if binder_set.sort == "mine" %}<p class="muted bgear-note">Each card keeps its pocket number, so changing this moves cards to other pages.</p>{% endif %}</div>
+      {% if binder_set.sort == "mine" %}<p class="muted bgear-note">Each card keeps its pocket number, so changing this moves cards to other pages.{% if binder_spans %} Pictures that fill more than one pocket go back to one pocket each.{% endif %}</p>{% endif %}</div>
     <div class="fgroup"><b>Order</b>
       <div class="chips">{% for k, label in binder_sorts.items() if in_binder.id or k != "mine" %}<label class="chip"><input type="radio" name="sort" value="{{ k }}"{% if k == binder_set.sort %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
       {% if in_binder.id and binder_set.sort != "mine" and binder_has_pockets %}<p class="muted bgear-note">Your arrangement is kept. Choose My order to see it again.</p>{% endif %}</div>
@@ -101,6 +101,21 @@
     <button>Save</button>
   </form>
   {% if in_binder.id %}
+  <div class="sheet-body bgear-cover">
+    <b>Cover</b>
+    <div class="bgear-cover-row">
+      <span class="bgear-cover-pic"{% if binder_colour %} style="background:{{ binder_colour }}"{% endif %}>{% if binder_cover %}{% from "_macros.html" import card_picture %}{{ card_picture(binder_cover.pics, binder_cover.name, binder_cover.number, caption=False, alt="") }}{% endif %}</span>
+      <span>
+        <a class="btn quiet" href="{{ bhere }}/pictures?cover=1">{{ "Change cover" if binder_cover else "Choose a cover" }}&hellip;</a>
+        {% if binder_cover %}<form method="post" action="{{ bhere }}/cover" style="display:inline"><button name="remove" value="1" class="quiet">Remove</button></form>{% endif %}
+        <p class="muted bgear-note">{{ "Your picture shows on the Binders list." if binder_cover else "With none, the Binders list shows your most valuable card." }}</p>
+      </span>
+    </div>
+    <form method="post" action="{{ bhere }}/colour" class="bgear-colours" aria-label="Binder colour">
+      {% for k, c in binder_colours.items() %}<button name="colour" value="{{ k }}" class="bgear-swatch{% if binder_colour == c %} on{% endif %}" style="background:{{ c }}" aria-label="{{ k | capitalize }}"{% if binder_colour == c %} aria-pressed="true"{% endif %}></button>{% endfor %}
+      <button name="colour" value="" class="quiet bgear-swatch-none"{% if not binder_colour %} aria-pressed="true"{% endif %}>No colour</button>
+    </form>
+  </div>
   <div class="sheet-body bgear-sections">
     <a class="btn quiet" href="{{ bhere }}/layout">Lay out pockets&hellip;</a>
     <p class="muted bgear-note">Puts the cards in pockets once, in the order you pick. After that it's your order.</p>

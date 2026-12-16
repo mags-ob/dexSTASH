@@ -10,7 +10,7 @@
 {{ switcher("binders") }}
 {% include "_binder_head.html" %}
 {# Map (#59): every spread in small blocks, the way the binder opens. A spread opens its pages. #}
-<p class="muted bmap-key"><span class="bmap-cell card"></span> card <span class="bmap-cell chase"></span> chase <span class="bmap-cell empty"></span> empty</p>
+<p class="muted bmap-key"><span class="bmap-cell card"></span> card <span class="bmap-cell chase"></span> chase <span class="bmap-cell picture"></span> picture <span class="bmap-cell empty"></span> empty</p>
 <ol class="bmap" aria-label="Every spread of {{ in_binder.name }}">
   {% for spread in spreads %}
   <li class="bmap-spread{% if loop.index0 == middle and spreads | length > 2 %} middle{% endif %}">

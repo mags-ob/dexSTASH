@@ -17,6 +17,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
 - **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, and when you add that card it goes straight into the pocket.
 - **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
+- **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a colour. The Binders list shows it.
+- **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
 
 ### Changed
@@ -33,6 +35,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
 - A spec for binders, written from how they work today (#59).
+- Database step 30 (#59): binder covers, colours and picture pockets. Pictures you paste or upload are kept in the card photos folder.
 - Database step 29 (#59): stored pockets and sections for binders, the Binders list's order, page 1's side. Back up first; an older version won't start on the new database.
 
 ## 1.1.2

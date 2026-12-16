@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import settings
 from .. import auth, catalog, collection, extras, inventory, prices
-from .. import binder_pages, binder_pockets, card_pictures, shared, tags
+from .. import binder_pages, binder_pictures, binder_pockets, card_pictures, shared, tags
 from ..web import (_Route, _chs_download, _in_thread, _links, _picture_reply, _sprite, _sprite_for, _tcgdex_links,
                    conn, current_user, log, SECRET_KEY, templates)
 
@@ -143,6 +143,9 @@ def _public_pockets(built: dict, every: list[dict]) -> dict:
     def shown(r):
         if r is None:
             return None
+        if r.get("picture"):  # a picture pocket: its own address for visitors, and its credit
+            return {k: r[k] for k in ("picture", "picture_id", "pics", "src", "name", "number", "art_by", "found_on",
+                                      "found_host", "cols", "rows", "covered", "inventory_id")}
         if r.get("chase"):  # a chase pocket: its name and a web picture, never a link (the card isn't in the binder)
             if r["card_id"] not in held:
                 built["pics"][r["card_id"]] = [p for p in built["pics"].get(r["card_id"]) or [] if p[0].startswith("https://")]
@@ -156,6 +159,37 @@ def _public_pockets(built: dict, every: list[dict]) -> dict:
             waiting.setdefault(key, dict(public[key], waiting=0))["waiting"] += r["waiting"]
     built["waiting"] = list(waiting.values())
     return built
+
+
+def _public_pics(token: str, pic: dict) -> list:
+    """A picture's addresses for visitors: a saved file through the link; a card's web pictures only."""
+    return binder_pictures.pictures_of(pic, lambda p: f"/b/{token}/binder-picture/{p['id']}",
+                                       lambda card_id: [x for x in _public_pictures(token, card_id) if x[0].startswith("https://")])
+
+
+def _public_picture_rows(token: str, binder: dict, spots: dict) -> dict:
+    ids = [r["picture_id"] for r in spots.values() if r.get("picture_id") is not None]
+    return binder_pictures.rows_for(conn, binder["collection_id"], ids, lambda pic: _public_pics(token, pic))
+
+
+def _public_cover(token: str, binder: dict) -> dict | None:
+    """The binder's cover picture with its credit, for the top of the shared pages."""
+    pid = conn.execute("SELECT cover_picture FROM binders WHERE id = ?", (binder["id"],)).fetchone()[0]
+    rows = binder_pictures.rows_for(conn, binder["collection_id"], [pid], lambda pic: _public_pics(token, pic)) if pid else {}
+    return rows.get(pid)
+
+
+@router.get("/b/{token}/binder-picture/{picture_id}")
+def public_binder_art(request: Request, token: str, picture_id: int):
+    """A cover or picture pocket's saved file, only while this binder shows it."""
+    binder, code_id, refusal = _visitor(request, token)
+    if refusal or code_id is None or not binder_pictures.in_binder(conn, binder["id"], picture_id):
+        raise HTTPException(404)
+    pic = binder_pictures.get(conn, binder["collection_id"], picture_id)
+    path = binder_pictures.path_of(pic["file"]) if pic and pic["kind"] == "file" else None
+    if path is None:
+        raise HTTPException(404)
+    return _picture_reply(path, {"Cache-Control": "private, max-age=86400"}, binder_pictures.media_type(path))
 
 
 @router.get("/b/{token}")
@@ -176,12 +210,14 @@ def public_binder(request: Request, token: str, q: str = "", set: str = "", rari
         kept = binder_pages.settings(conn, binder["collection_id"], binder["id"])
         pictures = lambda r: _public_pictures(token, r["card_id"])  # noqa: E731
         if kept["sort"] == "mine":  # #59: the pages as laid out, then Also in this binder
-            built = _public_pockets(pages_for(raw, kept, find, page, pictures, binder_pockets.rows(conn, binder["id"])), every)
+            spots = binder_pockets.rows(conn, binder["id"])
+            built = _public_pockets(pages_for(raw, kept, find, page, pictures, spots,
+                                              _public_picture_rows(token, binder, spots)), every)
         else:
             ordered = shared.public_rows(binder_pages.ordered(raw, kept["sort"], dex_of))  # sorted before the details go
             built = pages_for(ordered, {"layout": kept["layout"], "sort": None, "first_side": kept["first_side"]}, find,
                               page, pictures)
-        return _public(request, "public_binder_pages.html", {
+        return _public(request, "public_binder_pages.html", {"cover": _public_cover(token, binder),
             "token": token, "binder": binder, "total": sum(r["value"] for r in every),
             "count": sum(r["quantity"] for r in every), "updated": prices.last_updated(conn),
             "sorted_by": binder_pages.SORTED_BY[kept["sort"]], **built})

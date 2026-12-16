@@ -809,13 +809,37 @@ def _step_29(conn) -> None:
         conn.execute("UPDATE binders SET position = ? WHERE id = ?", (n, row[0]))
 
 
+BINDER_PICTURE_TABLES = (
+    """CREATE TABLE IF NOT EXISTS binder_pictures (
+    id            INTEGER PRIMARY KEY,
+    collection_id INTEGER NOT NULL,
+    kind          TEXT NOT NULL,             -- 'card' (a card's own picture) | 'file' (Pokémon art, pasted or uploaded)
+    card_id       TEXT,                      -- kind 'card'
+    file          TEXT,                      -- kind 'file': its name in the card photos folder
+    art_by        TEXT,                      -- who made the art, as typed
+    found_on      TEXT,                      -- where it was found, as typed: only ever shown as a link, never fetched
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+)""",
+)
+
+
+def _step_30(conn) -> None:
+    """Binder covers and picture pockets (#59): pictures, each binder's cover and colour, and pockets a picture
+    fills (its top-left pocket has the block's size)."""
+    _add_columns(conn, ("binders", "cover_picture", "INTEGER"), ("binders", "colour", "TEXT"),
+                 ("binder_pockets", "picture_id", "INTEGER"), ("binder_pockets", "cols", "INTEGER NOT NULL DEFAULT 1"),
+                 ("binder_pockets", "rows", "INTEGER NOT NULL DEFAULT 1"))
+    for statement in BINDER_PICTURE_TABLES:
+        conn.execute(statement)
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
                (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
                (24, _step_24), (25, _step_25), (26, _step_26), (27, _step_27),
-               (28, _step_28), (29, _step_29)]
-LATEST = 29
+               (28, _step_28), (29, _step_29), (30, _step_30)]
+LATEST = 30
 
 
 def init(conn: sqlite3.Connection) -> None:

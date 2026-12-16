@@ -130,6 +130,29 @@ flip through a binder's pages the way they look on the shelf.
 38. Visitors see chase pockets greyed with the star and the card's name, not tappable; the chase card can't be
     opened from the link.
 
+### Covers and picture pockets
+
+39. Choose a picture opens from the gear's Cover (Choose a cover) and from an empty pocket's Put a picture here.
+    Three tabs, the last one used kept per login: Cards (your stash's cards first, then others the app knows;
+    the card's own picture, no file saved), Pokémon art (sprite, shiny sprite or official artwork from the PokeAPI
+    sprites, fetched once through the sites queue and saved), and Your picture (Paste picture from the clipboard,
+    or a paste box where the browser won't allow that; Upload from Photos). There is no "paste a link".
+40. Find art on another site: plain links that open in the browser, PokéOS art search (`?q=` with the Pokémon
+    in capitals) and Pokémon Database artwork for a Pokémon, their home pages without one. A link opened there
+    fills in Found on. The app never reads those pages.
+41. Check before saving shows the picture with Size (pockets only), Art by and Found on (a web address, only
+    stored and shown as a link) and "Only use art you're allowed to share". Files are re-saved by the app (at
+    most 1600 px, PNG when see-through, else JPEG) in the card photos folder; too big or not a picture is refused.
+42. A picture fills one pocket, two wide, two tall, two by two, the whole row or the whole page, from its pocket
+    (a row from its left edge, the page from its first pocket), never past the page's edge. Cards in the block wait
+    under Not placed yet; a chase pocket or another picture in the way refuses it. In Arrange a picture's menu has
+    Change size and Remove picture. Cards can't be dropped on a picture and push along steps over it. Undo covers
+    each change.
+43. Changing pockets a page turns each bigger picture back into one pocket (the gear warns first).
+44. A picture's file is deleted once nothing uses it: no pocket, no cover, and no Undo that could bring it back.
+45. Covers: the Binders list shows a binder's cover picture, or the most valuable card as before. A colour (nine,
+    or none) shows as a stripe on its row. Pictures show their credit under their page when filled in.
+
 ## Rules and limits
 
 - The inventory table is never changed by a binder: `binder_copies` says how many copies of a line are in each
@@ -149,23 +172,27 @@ flip through a binder's pages the way they look on the shelf.
   binder; `?view=pages|grid`, `?page=`, `?find=`), `POST .../settings`, `.../rename`, `.../delete`,
   `GET .../export.csv` (`?format=collectr`). Arrange: `?arrange=1` (`&hold=p<pocket>|l<line>`, `&ask=<pocket>`,
   `&pick=<pocket>&q=`, `&chase=<pocket>&q=`), `POST .../arrange/start`, `.../pockets/move`, `.../pockets/remove`,
-  `.../pockets/fill`, `.../pockets/chase`, `GET|POST .../guide` (`?at=`, `?q=`),
+  `.../pockets/fill`, `.../pockets/chase`, `GET|POST .../guide` (`?at=`, `?q=`), `GET|POST .../pictures`
+  (`?pocket=` or `?cover=1`, `&tab=`, `&q=`), `POST .../pictures/size`, `.../cover`, `.../colour`;
+  `GET /binder-pictures/{name}` (signed in), `GET /b/{token}/binder-picture/{id}` (visitors),
   `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/rename|delete|up|down`;
   `POST .../up|down` (the list's order; `/collection/binders?reorder=1`). Moving: `POST /collection/bulk` (`action=binder` or `remove`),
   `POST /cards/{card_id}/binder`, the card edit sheet, scan review.
 - Code: `app/binders.py` (which copies are where), `app/binder_pages.py` (layout, order, pages),
-  `app/binder_pockets.py` (My order's pockets, Not placed yet, move, swap, push, fill, Undo, page sides),
+  `app/binder_pockets.py` (My order's pockets, Not placed yet, move, swap, push, fill, Undo, page sides, chases),
+  `app/binder_pictures.py` (covers, picture pockets, their files),
   `app/routes/binders.py`, `app/routes/collection.py` (bulk, CSV), `app/export.py`.
 - Tables: `binders` (name, layout, sort `mine` for My order, share fields, position, first_side, undo_pockets),
-  `binder_pockets` (binder_id, pocket, inventory_id, or card_id and variant for a chase), `binder_sections`,
+  `binder_pockets` (binder_id, pocket, inventory_id, or card_id and variant for a chase, or picture_id with cols
+  and rows), `binder_sections`, `binder_pictures` (kind, card_id or file, art_by, found_on); `binders.cover_picture`, `binders.colour`,
   `binder_copies` (inventory_id, binder_id, qty);
   `app_meta` `loose_binder:<collection>` for Not in a binder's layout and order; `user_prefs` `binder_view`.
-- Templates: `collection_binders.html`, `binder_pages.html`, `_binder_head.html`, `_binder_pages.html`, `binder_guide.html`;
+- Templates: `collection_binders.html`, `binder_pages.html`, `_binder_head.html`, `_binder_pages.html`, `binder_guide.html`, `binder_picture.html` (with `binder-picture.js`);
   `static/js/binder-arrange.js` (the pocket menu).
 - Related specs: [my-stash.md](my-stash.md) (the stash-wide list and Select), [sharing.md](sharing.md)
   (Share, codes and what visitors see), [scanning.md](scanning.md) (scan review's binder).
 
 ## Open questions
 
-- Still to come in #59 ([plan](../plans/59-rearrange-binders.md)): covers and picture pockets. Scan a card from
-  an empty pocket isn't built. "Start each section on a new spread" isn't built yet.
+- Not built in #59 ([plan](../plans/59-rearrange-binders.md)): Scan a card from an empty pocket; cropping in
+  Check before saving (pictures fill their block); "Start each section on a new spread". "Start each section on a new spread" isn't built yet.

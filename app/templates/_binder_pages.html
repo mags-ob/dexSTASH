@@ -4,7 +4,13 @@
    up or None}): a tap opens a pocket's menu, or with a card held puts it in that pocket. #}
 {% from "_macros.html" import card_picture %}
 {# What a pocket shows: the card's picture, or its name; a chase pocket greyed with the star (#59). #}
-{% macro pocket_face(r, pics) %}{% set cp = pics.get(r.card_id) %}{% if cp %}{{ card_picture(cp, r.name, r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ r.name }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}{% if r.chase %}<span class="bp-chase-star" aria-hidden="true">{{ icon("star-on", 16) }}</span>{% endif %}{% endmacro %}
+{% macro pocket_face(r, pics) %}{% if r.picture %}{{ card_picture(r.pics, r.name, r.number, small=True, caption=False, alt="") }}{% else %}{% set cp = pics.get(r.card_id) %}{% if cp %}{{ card_picture(cp, r.name, r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ r.name }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}{% if r.chase %}<span class="bp-chase-star" aria-hidden="true">{{ icon("star-on", 16) }}</span>{% endif %}{% endif %}{% endmacro %}
+
+{# A picture pocket's place on the page: it spans its block (#59). #}
+{% macro span(r) %}{% if r and r.picture %} style="grid-column:span {{ r.cols }};grid-row:span {{ r.rows }};aspect-ratio:{{ 63 * r.cols }} / {{ 88 * r.rows }}"{% endif %}{% endmacro %}
+
+{# Art by and Found on, under the page a picture is on (nothing when both are empty). #}
+{% macro credits(pg) %}{% set pics_here = pg | selectattr("picture", "defined") | rejectattr("covered") | selectattr("picture") | list %}{% for c in pics_here %}{% if c.art_by or c.found_on %}<p class="bp-credit muted">Picture{% if c.art_by %}: art by {{ c.art_by }}{% endif %}{% if c.found_on %} &middot; found on <a href="{{ c.found_on }}" rel="noopener nofollow" target="_blank">{{ c.found_host or "the web" }}</a>{% endif %}</p>{% endif %}{% endfor %}{% endmacro %}
 
 {% macro binder_pages(pages, layout, page, hit, pics, token=None, sides=None, arrange=None) %}
 <div class="bp{% if arrange %} arranging{% endif %}" data-bp data-start="{{ page }}" data-count="{{ pages | length }}">
@@ -14,7 +20,11 @@
     <section class="bp-page l{{ layout }}" aria-label="Page {{ loop.index }} of {{ pages | length }}{% if sd %}, {{ sd.side }} side{% endif %}">
       {% if sd %}<p class="bp-side"><b>Page {{ loop.index }} &middot; {{ sd.side }} side</b> <span class="muted">sheet {{ sd.sheet }} &middot; spread {{ sd.spread }} of {{ sd.spreads }}</span></p>{% endif %}
       {% for r in pg %}{% set at = p * layout + loop.index0 %}
-      {% if arrange and arrange.holding %}
+      {% if r and r.covered %}{# filled by the picture before it #}
+      {% elif r and r.picture %}
+      {% if arrange and not arrange.holding %}<button type="button" class="bp-pocket picture" data-pocket="{{ at }}" data-name="Picture" data-picture="1"{{ span(r) }} aria-label="Picture: change its size or remove it">{{ pocket_face(r, pics) }}</button>
+      {% else %}<span class="bp-pocket picture" role="img" aria-label="Picture{% if r.art_by %} by {{ r.art_by }}{% endif %}"{{ span(r) }}>{{ pocket_face(r, pics) }}</span>{% endif %}
+      {% elif arrange and arrange.holding %}
       <button type="submit" form="bp-hold" name="to" value="{{ at }}" class="bp-pocket{% if not r %} empty open{% endif %}{% if r and r.chase %} chase{% endif %}{% if arrange.holding.pocket == at %} held{% endif %}"
               aria-label="{{ ('Put ' ~ arrange.holding.name ~ ' here, in place of ' ~ r.name) if r else ('Put ' ~ arrange.holding.name ~ ' in this empty pocket') }}">
         {% if r %}{{ pocket_face(r, pics) }}{% endif %}
@@ -35,6 +45,7 @@
       {% if token %}</button>{% else %}</a>{% endif %}
       {% else %}<span class="bp-pocket empty" aria-hidden="true"></span>{% endif %}
       {% endfor %}
+      {{ credits(pg) }}
     </section>
     {% endfor %}
   </div>

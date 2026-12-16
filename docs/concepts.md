@@ -93,6 +93,17 @@ out. Leaving My order keeps the pockets for coming back. ([binders.md](specs/bin
 A copy that's in a binder but has no pocket in My order. It counts toward the binder's cards and value.
 ([binders.md](specs/binders.md))
 
+**Chase pocket**
+An empty pocket saved for one exact card and printing you don't have yet. It fills when that printing is added
+Not in a binder; it counts toward neither cards nor value. ([binders.md](specs/binders.md))
+
+**Picture pocket**
+A block of pockets on one page filled by a picture (a card's, Pokémon art, or your own), with Art by and Found on
+kept beside it. A binder's **cover** is a picture too. ([binders.md](specs/binders.md))
+
+**Section**
+A named run of pages in a binder, moved with its pages. ([binders.md](specs/binders.md))
+
 **Spread**
 Two facing pages of an open binder. Page 1 is on the right in most binders (alone on the first spread), or on
 the left. ([binders.md](specs/binders.md))
