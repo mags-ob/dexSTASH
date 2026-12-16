@@ -89,7 +89,9 @@ flip through a binder's pages the way they look on the shelf.
     arrangement. Either way the binder's order becomes My order and no card leaves the binder.
 24. In Arrange a card pocket's menu has Move or swap, Remove from pocket and Open card; an empty pocket's has
     Choose a card: Not placed yet first, then a search of the rest of the stash saying where each copy is now
-    ("moves here from Other binder"). Picking one moves one copy into this binder and into that pocket.
+    ("moves here from Other binder", or "leaves a gap in Other binder" when that binder is arranged). Picking
+    one moves one copy into this binder and into that pocket. An empty pocket also has Save it for a chase and
+    Arrange pocket by pocket from here; a chase pocket has Move or swap and Remove from pocket.
 25. Move or swap picks a card up: the hint says "Holding …" with Put back, every pocket becomes a place to put it,
     and pages can be turned (one more empty page is shown to carry it onto). An empty pocket takes it. A full one
     asks: Swap them (from Not placed yet, the other card goes to Not placed yet) or Push the rest along (each
@@ -106,6 +108,27 @@ flip through a binder's pages the way they look on the shelf.
 30. Choosing another order keeps the pockets; the gear says "Your arrangement is kept. Choose My order to see it
     again." Choosing My order with nothing arranged yet opens Arrange. In My order the gear warns that changing
     pockets a page moves cards to other pages (each pocket keeps its number).
+
+### Chase pockets and pocket by pocket
+
+34. Save it for a chase searches the cards the app knows (your stash, your Chases, cards opened in Find) by name
+    or number and lists each printing. The pocket then waits for that exact printing: grey, with the star in the
+    corner, "Saved for a chase: …" when tapped in Arrange. It counts toward neither the binder's cards nor its
+    value, and doesn't add to the Chases list. The Binders list says "29 cards · 2 chases".
+35. Adding that printing Not in a binder (card page, Find's add, a scan left Not in a binder) puts one copy
+    straight into the chase pocket, skipping Not placed yet; with several waiting, the first binder on the list
+    and its first pocket go first. A copy added straight into a binder, or a change of a copy's condition or
+    printing, leaves chase pockets as they are.
+36. Push the rest along and Lay out step around chase pockets; Remove from pocket empties one; Undo covers
+    saving one.
+37. Arrange pocket by pocket (`/collection/binders/{id}/guide`) shows the page with the pocket ringed and says
+    where it is ("Page 2 · Row 1, right"). A search lists Not placed yet first (all of it before you type), then
+    this binder's other pockets ("moves here from page 3"), then copies Not in a binder and in other binders.
+    Picking one puts one copy there (a card already there swaps with it) and goes on to the next pocket. Back
+    and Leave empty (Next pocket when the pocket is full) step without changing anything. Where it stopped is
+    kept per binder, for both logins; it starts at the first empty pocket.
+38. Visitors see chase pockets greyed with the star and the card's name, not tappable; the chase card can't be
+    opened from the link.
 
 ## Rules and limits
 
@@ -125,7 +148,8 @@ flip through a binder's pages the way they look on the shelf.
 - Pages: `/collection/binders` (list, `POST` makes one), `/collection/binders/{id}` (`none` is Not in a
   binder; `?view=pages|grid`, `?page=`, `?find=`), `POST .../settings`, `.../rename`, `.../delete`,
   `GET .../export.csv` (`?format=collectr`). Arrange: `?arrange=1` (`&hold=p<pocket>|l<line>`, `&ask=<pocket>`,
-  `&pick=<pocket>&q=`), `POST .../arrange/start`, `.../pockets/move`, `.../pockets/remove`, `.../pockets/fill`,
+  `&pick=<pocket>&q=`, `&chase=<pocket>&q=`), `POST .../arrange/start`, `.../pockets/move`, `.../pockets/remove`,
+  `.../pockets/fill`, `.../pockets/chase`, `GET|POST .../guide` (`?at=`, `?q=`),
   `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/rename|delete|up|down`;
   `POST .../up|down` (the list's order; `/collection/binders?reorder=1`). Moving: `POST /collection/bulk` (`action=binder` or `remove`),
   `POST /cards/{card_id}/binder`, the card edit sheet, scan review.
@@ -136,12 +160,12 @@ flip through a binder's pages the way they look on the shelf.
   `binder_pockets` (binder_id, pocket, inventory_id, or card_id and variant for a chase), `binder_sections`,
   `binder_copies` (inventory_id, binder_id, qty);
   `app_meta` `loose_binder:<collection>` for Not in a binder's layout and order; `user_prefs` `binder_view`.
-- Templates: `collection_binders.html`, `binder_pages.html`, `_binder_head.html`, `_binder_pages.html`;
+- Templates: `collection_binders.html`, `binder_pages.html`, `_binder_head.html`, `_binder_pages.html`, `binder_guide.html`;
   `static/js/binder-arrange.js` (the pocket menu).
 - Related specs: [my-stash.md](my-stash.md) (the stash-wide list and Select), [sharing.md](sharing.md)
   (Share, codes and what visitors see), [scanning.md](scanning.md) (scan review's binder).
 
 ## Open questions
 
-- Still to come in #59 ([plan](../plans/59-rearrange-binders.md)): chase pockets and guided arrange; covers and
-  picture pockets. "Start each section on a new spread" isn't built yet.
+- Still to come in #59 ([plan](../plans/59-rearrange-binders.md)): covers and picture pockets. Scan a card from
+  an empty pocket isn't built. "Start each section on a new spread" isn't built yet.

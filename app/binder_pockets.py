@@ -232,14 +232,30 @@ def fill(conn: sqlite3.Connection, collection_id: int, binder_id: int, where: st
     return _change(conn, binder_id, before, spots, f"Placed {n} card{'s' if n != 1 else ''}")
 
 
-def pocket_list(spots: dict[int, dict], lines: dict[int, dict], layout: int) -> list:
-    """The binder's pockets in order for binder_pages.pages: each a line's row, a chase (PR 4) or None, at least
-    one page."""
+def pocket_list(spots: dict[int, dict], lines: dict[int, dict], layout: int, chases: dict | None = None) -> list:
+    """The binder's pockets in order for binder_pages.pages: each a line's row, a chase's row (chase_rows, with
+    chase set) or None."""
     size = max(spots) + 1 if spots else 0
     out: list = [None] * size
     for p, r in spots.items():
         if r["inventory_id"] is not None:
             out[p] = lines.get(r["inventory_id"])
+        elif chases:
+            out[p] = chases.get((r["card_id"], r["variant"]))
+    return out
+
+
+def chase_rows(conn: sqlite3.Connection, spots: dict[int, dict]) -> dict[tuple, dict]:
+    """(card id, printing) -> a row to draw each chase pocket with: name, number, set name, picture, chase."""
+    from .inventory import VARIANTS
+    keys = {(r["card_id"], r["variant"]) for r in spots.values() if r["inventory_id"] is None and r["card_id"]}
+    out = {}
+    for card_id, variant in keys:
+        row = conn.execute("SELECT c.id AS card_id, c.name, c.number, c.image_url, c.twin_name, s.name AS set_name "
+                           "FROM cards c LEFT JOIN sets s ON s.set_id = c.set_id WHERE c.id = ?", (card_id,)).fetchone()
+        if row:
+            out[(card_id, variant)] = dict(row, variant=variant, variant_label=VARIANTS.get(variant, variant), chase=True,
+                                           inventory_id=None)
     return out
 
 
@@ -368,3 +384,83 @@ def move_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, s
     spots = {shift.get(p, p): r for p, r in before.items()}
     moved = [dict(b, first_pocket=a_lo), dict(a, first_pocket=a_lo + b_n + mid_n)]
     return _change(conn, binder_id, before, spots, f"Moved {secs[i]['name']}", moved)
+
+
+# --- Chase pockets (#59 PR 4) --------------------------------------------------------------------------------------
+
+def save_chase(conn: sqlite3.Connection, collection_id: int, binder_id: int, pocket: int, card_id: str, variant: str) -> str:
+    """Save an empty pocket for one exact printing. It counts toward neither cards nor value."""
+    _check(conn, collection_id, binder_id)
+    if not 0 <= pocket < MAX_POCKET:
+        raise ValueError("That pocket isn't in this binder.")
+    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (card_id,)).fetchone() is None:
+        raise ValueError("That card isn't there any more.")
+    before = rows(conn, binder_id)
+    if pocket in before:
+        raise ValueError("That pocket isn't empty any more.")
+    spots = dict(before)
+    spots[pocket] = {"inventory_id": None, "card_id": card_id, "variant": variant or "normal"}
+    return _change(conn, binder_id, before, spots, "Saved the pocket for a chase")
+
+
+def chase_count(conn: sqlite3.Connection, binder_id: int) -> int:
+    return conn.execute("SELECT COUNT(*) FROM binder_pockets WHERE binder_id = ? AND inventory_id IS NULL",
+                        (binder_id,)).fetchone()[0]
+
+
+def fill_chases(conn: sqlite3.Connection, collection_id: int, card_id: str, variant: str) -> int:
+    """A copy of card_id in that printing just came in Not in a binder: each chase pocket waiting for it (the
+    first binder on the list first, then the first pocket) takes one such copy into its binder. Copies put
+    straight into a binder never come here. Returns how many pockets filled."""
+    from . import binders  # binders uses this module too
+    waiting = conn.execute(
+        "SELECT bp.binder_id, bp.pocket FROM binder_pockets bp JOIN binders b ON b.id = bp.binder_id "
+        "WHERE b.collection_id = ? AND bp.inventory_id IS NULL AND bp.card_id = ? AND bp.variant = ? "
+        "ORDER BY b.position IS NULL, b.position, b.id, bp.pocket", (collection_id, card_id, variant)).fetchall()
+    if not waiting:
+        return 0
+    filled = 0
+    for binder_id, pocket in waiting:
+        spots = binders.placement(conn, collection_id)
+        line = next((r[0] for r in conn.execute(
+            "SELECT id FROM inventory WHERE user_id = ? AND card_id = ? AND variant = ? ORDER BY id",
+            (collection_id, card_id, variant)) if spots.get(r[0], {}).get(None, 0) > 0), None)
+        if line is None:
+            break
+        binders.move(conn, collection_id, line, 1, binder_id, None)
+        with db.transaction(conn):
+            conn.execute("UPDATE binder_pockets SET inventory_id = ?, card_id = NULL, variant = NULL "
+                         "WHERE binder_id = ? AND pocket = ? AND inventory_id IS NULL", (line, binder_id, pocket))
+        filled += 1
+    return filled
+
+
+# --- Arrange pocket by pocket (#59 PR 4) ---------------------------------------------------------------------------
+
+def guide_at(conn: sqlite3.Connection, binder_id: int) -> int:
+    """The pocket the guided arrange stopped at; the first empty pocket when it hasn't started."""
+    row = conn.execute("SELECT arrange_at FROM binders WHERE id = ?", (binder_id,)).fetchone()
+    if row and row[0] is not None:
+        return row[0]
+    used = rows(conn, binder_id)
+    at = 0
+    while at in used:
+        at += 1
+    return at
+
+
+def set_guide_at(conn: sqlite3.Connection, collection_id: int, binder_id: int, at: int) -> int:
+    """Save where the guided arrange is (per binder, so both logins carry on from the same pocket)."""
+    _check(conn, collection_id, binder_id)
+    at = max(0, min(at, MAX_POCKET - 1))
+    with db.transaction(conn):
+        conn.execute("UPDATE binders SET arrange_at = ? WHERE id = ?", (at, binder_id))
+    return at
+
+
+def where_label(pocket: int, layout: int) -> dict:
+    """Page and place of a pocket in plain words: {'page': 2, 'row': 1, 'place': 'right'}."""
+    cols = 2 if layout == 4 else 3
+    k = pocket % layout
+    places = ["left", "right"] if cols == 2 else ["left", "middle", "right"]
+    return {"page": pocket // layout + 1, "row": k // cols + 1, "place": places[k % cols]}

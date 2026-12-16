@@ -15,6 +15,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A Map of the whole binder** (#59): every spread in small blocks, with section names and the middle marked. Tap a spread to open it.
 - **Reorder your binders** (#59) on the Binders list with up and down arrows. New binders go to the end.
 - **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
+- **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, and when you add that card it goes straight into the pocket.
+- **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
 
 ### Changed

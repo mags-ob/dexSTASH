@@ -372,3 +372,17 @@ PR 3 (Lay out, sections, Map, list order), built 16 Dec on `feature/binder-layou
 - Wide screens: with page 1 on the right, an "Inside cover" slot shows beside it from 820 px, so spreads pair 2-3, 4-5.
 - `tests/test_app.py`'s reset now clears `binder_pockets` and `binder_sections` between tests.
 - Phone screenshots: `built-map.png`, `built-layout.png`, `built-sections.png`; wide: `built-wide-spread.png`.
+
+PR 4 (chase pockets, Arrange pocket by pocket), built 16 Dec on `feature/binder-chases`:
+
+- Save it for a chase searches the cards the app already knows (local `cards`: stash, Chases, cards opened in
+  Find), not the whole TCGdex catalog, so no new outside calls. A card never seen needs one visit in Find first;
+  the sheet says so. Ask if the whole catalog is wanted.
+- `fill_chases(conn, collection_id, card_id, variant)` is called after the card page's add, Find's add and a scan
+  line left Not in a binder. Several pockets waiting: first binder on the list, then the first pocket (not
+  "oldest chase", since pockets keep no date).
+- Pocket by pocket on a full pocket swaps (the card there goes where the new one came from, or Not placed yet).
+- Scan a card from an empty pocket (decision 8) isn't built: the scanner has no "put it in this pocket" hook yet.
+- Visitors' chase pockets show the card's name and only web pictures (never a saved picture route for a card
+  that isn't in the binder).
+- Phone screenshots: `built-chase.png`, `built-guide.png`.

@@ -138,7 +138,17 @@ def _public_pockets(built: dict, every: list[dict]) -> dict:
     """The owner's arranged pages with each pocket swapped for its public row (no condition, notes or ids), and
     Not placed yet merged per card and printing."""
     public = {(r["card_id"], r["variant"]): r for r in every}
-    built["pages"] = [[public.get((r["card_id"], r["variant"])) if r else None for r in pg] for pg in built["pages"]]
+    held = {r["card_id"] for r in every}
+
+    def shown(r):
+        if r is None:
+            return None
+        if r.get("chase"):  # a chase pocket: its name and a web picture, never a link (the card isn't in the binder)
+            if r["card_id"] not in held:
+                built["pics"][r["card_id"]] = [p for p in built["pics"].get(r["card_id"]) or [] if p[0].startswith("https://")]
+            return {k: r[k] for k in ("card_id", "name", "number", "set_name", "variant", "chase")}
+        return public.get((r["card_id"], r["variant"]))
+    built["pages"] = [[shown(r) for r in pg] for pg in built["pages"]]
     waiting: dict = {}
     for r in built["waiting"]:
         key = (r["card_id"], r["variant"])

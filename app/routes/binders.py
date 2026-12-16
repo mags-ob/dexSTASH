@@ -19,6 +19,7 @@ def binders_view(request: Request, user=Depends(current_user)):
         "user": user, "binders": binders.summaries(conn, user["collection_id"], data["rows"]),
         "reorder": request.query_params.get("reorder") == "1",
         "shared_ids": shared.shared_ids(conn, user["collection_id"]),
+        "chase_counts": {b["id"]: binder_pockets.chase_count(conn, b["id"]) for b in binders.all_for(conn, user["collection_id"])},
         "extras_map": extras.all_extras(conn), "error": request.query_params.get("error"),
         "done": request.query_params.get("done"),
     })
@@ -53,10 +54,10 @@ def pages_for(rows: list[dict], settings: dict, find: str, page: int, pictures, 
     waiting = []
     if spots is not None:
         lines = {r["inventory_id"]: r for r in rows}
-        pockets = binder_pockets.pocket_list(spots, lines, settings["layout"])
+        pockets = binder_pockets.pocket_list(spots, lines, settings["layout"], binder_pockets.chase_rows(conn, spots))
         placed: dict = {}
         for r in pockets:
-            if r is not None:
+            if r is not None and not r.get("chase"):
                 placed[r["inventory_id"]] = placed.get(r["inventory_id"], 0) + 1
         for r in binder_pages.ordered(rows, "set"):
             left = int(r["quantity"] or 0) - placed.get(r["inventory_id"], 0)
@@ -72,7 +73,7 @@ def pages_for(rows: list[dict], settings: dict, find: str, page: int, pictures, 
     if find.strip():
         also = web.other_names(find)
         hit = binder_pages.page_of(pockets, settings["layout"],
-                                   lambda r: collection.name_matches(find, r["name"], r.get("twin_name"), r["number"], also))
+                                   lambda r: not r.get("chase") and collection.name_matches(find, r["name"], r.get("twin_name"), r["number"], also))
     pages = binder_pages.pages(pockets, settings["layout"])
     page = hit[0] if hit else max(1, min(page or 1, len(pages)))
     first_side = settings.get("first_side", "right")
@@ -108,12 +109,13 @@ def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
 def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "", set: str = "", sort: str = "price_desc",
                 method: str = "", by: str = "", origin: str = "", price: str = "", language: str = "", tag: str = "",
                 added: str = "", view: str = "", page: int = 0, find: str = "", arrange: int = 0, hold: str = "",
-                ask: int = -1, pick: int = -1, undo: int = 0, user=Depends(current_user)):
+                ask: int = -1, pick: int = -1, chase: int = -1, undo: int = 0, user=Depends(current_user)):
     """One binder: its pages (the default), or the usual grid with Filter, sort and bulk edit.
     'none' is Not in a binder. Each login's last view is remembered.
     Arrange (#59, real binders): arrange=1 switches it on; hold ('p<pocket>' or 'l<line>') is the card picked
     up; ask is a full pocket it was put on (Swap them or Push the rest along); pick is an empty pocket being
-    filled (Choose a card, with q searching the stash)."""
+    filled (Choose a card, with q searching the stash); chase is an empty pocket being saved for a chase (q
+    searching the cards the app knows)."""
     in_binder = _binder_or_404(user, binder_id)
     if arrange and in_binder["id"] is not None:
         view = "pages"
@@ -143,11 +145,13 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     lines = {r["inventory_id"]: r for r in rows}
     holding = _holding(hold, spots, lines) if arranging and mine else None
     picking = _picking(user, bid, rows, built["waiting"], pick, q) if arranging and mine and pick >= 0 and not holding else None
+    chasing = {"pocket": chase, "q": q.strip(), "found": _chase_cards(q)} \
+        if arranging and mine and chase >= 0 and not holding and not picking else None
     return templates.TemplateResponse(request, "binder_pages.html", {
         "user": user, "in_binder": in_binder, **head, **built,
         "arranging": arranging, "first_arrange": first, "had_pockets": bool(spots), "holding": holding,
         "asking": ask if holding and ask >= 0 else None, "asking_name": _name_at(spots, lines, ask),
-        "picking": picking, "undo_text": binder_pockets.undo_text(conn, bid) if undo and bid is not None else None,
+        "picking": picking, "chasing": chasing, "undo_text": binder_pockets.undo_text(conn, bid) if undo and bid is not None else None,
         "share": shared.info(conn, user["collection_id"], in_binder["id"]) if in_binder["id"] else None,
         "share_open": request.query_params.get("share") == "1", "new_code": _new_code(request, in_binder),
         "done": request.query_params.get("done"),
@@ -209,26 +213,56 @@ def _holding(hold: str, spots: dict, lines: dict) -> dict | None:
     return None
 
 
+def _elsewhere(user, binder_id: int, q: str) -> list[dict]:
+    """Copies matching q that are outside this binder, each saying where they are now (from_binder, where, and
+    gap when taking it leaves a hole in another arranged binder). Not in a binder first."""
+    found = []
+    if not q.strip():
+        return found
+    cid = user["collection_id"]
+    spots = binders.placement(conn, cid)
+    every = binders.all_for(conn, cid)
+    names = {b["id"]: b["name"] for b in every}
+    arranged = {b["id"] for b in every if binder_pockets.has_any(conn, b["id"])}
+    also = web.other_names(q)
+    for r in collection.cards(conn, cid)["rows"]:
+        if not collection.name_matches(q, r["name"], r.get("twin_name"), r["number"], also):
+            continue
+        for where, qty in spots.get(r["inventory_id"], {}).items():
+            if where != binder_id and qty:
+                found.append(dict(r, from_binder="none" if where is None else str(where),
+                                  where="Not in a binder" if where is None else names.get(where, "another binder"),
+                                  gap=where in arranged))
+        if len(found) >= 30:
+            break
+    return sorted(found, key=lambda r: r["from_binder"] != "none")
+
+
 def _picking(user, binder_id: int, rows: list[dict], waiting: list[dict], pocket: int, q: str) -> dict:
     """Choose a card for an empty pocket: Not placed yet first, then (with a search) the rest of the stash, each
     saying where it is now."""
-    found = []
-    if q.strip():
-        cid = user["collection_id"]
-        everything = collection.cards(conn, cid)["rows"]
-        spots = binders.placement(conn, cid)
-        names = {b["id"]: b["name"] for b in binders.all_for(conn, cid)}
-        also = web.other_names(q)
-        for r in everything:
-            if not collection.name_matches(q, r["name"], r.get("twin_name"), r["number"], also):
-                continue
-            for where, qty in spots.get(r["inventory_id"], {}).items():
-                if where != binder_id and qty:
-                    found.append(dict(r, from_binder="none" if where is None else str(where),
-                                      where="Not in a binder" if where is None else names.get(where, "another binder")))
-            if len(found) >= 30:
-                break
-    return {"pocket": pocket, "q": q.strip(), "waiting": waiting, "found": found}
+    return {"pocket": pocket, "q": q.strip(), "waiting": waiting, "found": _elsewhere(user, binder_id, q)}
+
+
+def _chase_cards(q: str) -> list[dict]:
+    """Cards the app knows (from your stash, your Chases or Find) matching q by name or number, one row a
+    printing that exists, for Save it for a chase."""
+    from ..inventory import VARIANTS
+    text = q.strip()
+    if not text:
+        return []
+    like = f"%{text}%"
+    flags = [("normal", "has_normal"), ("holo", "has_holo"), ("reverse", "has_reverse"), ("first_ed", "has_first_ed"),
+             ("star", "has_star"), ("star2", "has_star2")]
+    out = []
+    for c in conn.execute("SELECT c.*, s.name AS set_name FROM cards c LEFT JOIN sets s ON s.set_id = c.set_id "
+                          "WHERE c.name LIKE ? OR c.twin_name LIKE ? OR c.number = ? ORDER BY c.name, s.release_date DESC, "
+                          "c.sort_number LIMIT 30", (like, like, text)):
+        printings = [v for v, flag in flags if c[flag]] or ["normal"]
+        for v in printings:
+            out.append({"card_id": c["id"], "name": c["name"], "number": c["number"], "set_name": c["set_name"] or "",
+                        "variant": v, "variant_label": VARIANTS[v]})
+    return out[:40]
 
 
 def _back(binder_id: int, page: int, **more) -> str:
@@ -316,6 +350,94 @@ def binder_undo(binder_id: int, page: int = Form(1), user=Depends(current_user))
     done = "" if binder_pockets.undo(conn, user["collection_id"], binder_id) else \
         "&done=" + quote("That can't be undone now: the binder changed since.")
     return RedirectResponse(_back(binder_id, page) + done, status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/pockets/chase")
+def binder_pocket_chase(binder_id: int, pocket: int = Form(...), pick: str = Form(""), page: int = Form(1),
+                        user=Depends(current_user)):
+    """Save an empty pocket for a chase: pick is 'card id|printing'."""
+    _binder_or_404(user, str(binder_id))
+    card_id, _, variant = pick.partition("|")
+    try:
+        binder_pockets.save_chase(conn, user["collection_id"], binder_id, pocket, card_id, variant)
+    except ValueError as e:
+        return RedirectResponse(_back(binder_id, page) + f"&done={quote(str(e))}", status_code=303)
+    return RedirectResponse(_back(binder_id, page, undo=1), status_code=303)
+
+
+# --- Arrange pocket by pocket (#59 PR 4) ---------------------------------------------------------------------------
+
+def _guide_here(binder_id: int, q: str = "", done: str = "") -> str:
+    out = f"/collection/binders/{binder_id}/guide"
+    extra = [f"q={quote(q)}" if q else "", f"done={quote(done)}" if done else ""]
+    extra = [e for e in extra if e]
+    return out + ("?" + "&".join(extra) if extra else "")
+
+
+@router.get("/collection/binders/{binder_id}/guide")
+def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", user=Depends(current_user)):
+    """Arrange pocket by pocket: one pocket at a time, ringed on a small page, with a search for the card that
+    goes there. Not placed yet first, then this binder's other pockets, Not in a binder and other binders."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    kept = binder_pages.settings(conn, cid, binder_id)
+    if kept["sort"] != "mine":  # the first Arrange asks how to start
+        return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
+    at = binder_pockets.set_guide_at(conn, cid, binder_id, at) if at >= 0 else binder_pockets.guide_at(conn, binder_id)
+    layout = kept["layout"]
+    rows = collection.cards(conn, cid, binder=str(binder_id))["rows"]
+    lines = {r["inventory_id"]: r for r in rows}
+    spots = binder_pockets.rows(conn, binder_id)
+    chases = binder_pockets.chase_rows(conn, spots)
+    built = pages_for(rows, kept, "", 1, lambda r: None, spots)
+    first = (at // layout) * layout
+    page_rows = []
+    for p in range(first, first + layout):
+        r = spots.get(p)
+        row = None
+        if r is not None:
+            row = lines.get(r["inventory_id"]) if r["inventory_id"] is not None else chases.get((r["card_id"], r["variant"]))
+        page_rows.append({"pocket": p, "row": row, "here": p == at})
+    now = page_rows[at - first]["row"]
+    also = web.other_names(q) if q.strip() else ()
+    match = (lambda r: collection.name_matches(q, r["name"], r.get("twin_name"), r["number"], also)) if q.strip() else (lambda r: True)
+    waiting = [r for r in built["waiting"] if match(r)]
+    pockets = [{"pocket": p, "line": lines[r["inventory_id"]], **binder_pockets.where_label(p, layout)}
+               for p, r in sorted(spots.items()) if q.strip() and p != at and r["inventory_id"] in lines
+               and match(lines[r["inventory_id"]])][:30]
+    return templates.TemplateResponse(request, "binder_guide.html", {
+        "user": user, "in_binder": in_binder, "at": at, "where": binder_pockets.where_label(at, layout),
+        "layout": layout, "page_rows": page_rows, "now": now, "q": q.strip(), "waiting": waiting, "pockets": pockets,
+        "elsewhere": _elsewhere(user, binder_id, q), "done": request.query_params.get("done"),
+        "pics": {r["card_id"]: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url"))
+                 for r in [*(x["row"] for x in page_rows if x["row"]), *waiting]},
+    })
+
+
+@router.post("/collection/binders/{binder_id}/guide")
+def binder_guide_place(binder_id: int, at: int = Form(...), from_pocket: str = Form(""), from_line: str = Form(""),
+                       from_binder: str = Form(""), step: str = Form(""), user=Depends(current_user)):
+    """Pocket by pocket: put the card picked into pocket `at` (a card already there swaps with it, or waits
+    under Not placed yet) and go on to the next pocket. step 'next' (Leave empty) or 'back' only moves."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    if step in ("next", "back"):
+        binder_pockets.set_guide_at(conn, cid, binder_id, at + (1 if step == "next" else -1))
+        return RedirectResponse(_guide_here(binder_id), status_code=303)
+    pocket = int(from_pocket) if from_pocket.isdigit() else None
+    line = int(from_line) if from_line.isdigit() else None
+    try:
+        if line is not None and from_binder:
+            source = None if from_binder == "none" else int(from_binder) if from_binder.isdigit() else -1
+            if source == binder_id or source == -1 or not binders.move(conn, cid, line, 1, binder_id, source):
+                raise ValueError("That card isn't there any more.")
+        name = _line_name(user, binder_id, line if line is not None else
+                          binder_pockets.rows(conn, binder_id).get(pocket, {}).get("inventory_id"))
+        binder_pockets.place(conn, cid, binder_id, at, pocket=pocket, line=line, how="swap", name=name)
+    except ValueError as e:
+        return RedirectResponse(_guide_here(binder_id, done=str(e)), status_code=303)
+    binder_pockets.set_guide_at(conn, cid, binder_id, at + 1)
+    return RedirectResponse(_guide_here(binder_id, done=f"Placed {name}." if name else "Placed."), status_code=303)
 
 
 # --- Lay out, sections, the Map and the list's order (#59 PR 3) ----------------------------------------------------
@@ -428,7 +550,7 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
         page_cells = []
         for k, r in enumerate(pg):
             at = n * layout + k
-            kind = "card" if r is not None else "chase" if at in spots and spots[at]["inventory_id"] is None else "empty"
+            kind = "empty" if r is None and at not in spots else "card" if r is not None and not r.get("chase") else "chase"
             page_cells.append(kind)
         cells.append(page_cells)
     secs = binder_pockets.sections(conn, bid) if mine else []

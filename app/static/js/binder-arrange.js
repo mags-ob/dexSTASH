@@ -1,5 +1,5 @@
 // Arrange (#59): a tap on a pocket opens its menu (Move or swap, Remove from pocket, Open card; an empty one:
-// Choose a card). With a card held the pockets are submit buttons, so this file only keeps the page in step.
+// Choose a card, Save it for a chase, Arrange pocket by pocket from here; a chase: Move or swap, Remove). With a card held the pockets are submit buttons, so this file only keeps the page in step.
 (() => {
   const here = document.currentScript.dataset.here;
   const page = () => new URL(location.href).searchParams.get("page") || "1";
@@ -10,14 +10,19 @@
   if (!menu) return;
   const card = menu.querySelector("[data-bp-menu-card]"), empty = menu.querySelector("[data-bp-menu-empty]");
   document.querySelectorAll("[data-pocket]").forEach(b => b.addEventListener("click", () => {
-    const at = b.dataset.pocket, name = b.dataset.name;
+    const at = b.dataset.pocket, name = b.dataset.name, chase = !!b.dataset.chase;
     card.hidden = !name;
     empty.hidden = !!name;
-    menu.querySelector("[data-bp-menu-title]").textContent = name || "Empty pocket";
+    menu.querySelector("[data-bp-menu-title]").textContent = name ? (chase ? `Saved for a chase: ${name}` : name) : "Empty pocket";
+    menu.querySelector("[data-bp-open-card]").hidden = chase;
+    menu.querySelector("[data-bp-remove-card]").hidden = chase;
+    menu.querySelector("[data-bp-remove-chase]").hidden = !chase;
     menu.querySelector("[data-bp-pocket-field]").value = at;
     menu.querySelector("[data-bp-move]").href = `${here}?arrange=1&page=${page()}&hold=p${at}`;
     menu.querySelector("[data-bp-open-card]").href = b.dataset.href || "#";
     menu.querySelector("[data-bp-pick]").href = `${here}?arrange=1&page=${page()}&pick=${at}`;
+    menu.querySelector("[data-bp-chase]").href = `${here}?arrange=1&page=${page()}&chase=${at}`;
+    menu.querySelector("[data-bp-guide]").href = `${here}/guide?at=${at}`;
     menu.showModal();
   }));
 })();
