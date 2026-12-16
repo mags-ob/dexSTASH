@@ -81,12 +81,13 @@ Her calls 15 Dec: this issue builds how installs receive and apply fixes. Making
 
 [Wireframe](110-data-sources-cleanup/data-fixes.png).
 - A Data fixes row above Activity log; its own page.
-- Rows show status only (On, Off, New, off, kept yours) and open the fix; a fix is turned on or off only inside
-  it, with Apply.
+- Rows show the status right-aligned beside the title (On, Off, or "Your choice" when the person already set
+  that thing by hand, so the fix isn't needed) and open the fix; a fix is turned on or off only inside it, with
+  Apply. A highlighted "New" badge shows beside a fix's title until that fix has been opened once.
 - Turn all on and Turn all off at the top set every fix; nothing changes until Apply.
 - Apply shows a pop-up that covers the page until every fix is turned on or off, then says what changed (OK).
 - Two switches: "Get newer fixes from GitHub" (off on a new install) and "Turn on new fixes by themselves" (on by
-  default). With it off, new fixes from a release or GitHub arrive as "New, off" until applied.
+  default). With it off, new fixes from a release or GitHub arrive off, marked New, until applied.
 - First fix types: set name, English set name, TCGplayer set match, keep two arts apart, join two arts, card
   number. One JSON file per fix, with a format version.
 
