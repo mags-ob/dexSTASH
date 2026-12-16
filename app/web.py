@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
-from . import celebrate, clock, icons, pwa, release_notes, tile_prices, scanning, settings, sites, spelling, startup, welcome
+from . import celebrate, clock, data_fixes, icons, pwa, release_notes, tile_prices, scanning, settings, sites, spelling, startup, welcome
 from . import (auth, backup, catalog, chinese, jobs, collection, db, display, extras, importer, inventory,
                pictures, prices, scans, spending, sync)
 from .names import Names
@@ -612,6 +612,13 @@ def _after_nightly() -> None:
     except Exception:
         log.exception("nightly backup not made")
     picture_saver.poke(recheck=True, tidy_up=True)
+    fixes_conn = db.connect()  # #110: data fixes again, after tonight's downloads
+    try:
+        data_fixes.apply(fixes_conn)
+    except Exception:
+        log.exception("data fixes not applied")
+    finally:
+        fixes_conn.close()
     tidy_conn = db.connect()  # Old jobs and loose picture files go
     try:
         jobs.tidy(tidy_conn)

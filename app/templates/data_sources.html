@@ -42,7 +42,7 @@
   <a href="/account/data/prices"><b>Prices</b>
     {%- if nightly.error or (price_runs and price_runs[0].status == "failed") %}<span class="error">The last price update {{ "failed" if nightly.error else "stopped" }}</span>
     {%- else %}<span class="muted">{{ priced }} cards priced &middot; {% if nightly.on %}nightly at {{ nightly.time }}{% else %}nightly update off{% endif %}</span>{% endif %}</a>
-  <a href="/account/data/keys"><b>Price sources and keys</b>
+  <a href="/account/data/keys"><b>Price sources</b>
     {%- if ct.refused %}<span class="ds-warn">CardTrader refused your key</span>
     {%- elif tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}<span class="ds-warn">{{ tcgcsv_unmatched | length }} set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</span>
     {%- elif not ct.token %}<span class="ds-warn">CardTrader: no key</span>
@@ -53,6 +53,9 @@
     {%- elif scanner.external and not scanner.on %}<span class="ds-warn">{{ "Photo reader isn't running" if scanner.mode == "inside" else "Scanner is off" }}</span>
     {%- else %}<span class="muted">On &middot; Enhanced Search {{ "on" if pictures_on else "off" }}</span>{% endif %}</a>
   <a href="/account/data/settings"><b>Settings</b><span class="muted">{{ currencies[currency][0] }} &middot; {{ zone }} &middot; {{ ebay_site }}</span></a>
+  <a href="/account/data/fixes"><b>Data fixes</b>
+    {%- if fix_counts.new %}<span class="ds-warn">{{ fix_counts.new }} new</span>
+    {%- else %}<span class="muted">{% if fix_counts.total %}{{ fix_counts.on }} on{% else %}None yet{% endif %} &middot; newer fixes from GitHub {{ "on" if fixes_github else "off" }}</span>{% endif %}</a>
   <a href="/account/data/log{% if log_problems %}?only=problems{% endif %}"><b>Activity log</b>
     {%- if log_problems %}<span class="error">{{ log_problems }} problem{{ "s" if log_problems != 1 }} in the last hour</span>
     {%- else %}<span class="muted">No problems in the last hour</span>{% endif %}</a>
@@ -148,15 +151,7 @@
   <b>{{ icon("warning", 14) }} Needs a look</b>
   {% if nightly.error %}<p class="error">The last nightly update failed: {{ nightly.error }} It tries again the next night.</p>{% endif %}
   {% if run_problem %}<p><a href="#runs">The last price update {{ "stopped" if price_runs[0].status == "failed" else "had some problems" }}</a></p>{% endif %}
-  {% if no_source %}
-  <details class="ds-sub"><summary>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source</summary>
-    <p class="muted" style="margin:6px 0">Neither TCGplayer nor CardTrader lists {{ "it" if no_source | length == 1 else "these" }}, so {{ "its" if no_source | length == 1 else "their" }} cards get no downloaded price. Search a site, or type a price on the card.</p>
-    {% for u in no_source %}
-    <div class="ns-row" style="margin-top:6px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span>
-      {% if u.tcgplayer %}<span class="muted" style="font-size:12px"> &middot; <a href="{{ u.tcgplayer }}" target="_blank" rel="noopener">TCGplayer</a> &middot; <a href="{{ u.cardtrader }}" target="_blank" rel="noopener">CardTrader</a> &middot; <a href="{{ u.pricecharting }}" target="_blank" rel="noopener">PriceCharting</a></span>{% endif %}</div>
-    {% endfor %}
-  </details>
-  {% endif %}
+  {% if no_source %}<p>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source. <a href="/account/data/fixes#needs-fix">See Data fixes &rsaquo;</a></p>{% endif %}
   {% if typed_guessed %}
   <details class="ds-guessed">
     <summary>{{ typed_guessed | length }} typed price{{ "" if typed_guessed | length == 1 else "s" }} to check</summary>
@@ -224,14 +219,47 @@
 </div>
 {% endif %}
 
-{% if area == "keys" %}
-<h2 id="sources">Price sources</h2>
-<div class="panel ds">
-  {% set ct = cardtrader %}
-  <p class="muted ds-sub">TCGdex: TCGplayer prices for printings TCGCSV doesn't price.</p>
-  {% if tcgcsv_on %}<p class="muted ds-sub">TCGCSV: {{ tcgcsv.matched }} sets matched{% if tcgcsv.unmatched and tcgcsv.groups_at %}, {{ tcgcsv.unmatched }} not matched{% endif %}{% if tcgcsv.last %} &middot; {{ tcgcsv.priced }} cards &middot; last run {{ tcgcsv.last.at | when }}{% if tcgcsv.last.errors %}, {{ tcgcsv.last.errors }} problem{{ "s" if tcgcsv.last.errors != 1 }}{% endif %}{% else %} &middot; first run with the next price update{% endif %}.</p>{% endif %}
+{% if area == "fixes" %}
+{# #110 (16 Dec): data fixes, standing corrections to downloaded card data (data_fixes.py). A fix is turned on or
+   off only on its own page; Turn all on / Turn all off change every fix, each only after Apply. #}
+<div class="ds-prices">
+<div class="panel ds" id="fixes">
+  {% if fixes %}<p class="ds-line">{{ fix_counts.total }} fix{{ "" if fix_counts.total == 1 else "es" }} &middot; {{ fix_counts.on }} on, {{ fix_counts.total - fix_counts.on }} off</p>
+  {% else %}<p class="ds-line">No data fixes yet</p>
+  <p class="muted ds-sub">Fixes correct mistakes in the card data dexSTASH downloads, like a wrong set name or two arts joined by mistake. They come with each release.</p>{% endif %}
+  <form method="post" action="/account/data/fixes/github" class="ds-switch" id="site-fixes" data-autosave>
+    <label class="ds-site"><span><b>Get newer fixes from GitHub</b><span class="muted">Fixes merged on GitHub, a day after they land. Checked each night.</span></span>
+      <input type="checkbox" role="switch" name="on" value="1"{% if fixes_github %} checked{% endif %}></label>
+    <button class="quiet" data-save>Save</button>
+  </form>
+  <form method="post" action="/account/data/fixes/auto" class="ds-switch" id="fixes-auto" data-autosave>
+    <label class="ds-site"><span><b>Turn on new fixes by themselves</b><span class="muted">On: a new fix starts working when it arrives. Off: it waits, marked New, until you turn it on.</span></span>
+      <input type="checkbox" role="switch" name="on" value="1"{% if fixes_auto %} checked{% endif %}></label>
+    <button class="quiet" data-save>Save</button>
+  </form>
+</div>
+{% if fixes %}
+<form method="post" action="/account/data/fixes/apply" class="panel ds ds-fix-all" data-heavy="Applying fixes…" data-heavy-note="Please stay on this page.">
+  <label><input type="radio" name="all" value="on"> Turn all on</label>
+  <label><input type="radio" name="all" value="off"> Turn all off</label>
+  <button data-apply>Apply</button>
+</form>
+<nav class="ds-list ds-fixes" aria-label="Data fixes">
+  {% for f in fixes %}
+  <a href="/account/data/fixes/{{ f.id }}"><span class="ds-fix-top"><b>{{ f.label }}{% if f.new %} <span class="ds-new">New</span>{% endif %}</b>
+    <span class="ds-fix-status {{ 'ds-warn' if f.status == 'yours' else ('deal' if f.status == 'on' else 'muted') }}">{{ f.status_label }}</span></span>
+    <span class="muted">{% if f.status == "yours" %}You set this yourself, so the fix isn't needed.{% else %}{{ f.about }}{% endif %} &middot; {{ "GitHub" if f.source == "github" else "this release" }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% set needs_tc = tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
+{% set ct = cardtrader %}
+{% set needs_ct = ct.token and ct.unmatched and ct_expansions %}
+{% if needs_tc or needs_ct or no_source %}
+<div class="ds-callout" id="needs-fix" role="note">
+  <b>{{ icon("warning", 14) }} Needs a fix</b>
   {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
-  <details class="ds-sub" id="tcgcsv" style="margin:4px 0 8px"><summary>{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</summary>
+  <details class="ds-sub" open><summary>{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</summary>
     {% for u in tcgcsv_unmatched %}
     <form method="post" action="/account/data/tcgcsv/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
@@ -241,13 +269,8 @@
     {% endfor %}
   </details>
   {% endif %}
-  {% set ct = cardtrader %}
-  <p class="muted ds-sub" id="cardtrader">CardTrader: {% if not ct.token %}no key. Add one below for CardTrader's Near Mint prices.
-    {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it below.</span>
-    {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
-    {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
   {% if ct.token and ct.unmatched and ct_expansions %}
-  <details class="ds-sub" style="margin:4px 0 8px"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
+  <details class="ds-sub"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
     {% for u in ct.unmatched %}
     <form method="post" action="/account/data/cardtrader/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ u.name }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
@@ -257,6 +280,43 @@
     {% endfor %}
   </details>
   {% endif %}
+  {% if no_source %}
+  <details class="ds-sub"><summary>{{ no_source | length }} of your sets {{ "has" if no_source | length == 1 else "have" }} no price source</summary>
+    <p class="muted" style="margin:6px 0">Neither TCGplayer nor CardTrader lists {{ "it" if no_source | length == 1 else "these" }}, so {{ "its" if no_source | length == 1 else "their" }} cards get no downloaded price. Search a site, or type a price on the card.</p>
+    {% for u in no_source %}
+    <div class="ns-row" style="margin-top:6px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span>
+      {% if u.tcgplayer %}<span class="muted" style="font-size:12px"> &middot; <a href="{{ u.tcgplayer }}" target="_blank" rel="noopener">TCGplayer</a> &middot; <a href="{{ u.cardtrader }}" target="_blank" rel="noopener">CardTrader</a> &middot; <a href="{{ u.pricecharting }}" target="_blank" rel="noopener">PriceCharting</a></span>{% endif %}</div>
+    {% endfor %}
+  </details>
+  {% endif %}
+  <p class="muted" style="font-size:13px">A match you pick shows as "Your choice". A shared fix for the same set can come later.</p>
+</div>
+{% endif %}
+<div class="panel ds">
+  <details class="ds-about" style="margin-top:0;border-top:0;padding-top:0"><summary>About data fixes</summary>
+    <p class="muted">A data fix is a small file in dexSTASH's repository that corrects one mistake in downloaded card data. Fixes come with each release and, with the switch on, from GitHub a day after they're merged. They're applied again after each Check for updates and each night, because a download can bring the mistake back. Anything you set yourself always wins. Turning a fix off puts back what the source had. <a href="{{ guide_url }}#data-fixes" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
+  </details>
+</div>
+</div>
+{% if applied %}
+<dialog open class="ds-done" aria-label="Fixes applied"><p><b>Fixes applied</b></p><p>{{ applied }}</p>
+  <form method="dialog"><button>OK</button></form></dialog>
+{% endif %}
+{% endif %}
+
+{% if area == "keys" %}
+<h2 id="sources">Price sources</h2>
+<div class="panel ds">
+  {% set ct = cardtrader %}
+  <p class="muted ds-sub">TCGdex: TCGplayer prices for printings TCGCSV doesn't price.</p>
+  {% if tcgcsv_on %}<p class="muted ds-sub">TCGCSV: {{ tcgcsv.matched }} sets matched{% if tcgcsv.unmatched and tcgcsv.groups_at %}, {{ tcgcsv.unmatched }} not matched{% endif %}{% if tcgcsv.last %} &middot; {{ tcgcsv.priced }} cards &middot; last run {{ tcgcsv.last.at | when }}{% if tcgcsv.last.errors %}, {{ tcgcsv.last.errors }} problem{{ "s" if tcgcsv.last.errors != 1 }}{% endif %}{% else %} &middot; first run with the next price update{% endif %}.</p>{% endif %}
+  {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}<p class="ds-sub" id="tcgcsv"><span class="ds-warn">{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer.</span> <a href="/account/data/fixes#needs-fix">Fix on Data fixes &rsaquo;</a></p>{% endif %}
+  {% set ct = cardtrader %}
+  <p class="muted ds-sub" id="cardtrader">CardTrader: {% if not ct.token %}no key. Add one below for CardTrader's Near Mint prices.
+    {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it below.</span>
+    {%- elif ct.last and ct.last.token %}{{ ct.priced }} cards &middot; {{ ct.matched }} sets matched &middot; last run {{ ct.last.at | when }}{% if ct.last.errors %}, {{ ct.last.errors }} problem{{ "s" if ct.last.errors != 1 }}{% endif %}.
+    {%- else %}token set &middot; first run with the next price update.{% endif %}</p>
+  {% if ct.token and ct.unmatched and ct_expansions %}<p class="ds-sub"><span class="ds-warn">{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader.</span> <a href="/account/data/fixes#needs-fix">Fix on Data fixes &rsaquo;</a></p>{% endif %}
   <details class="ds-about"><summary>About</summary>
     <p class="muted">TCGCSV and TCGdex are always on. CardTrader is used once you add its key below. dexSTASH never reads TCGplayer's or PriceCharting's pages. <a href="{{ guide_url }}#prices" target="_blank" rel="noopener noreferrer">More in the guide</a></p>
   </details>

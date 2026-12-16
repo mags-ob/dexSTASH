@@ -6,7 +6,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import english, keys, pricecharting, scanning, settings, sites
+from .. import data_fixes, english, keys, pricecharting, scanning, settings, sites
 from .. import card_index, catalog, catalog_load, chinese, db, display, handmade, pictures, prices, sync
 from .. import (activity, region, bulbapedia, card_pictures, cardtrader, fx, tcgcsv, value as worth, chase,
                 pokemon_words, scanner, smart, tags, tcgdex, themes)
@@ -20,8 +20,8 @@ router = APIRouter(route_class=_Route)
 
 # #110: Data sources is a list of areas, each its own page. A section's id (the #name after a button is pressed,
 # or in an old link) belongs to one area; ids not listed here are on the list itself.
-AREAS = {"cards": "Cards", "prices": "Prices", "keys": "Price sources and keys", "pictures": "Pictures",
-         "scanning": "Scanning", "settings": "Settings"}
+AREAS = {"cards": "Cards", "prices": "Prices", "keys": "Price sources", "pictures": "Pictures",
+         "scanning": "Scanning", "settings": "Settings", "fixes": "Data fixes"}
 ANCHORS = {
     "cards": ("cards", "sets", "card-catalog", "descriptions", "site-chinese", "site-bulbapedia"),
     "prices": ("prices", "history", "how-prices", "conditions", "coverage", "runs"),
@@ -29,6 +29,7 @@ ANCHORS = {
     "pictures": ("pictures", "picture-count", "site-limitless"),
     "scanning": ("scanning", "scanner", "illustrations", "picture-score"),
     "settings": ("settings", "region", "currency", "ebay", "stale", "names", "vintage", "reset-tags"),
+    "fixes": ("fixes", "needs-fix", "site-fixes", "fixes-auto"),
 }
 AREA_OF = {anchor: area for area, anchors in ANCHORS.items() for anchor in anchors}
 
@@ -112,6 +113,9 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
         "log_problems": activity.problems_count(1),
         "species_total": themes.SPECIES,
         "sites": [(key, label, use) for key, (label, use) in sites.SITES.items()], "site_on": sites.states(),
+        "fixes": data_fixes.listing(conn), "fix_counts": data_fixes.counts(conn), "fixes_auto": data_fixes.auto(conn),
+        "fixes_github": data_fixes.github_on(conn),
+        "applied": request.query_params.get("applied"),
     }
 
 
@@ -290,10 +294,25 @@ def check_updates(job_conn, job, nightly: bool = False) -> str:
             themes.download(job_conn, job)
         except Exception as e:
             log.warning("sprites not checked: %s", e)
+    done.append(_apply_fixes(job_conn))
     job_conn.execute("INSERT INTO app_meta (key, value) VALUES ('updates_checked_at', ?) "
                      "ON CONFLICT (key) DO UPDATE SET value = excluded.value", (clock.now(),))
     job_conn.commit()
-    return " ".join(done)
+    return " ".join(d for d in done if d)
+
+
+def _apply_fixes(job_conn) -> str | None:
+    """#110: newer data fixes from GitHub when that's on, then every fix again (a download can bring a source's
+    mistake back). Returns what changed, if anything."""
+    try:
+        github = data_fixes.fetch_github() if data_fixes.github_on(job_conn) else None
+        new = data_fixes.sync(job_conn, github=github)
+        job_conn.commit()
+        data_fixes.apply(job_conn)
+    except Exception as e:
+        log.warning("data fixes not applied: %s", e)
+        return None
+    return f"{len(new)} new data fix{'' if len(new) == 1 else 'es'}." if new else None
 
 
 @router.post("/account/data/check")
@@ -569,22 +588,24 @@ def data_tcgcsv_pick(set_id: str = Form(...), group: str = Form(""), user=Depend
     """Round 28: the TCGplayer set for one of yours that didn't match by code, name or its cards' products."""
     if group.isdigit() and tcgcsv.pick(conn, set_id, int(group)):
         message = "Saved. Its TCGplayer prices come with the next price update."
+        data_fixes.apply(conn)  # a fix for that set now shows as your choice
     else:
         message = "Pick one of TCGplayer's sets listed."
-    return _back(message, "tcgcsv")
+    return _back(message, "needs-fix")
 
 
 @router.post("/account/data/cardtrader/pick")
 def data_cardtrader_pick(set_id: str = Form(...), expansion: str = Form(""), user=Depends(owner_user)):
     """The CardTrader expansion for a set that didn't match by code or name ('' = CardTrader hasn't it)."""
     if conn.execute("SELECT 1 FROM sets WHERE set_id = ?", (set_id,)).fetchone() is None:
-        return _back(None, "cardtrader")
+        return _back(None, "needs-fix")
     expansion_id = int(expansion) if expansion.isdigit() else None
     if expansion_id is not None and not conn.execute("SELECT 1 FROM ct_expansions WHERE id = ?", (expansion_id,)).fetchone():
         expansion_id = None
     cardtrader.pick(conn, set_id, expansion_id)
+    data_fixes.apply(conn)  # a fix for that set now shows as your choice
     message = "Saved. Its CardTrader prices come with the next price update." if expansion_id else "Saved. That set has no CardTrader prices."
-    return _back(message, "cardtrader")
+    return _back(message, "needs-fix")
 
 
 @router.post("/account/data/pokemon-missing")
@@ -653,6 +674,70 @@ def data_pictures_off(user=Depends(owner_user)):
     web.picture_encoder.unload_if_idle(now=float("inf"))
     message = "Enhanced Search is off. The model and fingerprints stay on the server, so turning it on again is quick."
     return _back(message, "scanner")
+
+
+@router.post("/account/data/fixes/github")
+def data_fixes_github(on: str = Form(""), user=Depends(owner_user)):
+    """#110: whether newer data fixes are read from GitHub (each night and with Check for updates)."""
+    data_fixes.set_github(conn, on == "1")
+    conn.commit()
+    return _back("Newer fixes come from GitHub each night." if on == "1" else "Newer fixes from GitHub are off. Nothing was deleted.",
+                 "site-fixes")
+
+
+@router.post("/account/data/fixes/auto")
+def data_fixes_auto(on: str = Form(""), user=Depends(owner_user)):
+    """#110: whether new data fixes start working by themselves."""
+    data_fixes.set_auto(conn, on == "1")
+    conn.commit()
+    return _back("New fixes turn on by themselves." if on == "1" else "New fixes wait for you to turn them on.",
+                 "fixes-auto")
+
+
+def _applied(before: dict[str, bool]) -> RedirectResponse:
+    """Back to Data fixes with what Apply changed, shown in a pop-up."""
+    after = {f["id"]: f for f in data_fixes.listing(conn)}
+    turned_on = [after[i]["label"] for i, was in before.items() if i in after and after[i]["on"] and not was]
+    turned_off = [after[i]["label"] for i, was in before.items() if i in after and not after[i]["on"] and was]
+    on = sum(1 for f in after.values() if f["on"])
+    parts = [f"{on} fix{'' if on == 1 else 'es'} on, {len(after) - on} off."]
+    if turned_on:
+        parts.append("Turned on: " + ", ".join(turned_on) + ".")
+    if turned_off:
+        parts.append("Turned off, so the source's data is back: " + ", ".join(turned_off) + ".")
+    if not turned_on and not turned_off:
+        parts.append("Nothing changed.")
+    return RedirectResponse(f"/account/data/fixes?applied={quote(' '.join(parts))}", status_code=303)
+
+
+@router.post("/account/data/fixes/apply")
+def data_fixes_apply(all: str = Form(""), user=Depends(owner_user)):
+    """#110: Turn all on or Turn all off, then Apply."""
+    before = {f["id"]: f["on"] for f in data_fixes.listing(conn)}
+    if all in ("on", "off"):
+        data_fixes.choose(conn, {i: all == "on" for i in before})
+    return _applied(before)
+
+
+@router.get("/account/data/fixes/{fix_id}")
+def data_fix(fix_id: str, request: Request, user=Depends(owner_user)):
+    """#110: one data fix: what it changes and why, and the one place it's turned on or off. Opening it means it's
+    no longer New."""
+    fix = next((f for f in data_fixes.listing(conn) if f["id"] == fix_id), None)
+    if fix is None:
+        raise HTTPException(404)
+    data_fixes.seen(conn, fix_id)
+    return templates.TemplateResponse(request, "data_fix.html", {"fix": fix, "user": user})
+
+
+@router.post("/account/data/fixes/{fix_id}")
+def data_fix_apply(fix_id: str, on: str = Form(""), user=Depends(owner_user)):
+    """#110: turn one data fix on or off (Apply)."""
+    before = {f["id"]: f["on"] for f in data_fixes.listing(conn)}
+    if fix_id not in before:
+        raise HTTPException(404)
+    data_fixes.choose(conn, {fix_id: on == "1"})
+    return _applied(before)
 
 
 @router.get("/account/data/{area}")

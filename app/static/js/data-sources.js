@@ -14,6 +14,15 @@
     f.addEventListener("change", () => f.requestSubmit());
   });
 
+  // #110: a data fix's Apply lights up only once a choice changed.
+  document.querySelectorAll("button[data-apply]").forEach(b => {
+    const f = b.form;
+    const start = new FormData(f);
+    const same = () => [...new FormData(f)].join() === [...start].join();
+    b.disabled = true;
+    f.addEventListener("change", () => { b.disabled = same(); });
+  });
+
   // Keeping less price history asks first.
   document.querySelectorAll("form[data-keep]").forEach(f => f.addEventListener("submit", e => {
     const old = f.dataset.keep.split(" ").map(Number);

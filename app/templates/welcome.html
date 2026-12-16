@@ -63,6 +63,8 @@
     <label class="ds-site"><input type="checkbox" name="site-{{ key }}" value="1"{% if site_on[key] %} checked{% endif %}>
       <span><b>{{ label }}</b><span class="muted">{{ use }}</span></span></label>
     {% endfor %}
+    <label class="ds-site"><input type="checkbox" name="site-fixes" value="1"{% if fixes_github %} checked{% endif %}>
+      <span><b>Data fixes from GitHub</b> <span class="wz-suggested">Suggested</span><span class="muted">Newer fixes to card data, a day after they're merged on GitHub</span></span></label>
   </div>
   <p class="muted wz-small">Mainland Chinese sets load only when Chinese (mainland) and Chinese card datasets are both ticked.</p>
   <h3>Prices</h3>

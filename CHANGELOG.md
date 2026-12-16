@@ -7,19 +7,23 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ## Unreleased
 
 ### Changed
-- **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources and keys, Pictures, Scanning, Settings, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
+- **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources, Pictures, Scanning, Settings, Data fixes, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
 - **Each site's switch sits next to what it feeds** (#110): Chinese card datasets under Card sets, Bulbapedia under Pokémon data, Limitless under Pictures. A switch saves as soon as you flip it.
 - **A shorter Prices page** (#110): Update prices is at the top, then your numbers, then anything that needs a look in one orange box, then how prices work, the nightly settings and the last run. The condition rules are in "How card prices are calculated", and Clear price history is under ⋯.
 - **Jobs has its own page** (#110). "Jobs" (it was Running now) is always the first row on Data sources and shows what's running and how many wait. Tap it to see the rest. The area pages no longer show it, so nothing moves around as jobs come and go.
 - **Update prices is at the top of Data sources** (#110), next to Check for updates.
-- **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources and keys, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
+- **Data fixes** (#110). Data sources has a new Data fixes page for small corrections to downloaded card data, like a wrong set name or two pictures joined as one art. They come with each release, and you can also get newer ones from GitHub a day after they're merged (off until you turn it on; setup suggests it). Anything you set yourself always wins, and you can turn any fix off.
+- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes, where you can pick a match.
+- **"Price sources and keys" is now "Price sources"** (#110).
+- **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
-- No database changes.
+- Database step 29 adds the `data_fixes` table (each fix's state on this install). A newer database won't start on an older version (#110).
+- Data fixes live in `data-fixes/`, one JSON file each, listed in `data-fixes/index.json`; a test checks every file against the menu (#110).
 
 ## 1.1.2
 

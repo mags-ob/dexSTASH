@@ -52,7 +52,7 @@ each site's terms. A new source, or a new use of an old one, starts here.
 ### Sites that need the host's own key
 
 10. **CardTrader** (official API v2) is contacted only when the host has entered a key under Data sources ›
-   Price sources and keys. Without one, nothing is sent. **PokemonPriceTracker** and **PriceCharting** show as
+   Price sources. Without one, nothing is sent. **PokemonPriceTracker** and **PriceCharting** show as
    coming soon and take no key until they're tested (#110); a PriceCharting key saved before is never used and
    was removed at the upgrade, with PriceCharting's current prices (its price history stays). eBay's own
    sold-price API isn't open to new apps, so it has no row.
@@ -90,7 +90,7 @@ each site's terms. A new source, or a new use of an old one, starts here.
       and price history settings (Clear price history under ⋯); then the latest full run (with CardTrader
       listings left out as outliers or with no condition counted), open when it didn't go well, with older
       ones on Older price updates (the last 30). Wireframe: [Prices order](../plans/110-data-sources-cleanup/prices-order.png).
-    - **Price sources and keys**: TCGCSV and TCGdex, CardTrader, the sets not matched on TCGCSV or CardTrader
+    - **Price sources**: TCGCSV and TCGdex, CardTrader, the sets not matched on TCGCSV or CardTrader
       (with a way to pick the match), then API keys.
     - **Pictures**: picture counts and the Limitless TCG switch.
     - **Scanning**: the scanner and Enhanced Search.
@@ -102,6 +102,20 @@ each site's terms. A new source, or a new use of an old one, starts here.
     (`/account/data/running`). Jobs is always the first row of the list, so the list doesn't move: the job
     running now with its progress and how many wait, or else the newest failure, or "Nothing running". Area pages
     don't show jobs. The top panel has Update prices beside Check for updates.
+16b. Data fixes (#110, 16 Dec): standing corrections to downloaded card data, one JSON file each in
+    `data-fixes/` (format version, a type from the menu, the sets or cards by id, why), never code. Types: set
+    name, English set name, TCGplayer set match, CardTrader set match, keep two arts apart, join two arts, card
+    number. The image carries the folder; "Get newer fixes from GitHub" (off on a new install, suggested in setup
+    step 3 and on Home's Getting started until it's on) reads the folder on main through `index.json`, and a fix
+    first seen there is used a day later; one gone from both is undone and forgotten. Fixes are applied after the
+    backup at start-up, after Check for updates and after the nightly update. Anything set by hand wins (a picked
+    TCGplayer or CardTrader match, your art fixes): the fix shows "Your choice". "Turn on new fixes by
+    themselves" (on by default); off, new fixes arrive off, marked New. The Data fixes page: both switches, Turn
+    all on / Turn all off with Apply, each fix with its status on the right and New until opened; a fix's own page
+    has its switch and Apply, why, what it's about and a link to the file on GitHub. Apply covers the page until
+    it's done, then a pop-up says what changed. "Needs a fix" lists sets not matched on TCGplayer or CardTrader
+    (with the pick-a-match forms, moved from Price sources) and sets with no price source. Art fixes count the
+    next time the arts are checked. Wireframe: [data fixes](../plans/110-data-sources-cleanup/data-fixes.png).
 16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
     Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,
     index_sets and index_cards, with each set's own details and each card's printings), one turn at a time at

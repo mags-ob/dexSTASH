@@ -184,6 +184,11 @@ GET /account/data data_sources
 GET /account/data/price-updates older_price_updates
 GET /account/data/log activity_log
 GET /account/data/running data_running
+POST /account/data/fixes/github data_fixes_github
+POST /account/data/fixes/auto data_fixes_auto
+POST /account/data/fixes/apply data_fixes_apply
+GET /account/data/fixes/{fix_id} data_fix
+POST /account/data/fixes/{fix_id} data_fix_apply
 GET /account/data/{area} data_area
 POST /account/data/descriptions data_descriptions
 POST /account/data/reset-tags data_reset_tags

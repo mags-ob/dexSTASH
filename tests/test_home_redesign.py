@@ -115,7 +115,7 @@ def test_update_prices_is_one_tap_and_shows_updating(client, monkeypatch):  # AC
 
 
 def test_no_new_database_step():  # AC8
-    assert db.LATEST == 28
+    assert db.LATEST == 29  # #110 added step 29 (data fixes); the Home redesign added none
 
 
 def test_history_rows_feed_home_chart(client, monkeypatch):  # AC3: the same history the Value page reads
