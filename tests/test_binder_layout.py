@@ -1,0 +1,129 @@
+"""#59 PR 3: Lay out, sections, the Map and the list's order (criteria 7, 11, 12, 13)."""
+
+from app import binder_pockets, binders, main
+from test_app import client  # noqa: F401  (the client fixture)
+from test_binder_pockets import _binder, _cards, _line
+
+
+# --- criterion 7: Lay out -----------------------------------------------------------------------------------------------
+
+def test_lay_out_fills_every_pocket_once_in_the_order_and_keeps_chases(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    page = client.get(f"/collection/binders/{b}/layout").text
+    assert "Oldest set first" in page and "All 3 cards, from page 1" in page and "Only Not placed yet" not in page
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    main.conn.execute("INSERT INTO binder_pockets (binder_id, pocket, card_id, variant) VALUES (?, 1, 't1-3', 'normal')", (b,))
+    main.conn.commit()
+    client.post(f"/collection/binders/{b}/layout", data={"order": "name", "scope": "all", "keep_chases": "1"})
+    names = {r[0]: r[1] for r in main.conn.execute("SELECT id, card_id FROM inventory")}
+    want = [r[0] for r in sorted(main.conn.execute("SELECT c.id, c.name FROM cards c JOIN inventory i ON i.card_id = c.id"),
+                                 key=lambda r: r[1].lower())]
+    got = _cards(b)
+    assert got[1] is None and binder_pockets.rows(main.conn, b)[1]["card_id"] == "t1-3"  # the chase stayed put
+    assert [got[p] for p in (0, 2, 3)] == want and set(names.values()) == set(want)
+    assert main.conn.execute("SELECT sort FROM binders WHERE id = ?", (b,)).fetchone()[0] == "mine"
+    client.post(f"/collection/binders/{b}/layout", data={"order": "name", "scope": "all"})  # chases unticked go
+    assert 1 not in binder_pockets.rows(main.conn, b) or binder_pockets.rows(main.conn, b)[1]["inventory_id"]
+
+
+def test_lay_out_only_not_placed_yet_and_undo(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1")])
+    binder_pockets.place(main.conn, user_id, b, 5, pocket=0)
+    assert "Only Not placed yet" in client.get(f"/collection/binders/{b}/layout").text
+    page = client.post(f"/collection/binders/{b}/layout", data={"order": "set", "scope": "waiting", "keep_chases": "1"}).text
+    assert _cards(b)[5] == "t1-1" and sorted(_cards(b)) == [0, 1, 5] and "Undo" in page
+    client.post(f"/collection/binders/{b}/undo")
+    assert _cards(b) == {5: "t1-1"}
+
+
+def test_lay_out_one_section_reorders_only_its_pockets(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-2"), _line("t1-1")])
+    binder_pockets.place(main.conn, user_id, b, 9, line=_line("t1-TG01"))  # page 2
+    binder_pockets.add_section(main.conn, user_id, b, "Kanto", 1, 1, 9)
+    sec = binder_pockets.sections(main.conn, b)[0]
+    assert "One section: Kanto" in client.get(f"/collection/binders/{b}/layout").text
+    client.post(f"/collection/binders/{b}/layout", data={"order": "set", "scope": "section", "section": str(sec["id"])})
+    got = _cards(b)
+    assert got[9] == "t1-TG01" and {got[0], got[1]} == {"t1-1", "t1-2"}  # page 2 untouched
+
+
+# --- criterion 12: sections ---------------------------------------------------------------------------------------------
+
+def test_sections_add_rename_remove_and_refuse_overlap(client):
+    user_id, b = _binder(client, "1")
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto starters", "first_page": "1", "pages": "2"})
+    secs = binder_pockets.sections(main.conn, b)
+    assert [(s["name"], s["first_pocket"], s["pockets"]) for s in secs] == [("Kanto starters", 0, 18)]
+    page = client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "2", "pages": "1"}).text
+    assert "already in Kanto starters" in page and "data-gear-open" in page
+    client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/rename", data={"name": "Starters"})
+    assert binder_pockets.sections(main.conn, b)[0]["name"] == "Starters"
+    assert "Pages 1 to 2" in client.get(f"/collection/binders/{b}").text
+    client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/delete")
+    assert binder_pockets.sections(main.conn, b) == []
+
+
+def test_moving_a_section_moves_its_pages_and_undo_brings_it_back(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, False, [])
+    binder_pockets.place(main.conn, user_id, b, 0, line=_line("t1-1"))      # page 1: section A
+    binder_pockets.place(main.conn, user_id, b, 9, line=_line("t1-2"))      # page 2: between
+    binder_pockets.place(main.conn, user_id, b, 18, line=_line("t1-TG01"))  # page 3: section B
+    binder_pockets.add_section(main.conn, user_id, b, "A", 1, 1, 9)
+    binder_pockets.add_section(main.conn, user_id, b, "B", 3, 1, 9)
+    sec_b = binder_pockets.sections(main.conn, b)[1]
+    client.post(f"/collection/binders/{b}/sections/{sec_b['id']}/up")
+    assert _cards(b) == {0: "t1-TG01", 9: "t1-2", 18: "t1-1"}
+    assert [(s["name"], s["first_pocket"]) for s in binder_pockets.sections(main.conn, b)] == [("B", 0), ("A", 18)]
+    client.post(f"/collection/binders/{b}/undo")
+    assert _cards(b) == {0: "t1-1", 9: "t1-2", 18: "t1-TG01"}
+    assert [(s["name"], s["first_pocket"]) for s in binder_pockets.sections(main.conn, b)] == [("A", 0), ("B", 18)]
+
+
+def test_sections_keep_their_cards_when_pockets_a_page_change(client):
+    user_id, b = _binder(client, "1")
+    binder_pockets.add_section(main.conn, user_id, b, "A", 2, 1, 9)
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "12", "sort": "set"})
+    assert binder_pockets.sections(main.conn, b)[0]["first_pocket"] == 9  # same pockets, now on page 1
+
+
+# --- criterion 11: the Map --------------------------------------------------------------------------------------------------
+
+def test_map_shows_every_spread_sections_and_the_middle(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1"), _line("t1-2"), _line("t1-TG01")])
+    binder_pockets.place(main.conn, user_id, b, 40, pocket=0)  # page 5
+    main.conn.execute("INSERT INTO binder_pockets (binder_id, pocket, card_id, variant) VALUES (?, 3, 't1-3', 'normal')", (b,))
+    main.conn.commit()
+    binder_pockets.add_section(main.conn, user_id, b, "Kanto", 1, 2, 9)
+    page = client.get(f"/collection/binders/{b}?view=map").text
+    assert page.count('class="bmap-spread') == 3  # [cover, 1] [2, 3] [4, 5]
+    assert "Middle of the binder" in page and '<b class="bmap-sec">Kanto</b>' in page
+    assert page.count('bmap-cell card"') == 3 + 1 and page.count('bmap-cell chase"') == 1 + 1  # + the key
+    assert f'/collection/binders/{b}?view=pages&page=2' in page
+    assert "?view=map" not in client.get("/collection/binders/none").text
+
+
+def test_wide_screens_pair_spreads_from_the_inside_cover(client):
+    user_id, b = _binder(client, "1")
+    assert "data-bp-cover" in client.get(f"/collection/binders/{b}").text
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "set", "first_side": "left"})
+    assert "data-bp-cover" not in client.get(f"/collection/binders/{b}").text
+
+
+# --- criterion 13: the Binders list's order -------------------------------------------------------------------------------
+
+def test_reorder_the_list_new_binders_last_not_in_a_binder_always_last(client):
+    user_id, b = _binder(client, "1")
+    c = binders.create(main.conn, user_id, "Another", user_id)
+    assert [x["id"] for x in binders.all_for(main.conn, user_id)] == [b, c]  # new goes last, not by name
+    page = client.get("/collection/binders?reorder=1").text
+    assert f'action="/collection/binders/{c}/up"' in page and "Always last" in page
+    client.post(f"/collection/binders/{c}/up")
+    assert [x["id"] for x in binders.all_for(main.conn, user_id)] == [c, b]
+    client.post(f"/collection/binders/{c}/up")  # already first
+    assert [x["id"] for x in binders.all_for(main.conn, user_id)] == [c, b]
+    list_page = client.get("/collection/binders").text
+    assert list_page.index("Another") < list_page.index("Show binder") < list_page.index("Not in a binder")

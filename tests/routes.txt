@@ -276,3 +276,9 @@ POST /collection/binders/{binder_id}/pockets/move binder_pocket_move
 POST /collection/binders/{binder_id}/pockets/remove binder_pocket_remove
 POST /collection/binders/{binder_id}/pockets/fill binder_pocket_fill
 POST /collection/binders/{binder_id}/undo binder_undo
+POST /collection/binders/{binder_id}/up binder_list_up
+POST /collection/binders/{binder_id}/down binder_list_down
+GET /collection/binders/{binder_id}/layout binder_layout_page
+POST /collection/binders/{binder_id}/layout binder_layout
+POST /collection/binders/{binder_id}/sections binder_section_add
+POST /collection/binders/{binder_id}/sections/{section_id}/{action} binder_section_change

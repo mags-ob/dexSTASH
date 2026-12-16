@@ -6,6 +6,7 @@
   <div class="bh-acts">
     <nav class="seg bh-view" aria-label="View">
       <a href="{{ bhere }}?view=pages"{% if binder_view == "pages" %} class="on" aria-current="page"{% endif %}>Pages</a>
+      {% if in_binder.id %}<a href="{{ bhere }}?view=map"{% if binder_view == "map" %} class="on" aria-current="page"{% endif %}>Map</a>{% endif %}
       <a href="{{ bhere }}?view=grid"{% if binder_view == "grid" %} class="on" aria-current="page"{% endif %}>Grid</a>
     </nav>
     {% if binder_view == "pages" %}<button type="button" class="head-btn" aria-label="Find a card in this binder" data-bp-find-open>{{ icon("search", 18) }}</button>{% endif %}
@@ -84,7 +85,7 @@
   </dialog>
   <script src="{{ asset("js/collection.js") }}"></script>
 {% endif %}
-<dialog id="binder-gear" class="sheet bgear" aria-labelledby="binder-gear-h">
+<dialog id="binder-gear" class="sheet bgear" aria-labelledby="binder-gear-h"{% if sections_open %} data-gear-open{% endif %}>
   <div class="sheet-head"><h2 id="binder-gear-h">{{ in_binder.name }}</h2>
     <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
   <form method="post" action="{{ bhere }}/settings" class="sheet-body bgear-form">
@@ -99,6 +100,32 @@
       <div class="chips">{% for k, label in (("right", "Right (most binders)"), ("left", "Left")) %}<label class="chip"><input type="radio" name="first_side" value="{{ k }}"{% if k == binder_set.first_side %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>{% endif %}
     <button>Save</button>
   </form>
+  {% if in_binder.id %}
+  <div class="sheet-body bgear-sections">
+    <a class="btn quiet" href="{{ bhere }}/layout">Lay out pockets&hellip;</a>
+    <p class="muted bgear-note">Puts the cards in pockets once, in the order you pick. After that it's your order.</p>
+    <b id="bgear-sections" style="display:block;margin-top:12px">Sections</b>
+    <p class="muted bgear-note">Named runs of pages, like "Kanto starters". The arrows move a section with its pages.</p>
+    {% for sec in binder_sections %}
+    <div class="bsec">
+      <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/rename" class="bsec-name">
+        <input name="name" value="{{ sec.name }}" maxlength="40" aria-label="Section name" required><button class="quiet">Rename</button></form>
+      <span class="muted bsec-pages">Page{{ "s" if sec.last_page != sec.first_page }} {{ sec.first_page }}{% if sec.last_page != sec.first_page %} to {{ sec.last_page }}{% endif %}</span>
+      <span class="bsec-acts">
+        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/up"><button class="quiet" aria-label="Move {{ sec.name }} up"{% if loop.first %} disabled{% endif %}>&uarr;</button></form>
+        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/down"><button class="quiet" aria-label="Move {{ sec.name }} down"{% if loop.last %} disabled{% endif %}>&darr;</button></form>
+        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/delete" data-confirm="Remove the section {{ sec.name }}? Its pages and cards stay where they are."><button class="quiet" aria-label="Remove {{ sec.name }}">{{ icon("x", 14) }}</button></form>
+      </span>
+    </div>
+    {% endfor %}
+    <form method="post" action="{{ bhere }}/sections" class="bsec-add">
+      <input name="name" maxlength="40" placeholder="New section name" aria-label="New section name" required>
+      <label>From page <input type="number" name="first_page" min="1" value="1" inputmode="numeric"></label>
+      <label>Pages <input type="number" name="pages" min="1" value="1" inputmode="numeric"></label>
+      <button>Add section</button>
+    </form>
+  </div>
+  {% endif %}
   <div class="sheet-body bgear-download">
     <b>Download this binder</b>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
@@ -112,3 +139,4 @@
     <p class="muted" style="font-size:13px;margin:6px 0 0">The cards stay in your stash, Not in a binder.</p></form>
   {% endif %}
 </dialog>
+{% if sections_open %}<script src="{{ asset("js/binder-gear.js") }}"></script>{% endif %}

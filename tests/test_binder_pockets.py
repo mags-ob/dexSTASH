@@ -229,7 +229,7 @@ def test_visitors_see_the_laid_out_pages_and_also_in_this_binder(client):
     v = _visitor()
     v.post(f"/b/{token}/code", data={"code": code})
     page = v.get(f"/b/{token}").text
-    pockets = page.split('<section class="bp-page')[1]
+    pockets = page.split('<section class="bp-page l')[1]
     assert pockets.count('class="bp-pocket empty"') == 8 and "/b/" + token + "/card/t1-1" in pockets
     assert "Also in this binder &middot; 1" in page and "in your order" in page
     assert "inventory_id" not in page
@@ -269,7 +269,7 @@ def test_arrange_page_holds_a_card_and_hides_the_tabs(client):
     assert f"hold=l{_line('t1-1')}" in page and 'data-pocket="0"' in page and "bp-arrange-top" in page
     held = client.get(f"/collection/binders/{b}?arrange=1&hold=l{_line('t1-1')}").text
     assert "Holding" in held and 'form="bp-hold" name="to" value="0"' in held
-    assert held.count('<section class="bp-page') == 2  # one more page to carry a card onto
+    assert held.count('<section class="bp-page l') == 2  # one more page to carry a card onto
 
 
 def test_another_collections_binder_isnt_found(client):

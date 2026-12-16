@@ -10,6 +10,11 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
 - **Not placed yet** (#59): cards in a binder without a pocket wait under the pages. Place all puts them in the empty pockets or after your last card. A card added to an arranged binder waits there, so no page changes by itself.
 - **Pages know their side of the binder** (#59): each page says whether it's on the left or right, and which sheet and spread. Page 1 is on the right by default; change it in the binder's settings.
+- **Lay out pockets** (#59) fills a binder once in an order you pick (set, oldest set first, name, value, Pokédex number or date added), for the whole binder, only the cards not placed yet, or one section. Then move anything by hand.
+- **Sections** (#59): name runs of pages, like "Kanto starters", and move a section with its pages using the arrows.
+- **A Map of the whole binder** (#59): every spread in small blocks, with section names and the middle marked. Tap a spread to open it.
+- **Reorder your binders** (#59) on the Binders list with up and down arrows. New binders go to the end.
+- **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
 
 ### Changed

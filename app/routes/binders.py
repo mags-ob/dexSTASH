@@ -17,6 +17,7 @@ def binders_view(request: Request, user=Depends(current_user)):
     data = collection.cards(conn, user["collection_id"])
     return templates.TemplateResponse(request, "collection_binders.html", {
         "user": user, "binders": binders.summaries(conn, user["collection_id"], data["rows"]),
+        "reorder": request.query_params.get("reorder") == "1",
         "shared_ids": shared.shared_ids(conn, user["collection_id"]),
         "extras_map": extras.all_extras(conn), "error": request.query_params.get("error"),
         "done": request.query_params.get("done"),
@@ -87,7 +88,20 @@ def _head(user, in_binder: dict, view: str, request: Request, find: str = "") ->
             "binder_count": data["count"], "binder_value": data["value"], "binder_sorts": binder_pages.SORTS,
             "binder_layouts": binder_pages.LAYOUTS, "binder_sorted_by": binder_pages.SORTED_BY, "find": find,
             "binder_rows": data["rows"],
-            "binder_has_pockets": in_binder["id"] is not None and binder_pockets.has_any(conn, in_binder["id"])}
+            "binder_has_pockets": in_binder["id"] is not None and binder_pockets.has_any(conn, in_binder["id"]),
+            "binder_sections": _sections_shown(in_binder["id"], binder_pages.settings(conn, cid, in_binder["id"])),
+            "sections_open": request.query_params.get("sections") == "1"}
+
+
+def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
+    """The gear's sections, each with the pages it covers."""
+    if binder_id is None:
+        return []
+    out = []
+    for sec in binder_pockets.sections(conn, binder_id):
+        lo, hi = sec["first_pocket"], sec["first_pocket"] + sec["pockets"] - 1
+        out.append(dict(sec, first_page=lo // kept["layout"] + 1, last_page=hi // kept["layout"] + 1))
+    return out
 
 
 @router.get("/collection/binders/{binder_id}")
@@ -105,6 +119,10 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
         view = "pages"
     shown = binder_pages.view(conn, user["id"], view)
     head = _head(user, in_binder, shown, request, find)
+    if shown == "map" and in_binder["id"] is None:
+        shown = "pages"
+    if shown == "map":
+        return _map_page(request, user, in_binder, head)
     if shown == "grid":
         head.pop("binder_rows")
         return _cards_page(request, user, f"/collection/binders/{binder_id}", in_binder, q=q, rarity=rarity, set=set, sort=sort,
@@ -298,3 +316,137 @@ def binder_undo(binder_id: int, page: int = Form(1), user=Depends(current_user))
     done = "" if binder_pockets.undo(conn, user["collection_id"], binder_id) else \
         "&done=" + quote("That can't be undone now: the binder changed since.")
     return RedirectResponse(_back(binder_id, page) + done, status_code=303)
+
+
+# --- Lay out, sections, the Map and the list's order (#59 PR 3) ----------------------------------------------------
+
+def _copies(user, binder_id: int, order: str) -> list[int]:
+    """One inventory id a copy in this binder, in a Lay out order."""
+    rows = collection.cards(conn, user["collection_id"], binder=str(binder_id))["rows"]
+    return [r["inventory_id"] for r in binder_pages.pockets(rows, order if order in binder_pages.LAYOUT_ORDERS else "set", dex_of)]
+
+
+@router.post("/collection/binders/{binder_id}/up")
+def binder_list_up(binder_id: int, user=Depends(current_user)):
+    binders.move_in_list(conn, user["collection_id"], binder_id, True)
+    return RedirectResponse("/collection/binders?reorder=1", status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/down")
+def binder_list_down(binder_id: int, user=Depends(current_user)):
+    binders.move_in_list(conn, user["collection_id"], binder_id, False)
+    return RedirectResponse("/collection/binders?reorder=1", status_code=303)
+
+
+@router.get("/collection/binders/{binder_id}/layout")
+def binder_layout_page(request: Request, binder_id: int, user=Depends(current_user)):
+    """Lay out pockets: an order, which cards (the whole binder, only Not placed yet, or one section) and whether
+    chase pockets stay where they are."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    kept = binder_pages.settings(conn, user["collection_id"], binder_id)
+    secs = binder_pockets.sections(conn, binder_id)
+    spots = binder_pockets.rows(conn, binder_id)
+    total = sum(binder_pockets.held(conn, binder_id).values())
+    for sec in secs:
+        lo, hi = sec["first_pocket"], sec["first_pocket"] + sec["pockets"]
+        sec["cards"] = sum(1 for p, r in spots.items() if lo <= p < hi and r["inventory_id"] is not None)
+        sec["pages"] = (lo // kept["layout"] + 1, (hi - 1) // kept["layout"] + 1)
+    return templates.TemplateResponse(request, "binder_layout.html", {
+        "user": user, "in_binder": in_binder, "orders": binder_pages.LAYOUT_ORDERS, "sections": secs, "total": total,
+        "waiting": sum(binder_pockets.not_placed(conn, binder_id).values()) if kept["sort"] == "mine" else 0,
+        "chases": sum(1 for r in spots.values() if r["inventory_id"] is None), "mine": kept["sort"] == "mine",
+    })
+
+
+@router.post("/collection/binders/{binder_id}/layout")
+def binder_layout(binder_id: int, order: str = Form("set"), scope: str = Form("all"), keep_chases: str = Form(""),
+                  section: int = Form(0), user=Depends(current_user)):
+    """Fill the pockets once in that order; after it, it's My order."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    sec = next((x for x in binder_pockets.sections(conn, binder_id) if x["id"] == section), None)
+    if scope == "section" and sec is None:
+        scope = "all"
+    if scope == "waiting" and binder_pages.settings(conn, cid, binder_id)["sort"] != "mine":
+        scope = "all"  # nothing is placed yet, so it's every card
+    label = f"Laid out by {binder_pages.LAYOUT_ORDERS.get(order, 'set and number').lower()}"
+    binder_pockets.lay_out(conn, cid, binder_id, _copies(user, binder_id, order), scope,
+                           keep_chases == "1", sec, label)
+    return RedirectResponse(_back(binder_id, (sec["first_pocket"] // binder_pages.settings(conn, cid, binder_id)["layout"] + 1)
+                                  if sec and scope == "section" else 1, undo=1), status_code=303)
+
+
+def _section_done(binder_id: int, error: str = "") -> RedirectResponse:
+    return RedirectResponse(f"/collection/binders/{binder_id}?sections=1" + (f"&done={quote(error)}" if error else ""),
+                            status_code=303)
+
+
+@router.post("/collection/binders/{binder_id}/sections")
+def binder_section_add(binder_id: int, name: str = Form(""), first_page: int = Form(1), pages: int = Form(1),
+                       user=Depends(current_user)):
+    _binder_or_404(user, str(binder_id))
+    try:
+        binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page, pages,
+                                   binder_pages.settings(conn, user["collection_id"], binder_id)["layout"])
+    except ValueError as e:
+        return _section_done(binder_id, str(e))
+    return _section_done(binder_id)
+
+
+@router.post("/collection/binders/{binder_id}/sections/{section_id}/{action}")
+def binder_section_change(binder_id: int, section_id: int, action: str, name: str = Form(""), user=Depends(current_user)):
+    """Rename, delete, or move a section up or down with its pages."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    try:
+        if action == "rename":
+            binder_pockets.rename_section(conn, cid, binder_id, section_id, name)
+        elif action == "delete":
+            binder_pockets.delete_section(conn, cid, binder_id, section_id)
+        elif action in ("up", "down"):
+            binder_pockets.move_section(conn, cid, binder_id, section_id, action == "up")
+            return RedirectResponse(f"/collection/binders/{binder_id}?sections=1&undo=1", status_code=303)
+        else:
+            raise HTTPException(404)
+    except ValueError as e:
+        return _section_done(binder_id, str(e))
+    return _section_done(binder_id)
+
+
+def _map_page(request: Request, user, in_binder: dict, head: dict):
+    """Map: every spread as small blocks (a card, a chase, empty), sections named, the middle marked. A spread
+    opens the pages there."""
+    bid = in_binder["id"]
+    kept = head["binder_set"]
+    rows = head.pop("binder_rows")
+    mine = kept["sort"] == "mine"
+    built = pages_for(rows, kept, "", 1, lambda r: None, binder_pockets.rows(conn, bid) if mine else None)
+    spots = binder_pockets.rows(conn, bid) if mine else {}
+    layout, pages = kept["layout"], built["pages"]
+    cells = []
+    for n, pg in enumerate(pages):
+        page_cells = []
+        for k, r in enumerate(pg):
+            at = n * layout + k
+            kind = "card" if r is not None else "chase" if at in spots and spots[at]["inventory_id"] is None else "empty"
+            page_cells.append(kind)
+        cells.append(page_cells)
+    secs = binder_pockets.sections(conn, bid) if mine else []
+    names = {}
+    for sec in secs:
+        names.setdefault(sec["first_pocket"] // layout + 1, []).append(sec["name"])
+    spreads = _spreads(len(pages), kept["first_side"])
+    return templates.TemplateResponse(request, "binder_map.html", {
+        "user": user, "in_binder": in_binder, **head, "cells": cells, "spreads": spreads, "section_names": names,
+        "middle": (len(spreads) - 1) // 2, "layout": layout,
+        "waiting": built["waiting"],
+    })
+
+
+def _spreads(count: int, first_side: str) -> list[list]:
+    """Pages grouped as they face each other: [[None, 1], [2, 3], ...] with page 1 on the right, None for the
+    inside cover or the back."""
+    pages = ([None] if first_side != "left" else []) + list(range(1, count + 1))
+    if len(pages) % 2:
+        pages.append(None)
+    return [pages[i:i + 2] for i in range(0, len(pages), 2)]

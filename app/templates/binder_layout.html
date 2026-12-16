@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Lay out pockets · {{ in_binder.name }} · {{ app_name }}{% endblock %}
+{% block heading %}Lay out pockets{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders/" ~ in_binder.id, in_binder.name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{# Lay out (#59): fills pockets once, in an order; after it, it's My order and anything can be moved by hand. #}
+<p class="muted">Puts the cards in pockets once, in the order you pick. After that it's your order: move anything by hand.</p>
+<form method="post" action="/collection/binders/{{ in_binder.id }}/layout" class="blay">
+  <fieldset class="fgroup"><legend><b>Order</b></legend>
+    <div class="chips">{% for k, label in orders.items() %}<label class="chip"><input type="radio" name="order" value="{{ k }}"{% if loop.first %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+  </fieldset>
+  <fieldset class="fgroup"><legend><b>Which cards</b></legend>
+    <label class="blay-opt"><input type="radio" name="scope" value="all" checked><span><b>The whole binder</b><span class="muted">All {{ total }} card{{ "s" if total != 1 }}, from page 1</span></span></label>
+    {% if mine and waiting %}<label class="blay-opt"><input type="radio" name="scope" value="waiting"><span><b>Only Not placed yet</b><span class="muted">{{ waiting }} card{{ "s" if waiting != 1 }}, into the empty pockets</span></span></label>{% endif %}
+    {% for sec in sections %}
+    <label class="blay-opt"><input type="radio" name="scope" value="section" data-section="{{ sec.id }}"><span><b>One section: {{ sec.name }}</b><span class="muted">{{ sec.cards }} card{{ "s" if sec.cards != 1 }}, page{{ "s" if sec.pages[0] != sec.pages[1] }} {{ sec.pages[0] }}{% if sec.pages[0] != sec.pages[1] %} to {{ sec.pages[1] }}{% endif %}</span></span></label>
+    {% endfor %}
+    <input type="hidden" name="section" value="0" data-blay-section>
+  </fieldset>
+  {% if chases %}<label class="blay-opt"><input type="checkbox" name="keep_chases" value="1" checked><span><b>Keep chase pockets where they are</b><span class="muted">Cards fill the pockets around them.</span></span></label>
+  {% else %}<input type="hidden" name="keep_chases" value="1">{% endif %}
+  <p class="muted">You can undo this.</p>
+  <button>Lay out</button>
+</form>
+<script src="{{ asset("js/binder-layout.js") }}"></script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% from "_mycards.html" import switcher %}
+{% block title %}{{ in_binder.name }} · Map · {{ app_name }}{% endblock %}
+{% block heading %}<span data-heading data-name="{{ in_binder.name }}">{{ in_binder.name }}</span>{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders", "Binders") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/collection.css") }}">
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{{ switcher("binders") }}
+{% include "_binder_head.html" %}
+{# Map (#59): every spread in small blocks, the way the binder opens. A spread opens its pages. #}
+<p class="muted bmap-key"><span class="bmap-cell card"></span> card <span class="bmap-cell chase"></span> chase <span class="bmap-cell empty"></span> empty</p>
+<ol class="bmap" aria-label="Every spread of {{ in_binder.name }}">
+  {% for spread in spreads %}
+  <li class="bmap-spread{% if loop.index0 == middle and spreads | length > 2 %} middle{% endif %}">
+    <a href="/collection/binders/{{ in_binder.id }}?view=pages&page={{ spread | select | first }}" aria-label="Spread {{ loop.index }}: page{{ 's' if spread | select | list | length > 1 }} {{ spread | select | join(' and ') }}">
+      {% for n in spread %}
+      <span class="bmap-page{% if n is none %} blank{% endif %}">
+        {% if n is not none %}
+        {% for name in section_names.get(n, []) %}<b class="bmap-sec">{{ name }}</b>{% endfor %}
+        <span class="bmap-grid l{{ layout }}">{% for kind in cells[n - 1] %}<span class="bmap-cell {{ kind }}"></span>{% endfor %}</span>
+        <small>{{ n }}</small>
+        {% endif %}
+      </span>
+      {% endfor %}
+    </a>
+    {% if loop.index0 == middle and spreads | length > 2 %}<span class="bmap-mid">Middle of the binder</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% if waiting %}<p class="muted">Not placed yet: {{ waiting | sum(attribute="waiting") }}.</p>{% endif %}
+<script src="{{ asset("js/binder-pages.js") }}"></script>
+{% endblock %}

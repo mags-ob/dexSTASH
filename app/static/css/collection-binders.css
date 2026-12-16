@@ -8,3 +8,9 @@
   .binder-row.loose { background:transparent; border-style:dashed; }
   .new-binder { display:flex; gap:8px; margin-top:14px; }
   .new-binder input { flex:1; min-width:0; }
+/* Reorder (#59): up and down arrows on each binder, Not in a binder always last. */
+.binder-reorder { display:flex; justify-content:flex-end; margin:0 0 8px; }
+.binder-row.reordering { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.binder-row.reordering > span:first-child { display:grid; }
+.binder-arrows { display:flex; gap:6px; }
+.binder-arrows button { min-width:44px; min-height:44px; padding:4px; font-size:18px; }

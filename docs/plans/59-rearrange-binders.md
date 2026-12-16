@@ -362,3 +362,13 @@ PR 2 (pockets and Arrange), built 16 Dec on `feature/binder-pockets`:
   dexGRID's and lets later steps through.
 - Phone screenshots of the built screens: `built-pages.png`, `built-pocket-menu.png`, `built-swap-or-push.png`
   in [docs/specs/wireframes/rearrange-binders/](../specs/wireframes/rearrange-binders/).
+
+PR 3 (Lay out, sections, Map, list order), built 16 Dec on `feature/binder-layout`:
+
+- Lay out has six orders, not seven: "newest set first" is what "Set and number" already does, so it's one choice.
+- Sections are kept by pocket as planned; moving one swaps its block with the neighbour's and keeps the pages
+  between them in place. Undo of a section move puts the sections back too.
+- "Start each section on a new spread" (decision 17) isn't built: nothing in the criteria needs it. Ask before adding.
+- Wide screens: with page 1 on the right, an "Inside cover" slot shows beside it from 820 px, so spreads pair 2-3, 4-5.
+- `tests/test_app.py`'s reset now clears `binder_pockets` and `binder_sections` between tests.
+- Phone screenshots: `built-map.png`, `built-layout.png`, `built-sections.png`; wide: `built-wide-spread.png`.

@@ -10,7 +10,8 @@ flip through a binder's pages the way they look on the shelf.
 ### The Binders list
 
 1. My Stash › Binders lists every binder in the household's order (new binders go last; existing ones started
-   in name order), each with its cover, card count and value, then
+   in name order). Reorder shows up and down arrows on each binder, then Done; Not in a binder is always last.
+   Each binder shows with its cover, card count and value, then
    Not in a binder last. A shared binder shows "Shared".
 2. A binder's cover is its most valuable card (the first card when none has a price). Nothing is stored for it.
 3. "+ New binder" makes a binder from a name of up to 40 characters (spaces tidied). Two binders can't share a
@@ -38,10 +39,11 @@ flip through a binder's pages the way they look on the shelf.
 
 ### A binder's pages
 
-11. A binder opens in Pages (the default) or Grid; each login's last choice is remembered.
+11. A binder opens in Pages (the default), Map (real binders) or Grid; each login's last choice is remembered.
 12. Pages: one copy a pocket, 4, 9 or 12 pockets a page, in the binder's order. After the last card the last
     page shows empty sleeves; an empty binder shows one page of them. Swipe or Turn page; the page is kept in
-    the address. From 820 px wide two pages show side by side, like an open binder.
+    the address. From 820 px wide two facing pages show side by side, like an open binder: with page 1 on the
+    right it faces the inside cover, then 2 and 3, and Turn page moves a whole spread.
 13. The order is My order (a real binder only; see Arrange) or worked out: set and number (newest set first, the
     default), Pokédex number, newest added, price (high first) or name.
 14. Tapping a pocket opens the card. In a real binder each page says its side, sheet and spread ("Page 3 · right
@@ -52,10 +54,23 @@ flip through a binder's pages the way they look on the shelf.
     binders) and the gear.
 17. Grid: My Stash' grid for just this binder's copies, with search, Filter, sort and Select.
 
+### Map, Lay out and sections
+
+31. Map shows every spread in small blocks (card, chase, empty), the way the binder opens, with section names
+    and the middle spread marked. Tapping a spread opens its pages.
+32. Lay out pockets (from the gear) fills the pockets once in an order: set and number, oldest set first, name,
+    value (high first), Pokédex number, or date added (newest first). For the whole binder (from page 1), only Not
+    placed yet (into the empty pockets), or one section (only that section's pockets). Chase pockets stay put
+    unless unticked. After it the binder is in My order, and Undo puts the pockets back.
+33. Sections are named runs of pages, added in the gear from a first page and a number of pages; they can't
+    overlap. Rename and remove (its pages and cards stay). The arrows swap a section, with its pages and
+    everything in them, with the one before or after; pages between the two stay between them. Undo puts a
+    move back.
+
 ### The gear
 
 18. Name (real binders), pockets a page, order and Page 1's side (real binders), then Save. A name already used
-    is refused with a message.
+    is refused with a message. Real binders also have Lay out pockets and Sections.
 19. Download this binder as CSV, in dexSTASH's own columns or Collectr's, with the copies in it.
 20. Delete binder (real binders), after a confirm: its cards stay in the stash, Not in a binder, and its shared
     link and codes go.
@@ -101,7 +116,9 @@ flip through a binder's pages the way they look on the shelf.
   My order stores one row a used pocket (`binder_pockets`); a line can't fill more pockets than it has copies in
   the binder (`binder_pockets.trim`, run whenever copies move).
 - Pockets count from 0 across the binder (page = pocket ÷ pockets a page). Gaps are kept.
-- Undo keeps the pockets before the last change and a fingerprint of after; it's one step, for the whole household.
+- Undo keeps the pockets (and sections, after a section move) before the last change and a fingerprint of after;
+  it's one step, for the whole household.
+- Sections are kept by pocket (`first_pocket`, `pockets`), so a change of pockets a page keeps them on their cards.
 
 ## Interfaces
 
@@ -109,7 +126,8 @@ flip through a binder's pages the way they look on the shelf.
   binder; `?view=pages|grid`, `?page=`, `?find=`), `POST .../settings`, `.../rename`, `.../delete`,
   `GET .../export.csv` (`?format=collectr`). Arrange: `?arrange=1` (`&hold=p<pocket>|l<line>`, `&ask=<pocket>`,
   `&pick=<pocket>&q=`), `POST .../arrange/start`, `.../pockets/move`, `.../pockets/remove`, `.../pockets/fill`,
-  `.../undo`. Moving: `POST /collection/bulk` (`action=binder` or `remove`),
+  `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/rename|delete|up|down`;
+  `POST .../up|down` (the list's order; `/collection/binders?reorder=1`). Moving: `POST /collection/bulk` (`action=binder` or `remove`),
   `POST /cards/{card_id}/binder`, the card edit sheet, scan review.
 - Code: `app/binders.py` (which copies are where), `app/binder_pages.py` (layout, order, pages),
   `app/binder_pockets.py` (My order's pockets, Not placed yet, move, swap, push, fill, Undo, page sides),
@@ -125,6 +143,5 @@ flip through a binder's pages the way they look on the shelf.
 
 ## Open questions
 
-- Still to come in #59 ([plan](../plans/59-rearrange-binders.md)): Lay out, sections, the Map view and
-  reordering the list; chase pockets and guided arrange; covers and picture pockets. Two facing pages on a wide
-  screen still pair pages 1 and 2, whichever side page 1 is on.
+- Still to come in #59 ([plan](../plans/59-rearrange-binders.md)): chase pockets and guided arrange; covers and
+  picture pockets. "Start each section on a new spread" isn't built yet.

@@ -47,18 +47,30 @@ def _fingerprint(spots: dict[int, dict]) -> str:
     return hashlib.sha256(json.dumps(flat).encode()).hexdigest()[:16]
 
 
+def sections(conn: sqlite3.Connection, binder_id: int) -> list[dict]:
+    """The binder's sections in page order: id, name, first_pocket, pockets."""
+    return [dict(r) for r in conn.execute("SELECT id, name, first_pocket, pockets FROM binder_sections WHERE binder_id = ? "
+                                          "ORDER BY first_pocket, position", (binder_id,))]
+
+
 def _save_undo(conn: sqlite3.Connection, binder_id: int, before: dict[int, dict], after: dict[int, dict],
-               text: str) -> None:
+               text: str, sections_before: list[dict] | None = None) -> None:
     saved = {"rows": [[p, r["inventory_id"], r["card_id"], r["variant"]] for p, r in before.items()],
-             "after": _fingerprint(after), "text": text}
+             "after": _fingerprint(after), "text": text, "sections": sections_before}
     conn.execute("UPDATE binders SET undo_pockets = ? WHERE id = ?", (json.dumps(saved), binder_id))
 
 
-def _change(conn: sqlite3.Connection, binder_id: int, before: dict[int, dict], after: dict[int, dict], text: str) -> str:
-    """Store the new pockets with their Undo, in one go. Returns text (what the Undo bar says)."""
+def _change(conn: sqlite3.Connection, binder_id: int, before: dict[int, dict], after: dict[int, dict], text: str,
+            new_sections: list[dict] | None = None) -> str:
+    """Store the new pockets (and sections, when they move too) with their Undo, in one go. Returns text (what
+    the Undo bar says)."""
+    old_sections = sections(conn, binder_id) if new_sections is not None else None
     with db.transaction(conn):
         _write(conn, binder_id, after)
-        _save_undo(conn, binder_id, before, after, text)
+        if new_sections is not None:
+            for sec in new_sections:
+                conn.execute("UPDATE binder_sections SET first_pocket = ? WHERE id = ?", (sec["first_pocket"], sec["id"]))
+        _save_undo(conn, binder_id, before, after, text, old_sections)
     return text
 
 
@@ -79,6 +91,9 @@ def undo(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> bool:
     saved = json.loads(conn.execute("SELECT undo_pockets FROM binders WHERE id = ?", (binder_id,)).fetchone()[0])
     with db.transaction(conn):
         _write(conn, binder_id, {p: {"inventory_id": i, "card_id": c, "variant": v} for p, i, c, v in saved["rows"]})
+        for sec in saved.get("sections") or []:  # a section move comes back too
+            conn.execute("UPDATE binder_sections SET first_pocket = ? WHERE id = ? AND binder_id = ?",
+                         (sec["first_pocket"], sec["id"], binder_id))
         conn.execute("UPDATE binders SET undo_pockets = NULL WHERE id = ?", (binder_id,))
     trim(conn)  # a copy that left the binder since can't come back into a pocket
     return True
@@ -236,3 +251,120 @@ def side(page: int, count: int, first_side: str) -> dict:
     else:
         here, sheet, spread, spreads = ("right" if page % 2 else "left"), (page + 1) // 2, page // 2 + 1, count // 2 + 1
     return {"side": here, "sheet": sheet, "spread": spread, "spreads": spreads}
+
+
+def lay_out(conn: sqlite3.Connection, collection_id: int, binder_id: int, order: list[int], scope: str = "all",
+            keep_chases: bool = True, section: dict | None = None, label: str = "") -> str:
+    """Lay out: fill pockets once, in `order` (one inventory id a copy, already sorted). scope 'all' lays out
+    every card from the first pocket (chase pockets stay put unless keep_chases is off, when they go); 'waiting'
+    puts only Not placed yet into the empty pockets; 'section' re-orders the cards inside one section's pockets.
+    The binder is in My order after. Returns the Undo text."""
+    _check(conn, collection_id, binder_id)
+    before = rows(conn, binder_id)
+    if scope == "waiting":
+        text = fill(conn, collection_id, binder_id, "gaps", order)
+    else:
+        spots = dict(before)
+        if scope == "section" and section:
+            lo, hi = section["first_pocket"], section["first_pocket"] + section["pockets"]
+            inside = [p for p in sorted(spots) if lo <= p < hi and _is_card(spots[p])]
+            here = {spots[p]["inventory_id"] for p in inside}
+            mine = [spots.pop(p)["inventory_id"] for p in inside]
+            queue = [i for i in order if i in here]
+            for i in mine:  # copies the order didn't name keep their turn at the end
+                if queue.count(i) < mine.count(i):
+                    queue.append(i)
+            queue = _fit(queue, mine)
+            at = lo
+        else:
+            spots = {p: r for p, r in spots.items() if not _is_card(r) and keep_chases}
+            room = held(conn, binder_id)
+            queue = []
+            for i in order:
+                if room.get(i, 0) > 0:
+                    queue.append(i)
+                    room[i] -= 1
+            at = 0
+        for inventory_id in queue:
+            while at in spots:
+                at += 1
+            spots[at] = _card(inventory_id)
+        n = len(queue)
+        text = _change(conn, binder_id, before, spots, label or f"Laid out {n} card{'s' if n != 1 else ''}")
+    conn.execute("UPDATE binders SET sort = 'mine' WHERE id = ?", (binder_id,))
+    conn.commit()
+    return text
+
+
+def _fit(queue: list[int], have: list[int]) -> list[int]:
+    """queue cut to exactly the copies in have (a line appears as often as it does there)."""
+    left = {}
+    for i in have:
+        left[i] = left.get(i, 0) + 1
+    out = []
+    for i in queue:
+        if left.get(i, 0) > 0:
+            out.append(i)
+            left[i] -= 1
+    return out
+
+
+def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
+                layout: int) -> None:
+    """A named run of pages. Sections can't overlap."""
+    _check(conn, collection_id, binder_id)
+    name = " ".join((name or "").split())[:40]
+    if not name:
+        raise ValueError("Give the section a name.")
+    if first_page < 1 or pages < 1 or first_page + pages > 1000:
+        raise ValueError("Pick the pages it covers.")
+    lo, n = (first_page - 1) * layout, pages * layout
+    for sec in sections(conn, binder_id):
+        if lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
+            raise ValueError(f"Those pages are already in {sec['name']}.")
+    with db.transaction(conn):
+        conn.execute("INSERT INTO binder_sections (binder_id, position, name, first_pocket, pockets) VALUES "
+                     "(?, (SELECT COALESCE(MAX(position), -1) + 1 FROM binder_sections WHERE binder_id = ?), ?, ?, ?)",
+                     (binder_id, binder_id, name, lo, n))
+
+
+def rename_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str) -> None:
+    _check(conn, collection_id, binder_id)
+    name = " ".join((name or "").split())[:40]
+    if not name:
+        raise ValueError("Give the section a name.")
+    with db.transaction(conn):
+        conn.execute("UPDATE binder_sections SET name = ? WHERE id = ? AND binder_id = ?", (name, section_id, binder_id))
+
+
+def delete_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int) -> None:
+    """The name goes; its pages and cards stay where they are."""
+    _check(conn, collection_id, binder_id)
+    with db.transaction(conn):
+        conn.execute("DELETE FROM binder_sections WHERE id = ? AND binder_id = ?", (section_id, binder_id))
+
+
+def move_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, up: bool) -> str:
+    """Swap a section, with its pages and everything in them, with the one before (up) or after it. Pages between
+    the two stay between them."""
+    _check(conn, collection_id, binder_id)
+    secs = sections(conn, binder_id)
+    i = next((n for n, sec in enumerate(secs) if sec["id"] == section_id), None)
+    j = None if i is None else i - 1 if up else i + 1
+    if i is None or j is None or not 0 <= j < len(secs):
+        return ""
+    a, b = (secs[j], secs[i]) if up else (secs[i], secs[j])  # a comes first in the binder
+    a_lo, a_n, b_lo, b_n = a["first_pocket"], a["pockets"], b["first_pocket"], b["pockets"]
+    mid_lo, mid_n = a_lo + a_n, b_lo - (a_lo + a_n)
+    # New order of the stretch: b, then what was between, then a.
+    shift = {}
+    for k in range(b_n):
+        shift[b_lo + k] = a_lo + k
+    for k in range(mid_n):
+        shift[mid_lo + k] = a_lo + b_n + k
+    for k in range(a_n):
+        shift[a_lo + k] = a_lo + b_n + mid_n + k
+    before = rows(conn, binder_id)
+    spots = {shift.get(p, p): r for p, r in before.items()}
+    moved = [dict(b, first_pocket=a_lo), dict(a, first_pocket=a_lo + b_n + mid_n)]
+    return _change(conn, binder_id, before, spots, f"Moved {secs[i]['name']}", moved)

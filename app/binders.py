@@ -48,6 +48,21 @@ def all_for(conn: sqlite3.Connection, collection_id: int) -> list[dict]:
                                           (collection_id,))]
 
 
+def move_in_list(conn: sqlite3.Connection, collection_id: int, binder_id: int, up: bool) -> None:
+    """Reorder (#59): swap a binder with the one above or below it on the Binders list."""
+    order = [b["id"] for b in all_for(conn, collection_id)]
+    if binder_id not in order:
+        return
+    i = order.index(binder_id)
+    j = i - 1 if up else i + 1
+    if not 0 <= j < len(order):
+        return
+    order[i], order[j] = order[j], order[i]
+    with db.transaction(conn):
+        for n, bid in enumerate(order):
+            conn.execute("UPDATE binders SET position = ? WHERE id = ?", (n, bid))
+
+
 def get(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> dict | None:
     row = conn.execute("SELECT id, name FROM binders WHERE id = ? AND collection_id = ?", (binder_id, collection_id)).fetchone()
     return dict(row) if row else None

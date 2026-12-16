@@ -13,7 +13,10 @@ SORTS = {"mine": "My order", "set": "Set and number", "dex": "Pokédex number", 
          "price": "Price high first", "name": "Name"}
 SORTED_BY = {"mine": "in your order", "set": "sorted by set and number", "dex": "sorted by Pokédex number", "newest": "newest added first",
              "price": "highest price first", "name": "sorted by name"}
-VIEWS = ("pages", "grid")
+VIEWS = ("pages", "grid", "map")
+# Lay out (#59): fills pockets once in one of these. "Set and number" is newest set first, as the binder order.
+LAYOUT_ORDERS = {"set": "Set and number", "oldest": "Oldest set first", "name": "Name", "price": "Value, high first",
+                 "dex": "Pokédex number", "newest": "Date added, newest first"}
 
 
 def _loose_key(collection_id: int) -> str:
@@ -79,6 +82,9 @@ def ordered(rows: list[dict], sort: str | None, dex_of=lambda r: None) -> list[d
         rows.sort(key=lambda r: (r["price"] is None, -(r["price"] or 0), fold(r["name"] or "")))
     elif sort == "name":
         rows.sort(key=lambda r: (fold(r["name"] or ""), r["release_date"] or ""))
+    elif sort == "oldest":  # oldest set first, then card number
+        rows.sort(key=lambda r: (r["sort_number"], r["number"], r["variant"]))
+        rows.sort(key=lambda r: (r["release_date"] or "9999", r["set_id"]))
     else:  # set and number, newest set first, as My Stash' "Set & number"
         rows.sort(key=lambda r: (r["sort_number"], r["number"], r["variant"]))
         rows.sort(key=lambda r: (r["release_date"] or "", r["set_id"]), reverse=True)
