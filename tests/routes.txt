@@ -271,3 +271,8 @@ GET /grid grid_page
 GET /grid/search grid_search
 POST /grid/answer grid_answer
 POST /grid/remove grid_remove
+POST /collection/binders/{binder_id}/arrange/start binder_arrange_start
+POST /collection/binders/{binder_id}/pockets/move binder_pocket_move
+POST /collection/binders/{binder_id}/pockets/remove binder_pocket_remove
+POST /collection/binders/{binder_id}/pockets/fill binder_pocket_fill
+POST /collection/binders/{binder_id}/undo binder_undo

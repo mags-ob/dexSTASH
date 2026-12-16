@@ -1,17 +1,140 @@
 {% extends "base.html" %}
 {% set wide = true %}
 {% from "_mycards.html" import switcher %}
-{% from "_binder_pages.html" import binder_pages %}
+{% from "_binder_pages.html" import binder_pages, waiting_list %}
 {% block title %}{{ in_binder.name }} · {{ app_name }}{% endblock %}
 {% block heading %}<span data-heading data-name="{{ in_binder.name }}">{{ in_binder.name }}</span>{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders", "Binders") }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/collection.css") }}">
 <link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{% set bhere = "/collection/binders/" ~ (in_binder.id if in_binder.id else "none") %}
+{% set real = in_binder.id is not none %}
+{% set mine = binder_set.sort == "mine" %}
+{% if arranging and not first_arrange %}
+{# Arrange (#59): the tab bar hides, Not placed yet sits along the bottom, Done leaves. #}
+<div class="bp-arrange-top">
+  {% if holding %}
+  <p class="bp-hint panel" role="status"><b>Holding {{ holding.name }}.</b> Tap any pocket to put it there. Turn pages to carry it further.
+    <a class="btn quiet" href="{{ bhere }}?arrange=1&page={{ page }}">Put back</a></p>
+  {% else %}
+  <p class="bp-hint panel">Tap a pocket to move, swap, remove or fill it, or pick up a card below.</p>
+  {% endif %}
+  <a class="btn" href="{{ bhere }}?page={{ page }}">Done</a>
+</div>
+{% else %}
 {{ switcher("binders") }}
 {% include "_binder_head.html" %}
+{% endif %}
 {% if done %}<p role="status">{{ done }}</p>{% endif %}
-{{ binder_pages(pages, layout, page, hit, pics) }}
+{% if holding %}<form id="bp-hold" method="post" action="{{ bhere }}/pockets/move" hidden>
+  <input type="hidden" name="{{ holding.field }}" value="{{ holding.value }}"><input type="hidden" name="page" value="{{ page }}" data-bp-page-field></form>{% endif %}
+{{ binder_pages(pages, layout, page, hit, pics, sides=sides if real else None,
+                arrange={"holding": holding} if arranging and not first_arrange else None) }}
 {% if not binder_count %}<p class="muted" style="text-align:center">Nothing here yet. Use Select on Cards, or a scan's Put in binder, to move cards in.</p>{% endif %}
+{% if real and mine %}
+  {% if arranging and not first_arrange %}
+  <div class="bp-wait-bar">
+    {{ waiting_list(waiting, pics, "Not placed yet", hold_href=bhere ~ "?arrange=1&page=" ~ page) }}
+    {% if waiting %}<button type="button" class="quiet" data-show="bp-place-all">Place all</button>{% endif %}
+  </div>
+  {% else %}
+  {{ waiting_list(waiting, pics, "Not placed yet") }}
+  {% endif %}
+{% endif %}
+
+{% if arranging and first_arrange %}
+<dialog class="sheet" id="bp-first" aria-labelledby="bp-first-h" data-bp-open>
+  <div class="sheet-head"><h2 id="bp-first-h">Arrange {{ in_binder.name }}</h2>
+    <a class="x-close" href="{{ bhere }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
+  <form method="post" action="{{ bhere }}/arrange/start" class="sheet-body bp-choices">
+    {% if had_pockets %}<button name="start" value="resume" class="bp-choice"><b>Bring back your arrangement</b><span>Every card goes back to the pocket you gave it.</span></button>{% endif %}
+    <button name="start" value="keep" class="bp-choice{% if had_pockets %} quiet{% endif %}"><b>Keep today's order</b><span>Every card takes the pocket it shows in now. Then move what you like.</span></button>
+    <button name="start" value="empty" class="bp-choice quiet"><b>Start with empty pages</b><span>Every card waits under Not placed yet, and you put each one in a pocket.</span></button>
+    <p class="muted" style="font-size:13px;margin:0">Either way the binder's order becomes My order. No card leaves the binder.</p>
+  </form>
+</dialog>
+{% endif %}
+
+{% if arranging and not first_arrange %}
+{# One menu for every pocket; binder-arrange.js fills in which pocket was tapped. #}
+<dialog class="sheet" id="bp-menu" aria-labelledby="bp-menu-h" data-backdrop-close>
+  <div class="sheet-head"><h2 id="bp-menu-h" data-bp-menu-title>Pocket</h2>
+    <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
+  <div class="sheet-body bp-choices" data-bp-menu-card>
+    <a class="btn bp-choice" data-bp-move href="#"><b>Move or swap</b><span>Pick it up, then tap where it goes.</span></a>
+    <form method="post" action="{{ bhere }}/pockets/remove"><input type="hidden" name="pocket" data-bp-pocket-field>
+      <input type="hidden" name="page" value="{{ page }}" data-bp-page-field>
+      <button class="bp-choice quiet"><b>Remove from pocket</b><span>It waits under Not placed yet, still in this binder.</span></button></form>
+    <a class="btn quiet bp-choice" data-bp-open-card href="#"><b>Open card</b></a>
+  </div>
+  <div class="sheet-body bp-choices" data-bp-menu-empty hidden>
+    <a class="btn bp-choice" data-bp-pick href="#"><b>Choose a card</b><span>Not placed yet first, then the rest of your stash.</span></a>
+  </div>
+</dialog>
+{% if waiting %}
+<dialog class="sheet" id="bp-place-all" aria-labelledby="bp-place-all-h" data-backdrop-close>
+  <div class="sheet-head"><h2 id="bp-place-all-h">Place all {{ waiting | sum(attribute="waiting") }}</h2>
+    <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
+  <form method="post" action="{{ bhere }}/pockets/fill" class="sheet-body bp-choices">
+    <input type="hidden" name="page" value="{{ page }}" data-bp-page-field>
+    <button name="where" value="gaps" class="bp-choice"><b>Fill the empty pockets</b><span>From page 1, in set and number order, around anything already placed.</span></button>
+    <button name="where" value="end" class="bp-choice quiet"><b>Add after the last card</b><span>On the pages after your last placed card.</span></button>
+  </form>
+</dialog>
+{% endif %}
+{% if asking is not none %}
+<dialog class="sheet" id="bp-ask" aria-labelledby="bp-ask-h" data-bp-open>
+  <div class="sheet-head"><h2 id="bp-ask-h">{{ asking_name or "A card" }} is in that pocket</h2>
+    <a class="x-close" href="{{ bhere }}?arrange=1&page={{ page }}&hold={{ 'p' ~ holding.pocket if holding.pocket is defined else 'l' ~ holding.line }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
+  <form method="post" action="{{ bhere }}/pockets/move" class="sheet-body bp-choices">
+    <p class="muted" style="margin:0">Put {{ holding.name }} there and&hellip;</p>
+    <input type="hidden" name="{{ holding.field }}" value="{{ holding.value }}"><input type="hidden" name="to" value="{{ asking }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <button name="how" value="swap" class="bp-choice"><b>Swap them</b><span>{{ asking_name or "That card" }} goes {{ "where " ~ holding.name ~ " was" if holding.pocket is defined else "to Not placed yet" }}.</span></button>
+    <button name="how" value="push" class="bp-choice quiet"><b>Push the rest along</b><span>Each card after it moves one pocket, up to the next empty one.</span></button>
+  </form>
+</dialog>
+{% endif %}
+{% if picking %}
+<dialog class="sheet" id="bp-pick" aria-labelledby="bp-pick-h" data-bp-open>
+  <div class="sheet-head"><h2 id="bp-pick-h">Choose a card</h2>
+    <a class="x-close" href="{{ bhere }}?arrange=1&page={{ page }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
+  <div class="sheet-body">
+    {% if picking.waiting %}<h3 class="bp-pick-h">Not placed yet</h3>
+    <form method="post" action="{{ bhere }}/pockets/move" class="bp-pick-list"><input type="hidden" name="to" value="{{ picking.pocket }}"><input type="hidden" name="page" value="{{ page }}">
+      {% for r in picking.waiting %}<button name="from_line" value="{{ r.inventory_id }}" class="bp-pick-row"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span></button>{% endfor %}
+    </form>{% endif %}
+    <h3 class="bp-pick-h">From your stash</h3>
+    <form method="get" action="{{ bhere }}" class="bp-find" style="display:flex">
+      <input type="hidden" name="arrange" value="1"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="pick" value="{{ picking.pocket }}">
+      <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ picking.q }}" placeholder="Name or number" aria-label="Search your stash"></label>
+      <button>Search</button>
+    </form>
+    {% if picking.q %}
+    {% if picking.found %}
+    <div class="bp-pick-list">
+      {% for r in picking.found %}
+      <form method="post" action="{{ bhere }}/pockets/move"><input type="hidden" name="to" value="{{ picking.pocket }}"><input type="hidden" name="page" value="{{ page }}">
+        <input type="hidden" name="from_line" value="{{ r.inventory_id }}"><input type="hidden" name="from_binder" value="{{ r.from_binder }}">
+        <button class="bp-pick-row"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span><span class="muted">moves here from {{ r.where }}</span></button></form>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No other copy matching "{{ picking.q }}" in your stash.</p>{% endif %}
+    {% endif %}
+  </div>
+</dialog>
+{% endif %}
+{% endif %}
+
+{% if undo_text %}
+<link rel="stylesheet" href="{{ asset("css/undo-bar.css") }}">
+<form class="undo-bar" method="post" action="{{ bhere }}/undo" role="status" data-undo-bar>
+  <input type="hidden" name="page" value="{{ page }}" data-bp-page-field>
+  {{ icon("check", 18) }}<span class="one">{{ undo_text }}</span><button type="submit">Undo</button>
+</form>
+<script src="{{ asset("js/undo-bar.js") }}"></script>
+{% endif %}
 <script src="{{ asset("js/binder-pages.js") }}"></script>
+{% if arranging %}<script src="{{ asset("js/binder-arrange.js") }}" data-here="{{ bhere }}"></script>{% endif %}
 {% endblock %}

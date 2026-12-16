@@ -770,13 +770,52 @@ def _step_28(conn) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS grid_answers_by_pokemon ON grid_answers(user_id, dex_id)")
 
 
+BINDER_POCKET_TABLES = (
+    # One row a used pocket (#59). pocket counts from 0 across the binder (page = pocket // layout). A card
+    # pocket has inventory_id; a chase pocket has card_id and variant and no inventory_id (#59 PR 4).
+    """CREATE TABLE IF NOT EXISTS binder_pockets (
+    binder_id    INTEGER NOT NULL,
+    pocket       INTEGER NOT NULL,
+    inventory_id INTEGER,
+    card_id      TEXT,
+    variant      TEXT,
+    PRIMARY KEY (binder_id, pocket)
+)""",
+    # Named runs of pockets in a binder, kept by pocket so a change of pockets a page keeps them on their cards.
+    """CREATE TABLE IF NOT EXISTS binder_sections (
+    id           INTEGER PRIMARY KEY,
+    binder_id    INTEGER NOT NULL,
+    position     INTEGER NOT NULL,
+    name         TEXT NOT NULL,
+    first_pocket INTEGER NOT NULL,
+    pockets      INTEGER NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS binder_pockets_line ON binder_pockets(inventory_id)",
+    # A deleted copy's pockets go with it, as its binder_copies rows do (inventory_gone).
+    "CREATE TRIGGER IF NOT EXISTS inventory_gone_pockets AFTER DELETE ON inventory BEGIN "
+    "DELETE FROM binder_pockets WHERE inventory_id = OLD.id; END",
+)
+
+
+def _step_29(conn) -> None:
+    """Rearranging binders (#59): stored pockets, sections, the list's order, page 1's side and Undo."""
+    _add_columns(conn, ("binders", "position", "INTEGER"), ("binders", "first_side", "TEXT NOT NULL DEFAULT 'right'"),
+                 ("binders", "spread_sections", "INTEGER NOT NULL DEFAULT 0"), ("binders", "arrange_at", "INTEGER"),
+                 ("binders", "undo_pockets", "TEXT"))
+    for statement in BINDER_POCKET_TABLES:
+        conn.execute(statement)
+    # The list keeps today's order (by name) until someone reorders it.
+    for n, row in enumerate(conn.execute("SELECT id FROM binders ORDER BY collection_id, name COLLATE NOCASE").fetchall()):
+        conn.execute("UPDATE binders SET position = ? WHERE id = ?", (n, row[0]))
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
                (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
                (24, _step_24), (25, _step_25), (26, _step_26), (27, _step_27),
-               (28, _step_28)]
-LATEST = 28
+               (28, _step_28), (29, _step_29)]
+LATEST = 29
 
 
 def init(conn: sqlite3.Connection) -> None:

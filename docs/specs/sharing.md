@@ -24,7 +24,8 @@ for selling.
 6. A device that enters a working code gets a signed pass cookie for that one link, for 30 days.
 7. Every request checks that the code and the link still stand, so Revoke (one code), turning sharing off,
    or New link (a new token; the old link stops) shuts a visitor out at once.
-8. A visitor sees the binder's pages in the owner's layout and order, or a grid with search, filters (set,
+8. A visitor sees the binder's pages in the owner's layout and order (in My order, as laid out, with each page's
+   side and the cards not placed yet under "Also in this binder"), or a grid with search, filters (set,
    rarity, language, printing, price range, automatic tags) and sorts. Both show the binder's card count,
    total value and when prices were last updated.
 9. A card opens on its own page within the shared link, with its picture, printing, quantity and price, and

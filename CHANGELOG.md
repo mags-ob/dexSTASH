@@ -6,6 +6,12 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ## Unreleased
 
+### New
+- **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
+- **Not placed yet** (#59): cards in a binder without a pocket wait under the pages. Place all puts them in the empty pockets or after your last card. A card added to an arranged binder waits there, so no page changes by itself.
+- **Pages know their side of the binder** (#59): each page says whether it's on the left or right, and which sheet and spread. Page 1 is on the right by default; change it in the binder's settings.
+- **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
+
 ### Changed
 - **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources and keys, Pictures, Scanning, Settings, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
 - **Each site's switch sits next to what it feeds** (#110): Chinese card datasets under Card sets, Bulbapedia under Pokémon data, Limitless under Pictures. A switch saves as soon as you flip it.
@@ -20,7 +26,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
 - A spec for binders, written from how they work today (#59).
-- No database changes.
+- Database step 29 (#59): stored pockets and sections for binders, the Binders list's order, page 1's side. Back up first; an older version won't start on the new database.
 
 ## 1.1.2
 

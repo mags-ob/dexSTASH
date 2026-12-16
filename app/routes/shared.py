@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import settings
 from .. import auth, catalog, collection, extras, inventory, prices
-from .. import binder_pages, card_pictures, shared, tags
+from .. import binder_pages, binder_pockets, card_pictures, shared, tags
 from ..web import (_Route, _chs_download, _in_thread, _links, _picture_reply, _sprite, _sprite_for, _tcgdex_links,
                    conn, current_user, log, SECRET_KEY, templates)
 
@@ -134,6 +134,20 @@ def _public_pictures_for(token: str, card_ids: list[str]) -> dict[str, list[tupl
     return found
 
 
+def _public_pockets(built: dict, every: list[dict]) -> dict:
+    """The owner's arranged pages with each pocket swapped for its public row (no condition, notes or ids), and
+    Not placed yet merged per card and printing."""
+    public = {(r["card_id"], r["variant"]): r for r in every}
+    built["pages"] = [[public.get((r["card_id"], r["variant"])) if r else None for r in pg] for pg in built["pages"]]
+    waiting: dict = {}
+    for r in built["waiting"]:
+        key = (r["card_id"], r["variant"])
+        if key in public:
+            waiting.setdefault(key, dict(public[key], waiting=0))["waiting"] += r["waiting"]
+    built["waiting"] = list(waiting.values())
+    return built
+
+
 @router.get("/b/{token}")
 def public_binder(request: Request, token: str, q: str = "", set: str = "", rarity: str = "", language: str = "",
                   price: str = "", tag: str = "", printing: str = "", sort: str = "price_desc", view: str = "",
@@ -150,13 +164,17 @@ def public_binder(request: Request, token: str, q: str = "", set: str = "", rari
     if view == "pages" or (view != "grid" and not any((q, set, rarity, language, price, tag, printing)) and sort == "price_desc"):
         from .binders import dex_of, pages_for
         kept = binder_pages.settings(conn, binder["collection_id"], binder["id"])
-        ordered = shared.public_rows(binder_pages.ordered(raw, kept["sort"], dex_of))  # sorted before the details go
+        pictures = lambda r: _public_pictures(token, r["card_id"])  # noqa: E731
+        if kept["sort"] == "mine":  # #59: the pages as laid out, then Also in this binder
+            built = _public_pockets(pages_for(raw, kept, find, page, pictures, binder_pockets.rows(conn, binder["id"])), every)
+        else:
+            ordered = shared.public_rows(binder_pages.ordered(raw, kept["sort"], dex_of))  # sorted before the details go
+            built = pages_for(ordered, {"layout": kept["layout"], "sort": None, "first_side": kept["first_side"]}, find,
+                              page, pictures)
         return _public(request, "public_binder_pages.html", {
             "token": token, "binder": binder, "total": sum(r["value"] for r in every),
             "count": sum(r["quantity"] for r in every), "updated": prices.last_updated(conn),
-            "sorted_by": binder_pages.SORTED_BY[kept["sort"]],
-            **pages_for(ordered, {"layout": kept["layout"], "sort": None}, find, page,
-                        lambda r: _public_pictures(token, r["card_id"]))})
+            "sorted_by": binder_pages.SORTED_BY[kept["sort"]], **built})
     sort = sort if sort in collection.SORTS else "price_desc"
     price = price if price in collection.PRICE_RANGES else ""
     language = language if language in collection.LANGUAGE_FILTERS else ""

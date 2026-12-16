@@ -346,3 +346,19 @@ No network, as always. One or more per criterion:
 - A stacked view of both pages on a phone: too tall to read a spread.
 - Free grid sizes such as 4×4: the maintainer kept 4, 9 and 12.
 - One binder per card for all its copies: per copy is what's wanted, and is how it works today.
+
+## Notes
+
+PR 2 (pockets and Arrange), built 16 Dec on `feature/binder-pockets`:
+
+- Arrange is server-rendered: holding a card is `?hold=p<pocket>` or `l<line>` in the address, so every pocket
+  is a submit button and Back works; one small script fills in the pocket menu. A full pocket comes back with
+  `&ask=<pocket>` for Swap them or Push the rest along.
+- Choose a card on an empty pocket searches the stash on the server (`collection.name_matches`), so other
+  languages' names work as in Find.
+- Two facing pages on a wide screen still pair pages 1 and 2 whichever side page 1 is on; the page labels are
+  right. Left for PR 3 with the Map view, which needs the same spread maths.
+- `tests/test_home_redesign.py` pinned `LATEST == 28` (#153 added no step); it now checks step 28 is still
+  dexGRID's and lets later steps through.
+- Phone screenshots of the built screens: `built-pages.png`, `built-pocket-menu.png`, `built-swap-or-push.png`
+  in [docs/specs/wireframes/rearrange-binders/](../specs/wireframes/rearrange-binders/).

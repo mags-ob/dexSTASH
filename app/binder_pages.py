@@ -9,9 +9,9 @@ import sqlite3
 from .display import fold
 
 LAYOUTS = (4, 9, 12)
-SORTS = {"set": "Set and number", "dex": "Pokédex number", "newest": "Newest added", "price": "Price high first",
-         "name": "Name"}
-SORTED_BY = {"set": "sorted by set and number", "dex": "sorted by Pokédex number", "newest": "newest added first",
+SORTS = {"mine": "My order", "set": "Set and number", "dex": "Pokédex number", "newest": "Newest added",
+         "price": "Price high first", "name": "Name"}
+SORTED_BY = {"mine": "in your order", "set": "sorted by set and number", "dex": "sorted by Pokédex number", "newest": "newest added first",
              "price": "highest price first", "name": "sorted by name"}
 VIEWS = ("pages", "grid")
 
@@ -29,22 +29,28 @@ def settings(conn: sqlite3.Connection, collection_id: int, binder_id: int | None
         except ValueError:
             saved = {}
     else:
-        row = conn.execute("SELECT layout, sort FROM binders WHERE id = ? AND collection_id = ?",
+        row = conn.execute("SELECT layout, sort, first_side FROM binders WHERE id = ? AND collection_id = ?",
                            (binder_id, collection_id)).fetchone()
         saved = dict(row) if row else {}
-    return {"layout": saved.get("layout") if saved.get("layout") in LAYOUTS else 9,
-            "sort": saved.get("sort") if saved.get("sort") in SORTS else "set"}
+    sort = saved.get("sort") if saved.get("sort") in SORTS else "set"
+    if sort == "mine" and binder_id is None:  # Not in a binder has no pockets of its own
+        sort = "set"
+    return {"layout": saved.get("layout") if saved.get("layout") in LAYOUTS else 9, "sort": sort,
+            "first_side": "left" if saved.get("first_side") == "left" else "right"}
 
 
-def save(conn: sqlite3.Connection, collection_id: int, binder_id: int | None, layout: int, sort: str) -> None:
-    if layout not in LAYOUTS or sort not in SORTS:
+def save(conn: sqlite3.Connection, collection_id: int, binder_id: int | None, layout: int, sort: str,
+         first_side: str = "right") -> None:
+    """Pockets a page and order; for a real binder also which side page 1 is on. Leaving My order keeps the
+    pockets (binder_pockets), so choosing it again brings the arrangement back."""
+    if layout not in LAYOUTS or sort not in SORTS or (sort == "mine" and binder_id is None):
         raise ValueError("Pick a layout and an order from the list.")
     if binder_id is None:
         conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
                      (_loose_key(collection_id), json.dumps({"layout": layout, "sort": sort})))
     else:
-        conn.execute("UPDATE binders SET layout = ?, sort = ? WHERE id = ? AND collection_id = ?",
-                     (layout, sort, binder_id, collection_id))
+        conn.execute("UPDATE binders SET layout = ?, sort = ?, first_side = ? WHERE id = ? AND collection_id = ?",
+                     (layout, sort, "left" if first_side == "left" else "right", binder_id, collection_id))
     conn.commit()
 
 
@@ -60,9 +66,9 @@ def view(conn: sqlite3.Connection, user_id: int, asked: str = "") -> str:
 
 
 def ordered(rows: list[dict], sort: str | None, dex_of=lambda r: None) -> list[dict]:
-    """The rows in the binder's order (None: as they are)."""
+    """The rows in the binder's order (None, or My order, which binder_pockets places: as they are)."""
     rows = list(rows)
-    if sort is None:
+    if sort is None or sort == "mine":
         return rows
     if sort == "dex":
         rows.sort(key=lambda r: (r["sort_number"], r["number"]))
@@ -95,6 +101,6 @@ def pages(pocket_list: list, layout: int) -> list[list]:
 def page_of(pocket_list: list, layout: int, matches) -> tuple[int, int] | None:
     """(page number from 1, pocket index) of the first pocket matches(row) is true for."""
     for i, r in enumerate(pocket_list):
-        if matches(r):
+        if r is not None and matches(r):
             return i // layout + 1, i
     return None

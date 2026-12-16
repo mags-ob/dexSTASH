@@ -1,5 +1,5 @@
 {% extends "public_base.html" %}
-{% from "_binder_pages.html" import binder_pages %}
+{% from "_binder_pages.html" import binder_pages, waiting_list %}
 {% block title %}{{ binder.name }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/public-binder.css") }}">
@@ -17,7 +17,8 @@
   <button>Find</button>
 </form>
 {% if find and not find_page %}<p class="muted bp-miss" role="status">No card matching "{{ find }}" here.</p>{% endif %}
-{{ binder_pages(pages, layout, page, hit, pics, token=token) }}
+{{ binder_pages(pages, layout, page, hit, pics, token=token, sides=sides) }}
+{{ waiting_list(waiting, pics, "Also in this binder", token=token) }}
 <dialog class="big" id="big" aria-label="Card"></dialog>
 <script src="{{ asset("js/public-binder.js") }}"></script>
 <script src="{{ asset("js/binder-pages.js") }}"></script>

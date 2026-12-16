@@ -1,0 +1,299 @@
+"""#59 PR 2: pockets and Arrange (criteria 2 to 6, 9, 10, 15, 16 of docs/plans/59-rearrange-binders.md)."""
+
+import pytest
+
+from app import binder_pockets, binders, db, main
+from test_app import _entry, _setup_with_set, client  # noqa: F401  (the client fixture)
+from test_round8 import _own, _visitor
+
+
+def _binder(client, *numbers, copies=None):
+    """A binder holding one copy of each card number given (copies: {number: n} for more)."""
+    user_id = _setup_with_set(client)
+    _own(client, *numbers)
+    for number, n in (copies or {}).items():
+        _entry(client, "t1", f"{number} x{n - 1}", "normal")
+    b = binders.create(main.conn, user_id, "Show binder", user_id)
+    for r in main.conn.execute("SELECT id, quantity FROM inventory").fetchall():
+        binders.move(main.conn, user_id, r["id"], r["quantity"], b, None)
+    return user_id, b
+
+
+def _line(card_id):
+    return main.conn.execute("SELECT id FROM inventory WHERE card_id = ?", (card_id,)).fetchone()[0]
+
+
+def _cards(b):
+    """pocket -> card id."""
+    lines = {r[0]: r[1] for r in main.conn.execute("SELECT id, card_id FROM inventory")}
+    return {p: lines.get(r["inventory_id"]) for p, r in binder_pockets.rows(main.conn, b).items()}
+
+
+# --- criterion 2: the first Arrange -------------------------------------------------------------------------------
+
+def test_first_arrange_keeps_todays_order_or_starts_empty_and_no_card_leaves(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    page = client.get(f"/collection/binders/{b}?arrange=1").text
+    assert "Keep today's order" in page and "Start with empty pages" in page and "Bring back" not in page
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    assert sorted(_cards(b)) == [0, 1, 2]
+    assert main.conn.execute("SELECT sort FROM binders WHERE id = ?", (b,)).fetchone()[0] == "mine"
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    assert _cards(b) == {}
+    assert sum(binder_pockets.not_placed(main.conn, b).values()) == 3  # still in the binder
+    page = client.get(f"/collection/binders/{b}").text
+    assert "Not placed yet &middot; 3" in page and "3 cards &middot;" in page
+
+
+def test_keep_puts_each_copy_where_it_showed(client):
+    user_id, b = _binder(client, "1", "2", copies={"1": 2})
+    before = [r["card_id"] for r in binder_pockets_order(client, b)]
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    assert [_cards(b)[p] for p in sorted(_cards(b))] == before and len(before) == 3  # 2 copies fill 2 pockets
+
+
+def binder_pockets_order(client, b):
+    from app.routes.binders import _today_order
+    lines = {r[0]: {"card_id": r[1]} for r in main.conn.execute("SELECT id, card_id FROM inventory")}
+    user = {"collection_id": main.conn.execute("SELECT collection_id FROM binders WHERE id = ?", (b,)).fetchone()[0]}
+    return [lines[i] for i in _today_order(user, b)]
+
+
+# --- criterion 3: move, swap, push ---------------------------------------------------------------------------------
+
+def test_move_to_an_empty_pocket_on_another_page(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    first = _cards(b)[0]
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "11", "from_pocket": "0"})
+    assert 0 not in _cards(b) and _cards(b)[11] == first  # page 2 of 9, and the gap stays
+
+
+def test_a_full_pocket_asks_then_swaps(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    was = _cards(b)
+    r = client.post(f"/collection/binders/{b}/pockets/move", data={"to": "2", "from_pocket": "0"}, follow_redirects=False)
+    assert "ask=2" in r.headers["location"] and "hold=p0" in r.headers["location"]
+    assert "Swap them" in client.get(r.headers["location"]).text
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "2", "from_pocket": "0", "how": "swap"})
+    assert _cards(b) == {0: was[2], 1: was[1], 2: was[0]}
+
+
+def test_push_the_rest_along_stops_at_the_next_gap_and_steps_over_a_chase(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, False, [])
+    a, c, t = _line("t1-1"), _line("t1-2"), _line("t1-TG01")
+    binder_pockets.place(main.conn, user_id, b, 0, line=a)
+    binder_pockets.place(main.conn, user_id, b, 2, line=c)
+    main.conn.execute("INSERT INTO binder_pockets (binder_id, pocket, card_id, variant) VALUES (?, 1, 't1-3', 'normal')", (b,))
+    main.conn.commit()
+    binder_pockets.place(main.conn, user_id, b, 0, line=t, how="push")
+    assert _cards(b) == {0: "t1-TG01", 1: None, 2: "t1-1", 3: "t1-2"}  # the chase at 1 stayed put
+    assert binder_pockets.rows(main.conn, b)[1]["card_id"] == "t1-3"
+
+
+def test_push_with_no_empty_pocket_after_adds_one_at_the_end(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1"), _line("t1-2")])
+    binder_pockets.place(main.conn, user_id, b, 0, line=_line("t1-TG01"), how="push")
+    assert _cards(b) == {0: "t1-TG01", 1: "t1-1", 2: "t1-2"}
+
+
+def test_from_not_placed_yet_a_swap_sends_the_other_card_back_there(client):
+    user_id, b = _binder(client, "1", "2")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1")])
+    binder_pockets.place(main.conn, user_id, b, 0, line=_line("t1-2"), how="swap")
+    assert _cards(b) == {0: "t1-2"} and binder_pockets.not_placed(main.conn, b) == {_line("t1-1"): 1}
+
+
+def test_a_card_from_another_binder_comes_in_and_takes_the_pocket(client):
+    user_id, b = _binder(client, "1")
+    _own(client, "2")
+    other = binders.create(main.conn, user_id, "Other", user_id)
+    binders.move(main.conn, user_id, _line("t1-2"), 1, other, None)
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    page = client.get(f"/collection/binders/{b}?arrange=1&pick=5&q=2").text
+    assert "moves here from Other" in page
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "5", "from_line": str(_line("t1-2")), "from_binder": str(other)})
+    assert _cards(b)[5] == "t1-2" and binders.placement(main.conn, user_id)[_line("t1-2")] == {b: 1}
+
+
+# --- criterion 4: remove from pocket ---------------------------------------------------------------------------------
+
+def test_remove_from_pocket_keeps_the_card_in_the_binder(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    client.post(f"/collection/binders/{b}/pockets/remove", data={"pocket": "0"})
+    assert 0 not in _cards(b) and sum(binder_pockets.not_placed(main.conn, b).values()) == 1
+    assert sum(binders.placement(main.conn, user_id)[i].get(b, 0) for i in (_line("t1-1"), _line("t1-2"))) == 2
+
+
+# --- criterion 5: a copy joining later, and copies leaving ---------------------------------------------------------
+
+def test_a_copy_added_later_waits_and_no_pocket_changes(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    was = _cards(b)
+    _own(client, "TG01")
+    binders.move_all(main.conn, user_id, [_line("t1-TG01")], b)
+    assert _cards(b) == was and binder_pockets.not_placed(main.conn, b) == {_line("t1-TG01"): 1}
+
+
+def test_a_copy_leaving_frees_its_latest_pocket(client):
+    user_id, b = _binder(client, "1", "2", copies={"1": 2})
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    ones = sorted(p for p, c in _cards(b).items() if c == "t1-1")
+    binders.move(main.conn, user_id, _line("t1-1"), 1, None, b)
+    assert sorted(p for p, c in _cards(b).items() if c == "t1-1") == ones[:1]  # the later pocket emptied
+
+
+def test_a_waiting_copy_leaves_first_and_pockets_stay(client):
+    user_id, b = _binder(client, "1", copies={"1": 2})
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1")])  # one placed, one waiting
+    binders.move(main.conn, user_id, _line("t1-1"), 1, None, b)
+    assert _cards(b) == {0: "t1-1"}
+
+
+def test_deleting_a_copy_or_the_binder_drops_its_pockets(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    _entry(client, "t1", "-1", "normal")
+    assert "t1-1" not in _cards(b).values()
+    binders.delete(main.conn, user_id, b)
+    assert main.conn.execute("SELECT COUNT(*) FROM binder_pockets").fetchone()[0] == 0
+
+
+# --- criterion 6: Place all --------------------------------------------------------------------------------------------
+
+def test_place_all_fills_gaps_from_page_one_or_adds_after_the_last(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    binder_pockets.start(main.conn, user_id, b, False, [])
+    binder_pockets.place(main.conn, user_id, b, 1, line=_line("t1-1"))
+    client.post(f"/collection/binders/{b}/pockets/fill", data={"where": "gaps"})
+    assert sorted(_cards(b)) == [0, 1, 2] and _cards(b)[1] == "t1-1"
+    binder_pockets.start(main.conn, user_id, b, False, [])
+    binder_pockets.place(main.conn, user_id, b, 4, line=_line("t1-1"))
+    client.post(f"/collection/binders/{b}/pockets/fill", data={"where": "end"})
+    assert sorted(_cards(b)) == [4, 5, 6]
+
+
+# --- criterion 9: Undo -------------------------------------------------------------------------------------------------
+
+def test_undo_puts_the_pockets_back_and_is_refused_after_another_change(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    was = _cards(b)
+    page = client.post(f"/collection/binders/{b}/pockets/remove", data={"pocket": "0"}).text
+    assert "Took" in page and "out of its pocket" in page and f'action="/collection/binders/{b}/undo"' in page
+    client.post(f"/collection/binders/{b}/undo")
+    assert _cards(b) == was
+    binder_pockets.remove(main.conn, user_id, b, 0)
+    main.conn.execute("DELETE FROM binder_pockets WHERE binder_id = ? AND pocket = 1", (b,))  # changed since
+    main.conn.commit()
+    page = client.post(f"/collection/binders/{b}/undo").text
+    assert "be undone now" in page
+
+
+# --- criterion 10: sides, sheets and spreads ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("first, page, want", [
+    ("right", 1, ("right", 1, 1)), ("right", 2, ("left", 1, 2)), ("right", 3, ("right", 2, 2)), ("right", 8, ("left", 4, 5)),
+    ("left", 1, ("left", 1, 1)), ("left", 2, ("right", 2, 1)), ("left", 3, ("left", 2, 2)), ("left", 8, ("right", 5, 4)),
+])
+def test_page_sides(first, page, want):
+    s = binder_pockets.side(page, 8, first)
+    assert (s["side"], s["sheet"], s["spread"]) == want
+    assert s["spreads"] == (5 if first == "right" else 4)
+
+
+def test_pages_say_their_side_and_the_gear_sets_page_one(client):
+    user_id, b = _binder(client, "1")
+    assert "Page 1 &middot; right side" in client.get(f"/collection/binders/{b}").text
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "set", "first_side": "left"})
+    assert "Page 1 &middot; left side" in client.get(f"/collection/binders/{b}").text
+    assert "right side" not in client.get("/collection/binders/none").text  # Not in a binder isn't a real binder
+
+
+# --- criterion 15: visitors ---------------------------------------------------------------------------------------------
+
+def test_visitors_see_the_laid_out_pages_and_also_in_this_binder(client):
+    user_id, b = _binder(client, "1", "2")
+    binder_pockets.start(main.conn, user_id, b, False, [])
+    binder_pockets.place(main.conn, user_id, b, 4, line=_line("t1-1"))
+    client.post(f"/collection/binders/{b}/share", data={"on": "1"})
+    import re
+    page = client.post(f"/collection/binders/{b}/codes", data={"name": "Mike"}).text
+    code = re.search(r'id="new-code"[^>]*>([A-Z0-9]{4}-[A-Z0-9]{4})<', page).group(1)
+    token = main.conn.execute("SELECT share_token FROM binders WHERE id = ?", (b,)).fetchone()[0]
+    v = _visitor()
+    v.post(f"/b/{token}/code", data={"code": code})
+    page = v.get(f"/b/{token}").text
+    pockets = page.split('<section class="bp-page')[1]
+    assert pockets.count('class="bp-pocket empty"') == 8 and "/b/" + token + "/card/t1-1" in pockets
+    assert "Also in this binder &middot; 1" in page and "in your order" in page
+    assert "inventory_id" not in page
+
+
+# --- criterion 16: leaving My order and coming back ----------------------------------------------------------------------
+
+def test_an_automatic_order_and_back_keeps_the_arrangement(client):
+    user_id, b = _binder(client, "1", "2", "TG01")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "7", "from_pocket": "0"})
+    was = _cards(b)
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "name"})
+    gear = client.get(f"/collection/binders/{b}").text
+    assert "Your arrangement is kept" in gear
+    assert "Bring back your arrangement" in client.get(f"/collection/binders/{b}?arrange=1").text
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "12", "sort": "mine"})
+    assert _cards(b) == was  # and 9 to 12 keeps each pocket's number
+    assert "Each card keeps its pocket number" in client.get(f"/collection/binders/{b}").text
+
+
+def test_my_order_with_nothing_arranged_goes_to_arrange(client):
+    user_id, b = _binder(client, "1")
+    r = client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "mine"}, follow_redirects=False)
+    assert r.headers["location"].endswith("?arrange=1")
+    assert client.post("/collection/binders/none/settings", data={"layout": "9", "sort": "mine"}).status_code == 200
+    assert 'value="mine"' not in client.get("/collection/binders/none").text
+
+
+# --- the Arrange page --------------------------------------------------------------------------------------------------
+
+def test_arrange_page_holds_a_card_and_hides_the_tabs(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    page = client.get(f"/collection/binders/{b}?arrange=1").text
+    assert "Not placed yet &middot; 2" in page and "Place all" in page and "binder-arrange.js" in page
+    assert f"hold=l{_line('t1-1')}" in page and 'data-pocket="0"' in page and "bp-arrange-top" in page
+    held = client.get(f"/collection/binders/{b}?arrange=1&hold=l{_line('t1-1')}").text
+    assert "Holding" in held and 'form="bp-hold" name="to" value="0"' in held
+    assert held.count('<section class="bp-page') == 2  # one more page to carry a card onto
+
+
+def test_another_collections_binder_isnt_found(client):
+    user_id, b = _binder(client, "1")
+    main.conn.execute("UPDATE binders SET collection_id = 999 WHERE id = ?", (b,))
+    main.conn.commit()
+    assert client.post(f"/collection/binders/{b}/pockets/remove", data={"pocket": "0"}).status_code == 404
+    with pytest.raises(ValueError):
+        binder_pockets.place(main.conn, user_id, b, 0, line=_line("t1-1"))
+
+
+# --- the database step -----------------------------------------------------------------------------------------------------
+
+def test_step_29_keeps_every_binder_and_lists_them_in_name_order(tmp_path):
+    conn = db.connect(tmp_path / "old.db")
+    db.init(conn)
+    conn.execute("DROP TABLE binder_pockets")
+    conn.execute("DROP TABLE binder_sections")
+    for name in ("Zapdos", "abra", "Moltres"):
+        conn.execute("INSERT INTO binders (collection_id, name, position) VALUES (1, ?, NULL)", (name,))
+    conn.execute("PRAGMA user_version = 28")
+    conn.commit()
+    db.init(conn)
+    assert db.version(conn) == 29
+    assert [r[0] for r in conn.execute("SELECT name FROM binders ORDER BY position")] == ["abra", "Moltres", "Zapdos"]
+    assert conn.execute("SELECT COUNT(*) FROM binder_pockets").fetchone()[0] == 0
+    assert conn.execute("SELECT sort FROM binders").fetchone()[0] == "set"

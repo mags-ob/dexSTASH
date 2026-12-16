@@ -9,6 +9,7 @@
       <a href="{{ bhere }}?view=grid"{% if binder_view == "grid" %} class="on" aria-current="page"{% endif %}>Grid</a>
     </nav>
     {% if binder_view == "pages" %}<button type="button" class="head-btn" aria-label="Find a card in this binder" data-bp-find-open>{{ icon("search", 18) }}</button>{% endif %}
+    {% if in_binder.id and binder_view == "pages" %}<a class="head-btn" href="{{ bhere }}?arrange=1{% if page %}&page={{ page }}{% endif %}">Arrange</a>{% endif %}
     {% if in_binder.id and share %}<button type="button" class="head-btn share-btn{% if share.on %} on{% endif %}" data-show="share-sheet">{{ "Shared" if share.on else "Share" }}</button>{% endif %}
     <button type="button" class="head-btn" aria-label="Binder settings" data-show="binder-gear">{{ icon("gear", 18) }}</button>
   </div>
@@ -89,9 +90,13 @@
   <form method="post" action="{{ bhere }}/settings" class="sheet-body bgear-form">
     {% if in_binder.id %}<label>Name <input name="name" value="{{ in_binder.name }}" maxlength="40" required></label>{% endif %}
     <div class="fgroup"><b>Pockets a page</b>
-      <div class="chips">{% for n in binder_layouts %}<label class="chip"><input type="radio" name="layout" value="{{ n }}"{% if n == binder_set.layout %} checked{% endif %}>{{ n }}</label>{% endfor %}</div></div>
+      <div class="chips">{% for n in binder_layouts %}<label class="chip"><input type="radio" name="layout" value="{{ n }}"{% if n == binder_set.layout %} checked{% endif %}>{{ n }}</label>{% endfor %}</div>
+      {% if binder_set.sort == "mine" %}<p class="muted bgear-note">Each card keeps its pocket number, so changing this moves cards to other pages.</p>{% endif %}</div>
     <div class="fgroup"><b>Order</b>
-      <div class="chips">{% for k, label in binder_sorts.items() %}<label class="chip"><input type="radio" name="sort" value="{{ k }}"{% if k == binder_set.sort %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>
+      <div class="chips">{% for k, label in binder_sorts.items() if in_binder.id or k != "mine" %}<label class="chip"><input type="radio" name="sort" value="{{ k }}"{% if k == binder_set.sort %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+      {% if in_binder.id and binder_set.sort != "mine" and binder_has_pockets %}<p class="muted bgear-note">Your arrangement is kept. Choose My order to see it again.</p>{% endif %}</div>
+    {% if in_binder.id %}<div class="fgroup"><b>Page 1 is on the</b>
+      <div class="chips">{% for k, label in (("right", "Right (most binders)"), ("left", "Left")) %}<label class="chip"><input type="radio" name="first_side" value="{{ k }}"{% if k == binder_set.first_side %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>{% endif %}
     <button>Save</button>
   </form>
   <div class="sheet-body bgear-download">
