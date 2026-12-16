@@ -23,6 +23,21 @@
     f.addEventListener("change", () => { b.disabled = same(); });
   });
 
+  // #110: a long list of sets to pick from gets a search box above it: any part of the name, any case.
+  document.querySelectorAll("select[data-filter]").forEach(sel => {
+    const box = document.createElement("input");
+    box.type = "search"; box.placeholder = sel.dataset.filter; box.className = "ds-filter";
+    box.setAttribute("aria-label", sel.dataset.filter);
+    sel.before(box);
+    const all = [...sel.options];
+    box.addEventListener("input", () => {
+      const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const keep = all.filter((o, i) => i === 0 || words.every(w => o.text.toLowerCase().includes(w)));
+      sel.replaceChildren(...keep);
+      if (keep.length === 2) sel.value = keep[1].value;  // one match: picked, ready to Save
+    });
+  });
+
   // Keeping less price history asks first.
   document.querySelectorAll("form[data-keep]").forEach(f => f.addEventListener("submit", e => {
     const old = f.dataset.keep.split(" ").map(Number);

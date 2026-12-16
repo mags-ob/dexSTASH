@@ -263,7 +263,7 @@
     {% for u in tcgcsv_unmatched %}
     <form method="post" action="/account/data/tcgcsv/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
-      <select name="group" style="max-width:220px"><option value="">Pick TCGplayer's set</option>
+      <select name="group" style="max-width:220px" data-filter="Search TCGplayer sets"><option value="">Pick TCGplayer's set</option>
         {% for g in tcgcsv_groups.get(u.language, []) %}<option value="{{ g.group_id }}">{{ g.name }}</option>{% endfor %}</select>
       <button class="quiet">Save</button></form>
     {% endfor %}
@@ -273,8 +273,8 @@
   <details class="ds-sub"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
     {% for u in ct.unmatched %}
     <form method="post" action="/account/data/cardtrader/pick" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
-      <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ u.name }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
-      <select name="expansion" style="max-width:220px"><option value="">Not on CardTrader</option>
+      <input type="hidden" name="set_id" value="{{ u.set_id }}"><span style="min-width:0;flex:1 1 140px">{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
+      <select name="expansion" style="max-width:220px" data-filter="Search CardTrader sets"><option value="">Not on CardTrader</option>
         {% for e in ct_expansions %}<option value="{{ e.id }}">{{ e.name }} ({{ e.code }})</option>{% endfor %}</select>
       <button class="quiet">Save</button></form>
     {% endfor %}

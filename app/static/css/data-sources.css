@@ -42,3 +42,4 @@
 dialog.ds-done { position:fixed; inset:0; margin:auto; max-width:min(360px, 90vw); border:1px solid var(--line);
   border-radius:var(--radius); background:var(--surface); color:inherit; padding:16px; z-index:50; box-shadow:0 8px 30px rgba(0,0,0,.35); }
 dialog.ds-done p { margin:0 0 8px; font-size:14px; }
+.ds-filter { flex:1 1 100%; max-width:100%; font-size:14px; }

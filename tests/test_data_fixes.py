@@ -286,3 +286,22 @@ def test_setup_suggests_github_fixes_and_home_hints_until_on(client):
     assert "Newer fixes come from GitHub each night." in r.text and data_fixes.github_on(main.conn)
     assert not welcome.getting_started(main.conn, user, False)["fixes_hint"]
     data_fixes.set_github(main.conn, False)
+
+
+def test_the_set_pickers_can_be_searched(client, monkeypatch):
+    """Her ask 16 Dec: each pick-a-set list has a search box that narrows it by any part of the name."""
+    _setup_with_set(client)
+    from app.routes import data_sources
+    real = data_sources._data_context
+
+    def unmatched(*a, **k):
+        context = real(*a, **k)
+        context.update(tcgcsv_on=True, tcgcsv_unmatched=[{"set_id": "t1", "language": "en", "name": "Test Set"}],
+                       tcgcsv={**context["tcgcsv"], "groups_at": "2026-12-01"})
+        return context
+    monkeypatch.setattr(data_sources, "_data_context", unmatched)
+    assert '<select name="group" style="max-width:220px" data-filter="Search TCGplayer sets">' in \
+        client.get("/account/data/fixes").text
+    script = (ROOT / "app/static/js/data-sources.js").read_text()
+    assert 'select[data-filter]' in script and "includes(w)" in script
+    assert 'data-filter="Search CardTrader sets"' in (ROOT / "app/templates/data_sources.html").read_text()
