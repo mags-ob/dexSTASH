@@ -92,6 +92,8 @@ Her calls 15 Dec: this issue builds how installs receive and apply fixes. Making
   install, moved from Price sources and Prices: sets not matched on TCGplayer and on CardTrader (with today's pick
   a match forms) and sets with no price source. Price sources and the Prices callout keep a count that links
   here. A match picked by hand shows as "Your choice".
+- With the unmatched lists moved out, the "Price sources and keys" row and page are renamed "Price sources": each
+  source's status (TCGCSV, TCGdex, CardTrader) and the API keys (her ask 16 Dec).
 - First fix types: set name, English set name, TCGplayer set match, CardTrader set match, keep two arts apart,
   join two arts, card number. One JSON file per fix, with a format version.
 
