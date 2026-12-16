@@ -153,6 +153,16 @@ def condition_prices(conn: sqlite3.Connection) -> None:
         prices.apply_all(conn)
 
 
+def no_pricecharting(conn: sqlite3.Connection) -> None:
+    """#110: PriceCharting isn't tested yet, so a saved key is removed and its current prices stop counting in the
+    average. Its price history stays."""
+    from . import keys, prices
+    keys.remove("pricecharting")
+    with db.transaction(conn):
+        conn.execute("DELETE FROM price_quotes WHERE source = 'pricecharting'")
+        prices.apply_all(conn)
+
+
 TASKS: list[Task] = [
     Task(1, "Remove TCG Pocket sets", no_pocket),
     Task(2, "Remove pictures saved from English versions", no_english_pictures),
@@ -170,6 +180,7 @@ TASKS: list[Task] = [
     Task(12, "Fingerprint card illustrations again with a tighter crop", illustrations_again, slow=True),
     Task(13, "Remove TCG Pocket cards from Pokémon sets", no_pocket_again, slow=True),
     Task(14, "Work out a price for each condition", condition_prices, slow=True),
+    Task(15, "Stop using PriceCharting until it's tested", no_pricecharting, slow=True),
 ]
 
 

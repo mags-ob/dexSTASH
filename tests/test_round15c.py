@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app import main
 from test_app import JPEG, _scan_setup, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 APP = Path(__file__).resolve().parent.parent / "app"
 
@@ -190,7 +191,7 @@ def test_rebuild_downloaded_data(client, monkeypatch):
     conn.commit()
     started = []
     monkeypatch.setattr(web.updater, "start", lambda *a, **k: started.append(1) or True)
-    assert "Rebuild downloaded data" in client.get("/account/data").text
+    assert "Rebuild downloaded data" in data_pages(client)
     r = client.post("/account/data/catalog/rebuild", follow_redirects=False)
     assert r.status_code == 303 and started == [1]
     assert conn.execute("SELECT COUNT(*) FROM tcgcsv_prices").fetchone()[0] == 0
@@ -243,7 +244,7 @@ def test_scanning_off_says_so(client, monkeypatch):
     monkeypatch.setattr(web, "SCANNER_MODE", "off")
     monkeypatch.setattr(web, "SCANNER_EXTERNAL", False)
     assert web._scan_problem() == (web.SCANNING_OFF_ENV if web.SCANNER_LOCKED else web.SCANNING_OFF) and not web._pictures_ready()
-    assert "Scanning is off on this server." in client.get("/account/data").text
+    assert "Scanning is off on this server." in data_pages(client)
 
 
 def test_memory_limit_from_the_container(tmp_path):

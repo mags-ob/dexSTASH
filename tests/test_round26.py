@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app import binders, collectr, db, main, prices, scanning, scans, settings, spending, web
-from conftest import with_assets
+from conftest import data_pages, with_assets
 from test_app import FARIGIRAF_ZH, _csv, _entry, _fake_pokeapi, _row, _setup_with_set, client  # noqa: F401
 from test_round8 import _shared_binder, _visitor
 from test_round12 import _lines
@@ -175,14 +175,14 @@ def test_ebay_site_setting_and_card_page_link(client):
     client.post("/account/data/ebay", data={"site": "ebay.co.uk"})
     assert prices.ebay_site(main.conn) == "ebay.co.uk"
     assert "https://www.ebay.co.uk/sch/183454/" in client.get("/cards/t1-1").text
-    assert 'id="ebay"' in client.get("/account/data").text
+    assert 'id="ebay"' in data_pages(client)
 
 
 # --- 14, 17b, 19. words on pages ----------------------------------------------------------------------------
 
 def test_scanning_languages_said_and_preview_line_gone(client):
     _setup_with_set(client)
-    assert "For Korean cards, tap the photo's language tag and pick KO." in client.get("/account/data").text
+    assert "For Korean cards, tap the photo's language tag and pick KO." in data_pages(client)
     assert "For Korean cards" in (ROOT / "docs/scanning.md").read_text()
     assert "Preview only" not in (ROOT / "app/templates/card.html").read_text()
 
@@ -237,7 +237,7 @@ def test_scanning_switch_says_why_inside_is_unavailable(client, monkeypatch):
     monkeypatch.setattr(scanning, "memory_limit", lambda: 1024 ** 3)
     monkeypatch.setattr(web, "SCANNER_LOCKED", False)
     monkeypatch.setattr(web, "SCANNER_MODE", "off")
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "On isn't available: This container has 1.0 GB" in page
     with pytest.raises(ValueError):
         web.set_scanning(True)

@@ -35,7 +35,9 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
      counts CardTrader's price and condition prices lowered by the margin, as an **estimated sale**; elsewhere
      CardTrader counts as listed. Poké Ball, Master Ball and mainland Chinese
      reverse holo expansions price those printings. It's the only downloaded source for Chinese cards.
-   - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. A card's product
+   - **PriceCharting** (the host's token, a paid plan): its official API's ungraded price. Shown as coming
+     soon and not used until it's tested (#110): it takes no key, a key saved before was removed with its
+     current prices, and its price history stays. A card's product
      is matched weekly by English name, set and number, and only when exactly one product fits each printing.
    - **Prices you type**: your own price, and a price you saw on PriceCharting, each for one printing and in
      the currency it was typed in.
@@ -167,7 +169,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 ## Rules and limits
 
 - No paid feed is required. A source that needs a key uses the host's own, entered under Data sources ›
-  Prices › API keys; with no key it's never contacted.
+  Price sources and keys; with no key it's never contacted.
 - Every source counts equally. No source wins over another, apart from a typed PriceCharting price over the
   API's (8) and TCGCSV over TCGdex for the same TCGplayer printing (2).
 - A source is added to `prices.SOURCES` with its fetch and how it ties to a printing; `resolve` and the run
@@ -184,13 +186,14 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 - Tables: `price_quotes` and `prices` (catalog), `typed_prices`, `price_snapshots`, `price_runs`, `fx_rates`,
   `app_meta`.
 - Pages: card pages, grids and tiles, My Stash and set values, Home, Value over time, scan review,
-  Account › Data sources › Prices.
+  Account › Data sources › Prices, and Price sources and keys.
 - Settings: `DEXSTASH_TCGCSV`, `DEXSTASH_EURO_RATE` (see [deploy](deploy.md)).
 - Related specs: [overview](overview.md), [architecture](architecture.md), [data sources](data-sources.md),
   [scanning](scanning.md), [My Stash](my-stash.md), [chases](chases.md).
 
 ## Open questions
 
-- eBay sold prices as a bring-your-own-key source is parked until its terms are checked.
+- eBay sold prices: eBay's own API is closed to new apps, so its key row went (#110). PokemonPriceTracker, which
+  resells eBay sold data, is coming soon once its free tier is checked (#111).
 - The opening notes of `app/prices.py` and `app/value.py` still describe TCGdex's TCGplayer price as the only
   one; they should be brought in line with this spec when that code is next touched.

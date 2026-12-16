@@ -7,6 +7,7 @@ import pytest
 from app import db, main
 from app import web
 from tests.test_app import client  # noqa: F401  (the signed-in test app)
+from conftest import data_pages  # noqa: E402
 
 
 # --- 6: numbered database steps --------------------------------------------------------------------
@@ -98,7 +99,7 @@ def test_a_new_batch_has_one_button_and_rows_get_a_language_tag(client, monkeypa
     owner, batch_id, worker, reader = _scan_setup(client, monkeypatch)
     page = client.get("/scans").text
     assert "lang_chips" not in page and 'name="lang"' not in page
-    assert "tap the photo's language tag" in client.get("/account/data").text  # #62: the Korean hint is on Data sources
+    assert "tap the photo's language tag" in data_pages(client)  # #62: the Korean hint is on Data sources
     assert scans.get_batch(main.conn, owner, batch_id)["language"] == "auto"
     client.post(f"/scans/{batch_id}/photos", files=[("photos", ("a.jpg", JPEG, "image/jpeg"))])
     worker.start(wait=True)
@@ -340,7 +341,7 @@ def test_history_settings_thin_now_only_when_shorter(client, default_keep):
     for days_ago in range(0, 200):
         _snap("t1-1", "normal", 1 + days_ago / 10, days_ago, today=today)
     main.conn.commit()
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Price history" in page and "200 rows" in page and "Keep all" in page
     r = client.post("/account/data/history", data={"daily": "182", "weekly": "365", "monthly": "0"})
     assert "More history is kept" in r.text  # (the weeks before 6 months ago still become averages)

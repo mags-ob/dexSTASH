@@ -8,6 +8,7 @@ import pytest
 from app import main
 from app import web
 from test_app import FakeSearchAPI, _entry, _setup_with_set, client  # noqa: F401  (the client fixture)
+from conftest import data_pages  # noqa: E402
 
 
 def _wait_for_jobs():
@@ -98,7 +99,7 @@ def test_removing_a_word_changes_results_and_reset_brings_it_back(client, monkey
     assert [r["name"] for r in d.search("kitten")] == ["Mew"]
     entry = tags.for_card(main.conn, card_id)
     assert entry["hidden"] == [] and ("Pull", "mine") in entry["tags"]
-    assert "Reset tags" in client.get("/account/data").text
+    assert "Reset tags" in data_pages(client)
 
 
 def test_type_in_tag_chip_on_the_card_page(client):
@@ -463,7 +464,7 @@ def test_cards_with_no_picture_are_listed(client):
     main.conn.commit()
     assert [r["id"] for r in card_pictures.missing(main.conn, True, user_id)] == ["t1-1"]
     assert len(card_pictures.missing(main.conn, False)) == 2  # t1-1 and Venusaur
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "<strong>1</strong> of your cards has no picture" in page
     assert "1 of your cards has no picture" in client.get("/account/data/no-pictures").text
     assert "2 stored cards have no picture" in client.get("/account/data/no-pictures?all=1").text

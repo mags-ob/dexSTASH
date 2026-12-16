@@ -3,6 +3,7 @@ import json
 
 from app import main
 from test_app import _entry, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 XML = "<Cube><Cube time='2026-10-28'><Cube currency='USD' rate='1.2500'/><Cube currency='GBP' rate='0.8000'/></Cube></Cube>"
 
@@ -128,27 +129,42 @@ def test_select_remove_takes_copies_out_of_the_stash_and_keeps_the_rest(client):
     assert main.conn.execute("SELECT COUNT(*) FROM binder_copies").fetchone()[0] == 0
 
 
-def test_data_sources_is_in_five_tabs_with_every_section(client):
-    """Item 1: the same sections under Cards, Prices, Pictures & scanning, Settings and Activity log."""
+def test_data_sources_is_a_list_of_areas_each_its_own_page(client):
+    """Item 1, redone in #110: the list shows each area with a status line, and each area is its own page with the
+    same sections the tabs had."""
     import re
     _setup_with_set(client)
-    page = client.get("/account/data").text
-    tabs = re.findall(r'data-ds-tab="(\w+)">([^<]+)</button>', page)
-    assert tabs == [("cards", "Cards"), ("prices", "Prices"), ("pictures", "Pictures &amp; scanning"),
-                    ("settings", "Settings"), ("log", "Activity log")]
-    panes = {k: page[page.index(f'data-ds-pane="{k}"'):] for k, _ in tabs}
-    for k, ids in {"cards": ("update", "sets", "descriptions"), "prices": ("prices", "cardtrader", "history", "sites"),
-                   "pictures": ("pictures", "scanner"), "settings": ("settings", "region", "currency", "vintage", "reset-tags"),
-                   "log": ("log",)}.items():
-        pane = panes[k].split("data-ds-pane=")[1] if k != "log" else panes[k]
+    listing = client.get("/account/data").text
+    rows = re.findall(r'<a href="/account/data/(\w+)[^"]*"><b>([^<]+)</b>', listing)
+    assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources and keys"), ("pictures", "Pictures"),
+                    ("scanning", "Scanning"), ("settings", "Settings"), ("log", "Activity log")]
+    assert 'id="update"' in listing and "Check for updates" in listing
+    assert "<b>Jobs</b>" in listing  # always there, so the list doesn't move
+    for area, ids in {"cards": ("sets", "descriptions", "site-chinese", "site-bulbapedia"),
+                      "prices": ("prices", "history", "how-prices"), "keys": ("sources", "cardtrader", "keys"),
+                      "pictures": ("pictures", "site-limitless"), "scanning": ("scanner",),
+                      "settings": ("settings", "region", "currency", "vintage", "reset-tags")}.items():
+        page = client.get(f"/account/data/{area}").text
         for i in ids:
-            assert f'id="{i}"' in pane.split('<div class="ds-pane"')[0], (k, i)
-    assert page.index("ds-tabs") > page.index("<main")  # the running bar stays above the tabs
-    assert 'data-ds-pane="prices" hidden' in page and 'data-ds-pane="cards">' in page
+            assert f'id="{i}"' in page, (area, i)
+        assert 'href="/account/data"' in page  # back to the list
+    assert client.get("/account/data/nowhere").status_code == 404
+    # A button sends you back to its section's page; an old link to a section (#history) is sent there too.
+    r = client.post("/account/data/vintage", data={"years": "20"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/account/data/settings?message=") and r.headers["location"].endswith("#vintage")
+    assert '"history": "prices"' in listing
     from pathlib import Path
     js = (Path(main.__file__).parent / "static" / "js" / "data-sources.js").read_text()
-    assert 'history.replaceState(history.state, "", location.pathname + location.search + "#" + name)' in js
-    assert 'target.closest("[data-ds-pane]")' in js
+    assert "location.replace(`/account/data/${area}${location.search}#${hash}`)" in js
+
+
+def test_the_data_sources_title_is_plain_text(client):
+    """#110: the browser tab's title had the page's script tag in it, and the script loaded on each block."""
+    _setup_with_set(client)
+    page = client.get("/account/data/prices").text
+    assert "<title>Prices · Data sources · " in page and page.count("js/data-sources.js") == 1
+    title = page[page.index("<title>"):page.index("</title>")]
+    assert "<script" not in title
 
 
 def test_download_my_stash_chases_and_a_binder_as_csv(client):
@@ -355,3 +371,63 @@ def test_cardmarket_prices_are_off_for_now(client, monkeypatch):
     finally:
         from app import fx
         fx.save_currency(main.conn, "USD")
+
+
+def test_jobs_is_always_a_row_on_the_list_and_its_own_page(client, monkeypatch):
+    """#110 (15 Dec): Jobs is always the first row of the list, so the page doesn't move: the job running now and how
+    many wait, or the newest failure, or Nothing running. It opens the Jobs page; area pages don't show jobs."""
+    from app import jobs, web
+    _setup_with_set(client)
+    now, later, other = jobs.Job("prices", "Updating prices"), jobs.Job("a", "Saving pictures"), jobs.Job("b", "Other")
+    now.waiting, now.done, now.total = False, 120, 340
+    monkeypatch.setattr(web.background, "current", lambda: [now, later, other])
+    listing = client.get("/account/data").text
+    row = listing[listing.index('id="running"'):listing.index("</a>", listing.index('id="running"'))]
+    assert 'href="/account/data/running"' in row and "<b>Jobs</b>" in row
+    assert "Updating prices 120 of 340" in row and "2 waiting" in row and "Saving pictures" not in row
+    assert listing.index('class="ds-list"') < listing.index('id="running"') < listing.index('href="/account/data/cards"')
+    assert 'hx-get="/account/data/running?summary=1"' in row
+    for area in ("cards", "prices", "keys", "pictures", "scanning", "settings"):
+        assert 'id="running"' not in client.get(f"/account/data/{area}").text, area
+    page = client.get("/account/data/running").text
+    assert "<title>Jobs" in page and "Saving pictures (waiting its turn)" in page and 'href="/account/data"' in page
+    assert "<html" not in client.get("/account/data/running", headers={"HX-Request": "true"}).text
+    assert "2 waiting" in client.get("/account/data/running?summary=1", headers={"HX-Request": "true"}).text
+    broke = jobs.Job("chs", "Loading Chinese sets")
+    broke.waiting, broke.finished, broke.error = False, 1.0, "no answer"
+    monkeypatch.setattr(web.background, "current", lambda: [broke])
+    assert "Loading Chinese sets failed" in client.get("/account/data").text
+    monkeypatch.setattr(web.background, "current", lambda: [])
+    listing = client.get("/account/data").text
+    assert "Nothing running" in listing and "hx-get" not in listing[listing.index('id="running"'):]
+
+
+def test_update_prices_sits_beside_check_for_updates(client):
+    """#110 (15 Dec): the list's top panel has Update prices next to Check for updates."""
+    _setup_with_set(client)
+    panel = client.get("/account/data").text.split('id="update"', 1)[1].split("</div>", 2)
+    top = "".join(panel[:2])
+    assert "Check for updates</button>" in top and 'action="/account/data/prices"' in top and "Update prices</button>" in top
+
+
+def test_the_prices_page_goes_button_numbers_problems_how_settings_runs(client, monkeypatch):
+    """#110 (15 Dec): Update prices first, then the numbers, anything wrong in one Needs a look callout, How and
+    About, the nightly and history settings, and the run details last."""
+    _setup_with_set(client)
+    page = client.get("/account/data/prices").text
+    order = ["Update prices</button>", "cards priced", 'id="how-prices"', "<b>Nightly price update</b>",
+             "<b>Price history</b>"]
+    places = [page.index(t) for t in order]
+    assert places == sorted(places)
+    assert "Needs a look" not in page  # nothing wrong
+    from app.routes import data_sources
+    real = data_sources._data_context
+
+    def with_error(*a, **k):
+        context = real(*a, **k)
+        context["nightly"] = {**context["nightly"], "error": "TCGCSV gave no answer."}
+        return context
+    monkeypatch.setattr(data_sources, "_data_context", with_error)
+    page = client.get("/account/data/prices").text
+    assert page.index("cards priced") < page.index("Needs a look") < page.index('id="how-prices"')
+    assert "The last nightly update failed: TCGCSV gave no answer." in page

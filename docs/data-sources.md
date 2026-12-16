@@ -1,7 +1,10 @@
 # Data sources
 
-What each part of Account › Data sources does, in full. The app's About boxes give the short version and link
-here. [NOTICE.md](../NOTICE.md) credits each source and its terms.
+What each part of Account › Data sources does, in full. Data sources opens as a list: Check for updates, then one
+row per area (Cards, Prices, Price sources and keys, Pictures, Scanning, Settings and the Activity log), each with a
+one-line status. A row's status is orange when something needs you, like a missing key, and red when something
+failed. Tap a row for that area's page. The app's About boxes give the short version and link here.
+[NOTICE.md](../NOTICE.md) credits each source and its terms.
 
 ## Check for updates
 
@@ -62,22 +65,29 @@ TCGplayer's or PriceCharting's pages.
 
 ## API keys
 
-Keys are for sites' official APIs, so dexSTASH can read their prices without reading their pages. A key is stored
+These are on Data sources › Price sources and keys, under the price sources. Keys are for sites' official APIs, so
+dexSTASH can read their prices without reading their pages. A key is stored
 encrypted with this install's secret key, in `data/api_keys.json` next to the database but not in it: backups,
 restores and exports never hold one, and it's never shown again after you save it, only its last 4 characters. Only
 the person who set up dexSTASH sees this section.
 
-TCGplayer isn't issuing new API keys, and its prices already come from TCGCSV, so it has no row here.
+CardTrader takes a key. PokemonPriceTracker and PriceCharting show as coming soon and take no key yet, because
+they haven't been tested. A PriceCharting key saved by an earlier version was removed, along with PriceCharting's
+current prices, so they no longer count in a card's price; their price history stays. eBay's own sold-price API isn't
+open to new apps, so it has no row; Search eBay sold on a card page is a link and stays. TCGplayer isn't issuing new
+API keys, and its prices already come from TCGCSV, so it has no row here.
 
 ## Sites on and off
 
-The app only contacts a site here while it's on. Off, nothing is sent to it, not even from your phone: its pictures
+Each site's switch sits beside what it feeds: Chinese card datasets under Cards › Card sets, Bulbapedia under Cards ›
+Pokémon data, and Limitless TCG under Pictures. Flipping one saves it straight away. The app only contacts a site
+while it's on. Off, nothing is sent to it, not even from your phone: its pictures
 aren't shown. Turning a site off deletes nothing. Pictures, Chinese sets and descriptions you already have stay as
 they are, and are read again once you turn it back on.
 
 Always on: TCGdex (sets, cards and pictures), TCGCSV (TCGplayer's daily prices and product pictures), PokéAPI
 (Pokémon names, the Pokédex and sprites), the European Central Bank (exchange rates) and, with a token, CardTrader's
-API. A new install starts with the sites here off. TCGplayer and PriceCharting links only open in your browser.
+API. A new install starts with these switches off. TCGplayer and PriceCharting links only open in your browser.
 
 ## Pictures
 

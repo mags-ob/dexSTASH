@@ -5,6 +5,7 @@ from app import cardtrader, db, main, prices
 from test_app import _entry, _setup_with_set, client  # noqa: F401
 from test_round15b import LISTINGS, FakeCardTrader, _listing, _priced_setup
 from test_round15d import _quote
+from conftest import data_pages  # noqa: E402
 
 # The card that started #137: Umbreon VMAX CBB2C #0614 (Chinese) on CardTrader.
 UMBREON = [_listing(781, "Slightly Played", "zh-CN"), _listing(1347, "Slightly Played", "zh-CN"),
@@ -361,7 +362,7 @@ def test_a_preview_with_a_price_stores_its_set_too(client, monkeypatch):
 
 def test_data_sources_explains_how_card_prices_are_calculated(client):
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "How card prices are calculated" in page and "the cheapest listings count most" in page
     assert "docs/how-prices-work.md" in page
 

@@ -9,6 +9,7 @@ import pytest
 
 from app import cardtrader, db, extras, home, main, prices, sites, web
 from test_app import _entry, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 APP = Path(__file__).resolve().parent.parent / "app"
 TOKEN = "test-token-not-a-real-one"  # never a real token in a test
@@ -233,7 +234,7 @@ def test_no_token_means_no_request(client, monkeypatch):
     monkeypatch.setattr(sites, "client", lambda **kw: (_ for _ in ()).throw(AssertionError("asked CardTrader")))
     assert cardtrader.run(main.conn) == (0, [])
     assert cardtrader.status(main.conn)["token"] is False
-    assert "no key. Add one under" in client.get("/account/data").text  # round 28: API keys on Data sources
+    assert "no key. Add one below" in data_pages(client)  # round 28: API keys on Data sources (#110: below it)
 
 
 def test_cardtrader_lowest_near_mint_in_the_cards_language(client, monkeypatch):
@@ -282,7 +283,7 @@ def test_a_refused_token_says_so_and_other_prices_keep_working(client, monkeypat
     count, errors = cardtrader.run(main.conn, get=FakeCardTrader(refuse=True), sleep=lambda s: None)
     assert count == 0 and errors == ["CardTrader refused the token. Make a new one on CardTrader and put it in .env."]
     assert cardtrader.status(main.conn)["refused"]
-    assert "CardTrader refused your token" in client.get("/account/data").text
+    assert "CardTrader refused your token" in data_pages(client)
     assert TOKEN not in caplog.text and TOKEN not in json.dumps(errors)
 
 
@@ -311,7 +312,7 @@ def test_unmatched_sets_can_be_picked(client, monkeypatch):
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('cardtrader_expansions_at', '2999-01-01')")
     assert cardtrader.match_set(main.conn, "t1", "Renamed") is None
     main.conn.commit()
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "1 set not matched on CardTrader" in page and '<option value="10">Test Set (zz)</option>' in page
     r = client.post("/account/data/cardtrader/pick", data={"set_id": "t1", "expansion": "10"})
     assert "Its CardTrader prices come with the next price update." in r.text

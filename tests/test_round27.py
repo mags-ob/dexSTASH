@@ -5,6 +5,7 @@ from pathlib import Path
 from app import cardtrader, db, english, main, prices, scans, sync, tcgcsv, tile_prices, web
 from app.routes import scans as scan_routes
 from test_app import JPEG, _entry, _scan_setup, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -226,7 +227,7 @@ def test_mainland_sets_keep_their_code_names_with_the_original(client):
 
 def test_names_setting_on_data_sources(client):
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Names on Japanese and Chinese cards" in page and 'value="both" selected' in page
     assert client.post("/account/data/names", data={"how": "nope"}).status_code == 400
     client.post("/account/data/names", data={"how": "english"})

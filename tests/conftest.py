@@ -87,3 +87,12 @@ def _tcgdex_forgets_refused_fields():
     from app import tcgdex
     tcgdex._refused.clear()
     yield
+
+
+DATA_AREAS = ("cards", "prices", "keys", "pictures", "scanning", "settings", "running")  # running: its own page
+
+
+def data_pages(client) -> str:
+    """Every page of Data sources, the list first then each area (#110), as one text: a section can be
+    looked for without saying which area it's on."""
+    return "\n".join([client.get("/account/data").text] + [client.get(f"/account/data/{a}").text for a in DATA_AREAS])

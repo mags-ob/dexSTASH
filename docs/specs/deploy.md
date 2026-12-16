@@ -80,11 +80,11 @@ guide; this spec holds the statements a change must keep true.
     | `DEXSTASH_DOMAIN`, `HTTP_PORT`, `HTTPS_PORT` | `cards.example.com`, 80, 443 | The bundled Caddy only. |
     | `DUCKDNS_SUBDOMAIN`, `DUCKDNS_TOKEN` | unset | The bundled DuckDNS updater only. |
     | `DEXSTASH_DB` | `/srv/data/dexstash.db` | Set by the image; the database's path. |
-    | `DEXSTASH_CARDTRADER_TOKEN` | unset | Before 0.28 only: moved once into Data sources › Prices › API keys, and read from `.env` until then. |
+    | `DEXSTASH_CARDTRADER_TOKEN` | unset | Before 0.28 only: moved once into Data sources › Price sources and keys, and read from `.env` until then. |
 
 18. `app/settings.py` (`KNOWN`) lists every `DEXSTASH_` setting; a test checks the code and
     `docker-compose.yml` against it, so a new setting is added there, to `.env.example` and to this table.
-19. API keys (CardTrader, PriceCharting) are entered in the app, never in `.env`. They're kept in
+19. API keys (CardTrader; PriceCharting once it's tested) are entered in the app, never in `.env`. They're kept in
     `data/api_keys.json`, encrypted with the secret key, outside the database, so backups never hold them.
 
 ### Reverse proxy
@@ -140,7 +140,7 @@ guide; this spec holds the statements a change must keep true.
 - Tools: `tools/release_image.py` (release images and files built locally, while Actions is off).
 - Code: `app/settings.py`, `app/main.py` (proxy, https, Origin check), `app/startup.py`, `app/db.py`,
   `app/backup.py`, `app/reset.py`, `app/keys.py`, `app/activity.py`.
-- Pages: Account › Backups, Account › Data sources (Settings, Scanning, Prices › API keys, Activity log,
+- Pages: Account › Backups, Account › Data sources (Settings, Scanning, Price sources and keys, Activity log,
   Running now), `/healthz`.
 - Guides: [docs/deploy.md](../deploy.md), [docs/configuration.md](../configuration.md),
   [CHANGELOG.md](../../CHANGELOG.md).
