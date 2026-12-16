@@ -2,7 +2,8 @@
 
 **Issue:** [#59](https://github.com/mags-ob/dexSTASH/issues/59). The issue decides; this file explains.
 
-Ready for the maintainer's go. Nothing here is built until then.
+Not ready for the go yet: #59's issue body still needs the definition, criteria and a link to this file.
+Nothing here is built until the maintainer's go.
 
 ## Added 15 Dec
 
@@ -15,6 +16,28 @@ written first, from the current code.
 
 Worked out with the maintainer on a phone-width canvas (Screens, below). Everything in Decisions was settled
 there. Three ideas that came up are bigger than #59 and are drafted as new issues (Split out, below).
+
+## Added 16 Dec: review fixes and pictures
+
+A review of the 16 Dec plan found one design problem and some gaps; all are fixed below in place. The maintainer also
+asked to bring covers and picture pockets (art found online, pasted into pockets or used as a binder cover) into
+this work, so they are now pull request 5 instead of a split-out issue (suggested; she can still split it out).
+
+What changed in this file:
+
+- **Chase fill** no longer runs inside `inventory.set_quantity` (Rules in code). Scan review adds a copy and then
+  puts it in the chosen binder, and changing a copy's condition sets a line to 0 and adds it back; both would have
+  let a chase pocket grab the copy.
+- **Push the rest along** with no empty pocket after: the last card goes to a new pocket after the last one (decision 9).
+- **Lay out** order names say what they sort by (decision 18).
+- **Undo** keeps the pockets before and a fingerprint of after, so it can tell when something changed since, and
+  covers sections (decision 12, Rules in code).
+- **Sections** are stored by pocket, not page, so changing pockets a page doesn't point them at the wrong cards (Data).
+- **Guided arrange** says when taking a card leaves a gap in another arranged binder (decision 21).
+- **Wording**: the Arrange hint uses the menu's words ("move, swap, remove or fill").
+- The private canvas link is gone; the phone images in the repo are the wireframes.
+- **Pictures** (decisions 24 to 31, pull request 5): one "Choose a picture" sheet, pictures that span pockets on
+  one page. "Paste a link" from the first picture draft is dropped: it would break rules/core.md rule 3.
 
 ## Context
 
@@ -40,8 +63,8 @@ The model:
 
 1. **Tap to pick, no dragging.** Drag and drop on a phone fights the sideways swipe that turns pages and needs a
    non-drag way anyway (WCAG 2.5.7). Set aside for good, on computers too.
-2. **A pocket is empty, a card or a chase.** Picture pockets come with the covers issue (Split out). Pictures and
-   chases stay where they are put; cards move around them.
+2. **A pocket is empty, a card, a chase or a picture** (pictures in pull request 5). Pictures and chases stay
+   where they are put; cards move around them.
 3. **Being in a binder and having a pocket are two facts.** A card in a binder without a pocket is **Not placed
    yet**. It counts toward the binder's cards and value.
 4. **Remove from pocket** empties the pocket: a card goes to Not placed yet, a chase pocket just empties. Taking a
@@ -62,12 +85,13 @@ Arranging:
    - Holding a card, tap an empty pocket to place it, or a full one to choose **Swap them** or **Push the rest
      along**. You can turn pages while holding a card.
 9. **Push the rest along** moves each later card one pocket, stopping at the next empty pocket. It skips over
-   chase pockets.
+   chase and picture pockets. With no empty pocket after, the last card goes to a new pocket after the last one
+   (a new page if needed).
 10. **Not placed yet** sits along the bottom of the screen while arranging (the tab bar hides). Tap one to pick it
     up. **Place all**: Fill the empty pockets (from page 1, around chases), Add after the last card, or Lay out.
 11. **The first Arrange** of a binder asks: **Keep today's order** (every card takes the pocket it shows in now) or
     **Start with empty pages** (every card goes to Not placed yet). Either way the binder switches to **My order**.
-12. **Undo**: one step for each move, remove, Place all and Lay out, using the existing undo bar.
+12. **Undo**: one step for each move, remove, Place all, Lay out and section move, using the existing undo bar.
 13. **Leaving My order** for an automatic order keeps the pockets saved. The binder settings say "Your arrangement
     is kept. Choose My order to see it again."
 14. **Changing pockets a page** (9 to 12) keeps each pocket's number, so pages reflow. The settings warn first.
@@ -84,8 +108,8 @@ Pages and spreads:
 
 Lay out and chases:
 
-18. **Lay out** fills pockets once, in an order: set and number, name, value (high first), oldest first, newest
-    first, Pokédex number, or date added. For the whole binder, only Not placed yet, or one section. Chase
+18. **Lay out** fills pockets once, in an order: set and number, name, value (high first), oldest set first,
+    newest set first (both by release date), Pokédex number, or date added (newest first, as today's "Newest added"). For the whole binder, only Not placed yet, or one section. Chase
     pockets stay put unless unticked. After that it's My order.
 19. **A chase pocket** is grey with the app's star (`icon("star-on")`, `--chase`) and waits for one exact printing.
     Adding that printing to the stash Not in a binder fills it, skipping Not placed yet. A copy added straight into
@@ -102,7 +126,7 @@ Guided arrange (kept from the first draft):
 21. From Arrange, **Arrange pocket by pocket** shows a small page with the current pocket ringed ("Row 1, right")
     and a search: Not placed yet first, then this binder's other pockets ("moves here"), then Not in a binder,
     then other binders. Picking places one copy and moves to the next pocket. Leave empty and Back. Where it
-    stopped is saved per binder.
+    stopped is saved per binder. A result from another arranged binder says "leaves a gap in Misty's binder".
 
 Sharing and the household:
 
@@ -110,10 +134,37 @@ Sharing and the household:
     be opened), the spread sides, then "Also in this binder" for Not placed yet. The Chases list stays private.
 23. **Both logins** see the same arrangement, sections and list order, like binders today.
 
+Covers and picture pockets (pull request 5):
+
+24. **One "Choose a picture" sheet**, opened from the binder settings' **Cover** and from an empty pocket's menu in
+    Arrange, **Put a picture here**. Three tabs, the last used remembered per login:
+    - **Cards** (default): search the stash, then the catalog. Uses the card picture the app already has; stored as
+      a card reference, not a file.
+    - **Pokémon art**: a Pokémon's sprite, shiny sprite or official artwork, from the PokéAPI sprites the themes
+      already use. Fetched once through `sites.client()` and kept as a file, so it works offline.
+    - **Your picture**: **Paste picture** (the clipboard; iPhone shows its own Paste bubble) or **Upload from
+      Photos**. Both reach the server as an ordinary upload from the phone. There is no "Paste a link": the server
+      would have to fetch a picture from a site that isn't a listed source (rules/core.md, rule 3).
+25. **Find art on another site**: plain links that open in the browser, then "press and hold, Copy, come back,
+    Paste picture". With a Pokémon chosen: PokéOS art search `https://www.pokeos.com/archive/art/search?q=<NAME>`
+    and Pokémon Database `https://pokemondb.net/artwork/<name>`. Other sites get their home page only, no search.
+    The app never reads these pages.
+26. **Check before saving**: preview, crop to the cover or pocket shape, optional **Art by** and **Found on**
+    (filled from the site link opened), and "Only use art you're allowed to share".
+27. **A picture can span any block of pockets on one page**: 1 pocket, 2 wide, 2 tall, 2x2, a row or the whole
+    page, never across the spine. Choose the size by tapping the block's far corner; cards inside go to Not placed
+    yet (with Undo); chase pockets and other pictures stop the block. **Change size** later from the picture's menu.
+28. **Changing pockets a page** turns any spanning picture back into one pocket, after a warning (a 2-wide block
+    can't survive the reflow).
+29. **Covers**: the Binders list shows each binder's cover (its picture, or a colour with the name); with no cover
+    it stays as today (the most valuable card). Binder colour moves here from #80.
+30. **Remove** a picture pocket or cover deletes its file when nothing else uses it.
+31. **Visitors** see covers and picture pockets, with the Art by / Found on credit when filled in. The share
+    sheet's "never your photos" becomes "never your photos of your cards".
+
 ## Screens
 
-The canvas: <https://claude.ai/artifact/Q3DU57bzSDbh7odfivb7y1>, private until the maintainer shares it (the
-issue's link must open for anyone). Phone width, 390 px. Frames for #59:
+Phone width, 390 px. Frames for #59:
 
 - **A · Pages and Arrange** (tappable): spread-aware page, Arrange, pocket menus, Not placed yet with Place all,
   chase pockets, first-Arrange choice, Undo. The Tweaks panel switches 4, 9 and 12 pockets and the page 1 side.
@@ -122,7 +173,9 @@ issue's link must open for anyone). Phone width, 390 px. Frames for #59:
 - **D · Sections and setup**: the binder settings with page 1 side, sections and their arrows.
 - **E · Lay out an existing binder** (tappable).
 
-Frames F to I belong to the split-out issues.
+- **F · Choose a picture**: `f-picker.png` (the sheet, Your picture with the links, Check before saving).
+
+Frames G to I belong to the split-out issues. Picture pockets spanning pockets still need a phone frame.
 
 Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../specs/wireframes/rearrange-binders/):
 
@@ -154,6 +207,11 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 14. Guided arrange places a copy per pocket, can leave a pocket empty or go back, and resumes where it stopped.
 15. A shared binder shows the laid-out pages with chase pockets, and Not placed yet cards under them.
 16. Switching to an automatic order and back to My order brings the arrangement back unchanged.
+17. A binder's cover can be a card, Pokémon art, a pasted, uploaded or linked picture; with none it shows as today.
+18. A picture can fill a block of pockets on one page; cards in the way go to Not placed yet; it can be resized.
+19. A pasted or uploaded picture is saved within the size limit; the server never fetches from the site it came from.
+20. Removing a cover or picture pocket deletes the file when nothing else uses it; pictures are in backups.
+21. A shared binder shows covers, picture pockets and their credit.
 
 ## Design for the build
 
@@ -161,12 +219,13 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 
 - `binders` gains `position INTEGER` (list order), `first_side TEXT NOT NULL DEFAULT 'right'`,
   `spread_sections INTEGER NOT NULL DEFAULT 0`, `arrange_at INTEGER` (guided arrange's next pocket) and
-  `undo_pockets TEXT` (the pocket rows before the last change, JSON). The step fills `position` in today's name order.
+  `undo_pockets TEXT` (the pocket and section rows before the last change, plus a fingerprint of the rows after, JSON). The step fills `position` in today's name order.
 - `binder_pockets (binder_id, pocket, inventory_id, card_id, variant)`, primary key `(binder_id, pocket)`. A card
   pocket has `inventory_id`; a chase pocket has `card_id` and `variant` and no `inventory_id`. `pocket` counts from 0
   across the binder (page = pocket // layout). One stash line with 2 copies in the binder can fill 2 pockets.
   Pictures join later as another kind of row (covers issue).
-- `binder_sections (id, binder_id, position, name, first_page, pages)`.
+- `binder_sections (id, binder_id, position, name, first_pocket, pockets)`: by pocket, so a change of pockets a
+  page keeps each section on the same cards (pages are worked out from the layout).
 - `sort = 'mine'` is My order. A binder with no pocket rows keeps working as now.
 - `docs/concepts.md` gains Pocket, My order, Not placed yet, Chase pocket, Section, Spread.
 
@@ -176,10 +235,11 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 - `binders.tidy` and every copy that leaves a binder (`move`, `move_all`, deletes, the inventory trigger) drop
   pockets beyond the copies left, the latest pocket first. An arranged page then shows the gap.
 - Moves, swaps, push along, remove, Place all and Lay out each run in one transaction and save `undo_pockets`
-  first. Undo restores the snapshot only if nothing changed since (compare with the current rows).
-- Chase fill: when `inventory.set_quantity` raises a line Not in a binder and an arranged binder has a chase pocket
-  for that card and printing, the copy moves into that binder (`binder_copies`) and takes the pocket. The oldest
-  chase pocket wins when there are several.
+  first. Undo restores the snapshot only if the current rows still match the saved fingerprint.
+- Chase fill is its own call, `binder_pockets.fill_chases(conn, collection_id, line_id, new_copies)`, made at the
+  end of an add that leaves new copies Not in a binder (Find, the card page, import). Scan review calls it only
+  for copies it didn't put in a binder. Changing a copy's condition or printing never calls it. The oldest chase
+  pocket wins when there are several.
 - Moving a section renumbers the pockets of the pages involved in one transaction.
 - Shared pages read the same rows; chase pockets render without a link.
 
@@ -199,8 +259,25 @@ Four, in order, each with its spec and changelog lines. Each can ship alone.
    menus, Not placed yet, Place all, push along, Undo, page sides, shared view.
 3. **Lay out, sections, Map and list order** (criteria 7, 11 to 13).
 4. **Chase pockets and guided arrange** (criteria 8, 14).
+5. **Covers and picture pockets** (criteria 17 to 21): its own database step, the picture sheet,
+   spanning pockets, covers on the list and shared view.
 
-If 1.2.0 can't wait for all four, 1 and 2 are a useful release alone.
+If 1.2.0 can't wait for all five, 1 and 2 are a useful release alone.
+
+### Pictures in the build (pull request 5)
+
+- Database step after 29: `binder_pictures (id, collection_id, kind, card_id, file, art_by, found_on, created_at)`,
+  kind `card` or `file`; `binders.cover_picture` (null = automatic) and `binders.colour`; `binder_pockets` gains
+  `picture_id`, `cols` and `rows` (the block's size from its top-left pocket). Covered pockets are skipped by
+  push along, Place all and Lay out.
+- Files saved with the existing `handmade.save_photo` (size cap, re-saved as JPEG, never stored as sent) in the
+  photos folder, so backups and photo export include them.
+- New `app/binder_pictures.py`, routes under `/collection/binders/{id}/pictures`, the sheet as its own template,
+  CSS and JS (`navigator.clipboard.read()` with a paste-event fallback). No new package.
+- Tests: each source (card, Pokémon art, upload, paste), not an image and too big refused, span rules (one page, blocked by chase or picture, cards moved out, Undo), reflow warning, file
+  deleted when unused, shared view credit.
+- To check on phones: iPhone Home Screen app Paste bubble, Android clipboard permission, the picker still open
+  after coming back from the browser.
 
 ## Files
 
@@ -248,15 +325,20 @@ No network, as always. One or more per criterion:
   binders it asks "That copy" or "A new copy"; a card not in the stash is added. With copies in different
   conditions it takes the first and shows its condition with Change. A new copy is added the way scan review adds
   one. Needs #59's pockets; scanning must be on.
-- **Binder covers and picture pockets** (frames F, I): the Binders list as large covers (photo, or a colour with
-  the name), a cover photo and colour in settings, and picture pockets (Put a picture here; Remove deletes it).
-  Pictures stay on the server, go in backups and exports, and have a size limit. Visitors see covers and picture
-  pockets, so the share sheet's "never your photos" becomes "never your photos of your cards". Binder colour moves
-  here from #80.
+
+## Open questions
+
+1. Covers and picture pockets as pull request 5 of #59 (suggested), or their own issue?
+2. Covers first, then picture pockets, in one pull request or two?
+3. Visitors see pasted pictures that may be someone else's art: show them on shared binders (with a note when
+   sharing), or keep pasted pictures private to the household?
+4. Shared binders: credit always shown, or only when filled in (suggested)?
 
 ## Set aside
 
 - Drag and drop (decision 1).
+- Pictures across the spine: a block stays on one page (the maintainer, 16 Dec).
+- Reading other sites for art, and "Paste a link" (a server fetch from an unlisted site): link-outs only.
 - A stacked view of both pages on a phone: too tall to read a spread.
 - Free grid sizes such as 4×4: the maintainer kept 4, 9 and 12.
 - One binder per card for all its copies: per copy is what's wanted, and is how it works today.
