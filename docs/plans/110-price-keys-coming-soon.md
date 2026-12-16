@@ -77,6 +77,19 @@ Her calls 15 Dec: this issue builds how installs receive and apply fixes. Making
   Extra sites, unticked, marked "suggested"; if left off, Getting started on Home shows one line under the theme
   hint until it's on or the card is hidden ([wireframe](110-data-sources-cleanup/setup-hint.png)).
 
+### Data fixes page (added 16 Dec 2026, her calls)
+
+[Wireframe](110-data-sources-cleanup/data-fixes.png).
+- A Data fixes row above Activity log; its own page.
+- Rows show status only (On, Off, New, off, kept yours) and open the fix; a fix is turned on or off only inside
+  it, with Apply.
+- Turn all on and Turn all off at the top set every fix; nothing changes until Apply.
+- Apply shows a pop-up that covers the page until every fix is turned on or off, then says what changed (OK).
+- Two switches: "Get newer fixes from GitHub" (off on a new install) and "Turn on new fixes by themselves" (on by
+  default). With it off, new fixes from a release or GitHub arrive as "New, off" until applied.
+- First fix types: set name, English set name, TCGplayer set match, keep two arts apart, join two arts, card
+  number. One JSON file per fix, with a format version.
+
 ### Open
 
 - The new host goes in docs/deploy.md's firewall list and the README.
