@@ -202,7 +202,7 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 7. Lay out fills pockets once in the chosen order, for the binder, Not placed yet or one section, leaving chase
    pockets where they are.
 8. A chase pocket shows grey with a star and fills when its printing is added Not in a binder.
-9. Undo reverses the last move, remove, Place all or Lay out.
+9. Undo reverses the last move, remove, Place all, Lay out or section move, and refuses if something changed since.
 10. Pages show their side, sheet and spread, following the page 1 setting.
 11. The Map view shows every spread, section names and the middle of the binder.
 12. Sections can be added, renamed, removed and moved up or down with their pages.
@@ -210,7 +210,7 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 14. Guided arrange places a copy per pocket, can leave a pocket empty or go back, and resumes where it stopped.
 15. A shared binder shows the laid-out pages with chase pockets, and Not placed yet cards under them.
 16. Switching to an automatic order and back to My order brings the arrangement back unchanged.
-17. A binder's cover can be a card, Pokémon art, a pasted, uploaded or linked picture; with none it shows as today.
+17. A binder's cover can be a card, Pokémon art, a pasted or uploaded picture; with none it shows as today.
 18. A picture can fill a block of pockets on one page; cards in the way go to Not placed yet; it can be resized.
 19. A pasted or uploaded picture is saved within the size limit; the server never fetches from the site it came from.
 20. Removing a cover or picture pocket deletes the file when nothing else uses it; pictures are in backups.
@@ -227,7 +227,7 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 - `binder_pockets (binder_id, pocket, inventory_id, card_id, variant)`, primary key `(binder_id, pocket)`. A card
   pocket has `inventory_id`; a chase pocket has `card_id` and `variant` and no `inventory_id`. `pocket` counts from 0
   across the binder (page = pocket // layout). One stash line with 2 copies in the binder can fill 2 pockets.
-  Pictures join later as another kind of row (covers issue).
+  Picture pockets are added in pull request 5.
 - `binder_sections (id, binder_id, position, name, first_pocket, pockets)`: by pocket, so a change of pockets a
   page keeps each section on the same cards (pages are worked out from the layout).
 - `sort = 'mine'` is My order. A binder with no pocket rows keeps working as now.
@@ -290,7 +290,7 @@ If 1.2.0 can't wait for all five, 1 and 2 are a useful release alone.
 - `app/binder_pages.py`: My order, pages from stored pockets with gaps, Not placed yet, sides and spreads.
 - New `app/binder_pockets.py`: move, swap, push, remove, fill, lay out, undo, chase fill, sections.
 - New `app/binder_arrange.py`: guided arrange's search and progress.
-- `app/inventory.py`: call the chase fill from `set_quantity`.
+- `app/inventory.py`, `app/scans.py` and the add routes: call `binder_pockets.fill_chases` at the end of an add (not from `set_quantity`).
 - `app/routes/binders.py`: the routes above. `app/routes/shared.py`: chase pockets and Also in this binder.
 - Templates, each with its own CSS and JS file through `asset()`: `binder_pages.html`, `_binder_pages.html`,
   `_binder_head.html` (gear: page 1 side, sections, warnings), `collection_binders.html` (Reorder, chase count),
