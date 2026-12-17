@@ -435,3 +435,56 @@ Audit of the whole pull request: https://claude.ai/artifact/XBC3nidcZTHb1Z2nPZph
 - F4: a scanned copy already in this binder moves into the scanned pocket (as built).
 - F5: pictures stay out of nightly backups; criterion 20 reworded.
 - "Build fixes and changes": B1-B7, F1, F2, R2-R5 and T1-T3, on this pull request.
+
+## Round 2, 17 Dec
+
+The maintainer reviewed the build against the plan and the round 2 wireframes. The findings and every call are in
+[wireframes/rearrange-binders/round-2/findings.html](../specs/wireframes/rearrange-binders/round-2/findings.html);
+the frames are the `.dc.html` files beside it (Claude design canvas files; `canvas.json` lays them out). Rows 1-11
+are gaps against this plan; rows 12-30 change it. Plan changes, needing a go:
+
+- Screens never scroll up and down; pockets shrink to fit (#23). One row of controls, Arrange in the header (#3).
+- Edge arrows over the binder, no Page X of Y, Jump to section at the bottom (#17); section name as the headline,
+  "Page 1" with a left or right icon (#18).
+- Always one empty spread after the last card, arranging and browsing (#27, also fixes #19).
+- Phone: One page | Spread switch, Spread side by side, remembered for each binder; sideways shows the spread
+  (#29). 12 pockets are 4 across, 3 down (#24).
+- One card picker (#14, #15, #16): art-first tiles (name and number, then set and quantity), English names, groups
+  Not placed yet, Already in a pocket here, Not in a binder, In other binders. A card already in a pocket offers
+  Move it here, Go to its pocket, Back. Pocket by pocket shows Not placed yet and Not in a binder, then "Search
+  your entire stash".
+- Settings: cover and color first, one Save; Order removed (#28, replaces decisions 11 and 13); every section starts
+  on a new spread with no setting (#25); sections can sit on planned pages and be resized (#26).
+- Covers: the picture fills the cover inside a border in the binder's color; the same on the inside and back cover;
+  shared binders show a link icon; Reorder under the list (#12, #13).
+- Colors as the app's other sheets use them (#21); the app says "color" (#30).
+- Put a picture here gets its own review with the maintainer (#22, with #1, #5, #7).
+
+### Round 2 review, 17 Dec
+
+Design review of the round 2 plan; the maintainer took these in:
+
+- **12 pockets and Spread (F1):** Spread shows both pages side by side only for 4 and 9 pockets. A 12-pocket binder
+  shows Spread only with the phone turned sideways.
+- **Smallest pocket (F2):** pockets shrink to fit, but never below 52 px wide. Below that, the Not placed yet strip
+  folds into a "Not placed yet · N" button that opens the picker.
+- **Order removed safely (F3):** a new database step saves each binder's current sorted order as its pockets, so no
+  binder moves on upgrade. Raises `LATEST`; the pull request gets a `Host:` line.
+- **Telling printings apart (F4):** art-only tiles carry a small set mark or card number in a corner, and every tile
+  has the full name for screen readers.
+- **Empty spread (F5):** only the binder's owner sees it; shared and guest views stop at the last card, and it is
+  left out of the spread count.
+- **Resizing a section (F6):** growing into another section is refused ("Page 5 is in Water"), as overlaps are
+  today; it never pushes other sections along.
+- **Planned sections (F7):** turning pages and Jump to section reach the last page of the last section or the empty
+  spread, whichever comes later.
+
+**Split (F13):** #59 keeps rows 1-11 (gaps against this plan) and #19, #21, #23. The rest moves to a new issue,
+drafted below for the maintainer to open; the round 2 frames and findings stay in this folder for both.
+
+> **Binder pages, round 2** (feature). Arrange and binder pages from the round 2 review: one card picker with
+> English names and groups (#14-#16); edge arrows, Jump to section and section headlines (#17, #18, #20); one row of
+> controls (#3); covers, inside cover and shared icon (#12, #13); settings order, cover first, no Order, sections
+> always on a new spread, planned and resizable sections (#4, #25, #26, #28); one empty spread after the last card
+> (#27); 12 pockets 4 by 3 (#24); phone Spread view (#29); "color" wording (#30); and F1-F7 above. Needs its own
+> go. Put a picture here (#22, with #1, #5, #7) stays a review with the maintainer first.

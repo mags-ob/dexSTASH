@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add or edit a section</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.lbl{margin:0;font-size:14px;font-weight:700}
+.note{margin:0;font-size:12px;color:#b3aaa3}
+.step{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font:inherit;font-size:20px;cursor:pointer}
+.tab{flex:1;min-height:40px;border:0;border-radius:9px;font:inherit;font-size:14px;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0f0c0a;color:#f2efec;font-family:Nunito,system-ui,sans-serif;position:relative;overflow:hidden">
+  <div role="dialog" aria-label="{{title}}" style="position:absolute;left:0;right:0;top:36px;bottom:0;background:#1e1814;border-radius:16px 16px 0 0;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;background:#29211b;border-bottom:1px solid rgba(255,255,255,.08);border-radius:16px 16px 0 0">
+      <a href="Settings.dc.html" aria-label="Back to settings" style="width:44px;height:44px;display:grid;place-items:center;color:#f2efec;text-decoration:none;font-size:20px">‹</a>
+      <h1 style="margin:0;font-size:17px;flex:1">{{title}}</h1>
+    </div>
+    <div style="padding:10px 16px 0">
+      <div role="tablist" aria-label="Show" style="display:flex;background:#29211b;border-radius:12px;padding:3px">
+        <button role="tab" class="tab" style="background:{{addBg}};color:{{addFg}}" onClick="{{showAdd}}">Adding</button>
+        <button role="tab" class="tab" style="background:{{editBg}};color:{{editFg}}" onClick="{{showEdit}}">Editing Electric</button>
+      </div>
+    </div>
+    <div style="flex:1;overflow:hidden;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px">
+      <label style="display:grid;gap:6px"><span class="lbl">Name</span>
+        <input value="{{name}}" placeholder="Like Kanto starters" style="min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font:inherit;padding:0 12px"></label>
+      <div style="display:flex;gap:16px">
+        <div style="display:grid;gap:6px"><span class="lbl">Starts on page</span>
+          <div style="display:flex;align-items:center;gap:8px"><button class="step" aria-label="Earlier page" onClick="{{firstDown}}">−</button><b style="min-width:24px;text-align:center;font-size:18px">{{first}}</b><button class="step" aria-label="Later page" onClick="{{firstUp}}">+</button></div></div>
+        <div style="display:grid;gap:6px"><span class="lbl">Pages</span>
+          <div style="display:flex;align-items:center;gap:8px"><button class="step" aria-label="Fewer pages" onClick="{{lenDown}}">−</button><b style="min-width:24px;text-align:center;font-size:18px">{{len}}</b><button class="step" aria-label="More pages" onClick="{{lenUp}}">+</button></div></div>
+      </div>
+      <div style="display:grid;gap:6px">
+        <span class="lbl">Where it sits</span>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:236px;overflow:auto">
+          <sc-for list="{{spreads}}" as="s" hint-placeholder-count="4">
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:4px;border-radius:8px;background:#29211b">
+              <sc-for list="{{s.pages}}" as="p" hint-placeholder-count="2">
+                <span title="{{p.tip}}" style="aspect-ratio:63/88;border-radius:4px;background:{{p.bg}};outline:{{p.ring}};outline-offset:-2px;display:grid;place-items:center;font-size:10px;color:{{p.fg}}">{{p.label}}</span>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <p class="note" style="color:{{msgColor}}">{{msg}}</p>
+      </div>
+      <div style="margin-top:auto;display:grid;gap:8px">
+        <button disabled="{{blocked}}" style="min-height:48px;border-radius:12px;border:0;background:#ee8329;color:#1d1d1f;font:inherit;font-weight:700;opacity:{{saveOp}}">{{saveText}}</button>
+        <sc-if value="{{editing}}" hint-placeholder-val="{{false}}">
+          <button style="min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:none;color:#ff8a80;font:inherit">Remove section <span style="color:#b3aaa3">(its cards stay put)</span></button>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { mode: 'add', first: 4, len: 2 }; }
+  renderVals() {
+    const s = this.state, edit = s.mode === 'edit';
+    // Existing sections (page 1 on the right). Editing Electric frees its own pages.
+    const taken = { 1: 'Kanto starters', 2: 'Kanto starters' };
+    if (!edit) { taken[3] = 'Electric'; }
+    const mine = new Set(Array.from({ length: s.len }, (_, i) => s.first + i));
+    const clash = [...mine].find(p => taken[p]);
+    const have = 5; // pages the binder has today; the rest are planned
+    const end = Math.max(have, s.first + s.len - 1);
+    // always one whole empty spread after the last page in use (#27)
+    const shown = end + (end % 2 ? 0 : 1) + 2;
+    const slots = ['cover'].concat(Array.from({ length: shown }, (_, i) => i + 1));
+    const page = (p) => p === 'cover' ? { label: '', bg: '#241a12', ring: 'none', fg: '#b3aaa3', tip: 'Inside cover' }
+      : mine.has(p) ? { label: p, bg: taken[p] ? '#7a2a22' : (p > have ? 'transparent' : '#4e3521'), ring: p > have ? '2px dashed #f7c296' : '2px solid #f7c296', fg: '#f7c296', tip: 'Page ' + p + (p > have ? ', planned' : '') }
+      : p > have ? { label: p, bg: 'transparent', ring: '1px dotted rgba(255,255,255,.12)', fg: '#6f655e', tip: 'Page ' + p + ', planned' }
+      : { label: p, bg: taken[p] ? '#3a302a' : 'transparent', ring: taken[p] ? 'none' : '1px dashed rgba(255,255,255,.18)', fg: '#b3aaa3', tip: taken[p] ? taken[p] : 'Page ' + p };
+    const spreads = Array.from({ length: slots.length / 2 }, (_, i) => ({ pages: [page(slots[i * 2]), page(slots[i * 2 + 1])] }));
+    const planned = Math.max(0, s.first + s.len - 1 - have);
+    const last = s.first + s.len - 1;
+    const range = s.len === 1 ? 'page ' + s.first : 'pages ' + s.first + ' to ' + last;
+    return {
+      title: edit ? 'Edit section' : 'Add a section', editing: edit,
+      name: edit ? 'Electric' : '',
+      addBg: edit ? 'transparent' : '#4e3521', addFg: edit ? '#f2efec' : '#f7c296',
+      editBg: edit ? '#4e3521' : 'transparent', editFg: edit ? '#f7c296' : '#f2efec',
+      showAdd: () => this.setState({ mode: 'add', first: 4, len: 2 }),
+      showEdit: () => this.setState({ mode: 'edit', first: 3, len: 1 }),
+      first: s.first, len: s.len, spreads,
+      firstDown: () => this.setState({ first: Math.max(1, s.first - 1) }), firstUp: () => this.setState({ first: Math.min(40, s.first + 1) }),
+      lenDown: () => this.setState({ len: Math.max(1, s.len - 1) }), lenUp: () => this.setState({ len: Math.min(20, s.len + 1) }),
+      blocked: !!clash, saveOp: clash ? 0.4 : 1,
+      msg: clash ? 'Page ' + clash + ' is already in ' + taken[clash] + '. Pick other pages.' : 'Covers ' + range + (planned ? '. ' + planned + (planned > 1 ? ' of them are' : ' is') + ' planned: the binder has 5 pages now, and the section waits for the rest.' : '.') + ' Shaded pages belong to another section; the last spread is the empty one that is always there.',
+      msgColor: clash ? '#ff8a80' : '#b3aaa3',
+      saveText: edit ? 'Save changes' : 'Add section'
+    };
+  }
+}
+</script>
+</body>
+</html>
