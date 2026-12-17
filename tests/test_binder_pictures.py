@@ -249,3 +249,11 @@ def test_size_comes_from_tapping_the_far_corner_and_a_picture_can_be_cropped(cli
     top = binder_pockets.rows(main.conn, b)[4]
     assert (top["cols"], top["rows"]) == (1, 2)
     assert client.get(f"/collection/binders/{b}/pictures/size?pocket=0").status_code == 404
+
+
+def test_a_lost_pocket_goes_back_to_arrange_not_a_bare_not_found(client):
+    user_id, b = _arranged(client, "1")
+    r = client.get(f"/collection/binders/{b}/pictures?pocket=-1&tab=yours&error=Paste+or+upload+a+picture+first.")
+    assert r.status_code == 200 and "Not Found" not in r.text and "Paste or upload a picture first." in r.text
+    r = client.post(f"/collection/binders/{b}/pictures", data={"size": "1x1"})  # no pocket, no photo
+    assert r.status_code == 200 and "Not Found" not in r.text

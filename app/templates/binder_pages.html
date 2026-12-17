@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set wide = true %}
 {% from "_mycards.html" import switcher %}
-{% from "_binder_pages.html" import binder_pages, waiting_list %}
+{% from "_binder_pages.html" import binder_pages, waiting_list, pick_row %}
 {% block title %}{{ in_binder.name }} · {{ app_name }}{% endblock %}
 {% block heading %}<span data-heading data-name="{{ in_binder.name }}">{{ in_binder.name }}</span>{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders", "Binders") }}{% endblock %}
@@ -116,7 +116,7 @@
   <div class="sheet-body">
     {% if picking.waiting %}<h3 class="bp-pick-h">Not placed yet</h3>
     <form method="post" action="{{ bhere }}/pockets/move" class="bp-pick-list"><input type="hidden" name="to" value="{{ picking.pocket }}"><input type="hidden" name="page" value="{{ page }}">
-      {% for r in picking.waiting %}<button name="from_line" value="{{ r.inventory_id }}" class="bp-pick-row"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span></button>{% endfor %}
+      {% for r in picking.waiting %}{{ pick_row(r, pics.get(r.card_id), "Not placed yet" ~ ((" ×" ~ r.waiting) if r.waiting > 1 else "") ~ " · in this binder", name="from_line", value=r.inventory_id) }}{% endfor %}
     </form>{% endif %}
     <h3 class="bp-pick-h">From your stash</h3>
     <form method="get" action="{{ bhere }}" class="bp-find" style="display:flex">
@@ -130,7 +130,7 @@
       {% for r in picking.found %}
       <form method="post" action="{{ bhere }}/pockets/move"><input type="hidden" name="to" value="{{ picking.pocket }}"><input type="hidden" name="page" value="{{ page }}">
         <input type="hidden" name="from_line" value="{{ r.inventory_id }}"><input type="hidden" name="from_binder" value="{{ r.from_binder }}">
-        <button class="bp-pick-row"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span><span class="muted">{% if r.gap %}leaves a gap in {{ r.where }}{% else %}moves here from {{ r.where }}{% endif %}</span></button></form>
+        {{ pick_row(r, r.pic, r.where if r.where == "Not in a binder" else ("In " ~ r.where ~ " · moves here" ~ (", leaves a gap" if r.gap else "")), "free" if r.where == "Not in a binder" else "other") }}</form>
       {% endfor %}
     </div>
     {% else %}<p class="muted">No other copy matching "{{ picking.q }}" in your stash.</p>{% endif %}
@@ -152,7 +152,7 @@
     {% if chasing.q %}
     {% if chasing.found %}
     <form method="post" action="{{ bhere }}/pockets/chase" class="bp-pick-list"><input type="hidden" name="pocket" value="{{ chasing.pocket }}"><input type="hidden" name="page" value="{{ page }}">
-      {% for r in chasing.found %}<button name="pick" value="{{ r.card_id }}|{{ r.variant }}" class="bp-pick-row"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span><span class="muted">{{ r.variant_label }}</span></button>{% endfor %}
+      {% for r in chasing.found %}{{ pick_row(r, r.pic, r.variant_label, "free", name="pick", value=r.card_id ~ "|" ~ r.variant) }}{% endfor %}
     </form>
     {% else %}<p class="muted">No card matching "{{ chasing.q }}". Open it once in Find, then try again.</p>{% endif %}
     {% endif %}

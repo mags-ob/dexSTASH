@@ -1,4 +1,5 @@
 """Binders pages."""
+import logging
 import sqlite3
 from urllib.parse import quote
 
@@ -193,7 +194,8 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     lines = {r["inventory_id"]: r for r in rows}
     holding = _holding(hold, spots, lines) if arranging and mine else None
     picking = _picking(user, bid, rows, built["waiting"], pick, q) if arranging and mine and pick >= 0 and not holding else None
-    chasing = {"pocket": chase, "q": q.strip(), "found": _chase_cards(q)} \
+    chasing = {"pocket": chase, "q": q.strip(), "found": [dict(c, pic=web.card_pictures.for_id(conn, c["card_id"]))
+                                                          for c in _chase_cards(q)]} \
         if arranging and mine and chase >= 0 and not holding and not picking else None
     return templates.TemplateResponse(request, "binder_pages.html", {
         "user": user, "in_binder": in_binder, **head, **built,
@@ -283,7 +285,8 @@ def _elsewhere(user, binder_id: int, q: str) -> list[dict]:
             if where != binder_id and qty:
                 found.append(dict(r, from_binder="none" if where is None else str(where),
                                   where="Not in a binder" if where is None else names.get(where, "another binder"),
-                                  gap=where in arranged))
+                                  gap=where in arranged,
+                                  pic=web.card_pictures.for_id(conn, r["card_id"], r.get("image_url"))))
         if len(found) >= 30:
             break
     return sorted(found, key=lambda r: r["from_binder"] != "none")
@@ -496,7 +499,7 @@ def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", us
         "side": binder_pockets.side(at // layout + 1, max(len(built["pages"]), at // layout + 1), kept["first_side"])["side"],
         "elsewhere": _elsewhere(user, binder_id, q), "done": request.query_params.get("done"),
         "pics": {r["card_id"]: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url"))
-                 for r in [*(x["row"] for x in page_rows if x["row"]), *waiting]},
+                 for r in [*(x["row"] for x in page_rows if x["row"]), *waiting, *(c["line"] for c in pockets)]},
     })
 
 
@@ -624,7 +627,7 @@ def _scan_place(user, binder_id: int, st: dict, how: str) -> None:
 
 
 @router.post("/collection/binders/{binder_id}/scan/photo")
-async def binder_scan_photo(binder_id: int, photo: UploadFile = File(...), user=Depends(current_user)):
+async def binder_scan_photo(binder_id: int, photo: UploadFile | None = File(None), user=Depends(current_user)):
     """The photo of the card for this pocket: read like any scan, in this binder's scan batch."""
     _binder_or_404(user, str(binder_id))
     cid = user["collection_id"]
@@ -632,7 +635,10 @@ async def binder_scan_photo(binder_id: int, photo: UploadFile = File(...), user=
     batch = scans.get_batch(conn, cid, st["batch"]) if st else None
     if batch is None:
         return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
-    data = await photo.read(scans.MAX_BYTES + 1)
+    data = await photo.read(scans.MAX_BYTES + 1) if photo is not None else b""
+    if not data:  # the phone sent the form without the photo: say so on the page, never a bare error
+        logging.getLogger("dexstash").info("binder scan photo arrived empty (%s)", photo.content_type if photo else None)
+        return RedirectResponse(_scan_here(binder_id, "The photo didn't come through. Take it again."), status_code=303)
     try:
         binder_scan.discard(conn, cid, binder_id)  # a photo still being read for this pocket is replaced
         scan_id = scans.add_photo(conn, batch, user["id"], data)
@@ -847,8 +853,9 @@ def binder_picture_sheet(request: Request, binder_id: int, pocket: int = -1, cov
     """Choose a picture, for the binder's cover or for an empty pocket (a block of pockets, on one page): a card,
     Pokémon art, or your own picture (pasted or uploaded), with links to look for art on other sites."""
     in_binder = _binder_or_404(user, str(binder_id))
-    if pocket < 0 and not cover:
-        raise HTTPException(404)
+    if pocket < 0 and not cover:  # the pocket got lost on the way: back to Arrange, never a bare Not Found
+        return RedirectResponse(_back(binder_id, 1, done=quote(request.query_params.get("error") or "Tap an empty pocket again.")),
+                                status_code=303)
     kept = binder_pages.settings(conn, user["collection_id"], binder_id)
     shown = _picture_tab(user, tab)
     species = web.names.species_id(q) if shown == "pokemon" and q.strip() and web.names.available() else None
@@ -898,6 +905,8 @@ async def binder_picture_save(binder_id: int, pocket: int = Form(-1), cover: str
         binder_pictures.place(conn, cid, binder_id, pocket, picture_id, size, kept["layout"])
     except ValueError as e:
         binder_pictures.clean_up(conn, cid)
+        logging.getLogger("dexstash").info("binder picture not saved (pocket %s, cover %s, file %s, %s): %s", pocket, is_cover,
+                                           photo.content_type if photo else None, photo.size if photo else None, e)
         return _picture_back(binder_id, pocket, is_cover, str(e), tab)
     except Exception:  # the site the art comes from didn't answer
         binder_pictures.clean_up(conn, cid)

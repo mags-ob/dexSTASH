@@ -6,6 +6,10 @@
 {# What a pocket shows: the card's picture, or its name; a chase pocket greyed with the star (#59). #}
 {% macro pocket_face(r, pics) %}{% if r.picture %}{{ card_picture(r.pics, r.name, r.number, small=True, caption=False, alt="") }}{% else %}{% set cp = pics.get(r.card_id) %}{% if cp %}{{ card_picture(cp, r.name, r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ r.name }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}{% if r.chase %}<span class="bp-chase-star" aria-hidden="true">{{ icon("star-on", 16) }}</span>{% endif %}{% endif %}{% endmacro %}
 
+{# One card in a pick list (Choose a card, Save it for a chase, Arrange pocket by pocket), as in mockup C: a small
+   picture, the name and number, the set, then where the copy is now in colour. name/value: the button's own. #}
+{% macro pick_row(r, cp, tag="", tone="here", name="", value="") %}<button class="bp-pick-row quiet"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}><span class="pk-thumb">{{ card_picture(cp or [], r.name, r.number, small=True, caption=False, alt="") }}</span><span class="pk-text"><b>{{ r.name }} <span class="pk-no">#{{ r.number }}</span></b>{% if r.set_name %}<span class="pk-set">{{ r.set_name }}</span>{% endif %}{% if tag %}<span class="bg-tag {{ tone }}">{{ tag }}</span>{% endif %}</span></button>{% endmacro %}
+
 {# A picture pocket's place on the page: it spans its block (#59). #}
 {% macro span(r) %}{% if r and r.picture %} style="grid-column:span {{ r.cols }};grid-row:span {{ r.rows }};aspect-ratio:{{ 63 * r.cols }} / {{ 88 * r.rows }}"{% endif %}{% endmacro %}
 

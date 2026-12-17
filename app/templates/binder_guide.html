@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_binder_pages.html" import pocket_face %}
+{% from "_binder_pages.html" import pocket_face, pick_row %}
 {% block title %}Pocket by pocket · {{ in_binder.name }} · {{ app_name }}{% endblock %}
 {% block heading %}Arranging {{ in_binder.name }}{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders/" ~ in_binder.id ~ "?arrange=1&page=" ~ where.page, in_binder.name) }}{% endblock %}
@@ -33,7 +33,7 @@
 {% macro pick(r, label, field="from_line", value=None, from_binder="", tone="here") %}
 <form method="post" action="{{ here }}"><input type="hidden" name="at" value="{{ at }}">
   <input type="hidden" name="{{ field }}" value="{{ value if value is not none else r.inventory_id }}">{% if from_binder %}<input type="hidden" name="from_binder" value="{{ from_binder }}">{% endif %}
-  <button class="bp-pick-row quiet"><span>{{ r.name }} <span class="muted">{{ r.set_name }} #{{ r.number }}</span></span><span class="bg-tag {{ tone }}">{{ label }}</span></button>
+  {{ pick_row(r, pics.get(r.card_id) or r.pic, label, tone) }}
 </form>
 {% endmacro %}
 <div class="bp-pick-list">

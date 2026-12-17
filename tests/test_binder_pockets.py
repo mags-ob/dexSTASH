@@ -114,7 +114,7 @@ def test_a_card_from_another_binder_comes_in_and_takes_the_pocket(client):
     binders.move(main.conn, user_id, _line("t1-2"), 1, other, None)
     client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
     page = client.get(f"/collection/binders/{b}?arrange=1&pick=5&q=2").text
-    assert "moves here from Other" in page
+    assert "In Other · moves here" in page
     client.post(f"/collection/binders/{b}/pockets/move", data={"to": "5", "from_line": str(_line("t1-2")), "from_binder": str(other)})
     assert _cards(b)[5] == "t1-2" and binders.placement(main.conn, user_id)[_line("t1-2")] == {b: 1}
 

@@ -84,22 +84,27 @@
       + "Try Upload from Photos instead.";
     help.hidden = false;
   };
-  const show = (blob, again = false) => {
+  const show = (blob, again = false, picked = false) => {
+    // Whatever was chosen, pasted or uploaded, is sent by the form itself (some iPhone browsers send the file
+    // field empty). An uploaded one is left in its field: setting it again can loop on some phones.
     chosen = blob;
-    try {
-      const dt = new DataTransfer();
-      dt.items.add(new File([blob], blob.name || "pasted.png", { type: blob.type || "image/png" }));
-      file.files = dt.files;
-    } catch (e) { /* not allowed here: the form sends `chosen` itself */ }
+    if (!picked) {
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], blob.name || "pasted.png", { type: blob.type || "image/png" }));
+        file.files = dt.files;
+      } catch (e) { /* not allowed here */ }
+    }
     preview.onload = () => { view.x = view.y = 0; zoom.value = "1"; fit(); };
     preview.onerror = async () => {
       if (again) return looksBroken(blob);
       try {  // a kind the browser can read but not show as is (like TIFF): turn it into a PNG
         const bmp = await createImageBitmap(blob);
         const canvas = document.createElement("canvas");
-        canvas.width = bmp.width;
-        canvas.height = bmp.height;
-        canvas.getContext("2d").drawImage(bmp, 0, 0);
+        const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));  // phones refuse (or crash on) huge canvases
+        canvas.width = Math.round(bmp.width * k);
+        canvas.height = Math.round(bmp.height * k);
+        canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(png => (png ? show(png, true) : looksBroken(blob)), "image/png");
       } catch (e) { looksBroken(blob); }
     };
@@ -109,12 +114,30 @@
     try { if (!found.value) found.value = sessionStorage.getItem(lastLink) || ""; } catch (e) { /* private mode */ }
     check.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  // A big phone photo is made smaller here first (at most 2400 pixels a side, as JPEG), so it sends quickly and the
+  // phone isn't holding a huge picture; the crop is in parts of the picture, so it still fits.
+  const smaller = async blob => {
+    if (blob.size < 3 * 1024 * 1024) return blob;
+    try {
+      const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * k);
+      canvas.height = Math.round(bmp.height * k);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return await new Promise(ok => canvas.toBlob(b => ok(b || blob), "image/jpeg", 0.9));
+    } catch (e) {
+      return blob;  // the server makes it smaller instead
+    }
+  };
   form.addEventListener("submit", async e => {
-    if (!chosen) return;  // nothing pasted: the field (Upload from Photos) goes as usual
+    if (!chosen) return;  // nothing chosen yet: the server says so
     e.preventDefault();
     fit();
     const data = new FormData(form);
-    data.set("photo", new File([chosen], chosen.name || "pasted.png", { type: chosen.type || "image/png" }));
+    const pic = await smaller(chosen);
+    data.set("photo", new File([pic], pic.name || "picture." + (pic.type === "image/jpeg" ? "jpg" : "png"),
+                               { type: pic.type || "image/png" }));
     const button = form.querySelector("[data-bpic-check] > button");
     if (button) button.disabled = true;
     try {
@@ -126,7 +149,7 @@
       help.hidden = false;
     }
   });
-  file.addEventListener("change", () => { if (file.files[0]) { show(file.files[0]); chosen = null; } });
+  file.addEventListener("change", () => { if (file.files[0]) show(file.files[0], false, true); });
   // Safari often offers a copied picture under a name that isn't image/... (or only as a web page bit with an
   // <img> in it), so every type on the clipboard is tried before saying there's no picture.
   // The page may only fetch from this server, so a data: picture is decoded by hand and a blob: one is drawn
@@ -142,9 +165,10 @@
     img.src = src;
     await img.decode();
     const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    canvas.getContext("2d").drawImage(img, 0, 0);
+    const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * k);
+    canvas.height = Math.round(img.naturalHeight * k);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     return new Promise(done => canvas.toBlob(done, "image/png"));
   };
   const looksLikePicture = async blob => {

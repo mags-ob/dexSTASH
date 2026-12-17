@@ -55,3 +55,11 @@ def test_a_copy_in_another_binder_asks_and_skip_and_done_work(client, monkeypatc
     r = client.post(f"/collection/binders/{b}/scan", data={"action": "done"}, follow_redirects=False)
     assert binder_scan.state(main.conn, b) is None and "arrange=1" in r.headers["location"]
     assert binder_pockets.rows(main.conn, b)  # the arrangement stays
+
+
+def test_a_photo_that_arrives_empty_says_so_on_the_scan_page(client, monkeypatch):
+    user_id, b, worker = _scanning(client, monkeypatch, "1")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "start", "pocket": "0"})
+    for files in ({"photo": ("", b"", "application/octet-stream")}, None):
+        r = client.post(f"/collection/binders/{b}/scan/photo", files=files, data={} if files else {"x": "1"})
+        assert r.status_code == 200 and "photo didn&#39;t come through" in r.text

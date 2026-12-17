@@ -46,9 +46,9 @@
   {% endif %}
 </section>
 
-<form method="post" action="{{ bhere }}/scan/photo" enctype="multipart/form-data" class="bs-photo">
+<form method="post" action="{{ bhere }}/scan/photo" enctype="multipart/form-data" class="bs-photo" data-bs-photo>
   <label class="btn bs-shoot">{{ icon("camera", 20) }} {{ "Take another photo" if status in ("nomatch", "matched") else "Take a photo of the card" }}
-    <input type="file" name="photo" accept="image/*" capture="environment" data-autosubmit hidden></label>
+    <input type="file" name="photo" accept="image/*" capture="environment" hidden></label>
   <noscript><button>Send photo</button></noscript>
 </form>
 <form method="post" action="{{ bhere }}/scan"><button name="action" value="done" class="quiet bs-done">Done</button></form>
