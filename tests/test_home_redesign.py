@@ -114,8 +114,8 @@ def test_update_prices_is_one_tap_and_shows_updating(client, monkeypatch):  # AC
     assert page.count("disabled data-updating") == 2 and "Updating prices…" in page and "js/home.js" in page
 
 
-def test_no_new_database_step():  # AC8: #153 added none (28 was dexGRID's); later issues add their own (#59: 29)
-    assert db.STEPS[27] == (28, db._step_28) and db.LATEST >= 28
+def test_no_new_database_step():  # AC8: #153 added none (28 was dexGRID's); later issues add their own (#110: 29, #59: 30-31)
+    assert db.STEPS[27] == (28, db._step_28) and db.LATEST >= 29
 
 
 def test_history_rows_feed_home_chart(client, monkeypatch):  # AC3: the same history the Value page reads

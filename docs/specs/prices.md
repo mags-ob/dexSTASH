@@ -169,7 +169,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 ## Rules and limits
 
 - No paid feed is required. A source that needs a key uses the host's own, entered under Data sources ›
-  Price sources and keys; with no key it's never contacted.
+  Price sources; with no key it's never contacted.
 - Every source counts equally. No source wins over another, apart from a typed PriceCharting price over the
   API's (8) and TCGCSV over TCGdex for the same TCGplayer printing (2).
 - A source is added to `prices.SOURCES` with its fetch and how it ties to a printing; `resolve` and the run
@@ -186,7 +186,7 @@ same stored numbers, so a card's tile, its page, a set's value and the stash's w
 - Tables: `price_quotes` and `prices` (catalog), `typed_prices`, `price_snapshots`, `price_runs`, `fx_rates`,
   `app_meta`.
 - Pages: card pages, grids and tiles, My Stash and set values, Home, Value over time, scan review,
-  Account › Data sources › Prices, and Price sources and keys.
+  Account › Data sources › Prices, and Price sources.
 - Settings: `DEXSTASH_TCGCSV`, `DEXSTASH_EURO_RATE` (see [deploy](deploy.md)).
 - Related specs: [overview](overview.md), [architecture](architecture.md), [data sources](data-sources.md),
   [scanning](scanning.md), [My Stash](my-stash.md), [chases](chases.md).

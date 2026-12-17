@@ -219,7 +219,7 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 
 ## Design for the build
 
-### Data (database step 29, raises `LATEST`; the pull request gets a `Host:` line)
+### Data (database step 30 after #110 took 29, raises `LATEST`; the pull request gets a `Host:` line)
 
 - `binders` gains `position INTEGER` (list order), `first_side TEXT NOT NULL DEFAULT 'right'`,
   `spread_sections INTEGER NOT NULL DEFAULT 0`, `arrange_at INTEGER` (guided arrange's next pocket) and
@@ -389,7 +389,7 @@ PR 4 (chase pockets, Arrange pocket by pocket), built 16 Dec on `feature/binder-
 
 PR 5 (covers and picture pockets), built 16 Dec on `feature/binder-covers`:
 
-- Database step 30: `binder_pictures`, `binders.cover_picture` and `colour`, `binder_pockets.picture_id`, `cols`,
+- Database step 31 (renumbered from 30 when #110 took 29): `binder_pictures`, `binders.cover_picture` and `colour`, `binder_pockets.picture_id`, `cols`,
   `rows`. A picture's other pockets are stored too (with 0 and 0), so push along, Place all and Lay out step
   around them with no new rules.
 - Size is picked from a list (one pocket, two wide, two tall, two by two, the row, the page), not by tapping the

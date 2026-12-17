@@ -70,7 +70,8 @@ Card data and prices download into your own `data/` folder while the app runs; n
 
 - **Always on:** [TCGdex](https://tcgdex.dev) (sets, cards, pictures) and [PokéAPI](https://pokeapi.co) (Pokémon names, types, sprites).
 - **On by default:** [TCGCSV](https://tcgcsv.com) (TCGplayer prices) and the [European Central Bank](https://www.ecb.europa.eu) (exchange rates).
-- **Optional:** CardTrader prices (your own API key, added in Data sources › Price sources and keys), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+- **Optional:** CardTrader prices (your own API key, added in Data sources › Price sources), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+- **Data fixes:** small corrections to card data, in [`data-fixes/`](data-fixes/README.md). They ship with each release; with **Get newer fixes from GitHub** on, they're also read from this repository's main branch (`raw.githubusercontent.com`) a day after they're merged.
 
 [NOTICE.md](NOTICE.md) credits each source and its terms.
 

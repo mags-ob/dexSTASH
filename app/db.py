@@ -770,6 +770,25 @@ def _step_28(conn) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS grid_answers_by_pokemon ON grid_answers(user_id, dex_id)")
 
 
+DATA_FIXES = """CREATE TABLE IF NOT EXISTS data_fixes (
+    id         TEXT PRIMARY KEY,               -- the file's name without .json
+    source     TEXT NOT NULL,                  -- 'release' (in the image) | 'github' (read from main)
+    body       TEXT NOT NULL,                  -- the file, as JSON
+    first_seen TEXT NOT NULL,                  -- a GitHub fix is used a day after this
+    wanted     INTEGER NOT NULL DEFAULT 1,     -- on (1) or off (0) on this install
+    seen       INTEGER NOT NULL DEFAULT 0,     -- opened on the Data fixes page (no longer New)
+    status     TEXT,                           -- data_fixes.STATUS
+    before     TEXT,                           -- what the source had, to put back when the fix is turned off
+    applied_at TEXT
+)"""
+
+
+def _step_29(conn) -> None:
+    """Data fixes (#110): each fix's state on this install. The fixes themselves are files; nothing of yours
+    changes."""
+    conn.execute(DATA_FIXES)
+
+
 BINDER_POCKET_TABLES = (
     # One row a used pocket (#59). pocket counts from 0 across the binder (page = pocket // layout). A card
     # pocket has inventory_id; a chase pocket has card_id and variant and no inventory_id (#59 PR 4).
@@ -797,7 +816,7 @@ BINDER_POCKET_TABLES = (
 )
 
 
-def _step_29(conn) -> None:
+def _step_30(conn) -> None:
     """Rearranging binders (#59): stored pockets, sections, the list's order, page 1's side and Undo."""
     _add_columns(conn, ("binders", "position", "INTEGER"), ("binders", "first_side", "TEXT NOT NULL DEFAULT 'right'"),
                  ("binders", "spread_sections", "INTEGER NOT NULL DEFAULT 0"), ("binders", "arrange_at", "INTEGER"),
@@ -823,7 +842,7 @@ BINDER_PICTURE_TABLES = (
 )
 
 
-def _step_30(conn) -> None:
+def _step_31(conn) -> None:
     """Binder covers and picture pockets (#59): pictures, each binder's cover and colour, and pockets a picture
     fills (its top-left pocket has the block's size)."""
     _add_columns(conn, ("binders", "cover_picture", "INTEGER"), ("binders", "colour", "TEXT"),
@@ -838,8 +857,8 @@ STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
                (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
                (24, _step_24), (25, _step_25), (26, _step_26), (27, _step_27),
-               (28, _step_28), (29, _step_29), (30, _step_30)]
-LATEST = 30
+               (28, _step_28), (29, _step_29), (30, _step_30), (31, _step_31)]
+LATEST = 31
 
 
 def init(conn: sqlite3.Connection) -> None:

@@ -11,6 +11,11 @@ Drafted from [docs/specs/](specs/README.md) and [rules/core.md](../rules/core.md
 
 Use these names, exactly as written, in requirements, designs, screens, data and code, so everyone means the same thing.
 
+**Data fix**
+A standing correction to downloaded card data: one JSON file in `data-fixes/` that picks a type from a fixed menu,
+never code. It ships with each release and, with the switch on, comes from GitHub a day after it's merged. What
+you set by hand always wins. ([data-sources.md](specs/data-sources.md))
+
 **Collection**
 Everything one install holds. One install holds one collection, shared by every login. ([my-stash.md](specs/my-stash.md))
 

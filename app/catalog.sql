@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS catalog.tcgcsv_sets (
     set_id      TEXT PRIMARY KEY,    -- our set id
     category    INTEGER NOT NULL,
     group_id    INTEGER NOT NULL,
-    matched_by  TEXT NOT NULL,       -- 'code' | 'name'
+    matched_by  TEXT NOT NULL,       -- 'code' | 'name' | 'product' | 'you' (picked by hand) | 'fix' (a data fix, #110)
     products_at TEXT,
     prices_at   TEXT
 );

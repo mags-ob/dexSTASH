@@ -134,14 +134,15 @@ def _codes(set_id: str) -> set[str]:
     return {code for code, ids in SET_CODES.items() if set_id in ids}
 
 
-def match_sets(conn: sqlite3.Connection, set_ids: list[str] | None = None) -> dict:
+def match_sets(conn: sqlite3.Connection, set_ids: list[str] | None = None, commit: bool = True) -> dict:
     """Which TCGplayer set each of our English and Japanese sets is (_choose; never a guess). A match fixed by the
-    cards' own product ids (matched_by 'product', round 28) is kept while its group is listed. set_ids: only
+    cards' own product ids (matched_by 'product', round 28), picked by hand ('you') or by a data fix ('fix', #110) is
+    kept while its group is listed. set_ids: only
     those sets (a set just stored). Returns counts."""
     groups = {cat: [dict(r) for r in conn.execute("SELECT * FROM tcgcsv_groups WHERE category = ?", (cat,))]
               for cat in CATEGORIES.values()}
     fixed = {r[0] for r in conn.execute("SELECT t.set_id FROM tcgcsv_sets t JOIN tcgcsv_groups g ON g.group_id = t.group_id "
-                                        "AND g.category = t.category WHERE t.matched_by IN ('product', 'you')")}
+                                        "AND g.category = t.category WHERE t.matched_by IN ('product', 'you', 'fix')")}
     sql = "SELECT set_id, language, name FROM sets WHERE language IN ('en', 'ja')"
     rows = conn.execute(sql).fetchall() if set_ids is None else \
         conn.execute(sql + f" AND set_id IN ({','.join('?' * len(set_ids))})", set_ids).fetchall()
@@ -166,7 +167,8 @@ def match_sets(conn: sqlite3.Connection, set_ids: list[str] | None = None) -> di
         else:
             conn.execute("DELETE FROM tcgcsv_sets WHERE set_id = ?", (s["set_id"],))
             unmatched += 1
-    conn.commit()
+    if commit:
+        conn.commit()
     return {"matched": matched, "unmatched": unmatched, "changed": changed}
 
 

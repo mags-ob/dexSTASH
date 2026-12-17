@@ -44,14 +44,14 @@ def _files():
 
 # --- the database step --------------------------------------------------------------------------------------------------
 
-def test_step_30_adds_pictures_to_a_step_29_database(tmp_path):
+def test_step_31_adds_pictures_to_a_step_30_database(tmp_path):
     conn = db.connect(tmp_path / "old.db")
     db.init(conn)
     conn.execute("DROP TABLE binder_pictures")
-    conn.execute("PRAGMA user_version = 29")
+    conn.execute("PRAGMA user_version = 30")
     conn.commit()
     db.init(conn)
-    assert db.version(conn) == 30
+    assert db.version(conn) == db.LATEST == 31
     assert {"picture_id", "cols", "rows"} <= {r[1] for r in conn.execute("PRAGMA table_info(binder_pockets)")}
     assert {"cover_picture", "colour"} <= {r[1] for r in conn.execute("PRAGMA table_info(binders)")}
     assert conn.execute("SELECT COUNT(*) FROM binder_pictures").fetchone()[0] == 0

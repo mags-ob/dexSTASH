@@ -283,7 +283,7 @@ def test_another_collections_binder_isnt_found(client):
 
 # --- the database step -----------------------------------------------------------------------------------------------------
 
-def test_step_29_keeps_every_binder_and_lists_them_in_name_order(tmp_path):
+def test_step_30_keeps_every_binder_and_lists_them_in_name_order(tmp_path):
     conn = db.connect(tmp_path / "old.db")
     db.init(conn)
     conn.execute("DROP TABLE binder_pockets")

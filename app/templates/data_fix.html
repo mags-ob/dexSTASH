@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ fix.label }} · Data fixes · {{ app_name }}{% endblock %}
+{% block heading %}{{ fix.label }}{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/account/data/fixes", "Data fixes") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/data-sources.css") }}">{% endblock %}
+{% block content %}
+{# #110: one data fix, and the one place it's turned on or off (with Apply). #}
+<div class="panel ds" id="fix">
+  <p class="ds-line">{{ fix.label }} <span class="ds-src">{{ "GitHub" if fix.source == "github" else "This release" }}</span></p>
+  <p class="muted ds-sub">{{ fix.why }}</p>
+  <p class="ds-sub">{{ fix.about }}</p>
+  <p class="ds-sub">{% if fix.ids %}About: {% for i in fix.ids %}{% if fix.type in ("set_name", "english_set_name", "tcgplayer_set_match", "cardtrader_set_match") %}<a href="/sets/{{ i | urlencode }}">{{ i }}</a>{% else %}<a href="/cards/{{ i | urlencode }}">{{ i }}</a>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+  <p class="ds-sub"><span class="{{ 'ds-warn' if fix.status == 'yours' else ('deal' if fix.status == 'on' else 'muted') }}">{{ fix.status_label }}</span>
+    {%- if fix.status == "yours" %}: you set this yourself, so your choice stays and the fix isn't needed.
+    {%- elif fix.status == "missing" %}: none of what it fixes is stored here yet. It works once it is.
+    {%- elif fix.status == "waiting" %}: a fix from GitHub starts working a day after it first arrives.
+    {%- elif fix.status == "unknown" %}: this fix needs a newer version of dexSTASH.
+    {%- elif fix.type in ("keep_arts_apart", "join_arts") and fix.status == "on" %}: it counts the next time these cards' arts are checked.{% endif %}
+    {% if fix.applied_at %}<span class="muted"> &middot; checked {{ fix.applied_at | when }}</span>{% endif %}</p>
+  <form method="post" action="/account/data/fixes/{{ fix.id }}" data-heavy="Applying fixes…" data-heavy-note="Please stay on this page.">
+    <div class="ds-switch"><label class="ds-site"><span><b>Use this fix</b><span class="muted">Off puts back what the source had.</span></span>
+      <input type="checkbox" role="switch" name="on" value="1"{% if fix.on %} checked{% endif %}></label></div>
+    <div class="ds-acts"><button data-apply>Apply</button></div>
+  </form>
+  <p class="muted" style="font-size:13px;margin:10px 0 0"><a href="{{ fix.github }}" target="_blank" rel="noopener noreferrer">See it on GitHub &rsaquo;</a></p>
+</div>
+<script src="{{ asset("js/data-sources.js") }}"></script>
+{% endblock %}

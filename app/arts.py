@@ -72,6 +72,8 @@ def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
     for card_id in [c for c in list(art) if c.startswith("ja:")]:  # Taiwan cards are the Japanese ones
         art.setdefault("zh-tw:" + card_id[3:], art[card_id])
     by_dex = _cards(conn, names if names is not None else _names())
+    from . import data_fixes
+    rules = data_fixes.art_rules(conn)  # #110: the art fixes that are on
     rows = []
     for n, (dex, cards) in enumerate(sorted(by_dex.items())):
         if job is not None and n % 50 == 0:
@@ -80,7 +82,7 @@ def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
         if len(cards) < 2:
             continue
         rarity = {c["card_id"]: c["rarity"] for c in cards}
-        for a in chase.group(cards, {}, chase.fixes_of(conn, dex), art=art):
+        for a in chase.group(cards, {}, chase.fixes_of(conn, dex), art=art, rules=rules):
             if len(a["cards"]) > 1:
                 rows += [(cid, dex, a["cover"], int("secret" in rarity_groups(rarity.get(cid)))) for cid in a["cards"]]
     with db.transaction(conn):
