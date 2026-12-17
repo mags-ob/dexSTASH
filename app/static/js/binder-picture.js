@@ -76,18 +76,57 @@
   form.addEventListener("change", e => { if (e.target.name === "size") { view.x = view.y = 0; fit(); } });
   window.addEventListener("resize", fit);
   form.addEventListener("submit", fit);
-  const show = blob => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([blob], blob.name || "pasted.png", { type: blob.type || "image/png" }));
-    file.files = dt.files;
+  // The picture chosen. iPhone Safari won't always let a page put a pasted picture into the file field, so the
+  // form sends it itself (one ordinary upload to this server) instead of trusting the field.
+  let chosen = null;
+  const looksBroken = blob => {
+    help.textContent = `That picture couldn't be shown (${blob.type || "unknown kind"}, ${Math.round(blob.size / 1024)} KB). `
+      + "Try Upload from Photos instead.";
+    help.hidden = false;
+  };
+  const show = (blob, again = false) => {
+    chosen = blob;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], blob.name || "pasted.png", { type: blob.type || "image/png" }));
+      file.files = dt.files;
+    } catch (e) { /* not allowed here: the form sends `chosen` itself */ }
     preview.onload = () => { view.x = view.y = 0; zoom.value = "1"; fit(); };
+    preview.onerror = async () => {
+      if (again) return looksBroken(blob);
+      try {  // a kind the browser can read but not show as is (like TIFF): turn it into a PNG
+        const bmp = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bmp.width;
+        canvas.height = bmp.height;
+        canvas.getContext("2d").drawImage(bmp, 0, 0);
+        canvas.toBlob(png => (png ? show(png, true) : looksBroken(blob)), "image/png");
+      } catch (e) { looksBroken(blob); }
+    };
     preview.src = URL.createObjectURL(blob);
     check.hidden = false;
     box.hidden = help.hidden = true;
     try { if (!found.value) found.value = sessionStorage.getItem(lastLink) || ""; } catch (e) { /* private mode */ }
     check.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  file.addEventListener("change", () => { if (file.files[0]) show(file.files[0]); });
+  form.addEventListener("submit", async e => {
+    if (!chosen) return;  // nothing pasted: the field (Upload from Photos) goes as usual
+    e.preventDefault();
+    fit();
+    const data = new FormData(form);
+    data.set("photo", new File([chosen], chosen.name || "pasted.png", { type: chosen.type || "image/png" }));
+    const button = form.querySelector("[data-bpic-check] > button");
+    if (button) button.disabled = true;
+    try {
+      const sent = await fetch(form.action, { method: "POST", body: data });
+      location.href = sent.url;
+    } catch (err) {
+      if (button) button.disabled = false;
+      help.textContent = "The picture didn't send. Check the connection and try Save picture again.";
+      help.hidden = false;
+    }
+  });
+  file.addEventListener("change", () => { if (file.files[0]) { show(file.files[0]); chosen = null; } });
   // Safari often offers a copied picture under a name that isn't image/... (or only as a web page bit with an
   // <img> in it), so every type on the clipboard is tried before saying there's no picture.
   // The page may only fetch from this server, so a data: picture is decoded by hand and a blob: one is drawn
@@ -116,7 +155,8 @@
       || (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) || at(4, 0x66, 0x74, 0x79, 0x70);
   };
   const fromItem = async item => {
-    const types = [...item.types].sort((a, b) => b.startsWith("image/") - a.startsWith("image/"));
+    const rank = t => (t === "image/png" ? 2 : t.startsWith("image/") ? 1 : 0);  // PNG shows everywhere
+    const types = [...item.types].sort((a, b) => rank(b) - rank(a));
     for (const kind of types) {
       let blob;
       try { blob = await item.getType(kind); } catch (e) { continue; }
