@@ -11,9 +11,10 @@
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% set real = binders | rejectattr("id", "none") | list %}
 {% if real | length > 1 %}<p class="binder-reorder">{% if reorder %}<a class="btn" href="/collection/binders">Done</a>{% else %}<a class="btn quiet" href="/collection/binders?reorder=1">Reorder</a>{% endif %}</p>{% endif %}
+{% if reorder %}
 <div class="binder-list">
   {% for b in binders %}
-  {% if reorder and b.id is not none %}
+  {% if b.id is not none %}
   <div class="panel binder-row reordering">
     <span><strong>{{ b.name }}</strong><span class="muted" style="font-size:13px">{{ b.count }} card{{ "s" if b.count != 1 }}</span></span>
     <span class="binder-arrows">
@@ -21,22 +22,42 @@
       <form method="post" action="/collection/binders/{{ b.id }}/down"><button class="quiet" aria-label="Move {{ b.name }} down"{% if loop.index == real | length %} disabled{% endif %}>&darr;</button></form>
     </span>
   </div>
-  {% elif reorder %}
-  <div class="panel binder-row loose reordering"><span><strong>{{ b.name }}</strong><span class="muted" style="font-size:13px">Always last</span></span></div>
   {% else %}
-  {% set look = looks.get(b.id) or {} %}
-  <a class="panel binder-row{% if b.id is none %} loose{% endif %}{% if look.colour %} coloured{% endif %}" href="/collection/binders/{{ b.id if b.id is not none else 'none' }}"{% if look.colour %} style="--binder-colour:{{ look.colour }}"{% endif %}>
-    <span class="cover">{% if look.cover %}<span class="binder-cover-pic">{{ card_picture(look.cover.pics, look.cover.name, look.cover.number, caption=False, alt="") }}</span>{% elif b.cover %}{{ card_picture(pictures_for(b.cover, extras_map.get(b.cover.card_id)), number=b.cover.number, name=b.cover.name, caption=False) }}
-      {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/></svg>{% endif %}</span>
-    <span><strong>{{ b.name }}</strong>{% if b.id in shared_ids %} <span class="badge-shared" style="font-size:11px;color:var(--ink);font-weight:600">Shared</span>{% endif %}<span class="muted" style="font-size:13px">{{ b.count }} card{{ "s" if b.count != 1 }}{% set nch = chase_counts.get(b.id, 0) %}{% if nch %} &middot; {{ nch }} chase{{ "s" if nch != 1 }}{% endif %}</span></span>
-    <span class="num">{{ b.value | money }}</span>
-  </a>
+  <div class="panel binder-row loose reordering"><span><strong>{{ b.name }}</strong><span class="muted" style="font-size:13px">Always last</span></span></div>
   {% endif %}
   {% endfor %}
 </div>
-{% if binders | length == 1 %}<p class="muted" style="font-size:14px">No binders yet. Make one for each real binder or box, like "Misty's binder" or "Bulk box". New cards start Not in a binder.</p>{% endif %}
-<form method="post" action="/collection/binders" class="new-binder">
-  <input name="name" maxlength="40" placeholder="New binder name" aria-label="New binder name" required>
-  <button>+ New binder</button>
-</form>
+{% else %}
+{# Binders as covers (#59): each binder is a book you open; Not in a binder sits below as a plain row. #}
+<div class="binder-shelf">
+  {% for b in real %}
+  {% set look = looks.get(b.id) or {} %}
+  {% set nch = chase_counts.get(b.id, 0) %}
+  <a class="binder-book" href="/collection/binders/{{ b.id }}"{% if look.colour %} style="--binder-colour:{{ look.colour }}"{% endif %}>
+    <span class="book-cover{% if look.colour and not look.cover %} coloured{% elif not look.cover and not b.cover %} plain{% endif %}">
+      {% if look.cover %}<span class="binder-cover-pic">{{ card_picture(look.cover.pics, look.cover.name, look.cover.number, caption=False, alt="") }}</span>
+      {% elif look.colour or not b.cover %}<span class="book-title">{{ b.name }}</span>
+      {% else %}<span class="book-card">{{ card_picture(pictures_for(b.cover, extras_map.get(b.cover.card_id)), number=b.cover.number, name=b.cover.name, caption=False) }}</span>{% endif %}
+      {% if b.id in shared_ids %}<span class="badge-shared">Shared</span>{% endif %}
+    </span>
+    <strong>{{ b.name }}</strong>
+    <span class="muted book-count">{{ b.count }} card{{ "s" if b.count != 1 }}{% if nch %} &middot; {{ nch }} chase{{ "s" if nch != 1 }}{% endif %}</span>
+    <span class="num">{{ b.value | money }}</span>
+  </a>
+  {% endfor %}
+  <details class="binder-book new-book"{% if error %} open{% endif %}>
+    <summary><span class="book-cover"><span aria-hidden="true">+</span></span><strong>New binder</strong><span class="muted book-count">Start one for each real binder or box</span></summary>
+    <form method="post" action="/collection/binders" class="new-binder">
+      <input name="name" maxlength="40" placeholder="Name, like Trade box" aria-label="New binder name" required>
+      <button>Make it</button>
+    </form>
+  </details>
+</div>
+{% set loose = binders | selectattr("id", "none") | first %}
+<a class="panel binder-row loose" href="/collection/binders/none">
+  <span><strong>{{ loose.name }}</strong><span class="muted" style="font-size:13px">{{ loose.count }} card{{ "s" if loose.count != 1 }}</span></span>
+  <span class="num">{{ loose.value | money }}</span>
+</a>
+{% if not real %}<p class="muted" style="font-size:14px">No binders yet. Make one for each real binder or box, like "Misty's binder" or "Bulk box". New cards start Not in a binder.</p>{% endif %}
+{% endif %}
 {% endblock %}

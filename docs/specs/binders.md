@@ -150,8 +150,12 @@ flip through a binder's pages the way they look on the shelf.
     each change.
 43. Changing pockets a page turns each bigger picture back into one pocket (the gear warns first).
 44. A picture's file is deleted once nothing uses it: no pocket, no cover, and no Undo that could bring it back.
-45. Covers: the Binders list shows a binder's cover picture, or the most valuable card as before. A colour (nine,
-    or none) shows as a stripe on its row. Pictures show their credit under their page when filled in.
+45. Covers: the Binders tab shows each binder as a book cover, two to a row on a phone: its cover picture; else,
+    with a colour (nine, or none), a block in that colour with the binder's name; else the most valuable card.
+    Under each: name, cards and chases, value. A dashed New binder tile opens the name box; Not in a binder is a
+    plain row below. A colour also shows as the cover's spine. Pictures show their credit under their page when
+    filled in. Paste picture tries every kind of picture on the clipboard (also one inside copied web page bits);
+    a link to a picture is never fetched, so the app asks to save it to Photos and upload it.
 
 ## Rules and limits
 

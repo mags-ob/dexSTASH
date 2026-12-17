@@ -170,6 +170,10 @@ def test_a_pasted_or_uploaded_picture_is_checked_and_found_on_is_never_fetched(c
     name = binder_pictures.save_file(big.getvalue())
     with Image.open(binder_pictures.path_of(name)) as im:
         assert max(im.size) <= binder_pictures.SIDE  # re-saved by the app, never stored as sent
+    webp = io.BytesIO()
+    Image.new("RGB", (40, 56), (9, 9, 9)).save(webp, "WEBP")  # what a picture copied from a web page often is
+    with Image.open(binder_pictures.path_of(binder_pictures.save_file(webp.getvalue()))) as im:
+        assert im.format == "JPEG"
 
 
 # --- criterion 20: files go when nothing uses them -------------------------------------------------------------------------
