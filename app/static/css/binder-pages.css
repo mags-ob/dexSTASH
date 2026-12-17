@@ -81,12 +81,21 @@
   .bp-choices[hidden], .bp-choice[hidden], .bp-choice span[hidden] { display:none; }
   a.btn.bp-choice { display:grid; justify-content:stretch; white-space:normal; min-width:0; }
   .bgear-sections .btn { width:100%; box-sizing:border-box; }
-  .bsec { display:grid; grid-template-columns:1fr auto; gap:4px 8px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
-  .bsec-name { display:flex; gap:6px; min-width:0; grid-column:1 / -1; }
+  .bsec { display:grid; grid-template-columns:1fr auto auto; gap:4px 8px; align-items:center; padding:8px 10px; margin-top:8px; border:1px solid var(--line); border-radius:12px; }
+  .bsec-what { display:grid; min-width:0; line-height:1.25; }
+  .bsec-name { display:flex; gap:6px; min-width:0; margin-top:8px; }
   .bsec-name input { flex:1; min-width:0; }
   .bsec-pages { font-size:13px; }
   .bsec-acts { display:flex; gap:6px; }
   .bsec-acts button { min-width:40px; min-height:40px; padding:4px; }
+  .bsec-edit { display:contents; }
+  .bsec-edit > summary { list-style:none; cursor:pointer; font-weight:600; color:var(--accent-ink, var(--accent)); min-height:40px; display:flex; align-items:center; }
+  .bsec-edit > summary::-webkit-details-marker, .bsec-new > summary::-webkit-details-marker { display:none; }
+  .bsec-edit[open] > form { grid-column:1 / -1; }
+  .bsec-remove { margin-top:6px; }
+  .bsec-new { margin-top:8px; }
+  .bsec-new > summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; justify-content:center; border:1px dashed var(--line); border-radius:12px; font-weight:600; }
+  .bsec-spread { margin-top:10px; }
   .bsec-add { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .bsec-add input[name=name], .bsec-add button { grid-column:1 / -1; }
   .bsec-add label { display:grid; gap:2px; font-size:13px; font-weight:600; }
@@ -163,3 +172,21 @@
   .pb-cover { margin:0 0 10px; max-width:160px; }
   .pb-cover > img { width:100%; aspect-ratio:63 / 88; object-fit:cover; border-radius:10px !important; display:block; box-shadow:0 0 0 1px var(--line); }
   .pb-cover figcaption { font-size:12px; margin-top:4px; }
+  /* Map (#59): summary, a label over each spread, actions under it */
+  .bmap-summary { font-size:14px; margin:6px 0; }
+  .bmap-head { grid-column:1 / -1; display:flex; justify-content:space-between; gap:4px; font-size:12px; line-height:1.2; min-height:15px; }
+  .bmap-head b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bmap-head .muted { white-space:nowrap; }
+  .bmap-page.blank { background:color-mix(in srgb, var(--fg) 14%, transparent); }
+  .bmap-acts { display:flex; gap:8px; margin-top:14px; }
+  .bmap-acts .btn { flex:1; text-align:center; }
+  .blay-sum { padding:10px 12px; font-size:14px; margin:4px 0 10px; }
+  /* Pocket by pocket (#59): where you are, how many wait, and where each result comes from */
+  .bg-side { margin:0; font-size:13px; }
+  .bg-left { margin:6px 0 0; font-size:14px; }
+  .bg-note { font-size:12px; margin:4px 0 8px; }
+  .bg-tag { font-size:12.5px; font-weight:600; }
+  .bg-tag.here { color:var(--accent); }
+  .bg-tag.free { color:var(--muted); }
+  .bg-tag.other { color:#b26b00; }
+  [data-mode="dark"] .bg-tag.other { color:#e0a54a; }

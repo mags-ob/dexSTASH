@@ -1,6 +1,6 @@
 """#59 PR 3: Lay out, sections, the Map and the list's order (criteria 7, 11, 12, 13)."""
 
-from app import binder_pockets, binders, main
+from app import binder_pages, binder_pockets, binders, main
 from test_app import client  # noqa: F401  (the client fixture)
 from test_binder_pockets import _binder, _cards, _line
 
@@ -60,7 +60,7 @@ def test_sections_add_rename_remove_and_refuse_overlap(client):
     assert "already in Kanto starters" in page and "data-gear-open" in page
     client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/rename", data={"name": "Starters"})
     assert binder_pockets.sections(main.conn, b)[0]["name"] == "Starters"
-    assert "Pages 1 to 2" in client.get(f"/collection/binders/{b}").text
+    assert "Pages 1 and 2" in client.get(f"/collection/binders/{b}").text
     client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/delete")
     assert binder_pockets.sections(main.conn, b) == []
 
@@ -100,7 +100,7 @@ def test_map_shows_every_spread_sections_and_the_middle(client):
     binder_pockets.add_section(main.conn, user_id, b, "Kanto", 1, 2, 9)
     page = client.get(f"/collection/binders/{b}?view=map").text
     assert page.count('class="bmap-spread') == 3  # [cover, 1] [2, 3] [4, 5]
-    assert "Middle of the binder" in page and '<b class="bmap-sec">Kanto</b>' in page
+    assert "Middle of the binder" in page and '<span class="bmap-head"><b>Kanto</b>' in page and "Tap a spread to open it" in page
     assert page.count('bmap-cell card"') == 3 + 1 and page.count('bmap-cell chase"') == 1 + 1  # + the key
     assert f'/collection/binders/{b}?view=pages&page=2' in page
     assert "?view=map" not in client.get("/collection/binders/none").text
@@ -127,3 +127,26 @@ def test_reorder_the_list_new_binders_last_not_in_a_binder_always_last(client):
     assert [x["id"] for x in binders.all_for(main.conn, user_id)] == [c, b]
     list_page = client.get("/collection/binders").text
     assert list_page.index("Another") < list_page.index("Show binder") < list_page.index("Not in a binder")
+
+
+def test_new_spread_switch_starts_a_new_section_on_a_left_page_and_place_all_offers_lay_out(client):
+    user_id, b = _binder(client, "1", "2")
+    binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1"), _line("t1-2")])
+    client.post(f"/collection/binders/{b}/sections/spread", data={"on": "1"})
+    assert binder_pages.settings(main.conn, user_id, b)["spread_sections"]
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto", "first_page": "1", "pages": "1"})
+    sec = binder_pockets.sections(main.conn, b)[0]
+    assert sec["first_pocket"] == 9  # page 1 is a right page, so it starts on page 2 (left)
+    page = client.get(f"/collection/binders/{b}?view=pages").text
+    assert "Start each section on a new spread" in page and "Add a section" in page and "&middot; 0 cards" in page
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "mine", "first_side": "right"})
+    assert binder_pages.settings(main.conn, user_id, b)["spread_sections"]  # the gear's Save leaves it alone
+    client.post(f"/collection/binders/{b}/sections/spread", data={})
+    assert not binder_pages.settings(main.conn, user_id, b)["spread_sections"]
+    binder_pockets.remove(main.conn, user_id, b, 0)
+    arranged = client.get(f"/collection/binders/{b}?arrange=1").text
+    assert "Lay out the whole binder" in arranged and f"/collection/binders/{b}/layout" in arranged
+    lay = client.get(f"/collection/binders/{b}/layout").text
+    assert "Lay out 2 cards" in lay and 'data-count="1"' in lay  # the button and each choice's count
+    mapped = client.get(f"/collection/binders/{b}?view=map").text
+    assert "1 of 9 pockets filled, 1 card not placed yet" in mapped and ">Sections</a>" in mapped

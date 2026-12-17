@@ -32,18 +32,19 @@ def settings(conn: sqlite3.Connection, collection_id: int, binder_id: int | None
         except ValueError:
             saved = {}
     else:
-        row = conn.execute("SELECT layout, sort, first_side FROM binders WHERE id = ? AND collection_id = ?",
+        row = conn.execute("SELECT layout, sort, first_side, spread_sections FROM binders WHERE id = ? AND collection_id = ?",
                            (binder_id, collection_id)).fetchone()
         saved = dict(row) if row else {}
     sort = saved.get("sort") if saved.get("sort") in SORTS else "set"
     if sort == "mine" and binder_id is None:  # Not in a binder has no pockets of its own
         sort = "set"
     return {"layout": saved.get("layout") if saved.get("layout") in LAYOUTS else 9, "sort": sort,
-            "first_side": "left" if saved.get("first_side") == "left" else "right"}
+            "first_side": "left" if saved.get("first_side") == "left" else "right",
+            "spread_sections": bool(saved.get("spread_sections"))}
 
 
 def save(conn: sqlite3.Connection, collection_id: int, binder_id: int | None, layout: int, sort: str,
-         first_side: str = "right") -> None:
+         first_side: str = "right", spread_sections: bool | None = None) -> None:
     """Pockets a page and order; for a real binder also which side page 1 is on. Leaving My order keeps the
     pockets (binder_pockets), so choosing it again brings the arrangement back."""
     if layout not in LAYOUTS or sort not in SORTS or (sort == "mine" and binder_id is None):
@@ -54,6 +55,9 @@ def save(conn: sqlite3.Connection, collection_id: int, binder_id: int | None, la
     else:
         conn.execute("UPDATE binders SET layout = ?, sort = ?, first_side = ? WHERE id = ? AND collection_id = ?",
                      (layout, sort, "left" if first_side == "left" else "right", binder_id, collection_id))
+        if spread_sections is not None:
+            conn.execute("UPDATE binders SET spread_sections = ? WHERE id = ? AND collection_id = ?",
+                         (int(spread_sections), binder_id, collection_id))
     conn.commit()
 
 

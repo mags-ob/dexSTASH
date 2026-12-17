@@ -11,17 +11,18 @@
     <div class="chips">{% for k, label in orders.items() %}<label class="chip"><input type="radio" name="order" value="{{ k }}"{% if loop.first %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
   </fieldset>
   <fieldset class="fgroup"><legend><b>Which cards</b></legend>
-    <label class="blay-opt"><input type="radio" name="scope" value="all" checked><span><b>The whole binder</b><span class="muted">All {{ total }} card{{ "s" if total != 1 }}, from page 1</span></span></label>
-    {% if mine and waiting %}<label class="blay-opt"><input type="radio" name="scope" value="waiting"><span><b>Only Not placed yet</b><span class="muted">{{ waiting }} card{{ "s" if waiting != 1 }}, into the empty pockets</span></span></label>{% endif %}
+    <label class="blay-opt"><input type="radio" name="scope" value="all" data-count="{{ total }}" checked><span><b>The whole binder</b><span class="muted">All {{ total }} card{{ "s" if total != 1 }}, from page 1</span></span></label>
+    {% if mine and waiting %}<label class="blay-opt"><input type="radio" name="scope" value="waiting" data-count="{{ waiting }}"><span><b>Only Not placed yet</b><span class="muted">{{ waiting }} card{{ "s" if waiting != 1 }}, into the empty pockets</span></span></label>{% endif %}
     {% for sec in sections %}
-    <label class="blay-opt"><input type="radio" name="scope" value="section" data-section="{{ sec.id }}"><span><b>One section: {{ sec.name }}</b><span class="muted">{{ sec.cards }} card{{ "s" if sec.cards != 1 }}, page{{ "s" if sec.pages[0] != sec.pages[1] }} {{ sec.pages[0] }}{% if sec.pages[0] != sec.pages[1] %} to {{ sec.pages[1] }}{% endif %}</span></span></label>
+    <label class="blay-opt"><input type="radio" name="scope" value="section" data-section="{{ sec.id }}" data-count="{{ sec.cards }}"><span><b>One section: {{ sec.name }}</b><span class="muted">{{ sec.cards }} card{{ "s" if sec.cards != 1 }}, page{{ "s" if sec.pages[0] != sec.pages[1] }} {{ sec.pages[0] }}{% if sec.pages[0] != sec.pages[1] %} to {{ sec.pages[1] }}{% endif %}</span></span></label>
     {% endfor %}
     <input type="hidden" name="section" value="0" data-blay-section>
   </fieldset>
   {% if chases %}<label class="blay-opt"><input type="checkbox" name="keep_chases" value="1" checked><span><b>Keep chase pockets where they are</b><span class="muted">Cards fill the pockets around them.</span></span></label>
   {% else %}<input type="hidden" name="keep_chases" value="1">{% endif %}
-  <p class="muted">You can undo this.</p>
-  <button>Lay out</button>
+  <p class="panel blay-sum" role="status"><b data-blay-sum>{{ total }} card{{ "s" if total != 1 }}, {{ orders.values() | first | lower }}.</b><br>
+    <span class="muted">{% if chases %}<span data-blay-chases>{{ chases }} chase pocket{{ "s" if chases != 1 }} stay put. </span>{% endif %}You can undo this.</span></p>
+  <button data-blay-go>Lay out {{ total }} card{{ "s" if total != 1 }}</button>
 </form>
 <script src="{{ asset("js/binder-layout.js") }}"></script>
 {% endblock %}

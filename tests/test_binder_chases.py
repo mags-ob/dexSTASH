@@ -102,7 +102,7 @@ def test_pocket_by_pocket_places_a_copy_and_goes_on(client):
     user_id, b = _binder(client, "1", "2", "TG01")
     client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
     page = client.get(f"/collection/binders/{b}/guide").text
-    assert "Page 1 &middot; Row 1, left" in page and "Not placed yet" in page and "Leave empty" in page
+    assert "Pocket 1</h2>" in page and "Row 1, left" in page and "Not placed yet: <b>" in page and "Not placed yet" in page and "Leave empty" in page
     client.post(f"/collection/binders/{b}/guide", data={"at": "0", "from_line": str(_line("t1-2"))})
     assert _cards(b) == {0: "t1-2"}
     assert "Row 1, middle" in client.get(f"/collection/binders/{b}/guide").text
@@ -120,20 +120,21 @@ def test_pocket_by_pocket_resumes_where_it_stopped_and_names_where_a_card_comes_
     page = client.get(f"/collection/binders/{b}/guide").text
     assert "Row 1, right" in page  # starts at the first empty pocket
     client.get(f"/collection/binders/{b}/guide?at=10")
-    assert "Page 2 &middot; Row 1, middle" in client.get(f"/collection/binders/{b}/guide").text  # kept per binder
+    resumed = client.get(f"/collection/binders/{b}/guide").text
+    assert "Page 2 &middot;" in resumed and "Pocket 2</h2>" in resumed and "Row 1, middle" in resumed  # kept per binder
     _entry(client, "t1", "TG01", "normal")  # Not in a binder
     other = binders.create(main.conn, user_id, "Trade box", user_id)
     page = client.get(f"/collection/binders/{b}/guide?q=1").text
-    assert "moves here from page 1, row 1, left" in page  # this binder's other pocket
+    assert "In this binder · page 1, row 1, left, moves here" in page  # this binder's other pocket
     page = client.get(f"/collection/binders/{b}/guide?q=TG01").text
-    assert "from Not in a binder" in page
+    assert "bg-tag free\">Not in a binder<" in page
     client.post(f"/collection/binders/{b}/guide", data={"at": "10", "from_line": str(_line("t1-TG01")), "from_binder": "none"})
     assert _cards(b)[10] == "t1-TG01"
     # a card in another arranged binder says it leaves a gap there
     binder_pockets.remove(main.conn, user_id, b, 10)
     binders.move(main.conn, user_id, _line("t1-TG01"), 1, other, b)
     binder_pockets.start(main.conn, user_id, other, True, [_line("t1-TG01")])
-    assert "leaves a gap in Trade box" in client.get(f"/collection/binders/{b}/guide?q=venu").text
+    assert "In Trade box · moves here, leaves a gap" in client.get(f"/collection/binders/{b}/guide?q=venu").text
     client.post(f"/collection/binders/{b}/guide", data={"at": "11", "from_line": str(_line("t1-TG01")), "from_binder": str(other)})
     assert _cards(b)[11] == "t1-TG01" and binder_pockets.rows(main.conn, other) == {}
 

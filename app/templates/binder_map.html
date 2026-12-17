@@ -10,17 +10,19 @@
 {{ switcher("binders") }}
 {% include "_binder_head.html" %}
 {# Map (#59): every spread in small blocks, the way the binder opens. A spread opens its pages. #}
+{% set sm = summary %}
+<p class="muted bmap-summary">{{ sm.sheets }} sheet{{ "s" if sm.sheets != 1 }}, {{ sm.pages }} page{{ "s" if sm.pages != 1 }}, {{ layout }} pockets each. {{ sm.filled }} of {{ sm.pockets }} pockets filled{% if sm.waiting %}, {{ sm.waiting }} card{{ "s" if sm.waiting != 1 }} not placed yet{% endif %}. Tap a spread to open it.</p>
 <p class="muted bmap-key"><span class="bmap-cell card"></span> card <span class="bmap-cell chase"></span> chase <span class="bmap-cell picture"></span> picture <span class="bmap-cell empty"></span> empty</p>
 <ol class="bmap" aria-label="Every spread of {{ in_binder.name }}">
   {% for spread in spreads %}
+  {% set lab = labels[loop.index0] %}
   <li class="bmap-spread{% if loop.index0 == middle and spreads | length > 2 %} middle{% endif %}">
-    <a href="/collection/binders/{{ in_binder.id }}?view=pages&page={{ spread | select | first }}" aria-label="Spread {{ loop.index }}: page{{ 's' if spread | select | list | length > 1 }} {{ spread | select | join(' and ') }}">
+    <a href="/collection/binders/{{ in_binder.id }}?view=pages&page={{ spread | select | first }}" aria-label="Spread {{ loop.index }}: pages {{ lab.pages }}{% if lab.theme %}, {{ lab.theme }}{% endif %}">
+      <span class="bmap-head"><b>{{ lab.theme }}</b><span class="muted">{{ lab.pages }}</span></span>
       {% for n in spread %}
       <span class="bmap-page{% if n is none %} blank{% endif %}">
         {% if n is not none %}
-        {% for name in section_names.get(n, []) %}<b class="bmap-sec">{{ name }}</b>{% endfor %}
         <span class="bmap-grid l{{ layout }}">{% for kind in cells[n - 1] %}<span class="bmap-cell {{ kind }}"></span>{% endfor %}</span>
-        <small>{{ n }}</small>
         {% endif %}
       </span>
       {% endfor %}
@@ -29,6 +31,6 @@
   </li>
   {% endfor %}
 </ol>
-{% if waiting %}<p class="muted">Not placed yet: {{ waiting | sum(attribute="waiting") }}.</p>{% endif %}
+<p class="bmap-acts"><a class="btn quiet" href="/collection/binders/{{ in_binder.id }}?view=pages&sections=1">Sections</a><a class="btn quiet" href="/collection/binders/{{ in_binder.id }}/layout">Lay out</a></p>
 <script src="{{ asset("js/binder-pages.js") }}"></script>
 {% endblock %}

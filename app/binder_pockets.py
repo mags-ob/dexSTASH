@@ -359,10 +359,20 @@ def _fit(queue: list[int], have: list[int]) -> list[int]:
     return out
 
 
+def spread_start(page: int, first_side: str) -> int:
+    """The first page from `page` on that is a left page, so a section starting there opens as one spread."""
+    while side(page, page, first_side)["side"] != "left":
+        page += 1
+    return page
+
+
 def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
-                layout: int) -> None:
-    """A named run of pages. Sections can't overlap."""
+                layout: int, first_side: str | None = None) -> None:
+    """A named run of pages. Sections can't overlap. With first_side given (the binder's "Start each section on a
+    new spread"), the section begins on the next left page."""
     _check(conn, collection_id, binder_id)
+    if first_side and first_page >= 1:
+        first_page = spread_start(first_page, first_side)
     name = " ".join((name or "").split())[:40]
     if not name:
         raise ValueError("Give the section a name.")

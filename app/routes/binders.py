@@ -134,9 +134,11 @@ def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
     if binder_id is None:
         return []
     out = []
+    spots = binder_pockets.rows(conn, binder_id)
     for sec in binder_pockets.sections(conn, binder_id):
         lo, hi = sec["first_pocket"], sec["first_pocket"] + sec["pockets"] - 1
-        out.append(dict(sec, first_page=lo // kept["layout"] + 1, last_page=hi // kept["layout"] + 1))
+        cards = sum(1 for p, r in spots.items() if lo <= p <= hi and r.get("inventory_id") is not None)
+        out.append(dict(sec, first_page=lo // kept["layout"] + 1, last_page=hi // kept["layout"] + 1, cards=cards))
     return out
 
 
@@ -449,6 +451,8 @@ def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", us
     return templates.TemplateResponse(request, "binder_guide.html", {
         "user": user, "in_binder": in_binder, "at": at, "where": binder_pockets.where_label(at, layout),
         "layout": layout, "page_rows": page_rows, "now": now, "q": q.strip(), "waiting": waiting, "pockets": pockets,
+        "left": sum(r["waiting"] for r in built["waiting"]),
+        "side": binder_pockets.side(at // layout + 1, max(len(built["pages"]), at // layout + 1), kept["first_side"])["side"],
         "elsewhere": _elsewhere(user, binder_id, q), "done": request.query_params.get("done"),
         "pics": {r["card_id"]: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url"))
                  for r in [*(x["row"] for x in page_rows if x["row"]), *waiting]},
@@ -549,10 +553,21 @@ def binder_section_add(binder_id: int, name: str = Form(""), first_page: int = F
                        user=Depends(current_user)):
     _binder_or_404(user, str(binder_id))
     try:
-        binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page, pages,
-                                   binder_pages.settings(conn, user["collection_id"], binder_id)["layout"])
+        kept = binder_pages.settings(conn, user["collection_id"], binder_id)
+        binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page, pages, kept["layout"],
+                                   kept["first_side"] if kept["spread_sections"] else None)
     except ValueError as e:
         return _section_done(binder_id, str(e))
+    return _section_done(binder_id)
+
+
+@router.post("/collection/binders/{binder_id}/sections/spread")
+def binder_section_spread(binder_id: int, on: str = Form(""), user=Depends(current_user)):
+    """Start each section on a new spread (a left page), for sections added from now on."""
+    _binder_or_404(user, str(binder_id))
+    conn.execute("UPDATE binders SET spread_sections = ? WHERE id = ? AND collection_id = ?",
+                 (int(on == "1"), binder_id, user["collection_id"]))
+    conn.commit()
     return _section_done(binder_id)
 
 
@@ -602,11 +617,25 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
     names = {}
     for sec in secs:
         names.setdefault(sec["first_pocket"] // layout + 1, []).append(sec["name"])
+    covering = {}  # page -> the section it's in
+    for sec in secs:
+        for n in range(sec["first_pocket"] // layout + 1, (sec["first_pocket"] + sec["pockets"] - 1) // layout + 2):
+            covering.setdefault(n, sec["name"])
     spreads = _spreads(len(pages), kept["first_side"])
+    labels = []
+    for k, spread in enumerate(spreads):
+        here = [n for n in spread if n is not None]
+        theme = next((covering[n] for n in here if n in covering), "")
+        words = [str(n) if n is not None else ("Cover" if k == 0 else "Back") for n in spread]
+        labels.append({"theme": theme, "pages": " · ".join(words)})
+    filled = sum(1 for page_cells in cells for kind in page_cells if kind != "empty")
+    waiting = sum(r["waiting"] for r in built["waiting"]) if built["waiting"] else 0
+    sheets = binder_pockets.side(len(pages), len(pages), kept["first_side"])["sheet"] if pages else 0
     return templates.TemplateResponse(request, "binder_map.html", {
         "user": user, "in_binder": in_binder, **head, "cells": cells, "spreads": spreads, "section_names": names,
-        "middle": (len(spreads) - 1) // 2, "layout": layout,
-        "waiting": built["waiting"],
+        "middle": (len(spreads) - 1) // 2, "layout": layout, "labels": labels,
+        "waiting": built["waiting"], "summary": {"sheets": sheets, "pages": len(pages), "filled": filled,
+                                                 "pockets": len(pages) * layout, "waiting": waiting},
     })
 
 
