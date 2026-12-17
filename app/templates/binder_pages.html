@@ -73,13 +73,12 @@
   <div class="sheet-body bp-choices" data-bp-menu-empty hidden>
     <a class="btn bp-choice" data-bp-pick href="#"><b>Choose a card</b><span>Not placed yet first, then the rest of your stash.</span></a>
     <a class="btn quiet bp-choice" data-bp-chase href="#"><b>Save it for a chase</b><span>The pocket waits for a card you don't have yet, and fills when you add it.</span></a>
-    <a class="btn quiet bp-choice" data-bp-picture href="#"><b>Put a picture here</b><span>A card, Pokémon art or your own picture, one pocket or a bigger block.</span></a>
+    <a class="btn quiet bp-choice" data-bp-picture href="#"><b>Put a picture here</b><span>A card, Pokémon art or your own photo or drawing, cropped to fit one pocket or a bigger block.</span></a>
     <a class="btn quiet bp-choice" data-bp-guide href="#"><b>Arrange pocket by pocket from here</b><span>Search a card for each pocket in turn.</span></a>
   </div>
   <form method="post" action="{{ bhere }}/pictures/size" class="sheet-body bp-choices" data-bp-menu-picture hidden>
     <input type="hidden" name="pocket" data-bp-pocket-field><input type="hidden" name="page" value="{{ page }}" data-bp-page-field>
-    <p class="muted" style="margin:0"><b>Change size</b> from its top-left pocket. Cards in the way wait under Not placed yet.</p>
-    <div class="chips">{% for k, label in picture_sizes.items() %}<button name="size" value="{{ k }}" class="chip">{{ label }}</button>{% endfor %}</div>
+    <a class="btn bp-choice" data-bp-resize href="#"><b>Change size</b><span>Tap where the block should end. Cards in the way wait under Not placed yet.</span></a>
     <button formaction="{{ bhere }}/pockets/remove" class="bp-choice quiet"><b>Remove picture</b><span>Its pockets are empty again. You can undo it.</span></button>
   </form>
 </dialog>

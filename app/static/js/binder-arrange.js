@@ -28,6 +28,7 @@
     menu.querySelector("[data-bp-chase]").href = `${here}?arrange=1&page=${page()}&chase=${at}`;
     menu.querySelector("[data-bp-guide]").href = `${here}/guide?at=${at}`;
     menu.querySelector("[data-bp-picture]").href = `${here}/pictures?pocket=${at}`;
+    menu.querySelector("[data-bp-resize]").href = `${here}/pictures/size?pocket=${at}`;
     menu.showModal();
   }));
 })();

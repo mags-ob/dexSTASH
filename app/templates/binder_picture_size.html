@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_corner.html" import corner_grid %}
+{% block title %}Change size · {{ in_binder.name }} · {{ app_name }}{% endblock %}
+{% block heading %}Change size{% endblock %}
+{% set bhere = "/collection/binders/" ~ in_binder.id %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to(bhere ~ "?arrange=1&page=" ~ where.page, in_binder.name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{# Change a picture's size (#59): it keeps its top-left pocket; tap the pocket where the block should end. #}
+<p class="muted" style="margin-top:0">Page {{ where.page }} &middot; the picture starts at row {{ where.row }}, {{ where.place }}. It stays on this page.</p>
+<form method="post" action="{{ bhere }}/pictures/size">
+  <input type="hidden" name="pocket" value="{{ pocket }}"><input type="hidden" name="page" value="{{ where.page }}">
+  {{ corner_grid(corner, layout, current) }}
+  <button>Save size</button>
+</form>
+<script src="{{ asset("js/binder-picture.js") }}"></script>
+{% endblock %}

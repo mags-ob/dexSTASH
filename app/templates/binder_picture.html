@@ -14,13 +14,9 @@
   {% for k, label in tabs.items() %}<a href="{{ here }}&tab={{ k }}"{% if tab == k %} class="on" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>
 
+{% from "_corner.html" import corner_grid %}
 {% macro size_choice() %}
-{% if not cover %}
-<fieldset class="fgroup bpic-size"><legend><b>Size</b></legend>
-  <div class="chips">{% for k, label in sizes.items() %}<label class="chip"><input type="radio" name="size" value="{{ k }}"{% if loop.first %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
-  <p class="muted bgear-note">Cards in the way wait under Not placed yet. You can undo it.</p>
-</fieldset>
-{% endif %}
+{% if not cover and corner %}{{ corner_grid(corner, corner.cells | length) }}{% endif %}
 {% endmacro %}
 
 {% if tab == "cards" %}
@@ -77,8 +73,13 @@
   <div class="bpic-pastebox" contenteditable="true" data-bpic-pastebox hidden aria-label="Paste a picture here"></div>
   <section class="bpic-check" data-bpic-check hidden>
     <h3 class="bp-pick-h">Check before saving</h3>
-    <img alt="The picture you chose" data-bpic-preview class="bpic-preview{% if cover %} cover{% endif %}">
     {{ size_choice() }}
+    <div class="bpic-crop{% if cover %} cover{% endif %}" data-bpic-crop>
+      <img alt="The picture you chose" data-bpic-preview draggable="false">
+    </div>
+    <label class="bpic-zoom">Zoom <input type="range" min="1" max="4" step="0.01" value="1" data-bpic-zoom></label>
+    <p class="muted bgear-note">Drag the picture to choose what shows{{ " on the cover" if cover else " in the pockets" }}.</p>
+    <input type="hidden" name="crop" data-bpic-crop-field>
     <label>Art by <input name="art_by" maxlength="120" placeholder="Who made it, if you know"></label>
     <label>Found on <input name="found_on" maxlength="500" inputmode="url" placeholder="https://… where you found it" data-bpic-found></label>
     <p class="muted bgear-note">Only use art you're allowed to share. Found on is shown as a link under the picture; the app never opens it.</p>

@@ -742,6 +742,7 @@ def binder_picture_sheet(request: Request, binder_id: int, pocket: int = -1, cov
         "q": q.strip(), "cards": _picture_cards(user, q) if shown == "cards" else [], "species": species, "art": art,
         "links": binder_pictures.links(q if shown != "cards" else ""), "sizes": binder_pictures.SIZE_LABELS,
         "where": binder_pockets.where_label(pocket, kept["layout"]) if pocket >= 0 else None,
+        "corner": binder_pictures.corner_grid(binder_pockets.rows(conn, binder_id), pocket, kept["layout"]) if pocket >= 0 else None,
         "error": request.query_params.get("error"),
     })
 
@@ -755,7 +756,7 @@ def _picture_back(binder_id: int, pocket: int, cover: bool, error: str = "", tab
 async def binder_picture_save(binder_id: int, pocket: int = Form(-1), cover: str = Form(""), card_id: str = Form(""),
                               species: int = Form(0), art: str = Form(""), photo: UploadFile | None = File(None),
                               art_by: str = Form(""), found_on: str = Form(""), size: str = Form("1x1"),
-                              user=Depends(current_user)):
+                              crop: str = Form(""), user=Depends(current_user)):
     """Save the picture chosen and put it in: the binder's cover, or a block of pockets from `pocket`."""
     _binder_or_404(user, str(binder_id))
     cid = user["collection_id"]
@@ -771,7 +772,7 @@ async def binder_picture_save(binder_id: int, pocket: int = Form(-1), cover: str
                 data = await photo.read() if photo is not None else b""
                 if not data:
                     raise ValueError("Paste or upload a picture first.")
-                name = binder_pictures.save_file(data)
+                name = binder_pictures.save_file(data, binder_pictures.crop_box(crop))
             picture_id = binder_pictures.create(conn, cid, file=name, art_by=art_by, found_on=found_on)
         if is_cover:
             binder_pictures.set_cover(conn, cid, binder_id, picture_id)
@@ -786,6 +787,24 @@ async def binder_picture_save(binder_id: int, pocket: int = Form(-1), cover: str
         return _picture_back(binder_id, pocket, is_cover, "That picture couldn't be fetched. Try another, or try later.", tab)
     kept = binder_pages.settings(conn, cid, binder_id)
     return RedirectResponse(_back(binder_id, pocket // kept["layout"] + 1, undo=1), status_code=303)
+
+
+@router.get("/collection/binders/{binder_id}/pictures/size")
+def binder_picture_size_page(request: Request, binder_id: int, pocket: int = -1, user=Depends(current_user)):
+    """Change size: the picture's page, its top-left pocket marked; tap the block's far corner."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    found = binder_pictures.picture_at(conn, binder_id, pocket) if pocket >= 0 else None
+    if found is None:
+        raise HTTPException(404)
+    kept = binder_pages.settings(conn, user["collection_id"], binder_id)
+    spots = binder_pockets.rows(conn, binder_id)
+    top = spots[found[1]]
+    return templates.TemplateResponse(request, "binder_picture_size.html", {
+        "user": user, "in_binder": in_binder, "pocket": found[1], "layout": kept["layout"],
+        "where": binder_pockets.where_label(found[1], kept["layout"]),
+        "corner": binder_pictures.corner_grid(spots, found[1], kept["layout"]),
+        "current": f"{top['cols'] or 1}x{top['rows'] or 1}",
+    })
 
 
 @router.post("/collection/binders/{binder_id}/pictures/size")

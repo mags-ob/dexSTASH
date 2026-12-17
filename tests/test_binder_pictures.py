@@ -228,3 +228,24 @@ def test_pictures_and_their_credits_download_apart_from_the_cards(client):
     assert "Page,1,5,1 pocket,Picture file,,Misty,https://www.pokeos.com/archive/art/123" in got.text
     assert "Misty" not in client.get(f"/collection/binders/{b}/export.csv").text.split("\n", 1)[1]
     assert client.get("/collection/binders/999/pictures.csv").status_code == 404
+
+
+def test_size_comes_from_tapping_the_far_corner_and_a_picture_can_be_cropped(client):
+    user_id, b = _arranged(client, "1", "2")
+    sheet = client.get(f"/collection/binders/{b}/pictures?pocket=4&tab=yours").text
+    assert 'data-bpic-corner' in sheet and 'value="2x2"' in sheet and 'value="1x1" checked' in sheet
+    assert 'data-bpic-crop' in sheet and 'name="crop"' in sheet
+    _upload(client, b, pocket=4, size="2x2", crop="0.25,0,0.5,1")  # far corner: the pocket right of and below
+    top = binder_pockets.rows(main.conn, b)[4]
+    assert (top["cols"], top["rows"]) == (2, 2) and binder_pockets.rows(main.conn, b)[8]["picture_id"] == top["picture_id"]
+    from PIL import Image
+    name = main.conn.execute("SELECT file FROM binder_pictures").fetchone()[0]
+    with Image.open(binder_pictures.path_of(name)) as im:
+        assert im.size == (20, 56)  # half the width of the 40 x 56 picture, all of its height
+    assert binder_pictures.crop_box("nonsense") is None and binder_pictures.crop_box("0.9,0,0.5,1") is None
+    page = client.get(f"/collection/binders/{b}/pictures/size?pocket=8").text  # any pocket of it opens its top-left
+    assert 'value="2x2" checked' in page and 'name="pocket" value="4"' in page
+    client.post(f"/collection/binders/{b}/pictures/size", data={"pocket": "4", "size": "1x2"})
+    top = binder_pockets.rows(main.conn, b)[4]
+    assert (top["cols"], top["rows"]) == (1, 2)
+    assert client.get(f"/collection/binders/{b}/pictures/size?pocket=0").status_code == 404

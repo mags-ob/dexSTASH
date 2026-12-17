@@ -48,9 +48,22 @@ def links(pokemon: str) -> list[tuple[str, str]]:
             (f"Pokémon Database: {name}", f"https://pokemondb.net/artwork/{quote(slug)}")]
 
 
-def save_file(data: bytes) -> str:
-    """Re-save a picture (pasted, uploaded or fetched) in the photos folder and give back its file name. Refuses
-    anything that isn't a picture, or is bigger than a photo may be."""
+def crop_box(text: str) -> tuple[float, float, float, float] | None:
+    """'x,y,w,h' as parts of the picture (0 to 1), as Check before saving sends it, or None when it's missing or
+    makes no sense (then the whole picture is kept)."""
+    try:
+        x, y, w, h = (float(v) for v in (text or "").split(","))
+    except ValueError:
+        return None
+    if not (0 <= x < 1 and 0 <= y < 1 and 0.01 <= w and 0.01 <= h and x + w <= 1.001 and y + h <= 1.001):
+        return None
+    return x, y, min(w, 1 - x), min(h, 1 - y)
+
+
+def save_file(data: bytes, crop: tuple[float, float, float, float] | None = None) -> str:
+    """Re-save a picture (pasted, uploaded or fetched) in the photos folder and give back its file name, cut to
+    `crop` (parts of the picture: x, y, width, height) when given. Refuses anything that isn't a picture, or is
+    bigger than a photo may be."""
     if len(data) > handmade.MAX_BYTES:
         raise ValueError("That picture is too big.")
     from PIL import Image, ImageOps
@@ -59,6 +72,11 @@ def save_file(data: bytes) -> str:
         image.load()
     except Exception:
         raise ValueError("That file isn't a picture.")
+    if crop:
+        x, y, w, h = crop
+        width, height = image.size
+        image = image.crop((round(x * width), round(y * height), max(round((x + w) * width), round(x * width) + 1),
+                            max(round((y + h) * height), round(y * height) + 1)))
     image.thumbnail((SIDE, SIDE))
     here = folder()
     here.mkdir(parents=True, exist_ok=True)
@@ -174,10 +192,31 @@ def block(pocket: int, cols: int, rows: int, layout: int) -> list[int]:
 
 
 def size_of(size: str, pocket: int, layout: int) -> tuple[int, int]:
-    """cols and rows for a size name; a whole row starts at the row's left, so it's worked out from there."""
+    """cols and rows for a size: a name from SIZES, or 'CxR' as tapping the block's far corner gives it. A whole
+    row starts at the row's left, so it's worked out from there."""
     ncols, nrows = _grid(layout)
-    cols, rows = SIZES.get(size, (1, 1))
+    named = re.fullmatch(r"([1-9])x([1-9])", size or "")
+    cols, rows = (int(named[1]), int(named[2])) if named else SIZES.get(size, (1, 1))
     return (cols or ncols, rows or nrows)
+
+
+def corner_grid(spots: dict, pocket: int, layout: int) -> dict:
+    """The page a block starts on, for choosing its size by tapping its far corner: columns, and one cell a
+    pocket with the size it gives ('CxR', None before or left of the start) and whether something that stops a
+    block (a chase or another picture) is there."""
+    ncols, _ = _grid(layout)
+    first, k = (pocket // layout) * layout, pocket % layout
+    col, row = k % ncols, k // ncols
+    mine = (spots.get(pocket) or {}).get("picture_id")
+    cells = []
+    for n in range(layout):
+        c, r = n % ncols, n // ncols
+        here = spots.get(first + n) or {}
+        stops = (here.get("picture_id") is not None and here.get("picture_id") != mine) or bool(here and binder_pockets.is_chase(here))
+        size = f"{c - col + 1}x{r - row + 1}" if c >= col and r >= row else None
+        cells.append({"pocket": first + n, "size": size, "start": n == k, "stops": bool(stops),
+                      "card": here.get("inventory_id") is not None})
+    return {"cols": ncols, "cells": cells}
 
 
 def start_of(size: str, pocket: int, layout: int) -> int:

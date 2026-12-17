@@ -7,14 +7,80 @@
   document.querySelectorAll("[data-found-on]").forEach(a => a.addEventListener("click", () => {
     try { sessionStorage.setItem(lastLink, a.dataset.foundOn); } catch (e) { /* private mode */ }
   }));
+  // Size by the far corner: shade the block the tapped pocket makes, and say its size.
+  document.querySelectorAll("[data-bpic-corner]").forEach(grid => {
+    const text = grid.parentElement.querySelector("[data-bpic-size-text]");
+    const shade = () => {
+      const on = grid.querySelector("input:checked");
+      const [w, h] = (on ? on.value : "1x1").split("x").map(Number);
+      grid.querySelectorAll("[data-size]").forEach(cell => {
+        const [c, r] = cell.dataset.size.split("x").map(Number);
+        cell.classList.toggle("in", c <= w && r <= h);
+      });
+      if (text) text.textContent = w === 1 && h === 1 ? "One pocket." : `${w} wide, ${h} tall.`;
+    };
+    grid.addEventListener("change", shade);
+    shade();
+  });
   if (!form) return;
   const file = form.querySelector("[data-bpic-file]"), check = form.querySelector("[data-bpic-check]");
   const preview = form.querySelector("[data-bpic-preview]"), found = form.querySelector("[data-bpic-found]");
   const box = form.querySelector("[data-bpic-pastebox]"), help = form.querySelector("[data-bpic-paste-help]");
+  // Crop: the picture fills a frame the shape of the cover or the block; drag it and zoom to pick what shows.
+  // What's chosen is sent as parts of the picture (x, y, width, height) and cut on the server.
+  const frame = form.querySelector("[data-bpic-crop]"), zoom = form.querySelector("[data-bpic-zoom]");
+  const cropField = form.querySelector("[data-bpic-crop-field]");
+  const view = { x: 0, y: 0, w: 0, h: 0 };
+  const shape = () => {
+    if (frame.classList.contains("cover")) return 3 / 4;
+    const on = form.querySelector("[data-bpic-corner] input:checked");
+    const [w, h] = (on ? on.value : "1x1").split("x").map(Number);
+    return (w * 63) / (h * 88);
+  };
+  const fit = () => {
+    const img = preview;
+    if (!img.naturalWidth) return;
+    frame.style.aspectRatio = String(shape());
+    const fw = frame.clientWidth, fh = frame.clientHeight;
+    const scale = Math.max(fw / img.naturalWidth, fh / img.naturalHeight) * Number(zoom.value);
+    view.w = img.naturalWidth * scale;
+    view.h = img.naturalHeight * scale;
+    view.x = Math.min(0, Math.max(fw - view.w, view.x));
+    view.y = Math.min(0, Math.max(fh - view.h, view.y));
+    img.style.width = view.w + "px";
+    img.style.height = view.h + "px";
+    img.style.transform = `translate(${view.x}px, ${view.y}px)`;
+    const part = n => Math.max(0, Math.min(1, n)).toFixed(4);
+    cropField.value = [part(-view.x / view.w), part(-view.y / view.h), part(fw / view.w), part(fh / view.h)].join(",");
+  };
+  let drag = null;
+  frame.addEventListener("pointerdown", e => {
+    drag = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
+    frame.setPointerCapture(e.pointerId);
+  });
+  frame.addEventListener("pointermove", e => {
+    if (!drag) return;
+    view.x = drag.x + e.clientX - drag.px;
+    view.y = drag.y + e.clientY - drag.py;
+    fit();
+  });
+  ["pointerup", "pointercancel"].forEach(k => frame.addEventListener(k, () => { drag = null; }));
+  zoom.addEventListener("input", () => {
+    const fw = frame.clientWidth, fh = frame.clientHeight, before = view.w;
+    const cx = (fw / 2 - view.x) / before, cy = (fh / 2 - view.y) / view.h;  // keep the middle where it is
+    fit();
+    view.x = fw / 2 - cx * view.w;
+    view.y = fh / 2 - cy * view.h;
+    fit();
+  });
+  form.addEventListener("change", e => { if (e.target.name === "size") { view.x = view.y = 0; fit(); } });
+  window.addEventListener("resize", fit);
+  form.addEventListener("submit", fit);
   const show = blob => {
     const dt = new DataTransfer();
     dt.items.add(new File([blob], blob.name || "pasted.png", { type: blob.type || "image/png" }));
     file.files = dt.files;
+    preview.onload = () => { view.x = view.y = 0; zoom.value = "1"; fit(); };
     preview.src = URL.createObjectURL(blob);
     check.hidden = false;
     box.hidden = help.hidden = true;
