@@ -82,6 +82,7 @@ GET /value value_view
 GET /cards/{card_id}/history card_history
 GET /collection/export.csv stash_csv
 GET /collection/binders/{binder_id}/export.csv binder_csv
+GET /collection/binders/{binder_id}/pictures.csv binder_pictures_csv
 GET /chases/export.csv chases_csv
 GET /chases chases_view
 GET /chases/cards chases_all_cards

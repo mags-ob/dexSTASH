@@ -1,10 +1,11 @@
 """Binders pages."""
+import sqlite3
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import collection, extras
+from .. import catalog, collection, display, extras
 from .. import binder_pages, binder_pictures, binder_pockets, binders, shared, web
 from ..web import (_Route, _cards_page, _new_code, conn, current_user, templates)
 
@@ -129,6 +130,14 @@ def _cover_of(user, binder_id: int | None) -> dict:
     return {"binder_cover": look.get("cover"), "binder_colour": look.get("colour")}
 
 
+def _name_sections(sides: list[dict], binder_id: int, layout: int) -> None:
+    """Each page's side gets the name of the section it's in, shown beside "Page 3 · right side"."""
+    for sec in binder_pockets.sections(conn, binder_id):
+        for n in range(sec["first_pocket"] // layout, (sec["first_pocket"] + sec["pockets"] - 1) // layout + 1):
+            if n < len(sides):
+                sides[n].setdefault("section", sec["name"])
+
+
 def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
     """The gear's sections, each with the pages it covers."""
     if binder_id is None:
@@ -179,6 +188,8 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     if arranging and mine:  # one more page of empty pockets to carry a card onto
         built["pages"].append([None] * kept["layout"])
         built["sides"] = [binder_pockets.side(n, len(built["pages"]), kept["first_side"]) for n in range(1, len(built["pages"]) + 1)]
+    if mine and built.get("sides"):
+        _name_sections(built["sides"], bid, kept["layout"])
     lines = {r["inventory_id"]: r for r in rows}
     holding = _holding(hold, spots, lines) if arranging and mine else None
     picking = _picking(user, bid, rows, built["waiting"], pick, q) if arranging and mine and pick >= 0 and not holding else None
@@ -285,8 +296,8 @@ def _picking(user, binder_id: int, rows: list[dict], waiting: list[dict], pocket
 
 
 def _chase_cards(q: str) -> list[dict]:
-    """Cards the app knows (from your stash, your Chases or Find) matching q by name or number, one row a
-    printing that exists, for Save it for a chase."""
+    """Cards matching q by name or number, one row a printing that exists, for Save it for a chase: cards the app
+    keeps first, then the whole catalog (Find's card catalog, on this server: nothing is downloaded to search)."""
     from ..inventory import VARIANTS
     text = q.strip()
     if not text:
@@ -294,15 +305,43 @@ def _chase_cards(q: str) -> list[dict]:
     like = f"%{text}%"
     flags = [("normal", "has_normal"), ("holo", "has_holo"), ("reverse", "has_reverse"), ("first_ed", "has_first_ed"),
              ("star", "has_star"), ("star2", "has_star2")]
-    out = []
+    out, seen = [], set()
     for c in conn.execute("SELECT c.*, s.name AS set_name FROM cards c LEFT JOIN sets s ON s.set_id = c.set_id "
                           "WHERE c.name LIKE ? OR c.twin_name LIKE ? OR c.number = ? ORDER BY c.name, s.release_date DESC, "
                           "c.sort_number LIMIT 30", (like, like, text)):
+        seen.add(c["id"])
         printings = [v for v, flag in flags if c[flag]] or ["normal"]
         for v in printings:
             out.append({"card_id": c["id"], "name": c["name"], "number": c["number"], "set_name": c["set_name"] or "",
                         "variant": v, "variant_label": VARIANTS[v]})
-    return out[:40]
+    for c in _catalog_cards(text):
+        if c["card_id"] not in seen:
+            out.extend(dict(c, variant=v, variant_label=VARIANTS[v]) for v in c.pop("printings"))
+    return out[:60]
+
+
+def _catalog_cards(text: str) -> list[dict]:
+    """Matches from the whole catalog (index_cards), newest sets first; empty when it isn't built yet."""
+    import json
+    folded = f"%{display.fold(text)}%"
+    try:
+        found = conn.execute(
+            "SELECT c.lang, c.id, c.set_id, c.local_id, c.name, c.detail, s.name AS set_name FROM index_cards c "
+            "LEFT JOIN index_sets s ON s.lang = c.lang AND s.set_id = c.set_id WHERE c.folded LIKE ? OR c.local_id = ? "
+            "ORDER BY s.release_date DESC LIMIT 40", (folded, text)).fetchall()
+    except sqlite3.OperationalError:  # no catalog yet
+        return []
+    kinds = {"normal": "normal", "holo": "holo", "reverse": "reverse", "firstEdition": "first_ed"}
+    out = []
+    for c in found:
+        try:
+            variants = (json.loads(c["detail"]) if c["detail"] else {}).get("variants") or {}
+        except ValueError:
+            variants = {}
+        printings = [ours for theirs, ours in kinds.items() if variants.get(theirs)] or ["normal"]
+        out.append({"card_id": catalog.local_id(c["lang"], c["id"]), "name": c["name"], "number": c["local_id"],
+                    "set_name": c["set_name"] or "", "printings": printings})
+    return out
 
 
 def _back(binder_id: int, page: int, **more) -> str:
@@ -398,6 +437,8 @@ def binder_pocket_chase(binder_id: int, pocket: int = Form(...), pick: str = For
     """Save an empty pocket for a chase: pick is 'card id|printing'."""
     _binder_or_404(user, str(binder_id))
     card_id, _, variant = pick.partition("|")
+    if conn.execute("SELECT 1 FROM cards WHERE id = ?", (card_id,)).fetchone() is None:
+        web.from_catalog(card_id)  # a card from the whole catalog: its set is copied in, with no download
     try:
         binder_pockets.save_chase(conn, user["collection_id"], binder_id, pocket, card_id, variant)
     except ValueError as e:

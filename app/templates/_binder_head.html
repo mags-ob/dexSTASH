@@ -155,6 +155,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
       <a class="button quiet" href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv" download>CSV</a>
       <a class="button quiet" href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv?format=collectr" download>Collectr format</a>
+      {% if in_binder.id %}<a class="button quiet" href="/collection/binders/{{ in_binder.id }}/pictures.csv" download>Pictures and credits</a>{% endif %}
     </div>
   </div>
   {% if in_binder.id %}

@@ -218,3 +218,13 @@ def test_visitors_see_pictures_and_covers_with_their_credit_only_when_filled_in(
     other = binder_pictures.create(main.conn, user_id, card_id="t1-1")
     assert v.get(f"/b/{token}/binder-picture/{other}").status_code == 404  # not shown in this binder
     assert "/binder-pictures/" not in page  # the owner's address isn't used
+
+
+def test_pictures_and_their_credits_download_apart_from_the_cards(client):
+    user_id, b = _arranged(client, "1")
+    _upload(client, b, pocket=4, art_by="Misty", found_on="https://www.pokeos.com/archive/art/123")
+    got = client.get(f"/collection/binders/{b}/pictures.csv")
+    assert got.status_code == 200 and "Art by" in got.text
+    assert "Page,1,5,1 pocket,Picture file,,Misty,https://www.pokeos.com/archive/art/123" in got.text
+    assert "Misty" not in client.get(f"/collection/binders/{b}/export.csv").text.split("\n", 1)[1]
+    assert client.get("/collection/binders/999/pictures.csv").status_code == 404

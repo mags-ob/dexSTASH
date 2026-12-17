@@ -149,3 +149,21 @@ def test_pocket_by_pocket_on_a_full_pocket_swaps(client):
     assert "A card you pick swaps with it" in page
     client.post(f"/collection/binders/{b}/guide", data={"at": "0", "from_line": str(waiting)})
     assert _cards(b)[0] != first and list(binder_pockets.not_placed(main.conn, b)) == [_line(first)]
+
+
+def test_a_chase_can_be_any_card_in_the_whole_catalog_copied_in_with_no_download(client):
+    import json
+    user_id, b = _binder(client, "1")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    main.conn.execute("INSERT INTO index_sets (lang, set_id, fetched_at, name, release_date, printed_total, total) "
+                      "VALUES ('en', 'old1', '2026-01-01', 'Old Set', '1999-01-09', 102, 102)")
+    main.conn.execute("INSERT INTO index_cards (lang, id, set_id, local_id, name, folded, detail) VALUES "
+                      "('en', 'old1-4', 'old1', '4', 'Charizard', 'charizard', ?)",
+                      (json.dumps({"id": "old1-4", "localId": "4", "name": "Charizard", "variants": {"holo": True}}),))
+    main.conn.commit()
+    page = client.get(f"/collection/binders/{b}?arrange=1&chase=4&q=chariz").text
+    assert 'value="old1-4|holo"' in page and "Old Set" in page
+    client.post(f"/collection/binders/{b}/pockets/chase", data={"pocket": "4", "pick": "old1-4|holo"})
+    spot = binder_pockets.rows(main.conn, b)[4]
+    assert (spot["card_id"], spot["variant"]) == ("old1-4", "holo")
+    assert main.conn.execute("SELECT name FROM cards WHERE id = 'old1-4'").fetchone()[0] == "Charizard"

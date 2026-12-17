@@ -20,6 +20,7 @@
     menu.querySelector("[data-bp-open-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-chase]").hidden = !chase;
+    menu.querySelector("[data-bp-chase-note]").hidden = !chase;
     menu.querySelectorAll("[data-bp-pocket-field]").forEach(f => { f.value = at; });
     menu.querySelector("[data-bp-move]").href = `${here}?arrange=1&page=${page()}&hold=p${at}`;
     menu.querySelector("[data-bp-open-card]").href = b.dataset.href || "#";
