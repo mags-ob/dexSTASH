@@ -175,6 +175,7 @@
   .bpic-pastebox { min-height:80px; border:2px dashed var(--line); border-radius:12px; padding:10px; }
   .bpic-pastebox:empty::before { content:"Tap here, then press and hold and choose Paste"; color:var(--muted); }
   .bpic-check { display:grid; gap:12px; }
+  .bpic-check[hidden] { display:none; }
   .bpic-crop { position:relative; overflow:hidden; width:100%; max-width:260px; max-height:60vh; aspect-ratio:63 / 88; border-radius:10px;
     box-shadow:0 0 0 1px var(--line); touch-action:none; cursor:grab; background:color-mix(in srgb, var(--fg) 6%, transparent); }
   .bpic-crop.cover { aspect-ratio:3 / 4; }
