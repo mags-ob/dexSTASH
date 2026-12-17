@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Scanning into {{ in_binder.name }} · {{ app_name }}{% endblock %}
+{% block heading %}Scanning into {{ in_binder.name }}{% endblock %}
+{% set bhere = "/collection/binders/" ~ in_binder.id %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to(bhere ~ "?arrange=1&page=" ~ where.page, in_binder.name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{# Scan into a binder (#59): one pocket at a time. The photo is read like any scan; once it's read, the card is
+   placed (a copy here or Not in a binder), or the app asks (copies only in other binders), or adds it. #}
+{% if done %}<p role="alert" class="bpic-error">{{ done }}</p>{% endif %}
+<section class="bs-top">
+  <div class="bs-mini l{{ layout }}" aria-label="Page {{ where.page }}, {{ side }} side">
+    {% for k in cells %}<span class="bs-cell {{ k }}"></span>{% endfor %}
+  </div>
+  <div class="bs-where">
+    <span class="muted">Page {{ where.page }} &middot; {{ side }} side</span>
+    <b>Pocket {{ pocket_no }}</b>
+    <span class="muted">{{ st.tally.placed }} placed &middot; {{ st.tally.moved }} moved &middot; {{ st.tally.added }} added &middot; {{ st.tally.skipped }} skipped</span>
+  </div>
+  <form method="post" action="{{ bhere }}/scan"><button name="action" value="skip" class="quiet">Skip pocket</button></form>
+</section>
+
+<section class="panel bs-result" aria-live="polite"{% if status == "reading" %} data-bs-reading{% endif %}>
+  {% if status == "reading" %}
+  <span class="bs-tag n">Reading the photo&hellip;</span><b>One moment</b><span class="muted">This page updates by itself.</span>
+  {% elif status == "nomatch" %}
+  <span class="bs-tag warn">Couldn't tell which card</span><b>Try another photo</b><span class="muted">Flat, in good light, the whole card in the frame. Or pick the card by hand with Arrange pocket by pocket.</span>
+  {% elif status == "matched" and found %}
+  {% if found.kind == "other" %}
+  <b>{{ found.name }}{% if found.number %} #{{ found.number }}{% endif %} is in {{ found.where }}</b>
+  <span class="muted">Is this that copy, or a new one?</span>
+  <form method="post" action="{{ bhere }}/scan" class="bp-choices"><input type="hidden" name="action" value="place">
+    <button name="how" value="copy" class="bp-choice"><b>That copy: move it here</b></button>
+    <button name="how" value="new" class="bp-choice quiet"><b>A new copy: add 1 to my stash</b></button>
+  </form>
+  {% else %}
+  <span class="bs-tag {{ 'new' if found.kind == 'new' else 'ok' }}">{{ {"here": "Already in this binder", "free": "Not in a binder", "new": "Not in your stash yet"}[found.kind] }}</span>
+  <b>{{ found.name }}{% if found.number %} #{{ found.number }}{% endif %}</b>{% if found.set_name %}<span class="muted">{{ found.set_name }}</span>{% endif %}
+  <form method="post" action="{{ bhere }}/scan"><input type="hidden" name="action" value="place">
+    <button class="bp-choice"><b>{{ {"here": "Put it in this pocket", "free": "Move it here", "new": "Add it and put it here"}[found.kind] }}</b></button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ bhere }}/scan"><button name="action" value="discard" class="quiet bs-wrong">Not this card</button></form>
+  {% elif st.note %}
+  <span class="bs-tag {{ st.note.tone }}">{{ st.note.tag }}</span><b>{{ st.note.head }}</b><span class="muted">{{ st.note.body }}</span>
+  {% endif %}
+</section>
+
+<form method="post" action="{{ bhere }}/scan/photo" enctype="multipart/form-data" class="bs-photo">
+  <label class="btn bs-shoot">{{ icon("camera", 20) }} {{ "Take another photo" if status in ("nomatch", "matched") else "Take a photo of the card" }}
+    <input type="file" name="photo" accept="image/*" capture="environment" data-autosubmit hidden></label>
+  <noscript><button>Send photo</button></noscript>
+</form>
+<form method="post" action="{{ bhere }}/scan"><button name="action" value="done" class="quiet bs-done">Done</button></form>
+<script src="{{ asset("js/binder-scan.js") }}"></script>
+{% endblock %}

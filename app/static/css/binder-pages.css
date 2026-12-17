@@ -216,3 +216,24 @@
   .bp-page.on-right::after { left:1px; }
   .bp-side { display:flex; flex-wrap:wrap; gap:0 6px; align-items:baseline; }
   .bp-sec-name { margin-left:auto; font-size:13px; color:var(--muted); }
+  /* Scan into a binder (#59) */
+  .bs-top { display:flex; gap:12px; align-items:center; margin:4px 0 12px; }
+  .bs-mini { width:84px; flex:none; display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; padding:4px; border-radius:8px;
+    background:color-mix(in srgb, var(--fg) 8%, transparent); }
+  .bs-mini.l4 { grid-template-columns:repeat(2, 1fr); }
+  .bs-cell { aspect-ratio:63 / 88; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line); }
+  .bs-cell.card { background:color-mix(in srgb, var(--accent) 55%, transparent); box-shadow:none; }
+  .bs-cell.chase { background:color-mix(in srgb, var(--chase) 45%, transparent); }
+  .bs-cell.picture { background:color-mix(in srgb, var(--pic) 55%, transparent); }
+  .bs-cell.here { box-shadow:0 0 0 2px var(--accent); }
+  .bs-where { flex:1; display:grid; line-height:1.25; gap:2px; font-size:13px; }
+  .bs-where b { font-size:20px; }
+  .bs-result { display:grid; gap:4px; padding:12px; margin-bottom:12px; }
+  .bs-result b { font-size:16px; }
+  .bs-tag { font-size:13px; font-weight:600; color:var(--muted); }
+  .bs-tag.ok { color:#2e9e55; }
+  .bs-tag.new { color:var(--accent); }
+  .bs-tag.warn { color:#b26b00; }
+  .bs-wrong { justify-self:start; margin-top:4px; }
+  .bs-shoot { display:flex; gap:8px; align-items:center; justify-content:center; min-height:52px; width:100%; box-sizing:border-box; }
+  .bs-done { width:100%; margin-top:10px; }

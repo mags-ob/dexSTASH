@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import RedirectResponse
 
 from .. import catalog, collection, display, extras
-from .. import binder_pages, binder_pictures, binder_pockets, binders, shared, web
+from .. import binder_pages, binder_pictures, binder_pockets, binder_scan, binders, scans, shared, web
 from ..web import (_Route, _cards_page, _new_code, conn, current_user, templates)
 
 router = APIRouter(route_class=_Route)
@@ -524,6 +524,123 @@ def binder_guide_place(binder_id: int, at: int = Form(...), from_pocket: str = F
         return RedirectResponse(_guide_here(binder_id, done=str(e)), status_code=303)
     binder_pockets.set_guide_at(conn, cid, binder_id, at + 1)
     return RedirectResponse(_guide_here(binder_id, done=f"Placed {name}." if name else "Placed."), status_code=303)
+
+
+# --- Scan into a binder (#59) --------------------------------------------------------------------------------------
+
+def _scan_here(binder_id: int, done: str = "") -> str:
+    return f"/collection/binders/{binder_id}/scan" + (f"?done={quote(done)}" if done else "")
+
+
+@router.get("/collection/binders/{binder_id}/scan")
+def binder_scan_page(request: Request, binder_id: int, user=Depends(current_user)):
+    """Scan into a binder: the pocket being filled on a small page, the tally, the photo being read and, once
+    it's read, what happens to the card (placed, moved in, or added)."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    st = binder_scan.state(conn, binder_id)
+    kept = binder_pages.settings(conn, cid, binder_id)
+    if st is None or kept["sort"] != "mine":
+        return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
+    layout, at = kept["layout"], st["at"]
+    spots = binder_pockets.rows(conn, binder_id)
+    first = (at // layout) * layout
+    cells = ["here" if p == at else "empty" if p not in spots else "picture" if spots[p].get("picture_id") is not None
+             else "chase" if binder_pockets.is_chase(spots[p]) else "card" for p in range(first, first + layout)]
+    scan = scans.get_scan(conn, cid, st["scan"]) if st.get("scan") else None
+    status, found = None, None
+    if scan is not None:
+        if scan["status"] in scans.READING:
+            status = "reading"
+        elif scans.matched(scan):
+            status = "matched"
+            guess = scan["guesses"][0]
+            card_id = scans.match_card_id(scan, scans.get_batch(conn, cid, st["batch"]))
+            found = dict(binder_scan.outcome(conn, cid, binder_id, scan, card_id), name=guess.get("name") or "This card",
+                         number=guess.get("number") or "", set_name=guess.get("set_name") or "")
+        elif scan["status"] in scans.OPEN:
+            status = "nomatch"
+    where = binder_pockets.where_label(at, layout)
+    built_pages = max(1, (max(spots) // layout + 1) if spots else 1)
+    return templates.TemplateResponse(request, "binder_scan.html", {
+        "user": user, "in_binder": in_binder, "st": st, "layout": layout, "cells": cells, "pocket_no": at % layout + 1,
+        "where": where, "side": binder_pockets.side(where["page"], max(built_pages, where["page"]), kept["first_side"])["side"],
+        "scan": scan, "status": status, "found": found, "done": request.query_params.get("done"),
+    })
+
+
+@router.post("/collection/binders/{binder_id}/scan")
+def binder_scan_do(binder_id: int, action: str = Form(""), pocket: int = Form(-1), how: str = Form(""),
+                   page: int = Form(1), user=Depends(current_user)):
+    """start (from pocket), skip (this pocket), discard (not this card), done, or place (how: 'copy' takes the
+    copy from another binder, 'new' adds a new copy)."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    st = binder_scan.state(conn, binder_id)
+    try:
+        if action == "start":
+            binder_scan.start(conn, cid, user["id"], binder_id, max(pocket, 0))
+        elif st is None:
+            return RedirectResponse(_back(binder_id, page), status_code=303)
+        elif action == "skip":
+            binder_scan.skip(conn, cid, binder_id)
+        elif action == "discard":
+            binder_scan.discard(conn, cid, binder_id)
+        elif action == "done":
+            binder_scan.discard(conn, cid, binder_id)
+            binder_scan.stop(conn, binder_id)
+            layout = binder_pages.settings(conn, cid, binder_id)["layout"]
+            return RedirectResponse(_back(binder_id, st["at"] // layout + 1), status_code=303)
+        elif action == "place":
+            _scan_place(user, binder_id, st, how)
+    except ValueError as e:
+        return RedirectResponse(_scan_here(binder_id, str(e)), status_code=303)
+    return RedirectResponse(_scan_here(binder_id), status_code=303)
+
+
+def _scan_place(user, binder_id: int, st: dict, how: str) -> None:
+    """Put the card the photo was read as in the pocket: the copy found (this binder, Not in a binder, or another
+    binder when how is 'copy'), or a new copy added to the stash."""
+    from .scans import _first_printing
+    cid = user["collection_id"]
+    scan = scans.get_scan(conn, cid, st["scan"]) if st.get("scan") else None
+    if scan is None or not scans.matched(scan):
+        raise ValueError("Take a photo of the card first.")
+    batch = scans.get_batch(conn, cid, st["batch"])
+    guess = scan["guesses"][0]
+    found = binder_scan.outcome(conn, cid, binder_id, scan, scans.match_card_id(scan, batch))
+    name = guess.get("name") or "The card"
+    if found["kind"] == "new" or (found["kind"] == "other" and how == "new"):
+        our_id = web._ensure_card(guess.get("lang", "en"), guess["set_id"], guess["id"])
+        variant = _first_printing(our_id)
+        scans.add_card(conn, scan, user["id"], our_id, variant, "NM", 1, None)
+        line = conn.execute("SELECT id FROM inventory WHERE user_id = ? AND card_id = ? AND variant = ? AND condition = 'NM'",
+                            (cid, our_id, variant)).fetchone()[0]
+        binder_scan.place(conn, cid, binder_id, line, None, "new", name)
+    elif found["kind"] == "other" and how != "copy":
+        raise ValueError("Choose that copy or a new one.")
+    else:
+        binder_scan.place(conn, cid, binder_id, found["line"], found["from"], found["kind"], name)
+
+
+@router.post("/collection/binders/{binder_id}/scan/photo")
+async def binder_scan_photo(binder_id: int, photo: UploadFile = File(...), user=Depends(current_user)):
+    """The photo of the card for this pocket: read like any scan, in this binder's scan batch."""
+    _binder_or_404(user, str(binder_id))
+    cid = user["collection_id"]
+    st = binder_scan.state(conn, binder_id)
+    batch = scans.get_batch(conn, cid, st["batch"]) if st else None
+    if batch is None:
+        return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
+    data = await photo.read(scans.MAX_BYTES + 1)
+    try:
+        binder_scan.discard(conn, cid, binder_id)  # a photo still being read for this pocket is replaced
+        scan_id = scans.add_photo(conn, batch, user["id"], data)
+    except ValueError as e:
+        return RedirectResponse(_scan_here(binder_id, str(e)), status_code=303)
+    binder_scan.photo_taken(conn, binder_id, scan_id)
+    web.scan_worker.start()
+    return RedirectResponse(_scan_here(binder_id), status_code=303)
 
 
 # --- Lay out, sections, the Map and the list's order (#59 PR 3) ----------------------------------------------------

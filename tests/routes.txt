@@ -292,6 +292,9 @@ POST /collection/binders/{binder_id}/sections/{section_id}/{action} binder_secti
 POST /collection/binders/{binder_id}/pockets/chase binder_pocket_chase
 GET /collection/binders/{binder_id}/guide binder_guide
 POST /collection/binders/{binder_id}/guide binder_guide_place
+GET /collection/binders/{binder_id}/scan binder_scan_page
+POST /collection/binders/{binder_id}/scan binder_scan_do
+POST /collection/binders/{binder_id}/scan/photo binder_scan_photo
 GET /collection/binders/{binder_id}/pictures binder_picture_sheet
 POST /collection/binders/{binder_id}/pictures binder_picture_save
 GET /collection/binders/{binder_id}/pictures/size binder_picture_size_page

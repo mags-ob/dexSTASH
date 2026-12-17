@@ -72,6 +72,8 @@
   </div>
   <div class="sheet-body bp-choices" data-bp-menu-empty hidden>
     <a class="btn bp-choice" data-bp-pick href="#"><b>Choose a card</b><span>Not placed yet first, then the rest of your stash.</span></a>
+    {% if scanning_on() %}<form method="post" action="{{ bhere }}/scan"><input type="hidden" name="action" value="start"><input type="hidden" name="pocket" data-bp-pocket-field>
+      <button class="bp-choice quiet"><b>Scan a card</b><span>Starts here and moves on pocket by pocket.</span></button></form>{% endif %}
     <a class="btn quiet bp-choice" data-bp-chase href="#"><b>Save it for a chase</b><span>The pocket waits for a card you don't have yet, and fills when you add it.</span></a>
     <a class="btn quiet bp-choice" data-bp-picture href="#"><b>Put a picture here</b><span>A card, Pokémon art or your own photo or drawing, cropped to fit one pocket or a bigger block.</span></a>
     <a class="btn quiet bp-choice" data-bp-guide href="#"><b>Arrange pocket by pocket from here</b><span>Search a card for each pocket in turn.</span></a>
