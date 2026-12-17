@@ -93,10 +93,13 @@ flip through a binder's pages the way they look on the shelf.
     says what a tap does.
 23. The first Arrange asks: Keep today's order (each copy takes the pocket it shows in now) or Start with empty
     pages (every copy waits under Not placed yet). After leaving My order it also offers Bring back your
-    arrangement. Either way the binder's order becomes My order and no card leaves the binder.
+    arrangement; then the other two ask first, keep chase and picture pockets where they are, and can be
+    undone ("Started again"). Either way the binder's order becomes My order and no card leaves the binder.
 24. In Arrange a card pocket's menu has Move or swap, Remove from pocket and Open card; an empty pocket's has
     Choose a card: Not placed yet first, then a search of the rest of the stash saying where each copy is now
-    ("moves here from Other binder", or "leaves a gap in Other binder" when that binder is arranged). Picking
+    ("In Other binder · moves here", with ", leaves a gap" when that binder is arranged). Each row is a quiet
+    card-like row (mockup C): a small picture, the name and number, the set, then where it is now in colour; Save
+    it for a chase and Arrange pocket by pocket use the same rows. Picking
     one moves one copy into this binder and into that pocket. An empty pocket also has Save it for a chase and
     Arrange pocket by pocket from here; a chase pocket has Move or swap and Remove from pocket.
 25. Move or swap picks a card up: the hint says "Holding …" with Put back, every pocket becomes a place to put it,
@@ -124,11 +127,13 @@ flip through a binder's pages the way they look on the shelf.
     saved. The pocket then waits for that exact printing: grey, with the star in the
     corner, "Saved for a chase: …" when tapped in Arrange, with "When you add this card to your stash, it goes
     straight in here." It counts toward neither the binder's cards nor its
-    value, and doesn't add to the Chases list. The Binders list says "29 cards · 2 chases".
+    value. Saving one also puts the card on Chases (once, however many pockets wait for it); taking the pocket
+    away leaves it there. The Binders list says "29 cards · 2 chases".
 35. Adding that printing Not in a binder (card page, Find's add, a scan left Not in a binder) puts one copy
-    straight into the chase pocket, skipping Not placed yet; with several waiting, the first binder on the list
-    and its first pocket go first. A copy added straight into a binder, or a change of a copy's condition or
-    printing, leaves chase pockets as they are.
+    straight into the chase pocket, skipping Not placed yet. Each copy fills one pocket: with several waiting,
+    the first binder on the list goes first, and in it the first pocket, so a whole page saved for one card
+    fills in pocket order. A copy added straight into a binder, or a change of a copy's condition or printing,
+    leaves chase pockets as they are.
 36. Push the rest along and Lay out step around chase pockets; Remove from pocket empties one; Undo covers
     saving one.
 37. Arrange pocket by pocket (`/collection/binders/{id}/guide`, "Arranging Misty's binder") shows the page with
@@ -177,10 +182,14 @@ flip through a binder's pages the way they look on the shelf.
 46. With scanning on, an empty pocket's menu has Scan a card: "Scanning into Misty's binder" shows the page with
     the pocket ringed, "Pocket 5", and a tally (placed, moved, added, skipped). Take a photo of the card; it's read
     like any scan (its own scan batch) and the page looks again every two seconds. Then: a copy already in this
-    binder is put in the pocket (its old pocket empties); one Not in a binder moves in; with copies only in other
-    binders it asks "That copy: move it here" or "A new copy: add 1 to my stash"; a card not in the stash is added
-    (Near Mint, its first printing) and placed. Each then goes on to the next pocket, stepping over pictures and
-    chases. Skip pocket leaves it; Not this card drops the photo; Done goes back to Arrange. Where it is is kept
+    binder is put in the pocket (its old pocket empties); one Not in a binder moves in; with copies in different
+    printings or conditions it shows which one and offers Which copy; with copies only in other binders it asks
+    "That copy: move it here" or "A new copy: add 1 to my stash"; a card not in the stash is added the way scan
+    review adds one (Change printing or condition; else what the scan says, else its first printing, Near Mint)
+    and placed. A card already in the pocket goes to Not placed yet (or to the scanned copy's old pocket), and the
+    result says so. A chase pocket waits for its own card: scanning it fills the pocket, any other card is
+    refused ("This pocket is saved for a chase of …"). Each then goes on to the next pocket, stepping over
+    pictures. Skip pocket leaves it; Not this card drops the photo; Done goes back to Arrange. Where it is is kept
     per binder.
 
 ## Rules and limits
@@ -195,6 +204,15 @@ flip through a binder's pages the way they look on the shelf.
 - Undo keeps the pockets (and sections, after a section move) before the last change and a fingerprint of after;
   it's one step, for the whole household.
 - Sections are kept by pocket (`first_pocket`, `pockets`), so a change of pockets a page keeps them on their cards.
+- Changing a copy's condition or printing keeps it in its binder and its pocket (`inventory.move` carries the
+  binder copies and pockets over to the new line).
+- A pocket more than one empty page past the last used one is refused (Arrange never shows further).
+- Deleting a binder deletes its cover and picture pocket files when nothing else uses them.
+- A photo (pocket picture, cover, Scan a card) is sent by the page itself and made smaller on the phone first
+  (pictures over 3 MB to 2,400 px, scan photos to 1,600 px); if one still arrives empty, the page says so. A
+  picture page that has lost its pocket, or Change size for a picture that's gone, goes back to Arrange.
+- Scan a card's batch is named "Scanned into <binder>" and goes on Done once nothing in it waits.
+- Pictures are in Account's photo download, like card photos; nightly backups copy only the database.
 
 ## Interfaces
 
@@ -224,5 +242,4 @@ flip through a binder's pages the way they look on the shelf.
 
 ## Open questions
 
-- Not built in #59 ([plan](../plans/59-rearrange-binders.md)): Scan a card from an empty pocket; cropping in
-  Check before saving (pictures fill their block); "Start each section on a new spread". "Start each section on a new spread" isn't built yet.
+- Quick build (frames G and G2) is split out of #59.

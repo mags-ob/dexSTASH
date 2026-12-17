@@ -6,8 +6,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import catalog, collection, display, extras
-from .. import binder_pages, binder_pictures, binder_pockets, binder_scan, binders, scans, shared, web
+from .. import catalog, collection, display, extras, inventory
+from .. import binder_pages, binder_pictures, binder_pockets, binder_scan, binders, scans, shared, wants, web
 from ..web import (_Route, _cards_page, _new_code, conn, current_user, templates)
 
 router = APIRouter(route_class=_Route)
@@ -201,6 +201,7 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
         "user": user, "in_binder": in_binder, **head, **built,
         "arranging": arranging, "first_arrange": first, "had_pockets": bool(spots), "holding": holding,
         "asking": ask if holding and ask >= 0 else None, "asking_name": _name_at(spots, lines, ask),
+        "asking_chase": binder_pockets.is_chase(spots.get(ask)),
         "picking": picking, "chasing": chasing, "picture_sizes": binder_pictures.SIZE_LABELS, "undo_text": binder_pockets.undo_text(conn, bid) if undo and bid is not None else None,
         "share": shared.info(conn, user["collection_id"], in_binder["id"]) if in_binder["id"] else None,
         "share_open": request.query_params.get("share") == "1", "new_code": _new_code(request, in_binder),
@@ -241,11 +242,21 @@ def binder_rename(binder_id: int, name: str = Form(""), user=Depends(current_use
 def binder_delete(binder_id: int, user=Depends(current_user)):
     """Deleting a binder moves its cards to Not in a binder."""
     binders.delete(conn, user["collection_id"], binder_id)
+    binder_pictures.clean_up(conn, user["collection_id"])  # its cover and picture pockets' files go with it
     return RedirectResponse(f"/collection/binders?done={quote('Binder deleted. Its cards are now Not in a binder.')}",
                             status_code=303)
 
 
 # --- Arrange (#59): tap a card to pick it up, tap a pocket to put it down ---------------------------------------
+
+def _within_reach(collection_id: int, binder_id: int, pocket: int) -> None:
+    """Arrange only ever shows one empty page after the last used one: a pocket past it is refused, so a
+    mistyped number can't make a binder of a thousand empty pages."""
+    layout = binder_pages.settings(conn, collection_id, binder_id)["layout"]
+    used = binder_pockets.rows(conn, binder_id)
+    if pocket >= ((max(used) // layout + 2) * layout if used else 2 * layout):
+        raise ValueError("That pocket isn't in this binder.")
+
 
 def _name_at(spots: dict, lines: dict, pocket: int) -> str:
     r = spots.get(pocket)
@@ -393,6 +404,7 @@ def binder_pocket_move(binder_id: int, to: int = Form(...), from_pocket: str = F
     line = int(from_line) if from_line.isdigit() else None
     hold = f"p{pocket}" if pocket is not None else f"l{line}"
     try:
+        _within_reach(cid, binder_id, to)
         if line is not None and from_binder:
             source = None if from_binder == "none" else int(from_binder) if from_binder.isdigit() else -1
             if source == binder_id or source == -1 or not binders.move(conn, cid, line, 1, binder_id, source):
@@ -443,7 +455,9 @@ def binder_pocket_chase(binder_id: int, pocket: int = Form(...), pick: str = For
     if conn.execute("SELECT 1 FROM cards WHERE id = ?", (card_id,)).fetchone() is None:
         web.from_catalog(card_id)  # a card from the whole catalog: its set is copied in, with no download
     try:
+        _within_reach(user["collection_id"], binder_id, pocket)
         binder_pockets.save_chase(conn, user["collection_id"], binder_id, pocket, card_id, variant)
+        wants.add(conn, user["collection_id"], card_id, by=user["id"])  # it shows on Chases too (once, however many pockets)
     except ValueError as e:
         return RedirectResponse(_back(binder_id, page) + f"&done={quote(str(e))}", status_code=303)
     return RedirectResponse(_back(binder_id, page, undo=1), status_code=303)
@@ -561,6 +575,12 @@ def binder_scan_page(request: Request, binder_id: int, user=Depends(current_user
             card_id = scans.match_card_id(scan, scans.get_batch(conn, cid, st["batch"]))
             found = dict(binder_scan.outcome(conn, cid, binder_id, scan, card_id), name=guess.get("name") or "This card",
                          number=guess.get("number") or "", set_name=guess.get("set_name") or "")
+            if found["kind"] in ("new", "other"):  # Change: the printing and condition of a new copy
+                local = conn.execute("SELECT * FROM cards WHERE id = ?",
+                                     (catalog.local_id(guess.get("lang", "en"), guess["id"]),)).fetchone()
+                found.update(printings=[(v, inventory.VARIANTS[v]) for v in inventory.offered_variants(local, set())],
+                             conditions=[(c, inventory.CONDITION_LABELS.get(c, c)) for c in inventory.CONDITIONS],
+                             variant=scan.get("variant") or "", condition=scan.get("condition") or "NM")
         elif scan["status"] in scans.OPEN:
             status = "nomatch"
     where = binder_pockets.where_label(at, layout)
@@ -574,7 +594,8 @@ def binder_scan_page(request: Request, binder_id: int, user=Depends(current_user
 
 @router.post("/collection/binders/{binder_id}/scan")
 def binder_scan_do(binder_id: int, action: str = Form(""), pocket: int = Form(-1), how: str = Form(""),
-                   page: int = Form(1), user=Depends(current_user)):
+                   page: int = Form(1), line: int = Form(0), variant: str = Form(""), condition: str = Form(""),
+                   user=Depends(current_user)):
     """start (from pocket), skip (this pocket), discard (not this card), done, or place (how: 'copy' takes the
     copy from another binder, 'new' adds a new copy)."""
     _binder_or_404(user, str(binder_id))
@@ -591,19 +612,20 @@ def binder_scan_do(binder_id: int, action: str = Form(""), pocket: int = Form(-1
             binder_scan.discard(conn, cid, binder_id)
         elif action == "done":
             binder_scan.discard(conn, cid, binder_id)
-            binder_scan.stop(conn, binder_id)
+            binder_scan.stop(conn, cid, binder_id)
             layout = binder_pages.settings(conn, cid, binder_id)["layout"]
             return RedirectResponse(_back(binder_id, st["at"] // layout + 1), status_code=303)
         elif action == "place":
-            _scan_place(user, binder_id, st, how)
+            _scan_place(user, binder_id, st, how, line, variant, condition)
     except ValueError as e:
         return RedirectResponse(_scan_here(binder_id, str(e)), status_code=303)
     return RedirectResponse(_scan_here(binder_id), status_code=303)
 
 
-def _scan_place(user, binder_id: int, st: dict, how: str) -> None:
+def _scan_place(user, binder_id: int, st: dict, how: str, line: int = 0, variant: str = "", condition: str = "") -> None:
     """Put the card the photo was read as in the pocket: the copy found (this binder, Not in a binder, or another
-    binder when how is 'copy'), or a new copy added to the stash."""
+    binder when how is 'copy'; line picks one of several), or a new copy added to the stash the way scan review
+    adds one (variant and condition from Change, else what the scan says, else its first printing, Near Mint)."""
     from .scans import _first_printing
     cid = user["collection_id"]
     scan = scans.get_scan(conn, cid, st["scan"]) if st.get("scan") else None
@@ -614,16 +636,20 @@ def _scan_place(user, binder_id: int, st: dict, how: str) -> None:
     found = binder_scan.outcome(conn, cid, binder_id, scan, scans.match_card_id(scan, batch))
     name = guess.get("name") or "The card"
     if found["kind"] == "new" or (found["kind"] == "other" and how == "new"):
+        from .scans import scan_batch_origin_of
         our_id = web._ensure_card(guess.get("lang", "en"), guess["set_id"], guess["id"])
-        variant = _first_printing(our_id)
-        scans.add_card(conn, scan, user["id"], our_id, variant, "NM", 1, None)
-        line = conn.execute("SELECT id FROM inventory WHERE user_id = ? AND card_id = ? AND variant = ? AND condition = 'NM'",
-                            (cid, our_id, variant)).fetchone()[0]
-        binder_scan.place(conn, cid, binder_id, line, None, "new", name)
+        variant = variant if variant in inventory.VARIANTS else scan.get("variant") or _first_printing(our_id)
+        condition = condition if condition in inventory.CONDITIONS else scan.get("condition") or "NM"
+        scans.add_card(conn, scan, user["id"], our_id, variant, condition, 1, scan_batch_origin_of(scan))
+        web._store_price(our_id)
+        new_line = conn.execute("SELECT id FROM inventory WHERE user_id = ? AND card_id = ? AND variant = ? AND condition = ?",
+                                (cid, our_id, variant, condition)).fetchone()[0]
+        binder_scan.place(conn, cid, binder_id, new_line, None, "new", name)
     elif found["kind"] == "other" and how != "copy":
         raise ValueError("Choose that copy or a new one.")
     else:
-        binder_scan.place(conn, cid, binder_id, found["line"], found["from"], found["kind"], name)
+        picked = next((c["id"] for c in found.get("choices", []) if c["id"] == line), found["line"])
+        binder_scan.place(conn, cid, binder_id, picked, found["from"], found["kind"], name)
 
 
 @router.post("/collection/binders/{binder_id}/scan/photo")
@@ -920,8 +946,9 @@ def binder_picture_size_page(request: Request, binder_id: int, pocket: int = -1,
     """Change size: the picture's page, its top-left pocket marked; tap the block's far corner."""
     in_binder = _binder_or_404(user, str(binder_id))
     found = binder_pictures.picture_at(conn, binder_id, pocket) if pocket >= 0 else None
-    if found is None:
-        raise HTTPException(404)
+    if found is None:  # removed meanwhile (another login, or Back): to Arrange, never a bare Not Found
+        page = pocket // binder_pages.settings(conn, user["collection_id"], binder_id)["layout"] + 1 if pocket >= 0 else 1
+        return RedirectResponse(_back(binder_id, page, done=quote("That picture isn't there any more.")), status_code=303)
     kept = binder_pages.settings(conn, user["collection_id"], binder_id)
     spots = binder_pockets.rows(conn, binder_id)
     top = spots[found[1]]

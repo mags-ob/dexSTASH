@@ -113,8 +113,8 @@ Lay out and chases:
     pockets stay put unless unticked. After that it's My order.
 19. **A chase pocket** is grey with the app's star (`icon("star-on")`, `--chase`) and waits for one exact printing.
     Adding that printing to the stash Not in a binder fills it, skipping Not placed yet. A copy added straight into
-    another binder leaves the chase pocket as it is. Chase pockets live in the binder only and don't add to the
-    Chases list; they count toward neither cards nor value. The binder list shows "29 cards · 2 chases".
+    another binder leaves the chase pocket as it is. Saving a chase pocket also puts the card on the
+    Chases list, once (changed 17 Dec, F3); they count toward neither cards nor value. The binder list shows "29 cards · 2 chases".
 
 The binder list:
 
@@ -213,7 +213,8 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
 17. A binder's cover can be a card, Pokémon art, a pasted or uploaded picture; with none it shows as today.
 18. A picture can fill a block of pockets on one page; cards in the way go to Not placed yet; it can be resized.
 19. A pasted or uploaded picture is saved within the size limit; the server never fetches from the site it came from.
-20. Removing a cover or picture pocket deletes the file when nothing else uses it; pictures are in backups.
+20. Removing a cover or picture pocket deletes the file when nothing else uses it; pictures are in Account's
+    photo download, like card photos (nightly backups copy only the database; the maintainer's call, 17 Dec, F5).
 21. A shared binder shows covers and picture pockets, with Art by and a Found on link when filled in, and no
     credit line when both are empty.
 
@@ -242,8 +243,8 @@ Phone images of frames A to E, in [docs/specs/wireframes/rearrange-binders/](../
   first. Undo restores the snapshot only if the current rows still match the saved fingerprint.
 - Chase fill is its own call, `binder_pockets.fill_chases(conn, collection_id, line_id, new_copies)`, made at the
   end of an add that leaves new copies Not in a binder (Find, the card page, import). Scan review calls it only
-  for copies it didn't put in a binder. Changing a copy's condition or printing never calls it. The oldest chase
-  pocket wins when there are several.
+  for copies it didn't put in a binder. Changing a copy's condition or printing never calls it. With several
+  waiting, the first binder on the list wins, then its first pocket (the maintainer's call, 17 Dec, F3).
 - Moving a section renumbers the pockets of the pages involved in one transaction.
 - Shared pages read the same rows; chase pockets render without a link.
 
@@ -325,7 +326,7 @@ No network, as always. One or more per criterion:
   pockets). A preview before it's made; copies in other binders: bring them or leave them; "Follow Pikachu on
   Chases" adds one Pokémon or artist chase, not one per card. Needs #59's pockets and chase pockets.
 - **Scan into a binder** (frame H): scanning places each card in the next pocket, with Skip pocket. A copy already
-  in this binder is just noted; one Not in a binder moves without asking; when the only other copies are in other
+  in this binder moves into the scanned pocket, its old pocket emptying (the maintainer's call, 17 Dec, F4); one Not in a binder moves without asking; when the only other copies are in other
   binders it asks "That copy" or "A new copy"; a card not in the stash is added. With copies in different
   conditions it takes the first and shows its condition with Change. A new copy is added the way scan review adds
   one. Needs #59's pockets; scanning must be on.
@@ -425,3 +426,12 @@ Testing feedback, 17 Dec (the maintainer: "lots missing"; "Build all"), on `feat
   the section's name on each page.
 - Quick build (frames G and G2) stays split out, as planned.
 - Screenshots: `built-overview.png`, `built-crop.png`, `built-map-2.png`, `built-scan.png`.
+
+## Audit, 17 Dec
+
+Audit of the whole pull request: https://claude.ai/artifact/XBC3nidcZTHb1Z2nPZphUA (23 items). The maintainer's calls:
+- F3: chase pockets fill in Binders list order, then pocket order; saving a chase pocket also puts the card on
+  Chases (once, `wants.add`); removing the pocket leaves it on Chases.
+- F4: a scanned copy already in this binder moves into the scanned pocket (as built).
+- F5: pictures stay out of nightly backups; criterion 20 reworded.
+- "Build fixes and changes": B1-B7, F1, F2, R2-R5 and T1-T3, on this pull request.

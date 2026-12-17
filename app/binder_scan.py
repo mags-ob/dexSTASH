@@ -38,6 +38,9 @@ def start(conn: sqlite3.Connection, collection_id: int, user_id: int, binder_id:
     st = state(conn, binder_id)
     if st is None or scans.get_batch(conn, collection_id, st["batch"]) is None:
         batch = scans.create_batch(conn, collection_id, user_id, None, "auto")
+        name = conn.execute("SELECT name FROM binders WHERE id = ?", (binder_id,)).fetchone()[0]
+        with db.transaction(conn):  # named, so it reads clearly on the Scan tab while it's open
+            conn.execute("UPDATE scan_batches SET name = ? WHERE id = ?", (f"Scanned into {name}"[:scans.BATCH_NAME_MAX], batch))
         st = {"batch": batch, "scan": None, "tally": dict.fromkeys(TALLY, 0)}
     st.update(at=max(0, at), scan=None, note={"tag": "Ready", "head": "Scan the card in this pocket",
                                               "body": "Cards already in this binder are just placed. Nothing is added twice.",
@@ -46,8 +49,16 @@ def start(conn: sqlite3.Connection, collection_id: int, user_id: int, binder_id:
     return st
 
 
-def stop(conn: sqlite3.Connection, binder_id: int) -> None:
+def stop(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> None:
+    """Done: scanning stops, and its batch goes from the Scan tab once nothing in it waits (added cards stay)."""
+    st = state(conn, binder_id)
     _save(conn, binder_id, None)
+    if st is None:
+        return
+    left = conn.execute("SELECT COUNT(*) FROM scans WHERE batch_id = ? AND status NOT IN ('added', 'skipped')",
+                        (st["batch"],)).fetchone()[0]
+    if not left:
+        scans.delete_batch(conn, collection_id, st["batch"])
 
 
 def photo_taken(conn: sqlite3.Connection, binder_id: int, scan_id: int) -> None:
@@ -58,12 +69,17 @@ def photo_taken(conn: sqlite3.Connection, binder_id: int, scan_id: int) -> None:
 
 
 def _next_free(spots: dict, at: int) -> int:
-    """The next pocket after `at` that a card can go in (a picture or a chase is stepped over)."""
+    """The next pocket after `at` that a card can go in (a picture is stepped over; a chase pocket waits for its
+    card, which fills it when scanned)."""
     at += 1
-    while at < binder_pockets.MAX_POCKET and at in spots and (spots[at].get("picture_id") is not None
-                                                             or binder_pockets.is_chase(spots[at])):
+    while at < binder_pockets.MAX_POCKET and at in spots and spots[at].get("picture_id") is not None:
         at += 1
     return at
+
+
+def _card_name(conn: sqlite3.Connection, card_id: str | None) -> str:
+    row = conn.execute("SELECT name FROM cards WHERE id = ?", (card_id,)).fetchone() if card_id else None
+    return row[0] if row else "a card"
 
 
 def skip(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> dict | None:
@@ -104,9 +120,9 @@ def outcome(conn: sqlite3.Connection, collection_id: int, binder_id: int, scan: 
     spots = binders.placement(conn, collection_id)
     lines = scans.owned_lines(conn, collection_id, card_id)
     for kind, wanted in (("here", binder_id), ("free", None)):
-        for line in lines:
-            if spots.get(line["id"], {}).get(wanted):
-                return {"kind": kind, "line": line["id"], "from": wanted}
+        there = [line for line in lines if spots.get(line["id"], {}).get(wanted)]
+        if there:  # copies in different printings or conditions: the first, and the others to choose from
+            return {"kind": kind, "line": there[0]["id"], "from": wanted, "choices": there}
     for line in lines:
         for where, qty in spots.get(line["id"], {}).items():
             if qty and where not in (None, binder_id):
@@ -124,12 +140,24 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, line: in
         raise ValueError("Scanning into this binder has stopped.")
     at = st["at"]
     spots = binder_pockets.rows(conn, binder_id)
+    here = spots.get(at)
+    printing = tuple(conn.execute("SELECT card_id, variant FROM inventory WHERE id = ?", (line,)).fetchone() or ())
+    if binder_pockets.is_chase(here):
+        if printing != (here["card_id"], here["variant"]):
+            raise ValueError(f"This pocket is saved for a chase of {_card_name(conn, here['card_id'])}. "
+                             "Skip pocket, or scan that card.")
+        binder_pockets.remove(conn, collection_id, binder_id, at)  # the card it waited for: the chase is done
+        spots = binder_pockets.rows(conn, binder_id)
+    replaced, came_from = "", None
+    if binder_pockets._is_card(spots.get(at)) and spots[at]["inventory_id"] != line:
+        other = conn.execute("SELECT card_id FROM inventory WHERE id = ?", (spots[at]["inventory_id"],)).fetchone()
+        replaced = _card_name(conn, other[0] if other else None)
     if spots.get(at, {}).get("inventory_id") != line:  # already sitting in this pocket: nothing to move
         pocket = None
         if from_binder == binder_id:
             waiting = binder_pockets.not_placed(conn, binder_id).get(line, 0)
             if not waiting:
-                pocket = next((p for p, r in sorted(spots.items()) if r.get("inventory_id") == line), None)
+                pocket = came_from = next((p for p, r in sorted(spots.items()) if r.get("inventory_id") == line), None)
         elif not binders.move(conn, collection_id, line, 1, binder_id, from_binder):
             raise ValueError("That card isn't there any more.")
         binder_pockets.place(conn, collection_id, binder_id, at, pocket=pocket, line=None if pocket is not None else line,
@@ -146,6 +174,9 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, line: in
                   "free": {"tag": "Moved from Not in a binder", "body": "Now in this binder, in its pocket.", "tone": "ok"},
                   "other": {"tag": "Moved from another binder", "body": "Out of that binder, into this pocket.", "tone": "ok"},
                   "new": {"tag": "Added to your stash", "body": "It's added and placed.", "tone": "new"}}[kind] | {"head": name}
+    if replaced:  # the card that was in the pocket wasn't the one in the real binder
+        st["note"]["body"] += f" {replaced} was in this pocket: it went " + \
+            ("to the pocket this one came from." if came_from is not None else "to Not placed yet.")
     st["at"] = _next_free(binder_pockets.rows(conn, binder_id), at)
     _save(conn, binder_id, st)
     return st

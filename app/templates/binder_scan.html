@@ -1,4 +1,8 @@
 {% extends "base.html" %}
+{% macro change(found) %}<details class="bs-change"><summary>Change printing or condition</summary>
+      <label>Printing <select name="variant"><option value="">Usual printing</option>{% for v, label in found.printings %}<option value="{{ v }}"{% if v == found.variant %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Condition <select name="condition">{% for c, label in found.conditions %}<option value="{{ c }}"{% if c == found.condition %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    </details>{% endmacro %}
 {% block title %}Scanning into {{ in_binder.name }} · {{ app_name }}{% endblock %}
 {% block heading %}Scanning into {{ in_binder.name }}{% endblock %}
 {% set bhere = "/collection/binders/" ~ in_binder.id %}
@@ -32,12 +36,16 @@
   <form method="post" action="{{ bhere }}/scan" class="bp-choices"><input type="hidden" name="action" value="place">
     <button name="how" value="copy" class="bp-choice"><b>That copy: move it here</b></button>
     <button name="how" value="new" class="bp-choice quiet"><b>A new copy: add 1 to my stash</b></button>
+    {{ change(found) }}
   </form>
   {% else %}
   <span class="bs-tag {{ 'new' if found.kind == 'new' else 'ok' }}">{{ {"here": "Already in this binder", "free": "Not in a binder", "new": "Not in your stash yet"}[found.kind] }}</span>
   <b>{{ found.name }}{% if found.number %} #{{ found.number }}{% endif %}</b>{% if found.set_name %}<span class="muted">{{ found.set_name }}</span>{% endif %}
   <form method="post" action="{{ bhere }}/scan"><input type="hidden" name="action" value="place">
+    {% if found.choices %}{% if found.choices | length > 1 %}<label class="bs-which">Which copy <select name="line">{% for c in found.choices %}<option value="{{ c.id }}">{{ c.variant_label }}, {{ c.condition_label }}</option>{% endfor %}</select></label>
+    {% else %}<span class="muted">{{ found.choices[0].variant_label }}, {{ found.choices[0].condition_label }}</span>{% endif %}{% endif %}
     <button class="bp-choice"><b>{{ {"here": "Put it in this pocket", "free": "Move it here", "new": "Add it and put it here"}[found.kind] }}</b></button>
+    {% if found.kind == "new" %}{{ change(found) }}{% endif %}
   </form>
   {% endif %}
   <form method="post" action="{{ bhere }}/scan"><button name="action" value="discard" class="quiet bs-wrong">Not this card</button></form>

@@ -30,6 +30,10 @@ def test_an_empty_pocket_can_be_saved_for_a_chase_and_shows_grey_with_the_star(c
     assert "1 card &middot;" in page  # a chase counts toward neither cards nor value
     assert "1 card &middot; 1 chase<" in client.get("/collection/binders").text
     assert "empty any more" in _chase(client, b, 0).text  # a full pocket can't be saved for a chase
+    # it's on Chases too, once however many pockets wait for it
+    _chase(client, b, 5)
+    assert main.conn.execute("SELECT COUNT(*) FROM wants WHERE card_id = 't1-TG01'").fetchone()[0] == 1
+    assert "Venusaur" in client.get("/chases/cards").text
 
 
 def test_adding_the_printing_not_in_a_binder_fills_the_chase_pocket(client):
@@ -167,3 +171,32 @@ def test_a_chase_can_be_any_card_in_the_whole_catalog_copied_in_with_no_download
     spot = binder_pockets.rows(main.conn, b)[4]
     assert (spot["card_id"], spot["variant"]) == ("old1-4", "holo")
     assert main.conn.execute("SELECT name FROM cards WHERE id = 'old1-4'").fetchone()[0] == "Charizard"
+
+
+def test_a_waiting_card_put_on_a_chase_pocket_never_deletes_the_chase(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    binder_pockets.save_chase(main.conn, user_id, b, 0, "t1-TG01", "normal")
+    one = main.conn.execute("SELECT id FROM inventory WHERE card_id = 't1-1'").fetchone()[0]
+    page = client.post(f"/collection/binders/{b}/pockets/move", data={"to": 0, "from_line": one, "page": 1}).text
+    assert "saved for a chase" in page and 'value="swap"' not in page and 'value="push"' in page
+    page = client.post(f"/collection/binders/{b}/pockets/move", data={"to": 0, "from_line": one, "page": 1, "how": "swap"}).text
+    assert binder_pockets.is_chase(binder_pockets.rows(main.conn, b)[0])  # refused: the chase is still there
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": 0, "from_line": one, "page": 1, "how": "push"})
+    spots = binder_pockets.rows(main.conn, b)
+    assert spots[0]["inventory_id"] == one and binder_pockets.is_chase(spots[1])  # pushed along, not lost
+
+
+def test_an_import_that_adds_the_printing_fills_the_chase_pocket(client, monkeypatch):
+    from app import importer, web
+    from test_app import FakeImportAPI, _csv, _row
+    monkeypatch.setattr(web, "api", FakeImportAPI())
+    monkeypatch.setattr(web.matcher, "start", lambda b, wait=False: importer.Matcher.start(web.matcher, b, wait=True))
+    user_id, b = _binder(client, "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    binder_pockets.save_chase(main.conn, user_id, b, 3, "t1-1", "normal")
+    client.post("/imports", files={"file": ("export.csv", _csv(_row("Test Set", "Bulbasaur", "001/002", qty="1")), "text/csv")})
+    batch = main.conn.execute("SELECT MAX(id) FROM import_batches").fetchone()[0]
+    client.post(f"/imports/{batch}/apply", data={"lower": ""})
+    spot = binder_pockets.rows(main.conn, b)[3]
+    assert spot["inventory_id"] is not None and not binder_pockets.is_chase(spot)

@@ -152,13 +152,22 @@ def start(conn: sqlite3.Connection, collection_id: int, binder_id: int, keep: bo
     """The first Arrange: every copy takes the pocket it shows in now (keep; order is one inventory id a copy, in
     today's order), or all go to Not placed yet. Either way the binder is in My order from now on."""
     _check(conn, collection_id, binder_id)
-    spots = {}
+    before = rows(conn, binder_id)
+    spots = {p: r for p, r in before.items() if not _is_card(r)}  # chase and picture pockets stay where they are
     if keep:
         room = dict(held(conn, binder_id))
+        at = 0
         for inventory_id in order:
             if room.get(inventory_id, 0) > 0:
                 room[inventory_id] -= 1
-                spots[len(spots)] = _card(inventory_id)
+                while at in spots:
+                    at += 1
+                spots[at] = _card(inventory_id)
+    if before:  # an arrangement is replaced: Undo can bring it back
+        _change(conn, binder_id, before, spots, "Started again")
+        with db.transaction(conn):
+            conn.execute("UPDATE binders SET sort = 'mine' WHERE id = ?", (binder_id,))
+        return
     with db.transaction(conn):
         _write(conn, binder_id, spots)
         conn.execute("UPDATE binders SET sort = 'mine', undo_pockets = NULL WHERE id = ?", (binder_id,))
@@ -198,6 +207,12 @@ def place(conn: sqlite3.Connection, collection_id: int, binder_id: int, to: int,
     if pocket == to:
         return ""
     there = spots.get(to)
+    if is_chase(there) and pocket is None:  # from Not placed yet: there's no pocket to swap the chase back into
+        got = conn.execute("SELECT card_id, variant FROM inventory WHERE id = ?", (line,)).fetchone()
+        if got and (got[0], got[1]) == (there["card_id"], there["variant"]):
+            there = None  # the very card the chase waited for: it fills the pocket
+        elif how == "swap":
+            raise ValueError("That pocket is saved for a chase. Push the rest along, or pick an empty pocket.")
     if there is not None and there.get("picture_id") is not None and how != "push":
         raise ValueError("A picture is in that pocket. Remove it first.")
     if there is None:

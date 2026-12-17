@@ -15,7 +15,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A Map of the whole binder** (#59): every spread in small blocks, with section names and the middle marked. Tap a spread to open it.
 - **Reorder your binders** (#59) on the Binders list with up and down arrows. New binders go to the end.
 - **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
-- **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, and when you add that card it goes straight into the pocket.
+- **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, the card goes on your Chases too, and when you add that card (from Find, the card page, a scan or an import) it goes straight into the pocket.
 - **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
 - **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a colour. The Binders list shows it.
 - **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
@@ -39,6 +39,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed
+- **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 
 ### Technical

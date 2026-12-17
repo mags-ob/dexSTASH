@@ -63,3 +63,47 @@ def test_a_photo_that_arrives_empty_says_so_on_the_scan_page(client, monkeypatch
     for files in ({"photo": ("", b"", "application/octet-stream")}, None):
         r = client.post(f"/collection/binders/{b}/scan/photo", files=files, data={} if files else {"x": "1"})
         assert r.status_code == 200 and "photo didn&#39;t come through" in r.text
+
+
+def test_a_new_copy_takes_the_printing_and_condition_from_change(client, monkeypatch):
+    user_id, b, worker = _scanning(client, monkeypatch, "1")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "start", "pocket": "3"})
+    page = _photo(client, b, worker)
+    assert "Change printing or condition" in page and 'name="condition"' in page
+    client.post(f"/collection/binders/{b}/scan", data={"action": "place", "variant": "reverse", "condition": "LP"})
+    line = main.conn.execute("SELECT variant, condition FROM inventory WHERE card_id = 't1-2'").fetchone()
+    assert (line["variant"], line["condition"]) == ("reverse", "LP") and _cards(b)[3] == "t1-2"
+
+
+def test_scanning_stops_at_a_chase_pocket_and_fills_it_only_with_its_card(client, monkeypatch):
+    user_id, b, worker = _scanning(client, monkeypatch, "1", "2")
+    binder_pockets.save_chase(main.conn, user_id, b, 4, "t1-TG01", "normal")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "start", "pocket": "3"})
+    client.post(f"/collection/binders/{b}/scan", data={"action": "skip"})
+    assert binder_scan.state(main.conn, b)["at"] == 4  # the chase pocket isn't stepped over
+    _photo(client, b, worker)  # Ivysaur, not the chased card
+    page = client.post(f"/collection/binders/{b}/scan", data={"action": "place"}).text
+    assert "saved for a chase of" in page and binder_pockets.is_chase(binder_pockets.rows(main.conn, b)[4])
+    binder_pockets.remove(main.conn, user_id, b, 4)
+    binder_pockets.save_chase(main.conn, user_id, b, 4, "t1-2", "normal")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "place"})
+    assert _cards(b)[4] == "t1-2"  # its own card fills it
+
+
+def test_a_card_scanned_over_another_says_where_that_one_went(client, monkeypatch):
+    user_id, b, worker = _scanning(client, monkeypatch, "1", "2")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "start", "pocket": "0"})  # t1-1 is there
+    page = _photo(client, b, worker)
+    client.post(f"/collection/binders/{b}/scan", data={"action": "place"})
+    page = client.get(f"/collection/binders/{b}/scan").text
+    assert _cards(b)[0] == "t1-2" and "was in this pocket" in page
+
+
+def test_the_scan_batch_is_named_for_the_binder_and_goes_on_done(client, monkeypatch):
+    user_id, b, worker = _scanning(client, monkeypatch, "1")
+    client.post(f"/collection/binders/{b}/scan", data={"action": "start", "pocket": "3"})
+    assert [x["name"] for x in scans.batches(main.conn, user_id)] == ["Scanned into Show binder"]
+    _photo(client, b, worker)
+    client.post(f"/collection/binders/{b}/scan", data={"action": "place"})
+    client.post(f"/collection/binders/{b}/scan", data={"action": "done"})
+    assert scans.batches(main.conn, user_id) == [] and _cards(b)[3] == "t1-2"  # the added card stays

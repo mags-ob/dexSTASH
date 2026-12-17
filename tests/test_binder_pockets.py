@@ -297,3 +297,42 @@ def test_step_30_keeps_every_binder_and_lists_them_in_name_order(tmp_path):
     assert [r[0] for r in conn.execute("SELECT name FROM binders ORDER BY position")] == ["abra", "Moltres", "Zapdos"]
     assert conn.execute("SELECT COUNT(*) FROM binder_pockets").fetchone()[0] == 0
     assert conn.execute("SELECT sort FROM binders").fetchone()[0] == "set"
+
+
+def test_changing_a_placed_cards_condition_or_printing_keeps_its_binder_and_pocket(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    assert _cards(b) == {0: "t1-1", 1: "t1-2"}
+    client.post("/cards/t1-2/move", data={"variant": "normal", "condition": "NM", "to_variant": "normal",
+                                          "to_condition": "LP"})
+    assert _cards(b) == {0: "t1-1", 1: "t1-2"}  # same pocket, the copy is now LP
+    line = main.conn.execute("SELECT id, condition FROM inventory WHERE card_id = 't1-2'").fetchone()
+    assert line["condition"] == "LP" and binder_pockets.held(main.conn, b).get(line["id"]) == 1
+    assert binder_pockets.not_placed(main.conn, b) == {}
+    client.post("/cards/t1-2/move", data={"variant": "normal", "condition": "LP", "to_variant": "reverse"})
+    assert _cards(b) == {0: "t1-1", 1: "t1-2"}
+
+
+def test_starting_again_keeps_chase_and_picture_pockets_asks_first_and_can_be_undone(client):
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    chased = main.conn.execute("SELECT id FROM cards WHERE id NOT IN (SELECT card_id FROM inventory)").fetchone()[0]
+    binder_pockets.save_chase(main.conn, user_id, b, 5, chased, "normal")
+    binder_pockets.place(main.conn, user_id, b, 3, pocket=0)  # card 1 moved to pocket 3
+    client.post(f"/collection/binders/{b}/settings", data={"name": "Show binder", "layout": 9, "sort": "set"})
+    page = client.get(f"/collection/binders/{b}?arrange=1").text
+    assert "Bring back your arrangement" in page and "data-confirm-click" in page
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    after = binder_pockets.rows(main.conn, b)
+    assert list(after) == [5] and binder_pockets.is_chase(after[5])  # the chase stays, every card waits
+    assert binder_pockets.undo(main.conn, user_id, b)
+    assert _cards(b)[3] == "t1-1" and binder_pockets.is_chase(binder_pockets.rows(main.conn, b)[5])
+
+
+def test_a_pocket_far_past_the_last_page_is_refused(client):
+    user_id, b = _binder(client, "1")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": 11000, "from_pocket": "0", "page": 1})
+    assert _cards(b) == {0: "t1-1"}
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": 17, "from_pocket": "0", "page": 1})
+    assert _cards(b) == {17: "t1-1"}  # the empty page after the last one is fine

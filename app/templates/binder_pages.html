@@ -50,8 +50,8 @@
     <a class="x-close" href="{{ bhere }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
   <form method="post" action="{{ bhere }}/arrange/start" class="sheet-body bp-choices">
     {% if had_pockets %}<button name="start" value="resume" class="bp-choice"><b>Bring back your arrangement</b><span>Every card goes back to the pocket you gave it.</span></button>{% endif %}
-    <button name="start" value="keep" class="bp-choice{% if had_pockets %} quiet{% endif %}"><b>Keep today's order</b><span>Every card takes the pocket it shows in now. Then move what you like.</span></button>
-    <button name="start" value="empty" class="bp-choice quiet"><b>Start with empty pages</b><span>Every card waits under Not placed yet, and you put each one in a pocket.</span></button>
+    <button name="start" value="keep" class="bp-choice{% if had_pockets %} quiet{% endif %}"{% if had_pockets %} data-confirm-click="Start again from today's order? Your arrangement is replaced; chase and picture pockets stay. You can undo it."{% endif %}><b>Keep today's order</b><span>Every card takes the pocket it shows in now. Then move what you like.</span></button>
+    <button name="start" value="empty" class="bp-choice quiet"{% if had_pockets %} data-confirm-click="Start with empty pages? Every card goes to Not placed yet; chase and picture pockets stay. You can undo it."{% endif %}><b>Start with empty pages</b><span>Every card waits under Not placed yet, and you put each one in a pocket.</span></button>
     <p class="muted" style="font-size:13px;margin:0">Either way the binder's order becomes My order. No card leaves the binder.</p>
   </form>
 </dialog>
@@ -98,13 +98,13 @@
 {% endif %}
 {% if asking is not none %}
 <dialog class="sheet" id="bp-ask" aria-labelledby="bp-ask-h" data-bp-open>
-  <div class="sheet-head"><h2 id="bp-ask-h">{{ asking_name or "A card" }} is in that pocket</h2>
+  <div class="sheet-head"><h2 id="bp-ask-h">{% if asking_chase %}That pocket is saved for a chase{% else %}{{ asking_name or "A card" }} is in that pocket{% endif %}</h2>
     <a class="x-close" href="{{ bhere }}?arrange=1&page={{ page }}&hold={{ 'p' ~ holding.pocket if holding.pocket is defined else 'l' ~ holding.line }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
   <form method="post" action="{{ bhere }}/pockets/move" class="sheet-body bp-choices">
     <p class="muted" style="margin:0">Put {{ holding.name }} there and&hellip;</p>
     <input type="hidden" name="{{ holding.field }}" value="{{ holding.value }}"><input type="hidden" name="to" value="{{ asking }}">
     <input type="hidden" name="page" value="{{ page }}">
-    <button name="how" value="swap" class="bp-choice"><b>Swap them</b><span>{{ asking_name or "That card" }} goes {{ "where " ~ holding.name ~ " was" if holding.pocket is defined else "to Not placed yet" }}.</span></button>
+    {% if not (asking_chase and holding.pocket is not defined) %}<button name="how" value="swap" class="bp-choice"><b>Swap them</b><span>{{ asking_name or "That card" }} goes {{ "where " ~ holding.name ~ " was" if holding.pocket is defined else "to Not placed yet" }}.</span></button>{% endif %}
     <button name="how" value="push" class="bp-choice quiet"><b>Push the rest along</b><span>Each card after it moves one pocket, up to the next empty one.</span></button>
   </form>
 </dialog>
@@ -143,7 +143,7 @@
   <div class="sheet-head"><h2 id="bp-chase-h">Save it for a chase</h2>
     <a class="x-close" href="{{ bhere }}?arrange=1&page={{ page }}" aria-label="Close">{{ icon("x", 14) }}</a></div>
   <div class="sheet-body">
-    <p class="muted" style="margin-top:0">Pick the exact card and printing. When you add it Not in a binder, it comes straight into this pocket.</p>
+    <p class="muted" style="margin-top:0">Pick the exact card and printing. It goes on your Chases too. When you add it Not in a binder, it comes straight into this pocket.</p>
     <form method="get" action="{{ bhere }}" class="bp-find" style="display:flex">
       <input type="hidden" name="arrange" value="1"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="chase" value="{{ chasing.pocket }}">
       <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ chasing.q }}" placeholder="Name or number" aria-label="Search cards"></label>

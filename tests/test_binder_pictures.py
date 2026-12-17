@@ -248,7 +248,8 @@ def test_size_comes_from_tapping_the_far_corner_and_a_picture_can_be_cropped(cli
     client.post(f"/collection/binders/{b}/pictures/size", data={"pocket": "4", "size": "1x2"})
     top = binder_pockets.rows(main.conn, b)[4]
     assert (top["cols"], top["rows"]) == (1, 2)
-    assert client.get(f"/collection/binders/{b}/pictures/size?pocket=0").status_code == 404
+    r = client.get(f"/collection/binders/{b}/pictures/size?pocket=0")  # no picture there: back to Arrange, said plainly
+    assert r.status_code == 200 and "Not Found" not in r.text and "isn&#39;t there any more" in r.text
 
 
 def test_a_lost_pocket_goes_back_to_arrange_not_a_bare_not_found(client):
@@ -257,3 +258,12 @@ def test_a_lost_pocket_goes_back_to_arrange_not_a_bare_not_found(client):
     assert r.status_code == 200 and "Not Found" not in r.text and "Paste or upload a picture first." in r.text
     r = client.post(f"/collection/binders/{b}/pictures", data={"size": "1x1"})  # no pocket, no photo
     assert r.status_code == 200 and "Not Found" not in r.text
+
+
+def test_deleting_a_binder_deletes_its_picture_files(client):
+    user_id, b = _arranged(client, "1")
+    client.post(f"/collection/binders/{b}/pictures", data={"cover": "1"}, files={"photo": ("a.png", _png(), "image/png")})
+    files = [r[0] for r in main.conn.execute("SELECT file FROM binder_pictures")]
+    assert files and binder_pictures.path_of(files[0])
+    client.post(f"/collection/binders/{b}/delete")
+    assert not main.conn.execute("SELECT 1 FROM binder_pictures").fetchone() and binder_pictures.path_of(files[0]) is None

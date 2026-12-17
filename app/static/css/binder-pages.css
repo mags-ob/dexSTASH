@@ -245,3 +245,7 @@
   .bs-shoot { display:flex; gap:8px; align-items:center; justify-content:center; min-height:52px; width:100%; box-sizing:border-box;
     border-radius:12px; background:var(--accent); color:var(--on-accent, #10201f); font-weight:600; cursor:pointer; }
   .bs-done { width:100%; margin-top:10px; }
+  /* Scan into a binder: Change printing or condition, and Which copy (#59) */
+  .bs-change { margin-top:8px; }
+  .bs-change summary { font-size:14px; color:var(--accent); cursor:pointer; }
+  .bs-change label, .bs-which { display:grid; gap:4px; margin-top:8px; font-size:14px; }
