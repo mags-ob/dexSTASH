@@ -217,7 +217,9 @@ def public_binder(request: Request, token: str, q: str = "", set: str = "", rari
             ordered = shared.public_rows(binder_pages.ordered(raw, kept["sort"], dex_of))  # sorted before the details go
             built = pages_for(ordered, {"layout": kept["layout"], "sort": None, "first_side": kept["first_side"]}, find,
                               page, pictures)
+        colour = conn.execute("SELECT colour FROM binders WHERE id = ?", (binder["id"],)).fetchone()[0]
         return _public(request, "public_binder_pages.html", {"cover": _public_cover(token, binder),
+                                                              "cover_colour": binder_pictures.COLOURS.get(colour or ""),
             "token": token, "binder": binder, "total": sum(r["value"] for r in every),
             "count": sum(r["quantity"] for r in every), "updated": prices.last_updated(conn),
             "sorted_by": binder_pages.SORTED_BY[kept["sort"]], **built})

@@ -10,13 +10,17 @@
   if (!menu) return;
   const card = menu.querySelector("[data-bp-menu-card]"), empty = menu.querySelector("[data-bp-menu-empty]");
   const pic = menu.querySelector("[data-bp-menu-picture]");
+  const layout = Number(document.querySelector("[data-bp]")?.dataset.layout) || 9;
   document.querySelectorAll("[data-pocket]").forEach(b => b.addEventListener("click", () => {
     const at = b.dataset.pocket, name = b.dataset.name, chase = !!b.dataset.chase, picture = !!b.dataset.picture;
     card.hidden = !name || picture;
     empty.hidden = !!name;
     pic.hidden = !picture;
     pic.querySelector("[data-bp-pocket-field]").value = at;
-    menu.querySelector("[data-bp-menu-title]").textContent = name ? (chase ? `Saved for a chase: ${name}` : name) : "Empty pocket";
+    // The title says which pocket on its page (#59 round 2): "Charizard · pocket 6", "Pocket 2 is empty".
+    const n = Number(at) % layout + 1;
+    menu.querySelector("[data-bp-menu-title]").textContent =
+      name ? (chase ? `Saved for a chase: ${name} · pocket ${n}` : `${name} · pocket ${n}`) : `Pocket ${n} is empty`;
     menu.querySelector("[data-bp-open-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-card]").hidden = chase;
     menu.querySelector("[data-bp-remove-chase]").hidden = !chase;
@@ -31,4 +35,7 @@
     menu.querySelector("[data-bp-resize]").href = `${here}/pictures/size?pocket=${at}`;
     menu.showModal();
   }));
+  // Go to its pocket (from the picker): the binder opens on its page with this pocket's menu open.
+  const opened = new URL(location.href).searchParams.get("open");
+  if (opened) document.querySelector(`[data-pocket="${CSS.escape(opened)}"]`)?.click();
 })();

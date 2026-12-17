@@ -479,12 +479,73 @@ Design review of the round 2 plan; the maintainer took these in:
 - **Planned sections (F7):** turning pages and Jump to section reach the last page of the last section or the empty
   spread, whichever comes later.
 
-**Split (F13):** #59 keeps rows 1-11 (gaps against this plan) and #19, #21, #23. The rest moves to a new issue,
-drafted below for the maintainer to open; the round 2 frames and findings stay in this folder for both.
+**Scope, 17 Dec:** the maintainer chose to build every agreed round 2 frame on #59 instead of splitting it out
+(F13 dropped). #59 now takes rows 2-30 and F1-F7. Put a picture here (#22, with #5 and #7) stays a review with the
+maintainer first and is not built here.
 
-> **Binder pages, round 2** (feature). Arrange and binder pages from the round 2 review: one card picker with
-> English names and groups (#14-#16); edge arrows, Jump to section and section headlines (#17, #18, #20); one row of
-> controls (#3); covers, inside cover and shared icon (#12, #13); settings order, cover first, no Order, sections
-> always on a new spread, planned and resizable sections (#4, #25, #26, #28); one empty spread after the last card
-> (#27); 12 pockets 4 by 3 (#24); phone Spread view (#29); "color" wording (#30); and F1-F7 above. Needs its own
-> go. Put a picture here (#22, with #1, #5, #7) stays a review with the maintainer first.
+**Built, 17 Dec (round 2):** every agreed frame except Put a picture here. Two departures from the text above, for
+the maintainer to confirm:
+
+- **F3 without a database step** (confirmed by the maintainer). A binder still kept in an old order (Pokédex,
+  newest, price, name) moves to My order the next time it's opened in any view: back to its arrangement when it has
+  one (decided after review), else with each copy in the pocket it shows in today. No new step, `LATEST` stays 31, no
+  `Host:` line. Not in a binder is always set and number.
+- **Section edit is inline** in the gear (name, first page, pages) rather than its own screen; the frame's "Where it
+  sits" mini map isn't built.
+
+Also: One page | Spread is kept per login and binder in `user_prefs`; the old `/sections/spread` address only
+redirects so old pages still land; the Map draws the empty spread but leaves it out of its counts and the middle.
+Tests: `test_binder_*`, `test_round17` updated; new tests for the picker and its confirm step, English names, the
+list's shared icon, settings order, the empty spread, planned and resized sections, the phone Spread and 12 pockets,
+the Map's type colors and an old order kept as pockets. Whole suite: all pass but the two Windows-only
+`test_round15c` tests and the timing-sensitive `test_picture_search_queue…` (passes alone).
+
+**Review, 17 Dec:** three fixes after a quick review, all agreed by the maintainer: the Order change now runs from Map
+and Grid too; a kept arrangement comes back instead of being replaced; `?page=` can open the empty spread. "Where it
+sits" stays out of #59 (follow-up only if missed). Put a picture here is reviewed after this pull request.
+
+### Findings tracker, 17 Dec
+
+Kept here so the record doesn't depend on the tracker sheet. "From": who raised it. Rows 31-38 are the round 2
+review (F1-F7, F13).
+
+| # | Finding | From | Outcome |
+| --- | --- | --- | --- |
+| 1 | Picture check shows before a picture is picked | assistant | Fixed (7424f6f) |
+| 2 | Not placed yet strip covers Turn page; Place all beside the cards | assistant | Merged into 14, 17; built |
+| 3 | Controls take two rows; Arrange not in the header | assistant | Built |
+| 4 | Gear's Save in the middle; cover not first | assistant | Built |
+| 5 | Your picture tab out of order, unstyled | assistant | Waits for the Put a picture here review |
+| 6 | Map blocks all one color | assistant | Built (type colors) |
+| 7 | Choose a picture's Cards tab starts empty | assistant | Waits for the Put a picture here review |
+| 8 | Full strip shows outside Arrange | assistant | Merged into 14; built |
+| 9 | Menu titles lost the pocket number; Lay out not a framed row | assistant | Built |
+| 10 | Pocket by pocket: title cut off, no Done, placeholder cut off | assistant | Built; on a phone the title still shortens beside the header buttons |
+| 11 | Lay out button under the tab bar | assistant | Built |
+| 12 | Inside cover shows the binder's cover | maintainer | Built |
+| 13 | Cover border in the binder's color | maintainer | Built |
+| 14 | Not placed yet: bigger, art only, search | maintainer | Built |
+| 15 | One card picker, filters as you type, grouped | maintainer | Built |
+| 16 | English names on binder screens | maintainer | Built |
+| 17 | Edge arrows; no Page X of Y; Jump to section | maintainer | Built |
+| 18 | Section name as the page's headline | maintainer | Built |
+| 19 | Wide screen lands on the wrong pair | maintainer | Fixed by 27; checked at 1024 px |
+| 20 | Hint and holding bar push the page down | maintainer | Built (one slim line) |
+| 21 | Theme colors harsh on binder screens | maintainer | Built (neutral rows, one accent) |
+| 22 | Put a picture here layout confusing | maintainer | Review with the maintainer after this pull request |
+| 23 | Pages never scroll up and down | maintainer | Built |
+| 24 | 12 pockets 4 across, 3 down | maintainer | Built |
+| 25 | Every section starts on a new spread | maintainer | Built |
+| 26 | Plan sections on empty pages; resize them | maintainer | Built; edit is inline, no "Where it sits" map |
+| 27 | Always one empty spread | maintainer | Built |
+| 28 | Remove Order | maintainer | Built without a database step (see above) |
+| 29 | Phone One page / Spread; sideways spread | maintainer | Built |
+| 30 | Say "color" | maintainer | Built on binder screens |
+| 31 | F1: 12 pockets too small side by side | assistant | Built (Spread only sideways) |
+| 32 | F2: a smallest pocket | assistant | Built (52 px, strip folds) |
+| 33 | F3: removing Order would move cards | assistant | Built without a database step |
+| 34 | F4: art tiles can't tell printings apart | assistant | Built (number mark, full name for screen readers) |
+| 35 | F5: empty spread on shared binders | assistant | Built (owner only, not counted) |
+| 36 | F6: resizing into the next section | assistant | Built (refused) |
+| 37 | F7: planned sections past the empty spread | assistant | Built |
+| 38 | F13: split round 2 out of #59 | assistant | Dropped; built on #59 |

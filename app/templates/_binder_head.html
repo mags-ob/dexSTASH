@@ -1,4 +1,5 @@
-{# A binder's header, in Pages and Grid view: what's in it, the Pages / Grid toggle, Share and the gear.
+{# A binder's header, in Pages and Grid view: what's in it, then one row (#59 round 2): Pages / Map / Grid and
+   icon buttons for Find, Share and the gear. Arrange is in the page header (binder_pages.html).
    Needs in_binder, binder_view, binder_set ({layout, sort}), binder_count, binder_value, share, share_open, new_code. #}
 {% set bhere = "/collection/binders/" ~ (in_binder.id if in_binder.id else "none") %}
 <div class="binder-head bh">
@@ -10,8 +11,7 @@
       <a href="{{ bhere }}?view=grid"{% if binder_view == "grid" %} class="on" aria-current="page"{% endif %}>Grid</a>
     </nav>
     {% if binder_view == "pages" %}<button type="button" class="head-btn" aria-label="Find a card in this binder" data-bp-find-open>{{ icon("search", 18) }}</button>{% endif %}
-    {% if in_binder.id and binder_view == "pages" %}<a class="head-btn" href="{{ bhere }}?arrange=1{% if page %}&page={{ page }}{% endif %}">Arrange</a>{% endif %}
-    {% if in_binder.id and share %}<button type="button" class="head-btn share-btn{% if share.on %} on{% endif %}" data-show="share-sheet">{{ "Shared" if share.on else "Share" }}</button>{% endif %}
+    {% if in_binder.id and share %}<button type="button" class="head-btn share-btn{% if share.on %} on{% endif %}" data-show="share-sheet" aria-label="{{ 'Shared: who can see it' if share.on else 'Share this binder' }}">{{ icon("link" if share.on else "upload", 18) }}</button>{% endif %}
     <button type="button" class="head-btn" aria-label="Binder settings" data-show="binder-gear">{{ icon("gear", 18) }}</button>
   </div>
 </div>
@@ -88,39 +88,37 @@
 <dialog id="binder-gear" class="sheet bgear" aria-labelledby="binder-gear-h"{% if sections_open %} data-gear-open{% endif %}>
   <div class="sheet-head"><h2 id="binder-gear-h">{{ in_binder.name }}</h2>
     <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
-  <form method="post" action="{{ bhere }}/settings" class="sheet-body bgear-form">
+  {# #59 round 2: cover and color first; then name, pockets, page 1's side and sections with one Save; then Lay
+     out, downloads and Delete. There's no Order: a binder is in set and number order until its first Arrange. #}
+  {% if in_binder.id %}
+  <div class="sheet-body bgear-cover">
+    <div class="bgear-cover-row">
+      <span class="bgear-cover-pic{% if binder_cover %} pic{% endif %}"{% if binder_colour %} style="--cover:{{ binder_colour }}"{% endif %}>{% if binder_cover %}{% from "_macros.html" import card_picture %}{{ card_picture(binder_cover.pics, binder_cover.name, binder_cover.number, caption=False, alt="") }}{% endif %}</span>
+      <span class="bgear-cover-what">
+        <b>Cover</b>
+        <span class="muted bgear-note">{{ "Your picture fills the cover." if binder_cover else "With none, the Binders list shows your most valuable card." }}</span>
+        <span class="bgear-cover-acts"><a class="btn quiet" href="{{ bhere }}/pictures?cover=1">{{ "Change" if binder_cover else "Choose a cover" }}</a>
+        {% if binder_cover %}<form method="post" action="{{ bhere }}/cover"><button name="remove" value="1" class="quiet">Remove</button></form>{% endif %}</span>
+      </span>
+    </div>
+    <form method="post" action="{{ bhere }}/colour" class="bgear-colours" aria-label="Binder color">
+      <b class="bgear-colours-h">Color <span class="muted">&middot; the cover's border</span></b>
+      {% for k, c in binder_colours.items() %}<button name="colour" value="{{ k }}" class="bgear-swatch{% if binder_colour == c %} on{% endif %}" style="background:{{ c }}" aria-label="{{ k | capitalize }}"{% if binder_colour == c %} aria-pressed="true"{% endif %}></button>{% endfor %}
+      <button name="colour" value="" class="quiet bgear-swatch-none"{% if not binder_colour %} aria-pressed="true"{% endif %}>None</button>
+    </form>
+  </div>
+  {% endif %}
+  <form method="post" action="{{ bhere }}/settings" class="sheet-body bgear-form" id="bgear-form">
     {% if in_binder.id %}<label>Name <input name="name" value="{{ in_binder.name }}" maxlength="40" required></label>{% endif %}
     <div class="fgroup"><b>Pockets a page</b>
       <div class="chips">{% for n in binder_layouts %}<label class="chip"><input type="radio" name="layout" value="{{ n }}"{% if n == binder_set.layout %} checked{% endif %}>{{ n }}</label>{% endfor %}</div>
       {% if binder_set.sort == "mine" %}<p class="muted bgear-note">Each card keeps its pocket number, so changing this moves cards to other pages.{% if binder_spans %} Pictures that fill more than one pocket go back to one pocket each.{% endif %}</p>{% endif %}</div>
-    <div class="fgroup"><b>Order</b>
-      <div class="chips">{% for k, label in binder_sorts.items() if in_binder.id or k != "mine" %}<label class="chip"><input type="radio" name="sort" value="{{ k }}"{% if k == binder_set.sort %} checked{% endif %}>{{ label }}</label>{% endfor %}</div>
-      {% if in_binder.id and binder_set.sort != "mine" and binder_has_pockets %}<p class="muted bgear-note">Your arrangement is kept. Choose My order to see it again.</p>{% endif %}</div>
     {% if in_binder.id %}<div class="fgroup"><b>Page 1 is on the</b>
       <div class="chips">{% for k, label in (("right", "Right (most binders)"), ("left", "Left")) %}<label class="chip"><input type="radio" name="first_side" value="{{ k }}"{% if k == binder_set.first_side %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>{% endif %}
-    <button>Save</button>
   </form>
   {% if in_binder.id %}
-  <div class="sheet-body bgear-cover">
-    <b>Cover</b>
-    <div class="bgear-cover-row">
-      <span class="bgear-cover-pic"{% if binder_colour %} style="background:{{ binder_colour }}"{% endif %}>{% if binder_cover %}{% from "_macros.html" import card_picture %}{{ card_picture(binder_cover.pics, binder_cover.name, binder_cover.number, caption=False, alt="") }}{% endif %}</span>
-      <span>
-        <a class="btn quiet" href="{{ bhere }}/pictures?cover=1">{{ "Change cover" if binder_cover else "Choose a cover" }}&hellip;</a>
-        {% if binder_cover %}<form method="post" action="{{ bhere }}/cover" style="display:inline"><button name="remove" value="1" class="quiet">Remove</button></form>{% endif %}
-        <p class="muted bgear-note">{{ "Your picture shows on the Binders list." if binder_cover else "With none, the Binders list shows your most valuable card." }}</p>
-      </span>
-    </div>
-    <form method="post" action="{{ bhere }}/colour" class="bgear-colours" aria-label="Binder colour">
-      {% for k, c in binder_colours.items() %}<button name="colour" value="{{ k }}" class="bgear-swatch{% if binder_colour == c %} on{% endif %}" style="background:{{ c }}" aria-label="{{ k | capitalize }}"{% if binder_colour == c %} aria-pressed="true"{% endif %}></button>{% endfor %}
-      <button name="colour" value="" class="quiet bgear-swatch-none"{% if not binder_colour %} aria-pressed="true"{% endif %}>No colour</button>
-    </form>
-  </div>
   <div class="sheet-body bgear-sections">
-    <a class="btn quiet" href="{{ bhere }}/layout">Lay out pockets&hellip;</a>
-    <p class="muted bgear-note">Puts the cards in pockets once, in the order you pick. After that it's your order.</p>
-    <b id="bgear-sections" style="display:block;margin-top:12px">Sections</b>
-    <p class="muted bgear-note">Named runs of pages, like "Kanto starters". The arrows move a section with its pages.</p>
+    <b id="bgear-sections" style="display:block">Sections <span class="muted bgear-note">&middot; the arrows move a section and its pages</span></b>
     {% for sec in binder_sections %}
     <div class="bsec">
       <span class="bsec-what"><b>{{ sec.name }}</b><span class="muted bsec-pages">Page{{ "s" if sec.last_page != sec.first_page }} {{ sec.first_page }}{% if sec.last_page != sec.first_page %}{{ " and " if sec.last_page == sec.first_page + 1 else " to " }}{{ sec.last_page }}{% endif %} &middot; {{ sec.cards }} card{{ "s" if sec.cards != 1 }}</span></span>
@@ -129,34 +127,32 @@
         <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/down"><button class="quiet" aria-label="Move {{ sec.name }} down"{% if loop.last %} disabled{% endif %}>&darr;</button></form>
       </span>
       <details class="bsec-edit"><summary aria-label="Edit {{ sec.name }}">Edit</summary>
-        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/rename" class="bsec-name">
-          <input name="name" value="{{ sec.name }}" maxlength="40" aria-label="Section name" required><button class="quiet">Rename</button></form>
-        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/delete" data-confirm="Remove the section {{ sec.name }}? Its pages and cards stay where they are."><button class="quiet bsec-remove">Remove section</button></form>
+        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/edit" class="bsec-add">
+          <input name="name" value="{{ sec.name }}" maxlength="40" aria-label="Section name" required>
+          <label>Starts on page <input type="number" name="first_page" min="1" max="999" value="{{ sec.first_page }}" inputmode="numeric"></label>
+          <label>Pages <input type="number" name="pages" min="1" max="999" value="{{ sec.last_page - sec.first_page + 1 }}" inputmode="numeric"></label>
+          <button class="quiet">Save section</button></form>
+        <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/delete" data-confirm="Remove the section {{ sec.name }}? Its pages and cards stay where they are."><button class="quiet bsec-remove">Remove section (its cards stay put)</button></form>
       </details>
     </div>
     {% endfor %}
     <details class="bsec-new"{% if not binder_sections %} open{% endif %}><summary>Add a section</summary>
     <form method="post" action="{{ bhere }}/sections" class="bsec-add">
       <input name="name" maxlength="40" placeholder="Name, like Kanto starters" aria-label="New section name" required>
-      <label>From page <input type="number" name="first_page" min="1" value="1" inputmode="numeric"></label>
-      <label>Pages <input type="number" name="pages" min="1" value="1" inputmode="numeric"></label>
-      <button>Add section</button>
+      <label>Starts on page <input type="number" name="first_page" min="1" max="999" value="1" inputmode="numeric"></label>
+      <label>Pages <input type="number" name="pages" min="1" max="999" value="1" inputmode="numeric"></label>
+      <button class="quiet">Add section</button>
+      <p class="muted bgear-note">A section starts on a left page, so it opens as one spread. Its pages can be empty for now.</p>
     </form>
     </details>
-    <form method="post" action="{{ bhere }}/sections/spread" class="bsec-spread">
-      <label class="blay-opt"><input type="checkbox" name="on" value="1" data-autosubmit{% if binder_set.spread_sections %} checked{% endif %}>
-        <span><b>Start each section on a new spread</b><span class="muted">It begins on a left page, so the open binder shows it together. For sections you add from now on.</span></span></label>
-      <noscript><button class="quiet">Save</button></noscript>
-    </form>
   </div>
   {% endif %}
+  <div class="sheet-body bgear-save"><button form="bgear-form">Save</button></div>
   <div class="sheet-body bgear-download">
-    <b>Download this binder</b>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-      <a class="button quiet" href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv" download>CSV</a>
-      <a class="button quiet" href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv?format=collectr" download>Collectr format</a>
-      {% if in_binder.id %}<a class="button quiet" href="/collection/binders/{{ in_binder.id }}/pictures.csv" download>Pictures and credits</a>{% endif %}
-    </div>
+    {% if in_binder.id %}<a class="btn quiet bgear-layout" href="{{ bhere }}/layout">Lay out pockets&hellip;</a>{% endif %}
+    <p class="bgear-dl">Download: <a href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv" download>CSV</a>,
+      <a href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv?format=collectr" download>Collectr</a>{% if in_binder.id %},
+      <a href="/collection/binders/{{ in_binder.id }}/pictures.csv" download>pictures and credits</a>{% endif %}</p>
   </div>
   {% if in_binder.id %}
   <form method="post" action="/collection/binders/{{ in_binder.id }}/delete" class="sheet-body" data-confirm="Delete {{ in_binder.name }}? Its cards stay in your stash, Not in a binder."

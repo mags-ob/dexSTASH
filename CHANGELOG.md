@@ -18,6 +18,10 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, the card goes on your Chases too, and when you add that card (from Find, the card page, a scan or an import) it goes straight into the pocket.
 - **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
 - **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a colour. The Binders list shows it.
+- **Binder pages fit the screen** (#59): pockets shrink so a page, its section and the Not placed yet strip all fit with no scrolling up and down. Arrows on the binder's edges turn pages, Jump to section opens a section, and each page shows its section's name with "Page 3" and a left or right icon.
+- **One card picker** (#59): Choose a card, pocket by pocket and the Not placed yet search share one picker of card pictures that filters as you type, grouped Not placed yet, Already in a pocket here, Not in a binder and In other binders. Tapping a card that's already in a pocket asks whether to move it here or go to it.
+- **See a whole spread on a phone** (#59): switch between One page and Spread for each binder, or turn the phone sideways.
+- **Sections can be planned and resized** (#59): a section can cover pages with no cards yet, and Edit changes its first page and length. Every section starts on a left page so it opens as one spread.
 - **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
 - **Scan a card into a binder** (#59): from an empty pocket, take a photo of the card that goes there. A copy already in the binder, or Not in a binder, moves in; one in another binder asks whether it's that copy or a new one; a card you don't have yet is added. Then it moves on to the next pocket.
@@ -28,6 +32,10 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Download a binder's pictures and their credits** (#59) from the binder's settings.
 
 ### Changed
+- **Binders have no Order setting** (#59): a binder is in set and number order until you first arrange it. A binder you'd set to another order goes back to your arrangement, or keeps that order as its own if you never arranged it.
+- **A 12-pocket page is 4 across and 3 down** (#59), like a real 12-pocket page.
+- **Binder screens are calmer** (#59): menus are plain rows, the cover's picture fills it inside a border in the binder's color (also on the inside cover), shared binders show a link icon, binder screens show English card names and say "color", and the Map colors each card by its type.
+- **Arrange and pocket by pocket are tidier** (#59): Arrange sits in the header with Done in its place, a pocket's menu says which pocket it is, and there's always one empty spread after your last card to carry cards onto.
 - **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources, Pictures, Scanning, Settings, Data fixes, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
 - **Each site's switch sits next to what it feeds** (#110): Chinese card datasets under Card sets, Bulbapedia under Pokémon data, Limitless under Pictures. A switch saves as soon as you flip it.
 - **A shorter Prices page** (#110): Update prices is at the top, then your numbers, then anything that needs a look in one orange box, then how prices work, the nightly settings and the last run. The condition rules are in "How card prices are calculated", and Clear price history is under ⋯.

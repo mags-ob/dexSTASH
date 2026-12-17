@@ -173,6 +173,17 @@ def start(conn: sqlite3.Connection, collection_id: int, binder_id: int, keep: bo
         conn.execute("UPDATE binders SET sort = 'mine', undo_pockets = NULL WHERE id = ?", (binder_id,))
 
 
+def retire_order(conn: sqlite3.Connection, collection_id: int, binder_id: int, order: list[int]) -> None:
+    """A binder kept in an order that's no longer a setting (#59 round 2) moves to My order: back to the
+    arrangement it already has, or, never arranged, with each copy in the pocket it shows in today (order)."""
+    if any(_is_card(r) for r in rows(conn, binder_id).values()):
+        _check(conn, collection_id, binder_id)
+        with db.transaction(conn):
+            conn.execute("UPDATE binders SET sort = 'mine' WHERE id = ?", (binder_id,))
+        return
+    start(conn, collection_id, binder_id, True, order)
+
+
 def _card(inventory_id: int) -> dict:
     return spot(inventory_id)
 
@@ -383,8 +394,8 @@ def spread_start(page: int, first_side: str) -> int:
 
 def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
                 layout: int, first_side: str | None = None) -> None:
-    """A named run of pages. Sections can't overlap. With first_side given (the binder's "Start each section on a
-    new spread"), the section begins on the next left page."""
+    """A named run of pages, which may lie past the last card. Sections can't overlap. With first_side given (the
+    app always gives it), the section begins on the next left page, so it opens as one spread."""
     _check(conn, collection_id, binder_id)
     if first_side and first_page >= 1:
         first_page = spread_start(first_page, first_side)
@@ -403,13 +414,33 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
                      (binder_id, binder_id, name, lo, n))
 
 
-def rename_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str) -> None:
+def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str,
+                 first_page: int, pages: int, layout: int, first_side: str) -> None:
+    """Rename a section and set the pages it covers (#59 round 2). It starts on the next left page, may cover
+    pages with no cards yet, and is refused when it would reach into another section; nothing else moves."""
     _check(conn, collection_id, binder_id)
     name = " ".join((name or "").split())[:40]
     if not name:
         raise ValueError("Give the section a name.")
+    first_page = spread_start(max(first_page, 1), first_side)
+    if pages < 1 or first_page + pages > 1000:
+        raise ValueError("Pick the pages it covers.")
+    lo, n = (first_page - 1) * layout, pages * layout
+    for sec in sections(conn, binder_id):
+        if sec["id"] != section_id and lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
+            raise ValueError(f"Page {max(lo, sec['first_pocket']) // layout + 1} is in {sec['name']}.")
     with db.transaction(conn):
-        conn.execute("UPDATE binder_sections SET name = ? WHERE id = ? AND binder_id = ?", (name, section_id, binder_id))
+        conn.execute("UPDATE binder_sections SET name = ?, first_pocket = ?, pockets = ? WHERE id = ? AND binder_id = ?",
+                     (name, lo, n, section_id, binder_id))
+
+
+def pages_shown(last_page: int, first_side: str) -> int:
+    """How many pages the owner sees (#59 round 2): up to the end of the spread holding last_page (the last card
+    or the last section page), then one whole empty spread to carry cards onto."""
+    last_page = max(last_page, 1)
+    if side(last_page, last_page, first_side)["side"] == "left":
+        last_page += 1
+    return last_page + 2
 
 
 def delete_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int) -> None:

@@ -2,7 +2,7 @@
 
 import pytest
 
-from app import binder_pockets, binders, db, main
+from app import binder_pages, binder_pockets, binders, db, main
 from test_app import _entry, _setup_with_set, client  # noqa: F401  (the client fixture)
 from test_round8 import _own, _visitor
 
@@ -42,7 +42,7 @@ def test_first_arrange_keeps_todays_order_or_starts_empty_and_no_card_leaves(cli
     assert _cards(b) == {}
     assert sum(binder_pockets.not_placed(main.conn, b).values()) == 3  # still in the binder
     page = client.get(f"/collection/binders/{b}").text
-    assert "Not placed yet &middot; 3" in page and "3 cards &middot;" in page
+    assert "3 cards not placed yet." in page and "3 cards &middot;" in page  # one line outside Arrange
 
 
 def test_keep_puts_each_copy_where_it_showed(client):
@@ -114,7 +114,7 @@ def test_a_card_from_another_binder_comes_in_and_takes_the_pocket(client):
     binders.move(main.conn, user_id, _line("t1-2"), 1, other, None)
     client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
     page = client.get(f"/collection/binders/{b}?arrange=1&pick=5&q=2").text
-    assert "In Other · moves here" in page
+    assert "In other binders" in page and "In Other</span>" in page
     client.post(f"/collection/binders/{b}/pockets/move", data={"to": "5", "from_line": str(_line("t1-2")), "from_binder": str(other)})
     assert _cards(b)[5] == "t1-2" and binders.placement(main.conn, user_id)[_line("t1-2")] == {b: 1}
 
@@ -209,10 +209,10 @@ def test_page_sides(first, page, want):
 
 def test_pages_say_their_side_and_the_gear_sets_page_one(client):
     user_id, b = _binder(client, "1")
-    assert "Page 1 &middot; right side" in client.get(f"/collection/binders/{b}").text
-    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "set", "first_side": "left"})
-    assert "Page 1 &middot; left side" in client.get(f"/collection/binders/{b}").text
-    assert "right side" not in client.get("/collection/binders/none").text  # Not in a binder isn't a real binder
+    assert 'Page 1<span class="bp-sideicon right" role="img" aria-label="Right side"' in client.get(f"/collection/binders/{b}").text
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "first_side": "left"})
+    assert 'Page 1<span class="bp-sideicon left"' in client.get(f"/collection/binders/{b}").text
+    assert "bp-sideicon" not in client.get("/collection/binders/none").text  # Not in a binder isn't a real binder
 
 
 # --- criterion 15: visitors ---------------------------------------------------------------------------------------------
@@ -237,18 +237,40 @@ def test_visitors_see_the_laid_out_pages_and_also_in_this_binder(client):
 
 # --- criterion 16: leaving My order and coming back ----------------------------------------------------------------------
 
-def test_an_automatic_order_and_back_keeps_the_arrangement(client):
+def test_order_is_gone_and_a_binder_sorted_another_way_keeps_that_order_as_pockets(client):
+    """#59 round 2, #28 and F3: no Order in the gear; a binder shown by name keeps that order when it's next opened."""
     user_id, b = _binder(client, "1", "2", "TG01")
-    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
-    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "7", "from_pocket": "0"})
-    was = _cards(b)
-    client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "name"})
-    gear = client.get(f"/collection/binders/{b}").text
-    assert "Your arrangement is kept" in gear
-    assert "Bring back your arrangement" in client.get(f"/collection/binders/{b}?arrange=1").text
-    client.post(f"/collection/binders/{b}/settings", data={"layout": "12", "sort": "mine"})
-    assert _cards(b) == was  # and 9 to 12 keeps each pocket's number
+    main.conn.execute("UPDATE binders SET sort = 'name' WHERE id = ?", (b,))
+    main.conn.commit()
+    by_name = [r["card_id"] for r in binder_pockets_order(client, b)]
+    page = client.get(f"/collection/binders/{b}").text
+    assert 'name="sort"' not in page and "Order</b>" not in page
+    assert binder_pages.settings(main.conn, user_id, b)["sort"] == "mine"
+    assert [_cards(b)[p] for p in sorted(_cards(b))] == by_name
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "12"})  # the gear's Save keeps My order
+    assert binder_pages.settings(main.conn, user_id, b)["sort"] == "mine"
     assert "Each card keeps its pocket number" in client.get(f"/collection/binders/{b}").text
+
+
+def test_an_arrangement_kept_under_another_order_comes_back_from_any_view(client):
+    """#59 round 2 review: a hand-made arrangement kept while sorted by name is My order again, not replaced, and the
+    Map (a remembered view) moves it too."""
+    user_id, b = _binder(client, "1", "2", "TG01")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    for pocket, uid in ((7, "t1-2"), (2, "t1-1")):
+        client.post(f"/collection/binders/{b}/pockets/move", data={"to": pocket, "from_line": _line(uid)})
+    arranged = _cards(b)
+    main.conn.execute("UPDATE binders SET sort = 'name' WHERE id = ?", (b,))
+    main.conn.commit()
+    client.get(f"/collection/binders/{b}", params={"view": "map"})
+    assert binder_pages.settings(main.conn, user_id, b)["sort"] == "mine" and _cards(b) == arranged
+
+
+def test_an_address_can_open_the_empty_spread(client):
+    """#59 round 2 review: ?page= reaches the empty spread after the last card, not just the last card's page."""
+    user_id, b = _binder(client, "1")
+    page = client.get(f"/collection/binders/{b}", params={"page": 3}).text
+    assert 'data-start="3" data-count="3"' in page
 
 
 def test_my_order_with_nothing_arranged_goes_to_arrange(client):
@@ -269,7 +291,7 @@ def test_arrange_page_holds_a_card_and_hides_the_tabs(client):
     assert f"hold=l{_line('t1-1')}" in page and 'data-pocket="0"' in page and "bp-arrange-top" in page
     held = client.get(f"/collection/binders/{b}?arrange=1&hold=l{_line('t1-1')}").text
     assert "Holding" in held and 'form="bp-hold" name="to" value="0"' in held
-    assert held.count('<section class="bp-page l') == 2  # one more page to carry a card onto
+    assert held.count('<section class="bp-page l') == 3  # page 1, then one empty spread (pages 2 and 3)
 
 
 def test_another_collections_binder_isnt_found(client):
@@ -336,3 +358,54 @@ def test_a_pocket_far_past_the_last_page_is_refused(client):
     assert _cards(b) == {0: "t1-1"}
     client.post(f"/collection/binders/{b}/pockets/move", data={"to": 17, "from_pocket": "0", "page": 1})
     assert _cards(b) == {17: "t1-1"}  # the empty page after the last one is fine
+
+
+# --- #59 round 2: the card picker, English names, the list and settings ------------------------------------------------
+
+def test_picker_groups_cards_and_a_card_already_here_asks_what_to_do(client):
+    """#14 and #15: Not placed yet and Not in a binder before typing; a card already in a pocket asks first."""
+    user_id, b = _binder(client, "1", "2")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})  # pockets 0 and 1
+    _entry(client, "t1", "TG01", "normal")  # Not in a binder
+    page = client.get(f"/collection/binders/{b}?arrange=1&pick=5").text
+    assert "Choose a card" in page and "Not in a binder <span" in page and "Search your entire stash" in page
+    assert "Already in a pocket here" not in page  # only once you type
+    page = client.get(f"/collection/binders/{b}?arrange=1&pick=5&q=1").text
+    assert "Already in a pocket here" in page and "Page 1, pocket 1" in page and "&amp;confirm=0" in page
+    asked = client.get(f"/collection/binders/{b}?arrange=1&pick=5&q=1&confirm=0").text
+    assert "Move it here" in asked and "Go to its pocket" in asked and "<b>Back</b>" in asked
+    assert "open=0&back=5" in asked
+    went = client.get(f"/collection/binders/{b}?arrange=1&page=1&open=0&back=5").text
+    assert "Back to pocket 6" in went and 'class="bp-pocket hit"' not in went  # ringed by the script, menu opened
+    client.post(f"/collection/binders/{b}/pockets/move", data={"to": "5", "from_pocket": "0"})
+    assert 5 in _cards(b) and 0 not in _cards(b)
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
+    strip = client.get(f"/collection/binders/{b}?arrange=1&pick=-2").text  # Search on the Not placed yet strip
+    assert f"hold=l{_line('t1-1')}" in strip and "Not in a binder <span" not in strip
+
+
+def test_binder_screens_show_english_names(client):
+    """#16: a card printed in another language shows its English name, as the rest of the app does."""
+    shown = main.web.templates.env.get_template("_binder_pages.html").module.shown_name(
+        {"name": "リザードン", "card_id": "ja:SV3-006", "twin_name": "Charizard"})
+    assert str(shown) == "Charizard"
+
+
+def test_binders_list_frames_the_picture_shows_shared_as_an_icon_and_reorder_below(client):
+    """#13."""
+    user_id, b = _binder(client, "1")
+    binders.create(main.conn, user_id, "Trade box", user_id)
+    client.post(f"/collection/binders/{b}/share", data={"on": "1"})
+    page = client.get("/collection/binders").text
+    assert 'class="badge-shared" role="img" aria-label="Shared"' in page
+    assert page.index("binder-shelf") < page.index("?reorder=1")
+
+
+def test_settings_put_cover_first_and_have_one_save(client):
+    """#4: cover and color first, then name, pockets, page 1's side and sections, one Save, then Lay out."""
+    user_id, b = _binder(client, "1")
+    page = client.get(f"/collection/binders/{b}").text
+    gear = page[page.index('id="binder-gear"'):]
+    assert gear.index("Cover</b>") < gear.index("Color <span") < gear.index("Name <input") < gear.index("Sections") \
+        < gear.index('form="bgear-form">Save') < gear.index("Lay out pockets") < gear.index("Delete binder")
+    assert "colour" not in gear.split("<form")[0].lower() and "Colour" not in gear

@@ -19,7 +19,8 @@
   <button>Find</button>
 </form>
 {% if find and not find_page %}<p class="muted bp-miss" role="status">No card matching "{{ find }}" here.</p>{% endif %}
-{{ binder_pages(pages, layout, page, hit, pics, token=token, sides=sides) }}
+{{ binder_pages(pages, layout, page, hit, pics, token=token, sides=sides,
+                cover={"pics": cover.pics if cover else None, "colour": cover_colour, "name": binder.name}) }}
 {{ waiting_list(waiting, pics, "Also in this binder", token=token) }}
 <dialog class="big" id="big" aria-label="Card"></dialog>
 <script src="{{ asset("js/public-binder.js") }}"></script>

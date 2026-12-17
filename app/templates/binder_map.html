@@ -16,18 +16,18 @@
 <ol class="bmap" aria-label="Every spread of {{ in_binder.name }}">
   {% for spread in spreads %}
   {% set lab = labels[loop.index0] %}
-  <li class="bmap-spread{% if loop.index0 == middle and spreads | length > 2 %} middle{% endif %}">
+  <li class="bmap-spread{% if loop.index0 == middle %} middle{% endif %}">
     <a href="/collection/binders/{{ in_binder.id }}?view=pages&page={{ spread | select | first }}" aria-label="Spread {{ loop.index }}: pages {{ lab.pages }}{% if lab.theme %}, {{ lab.theme }}{% endif %}">
       <span class="bmap-head"><b>{{ lab.theme }}</b><span class="muted">{{ lab.pages }}</span></span>
       {% for n in spread %}
       <span class="bmap-page{% if n is none %} blank{% endif %}">
         {% if n is not none %}
-        <span class="bmap-grid l{{ layout }}">{% for kind in cells[n - 1] %}<span class="bmap-cell {{ kind }}"></span>{% endfor %}</span>
+        <span class="bmap-grid l{{ layout }}">{% for c in cells[n - 1] %}<span class="bmap-cell {{ c.kind }}"{% if c.color %} style="background:{{ c.color }}"{% endif %}></span>{% endfor %}</span>
         {% endif %}
       </span>
       {% endfor %}
     </a>
-    {% if loop.index0 == middle and spreads | length > 2 %}<span class="bmap-mid">Middle of the binder</span>{% endif %}
+    {% if loop.index0 == middle %}<span class="bmap-mid">Middle of the binder</span>{% endif %}
   </li>
   {% endfor %}
 </ol>
