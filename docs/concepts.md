@@ -91,8 +91,8 @@ One sleeve on a binder page. Pockets count from the first page on, so a change o
 pocket's number and the pages reflow. ([binders.md](specs/binders.md))
 
 **My order**
-A binder's own order: each copy sits in the pocket someone put it in, gaps kept. The other orders are worked
-out. Leaving My order keeps the pockets for coming back. ([binders.md](specs/binders.md))
+A binder's own order: each copy sits in the pocket someone put it in, gaps kept. A binder is in set and number
+order until its first Arrange, then always in My order; Lay out does any re-sorting. ([binders.md](specs/binders.md))
 
 **Not placed yet**
 A copy that's in a binder but has no pocket in My order. It counts toward the binder's cards and value.
@@ -107,7 +107,8 @@ A block of pockets on one page filled by a picture (a card's, Pokémon art, or y
 kept beside it. A binder's **cover** is a picture too. ([binders.md](specs/binders.md))
 
 **Section**
-A named run of pages in a binder, moved with its pages. ([binders.md](specs/binders.md))
+A named run of pages in a binder, moved with its pages. It always starts on a left page, so it opens as one
+spread, and it may cover pages with no cards yet. ([binders.md](specs/binders.md))
 
 **Spread**
 Two facing pages of an open binder. Page 1 is on the right in most binders (alone on the first spread), or on
