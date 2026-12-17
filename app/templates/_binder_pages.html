@@ -17,7 +17,7 @@
   <div class="bp-pages" data-bp-pages tabindex="0" aria-label="Binder pages">
     {% if sides and sides[0].side == "right" %}<section class="bp-page bp-cover l{{ layout }}" aria-hidden="true" data-bp-cover><span>Inside cover</span></section>{% endif %}
     {% for pg in pages %}{% set p = loop.index0 %}{% set sd = sides[p] if sides else None %}
-    <section class="bp-page l{{ layout }}{% if sd %} on-{{ sd.side }}{% endif %}" aria-label="Page {{ loop.index }} of {{ pages | length }}{% if sd %}, {{ sd.side }} side{% if sd.section %}, {{ sd.section }}{% endif %}{% endif %}">
+    <section class="bp-page l{{ layout }}"{% if sd %} data-side="{{ sd.side }}"{% endif %} aria-label="Page {{ loop.index }} of {{ pages | length }}{% if sd %}, {{ sd.side }} side{% if sd.section %}, {{ sd.section }}{% endif %}{% endif %}">
       {% if sd %}<p class="bp-side"><b>Page {{ loop.index }} &middot; {{ sd.side }} side</b> <span class="muted">sheet {{ sd.sheet }} &middot; spread {{ sd.spread }} of {{ sd.spreads }}</span>{% if sd.section %}<span class="bp-sec-name">{{ sd.section }}</span>{% endif %}</p>{% endif %}
       {% for r in pg %}{% set at = p * layout + loop.index0 %}
       {% if r and r.covered %}{# filled by the picture before it #}

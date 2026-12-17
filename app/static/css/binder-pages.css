@@ -208,12 +208,12 @@
   [data-mode="dark"] .bg-tag.other { color:#e0a54a; }
   .bp-chase-note { margin:0; font-size:14px; }
   /* Ring dots on the spine edge of each page (#59): a left page has them on its right, a right page on its left */
-  .bp-page.on-left, .bp-page.on-right { position:relative; }
-  .bp-page.on-left::after, .bp-page.on-right::after { content:""; position:absolute; top:18%; bottom:18%; width:6px;
+  .bp-page[data-side="left"], .bp-page[data-side="right"] { position:relative; }
+  .bp-page[data-side="left"]::after, .bp-page[data-side="right"]::after { content:""; position:absolute; top:18%; bottom:18%; width:6px;
     background:radial-gradient(circle, color-mix(in srgb, var(--fg) 35%, transparent) 2.5px, transparent 3px) center / 6px 24% repeat-y;
     pointer-events:none; }
-  .bp-page.on-left::after { right:1px; }
-  .bp-page.on-right::after { left:1px; }
+  .bp-page[data-side="left"]::after { right:1px; }
+  .bp-page[data-side="right"]::after { left:1px; }
   .bp-side { display:flex; flex-wrap:wrap; gap:0 6px; align-items:baseline; }
   .bp-sec-name { margin-left:auto; font-size:13px; color:var(--muted); }
   /* Scan into a binder (#59) */
@@ -235,5 +235,6 @@
   .bs-tag.new { color:var(--accent); }
   .bs-tag.warn { color:#b26b00; }
   .bs-wrong { justify-self:start; margin-top:4px; }
-  .bs-shoot { display:flex; gap:8px; align-items:center; justify-content:center; min-height:52px; width:100%; box-sizing:border-box; }
+  .bs-shoot { display:flex; gap:8px; align-items:center; justify-content:center; min-height:52px; width:100%; box-sizing:border-box;
+    border-radius:12px; background:var(--accent); color:var(--on-accent, #10201f); font-weight:600; cursor:pointer; }
   .bs-done { width:100%; margin-top:10px; }

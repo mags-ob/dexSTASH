@@ -404,3 +404,24 @@ PR 5 (covers and picture pockets), built 16 Dec on `feature/binder-covers`:
 - Not in exports: Art by and Found on show in the app and on the shared link, but the CSV export is still copies
   only (decision 32 said exports too). Ask before adding columns.
 - Phone screenshots: `built-picture-sheet.png`, `built-picture-pocket.png`.
+
+Testing feedback, 17 Dec (the maintainer: "lots missing"; "Build all"), on `feature/binder-covers`:
+
+- Paste picture: Safari often puts only a link on the clipboard for a picture copied from a web page. Paste now
+  tries every type on the clipboard (and an `<img>` in copied page bits, decoded by hand since the page's
+  `connect-src 'self'` blocks fetching `data:` and `blob:`); with only a link it opens the paste box and says to
+  Save to Photos and upload. A link is never fetched (core rule 3).
+- Binders tab redrawn as frame F: book covers two to a row, New binder tile, Not in a binder row below.
+- Built what the notes above set aside: "Start each section on a new spread" (per binder, `spread_sections`,
+  for sections added from then on: they start on the next left page), size by the far corner (any `CxR` block;
+  Change size is its own page, `/pictures/size`), crop (drag and zoom in Check before saving; the server cuts to
+  `crop=x,y,w,h` parts), Pictures and credits as its own CSV (the cards CSV stays cards only so it imports
+  anywhere), chase search over the whole catalog (`index_cards`; the set is copied in on save, no download), and
+  Scan a card (frame H) as `/collection/binders/{id}/scan`: its own scan batch, the state in `app_meta`
+  (`binder_scan:<id>`), no database step.
+- Also from the mockups: Place all > Lay out the whole binder; section rows with Edit and Add a section; Map
+  summary, spread labels, grey cover and back, Sections and Lay out buttons; Lay out summary and "Lay out N
+  cards"; pocket by pocket counter, note and where-tags; chase note in the menu; ring dots on the spine edge and
+  the section's name on each page.
+- Quick build (frames G and G2) stays split out, as planned.
+- Screenshots: `built-overview.png`, `built-crop.png`, `built-map-2.png`, `built-scan.png`.

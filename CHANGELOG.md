@@ -20,6 +20,12 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a colour. The Binders list shows it.
 - **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
+- **Scan a card into a binder** (#59): from an empty pocket, take a photo of the card that goes there. A copy already in the binder, or Not in a binder, moves in; one in another binder asks whether it's that copy or a new one; a card you don't have yet is added. Then it moves on to the next pocket.
+- **Binders look like binders** (#59): the Binders tab shows each binder as a book cover, two to a row, with its cards, chases and value underneath. Not in a binder is a row below.
+- **Crop a picture and choose its size by its corner** (#59): drag and zoom a picture to pick what shows, and tap the pocket where a bigger picture should end.
+- **Chase any card** (#59): Save it for a chase now searches every card in the catalog, not only cards the app already keeps.
+- **Sections start on a new spread if you like** (#59), and each page shows the section it's in. The Map says how full the binder is, and pocket by pocket says how many cards are still waiting.
+- **Download a binder's pictures and their credits** (#59) from the binder's settings.
 
 ### Changed
 - **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources, Pictures, Scanning, Settings, Data fixes, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.

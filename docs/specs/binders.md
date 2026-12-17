@@ -57,13 +57,19 @@ flip through a binder's pages the way they look on the shelf.
 ### Map, Lay out and sections
 
 31. Map shows every spread in small blocks (card, chase, empty), the way the binder opens, with section names
-    and the middle spread marked. Tapping a spread opens its pages.
+    and the middle spread marked. Tapping a spread opens its pages. A summary line says sheets, pages, pockets
+    each, how many are filled and how many cards wait; each spread is labelled with its section and its pages
+    ("Cover · 1", "4 · Back"), the inside cover and back are grey, and Sections and Lay out buttons sit below.
 32. Lay out pockets (from the gear) fills the pockets once in an order: set and number, oldest set first, name,
     value (high first), Pokédex number, or date added (newest first). For the whole binder (from page 1), only Not
     placed yet (into the empty pockets), or one section (only that section's pockets). Chase pockets stay put
-    unless unticked. After it the binder is in My order, and Undo puts the pockets back.
+    unless unticked. A summary ("29 cards, name.") and the button ("Lay out 29 cards") follow the choices.
+    After it the binder is in My order, and Undo puts the pockets back.
 33. Sections are named runs of pages, added in the gear from a first page and a number of pages; they can't
-    overlap. Rename and remove (its pages and cards stay). The arrows swap a section, with its pages and
+    overlap. Each row says its pages and cards ("Pages 1 to 3 · 15 cards"); Edit opens Rename and Remove section
+    (its pages and cards stay); Add a section opens the name and pages. "Start each section on a new spread"
+    (off by default, per binder) starts sections added from then on at the next left page. Pages show the name
+    of the section they're in beside "Page 3 · right side", and ring dots on the spine edge. The arrows swap a section, with its pages and
     everything in them, with the one before or after; pages between the two stay between them. Undo puts a
     move back.
 
@@ -71,7 +77,8 @@ flip through a binder's pages the way they look on the shelf.
 
 18. Name (real binders), pockets a page, order and Page 1's side (real binders), then Save. A name already used
     is refused with a message. Real binders also have Lay out pockets and Sections.
-19. Download this binder as CSV, in dexSTASH's own columns or Collectr's, with the copies in it.
+19. Download this binder as CSV, in dexSTASH's own columns or Collectr's, with the copies in it. A real binder
+    also has Pictures and credits: its cover and picture pockets with where they are, size, Art by and Found on.
 20. Delete binder (real binders), after a confirm: its cards stay in the stash, Not in a binder, and its shared
     link and codes go.
 
@@ -99,7 +106,8 @@ flip through a binder's pages the way they look on the shelf.
     empty pocket after, the last goes into a new pocket at the end).
 26. Remove from pocket puts a card under Not placed yet; it stays in the binder.
 27. Not placed yet sits along the bottom in Arrange (tap one to pick it up) and under the pages otherwise, with
-    how many. Place all: Fill the empty pockets (from page 1, in set and number order) or Add after the last card.
+    how many. Place all: Fill the empty pockets (from page 1, in set and number order), Add after the last card,
+    or Lay out the whole binder (opens Lay out pockets).
 28. After a move, a remove or Place all, an Undo bar shows for a few seconds. Undo puts the pockets back as
     they were, unless the binder changed since, which it says.
 29. A copy that joins an arranged binder later (scan review, Select, the card page) waits under Not placed yet,
@@ -111,9 +119,11 @@ flip through a binder's pages the way they look on the shelf.
 
 ### Chase pockets and pocket by pocket
 
-34. Save it for a chase searches the cards the app knows (your stash, your Chases, cards opened in Find) by name
-    or number and lists each printing. The pocket then waits for that exact printing: grey, with the star in the
-    corner, "Saved for a chase: …" when tapped in Arrange. It counts toward neither the binder's cards nor its
+34. Save it for a chase searches the cards the app keeps, then the whole catalog (Find's card catalog on the
+    server, no download), by name or number and lists each printing. A catalog card's set is copied in when it's
+    saved. The pocket then waits for that exact printing: grey, with the star in the
+    corner, "Saved for a chase: …" when tapped in Arrange, with "When you add this card to your stash, it goes
+    straight in here." It counts toward neither the binder's cards nor its
     value, and doesn't add to the Chases list. The Binders list says "29 cards · 2 chases".
 35. Adding that printing Not in a binder (card page, Find's add, a scan left Not in a binder) puts one copy
     straight into the chase pocket, skipping Not placed yet; with several waiting, the first binder on the list
@@ -121,9 +131,12 @@ flip through a binder's pages the way they look on the shelf.
     printing, leaves chase pockets as they are.
 36. Push the rest along and Lay out step around chase pockets; Remove from pocket empties one; Undo covers
     saving one.
-37. Arrange pocket by pocket (`/collection/binders/{id}/guide`) shows the page with the pocket ringed and says
-    where it is ("Page 2 · Row 1, right"). A search lists Not placed yet first (all of it before you type), then
-    this binder's other pockets ("moves here from page 3"), then copies Not in a binder and in other binders.
+37. Arrange pocket by pocket (`/collection/binders/{id}/guide`, "Arranging Misty's binder") shows the page with
+    the pocket ringed and says where it is ("Page 2 · left side", "Pocket 5", "Row 2, middle") and how many are
+    Not placed yet. "Your stash only. This binder's cards first." A search lists Not placed yet first (all of it
+    before you type), then this binder's other pockets, then copies Not in a binder and in other binders, each
+    with a coloured where-tag ("In this binder · page 3 … moves here", "Not in a binder", "In Trade box · moves
+    here, leaves a gap").
     Picking one puts one copy there (a card already there swaps with it) and goes on to the next pocket. Back
     and Leave empty (Next pocket when the pocket is full) step without changing anything. Where it stopped is
     kept per binder, for both logins; it starts at the first empty pocket.
@@ -140,13 +153,15 @@ flip through a binder's pages the way they look on the shelf.
 40. Find art on another site: plain links that open in the browser, PokéOS art search (`?q=` with the Pokémon
     in capitals) and Pokémon Database artwork for a Pokémon, their home pages without one. A link opened there
     fills in Found on. The app never reads those pages.
-41. Check before saving shows the picture with Size (pockets only), Art by and Found on (a web address, only
+41. Check before saving shows Size (pockets only) and the picture in a frame the shape of the cover (3:4) or the
+    block: drag it and zoom to pick what shows; the server cuts it to that. Then Art by and Found on (a web address, only
     stored and shown as a link) and "Only use art you're allowed to share". Files are re-saved by the app (at
     most 1600 px, PNG when see-through, else JPEG) in the card photos folder; too big or not a picture is refused.
-42. A picture fills one pocket, two wide, two tall, two by two, the whole row or the whole page, from its pocket
-    (a row from its left edge, the page from its first pocket), never past the page's edge. Cards in the block wait
+42. A picture fills a block of pockets on one page, from its pocket as the top-left corner: its size is chosen by
+    tapping the block's far corner on a small page (pockets with a chase or another picture can't be in it), and
+    never goes past the page's edge. Cards in the block wait
     under Not placed yet; a chase pocket or another picture in the way refuses it. In Arrange a picture's menu has
-    Change size and Remove picture. Cards can't be dropped on a picture and push along steps over it. Undo covers
+    Change size (`/pictures/size`, the same far-corner page) and Remove picture. Cards can't be dropped on a picture and push along steps over it. Undo covers
     each change.
 43. Changing pockets a page turns each bigger picture back into one pocket (the gear warns first).
 44. A picture's file is deleted once nothing uses it: no pocket, no cover, and no Undo that could bring it back.
@@ -156,6 +171,17 @@ flip through a binder's pages the way they look on the shelf.
     plain row below. A colour also shows as the cover's spine. Pictures show their credit under their page when
     filled in. Paste picture tries every kind of picture on the clipboard (also one inside copied web page bits);
     a link to a picture is never fetched, so the app asks to save it to Photos and upload it.
+
+### Scan into a binder
+
+46. With scanning on, an empty pocket's menu has Scan a card: "Scanning into Misty's binder" shows the page with
+    the pocket ringed, "Pocket 5", and a tally (placed, moved, added, skipped). Take a photo of the card; it's read
+    like any scan (its own scan batch) and the page looks again every two seconds. Then: a copy already in this
+    binder is put in the pocket (its old pocket empties); one Not in a binder moves in; with copies only in other
+    binders it asks "That copy: move it here" or "A new copy: add 1 to my stash"; a card not in the stash is added
+    (Near Mint, its first printing) and placed. Each then goes on to the next pocket, stepping over pictures and
+    chases. Skip pocket leaves it; Not this card drops the photo; Done goes back to Arrange. Where it is is kept
+    per binder.
 
 ## Rules and limits
 
