@@ -623,7 +623,7 @@ CREATE TABLE IF NOT EXISTS followed_pictures (
 CREATE TABLE IF NOT EXISTS ct_sets (
     set_id       TEXT PRIMARY KEY,
     expansion_id INTEGER,
-    picked       INTEGER NOT NULL DEFAULT 0,
+    picked       INTEGER NOT NULL DEFAULT 0,  -- 1: picked by hand, 2: set by a data fix (#110); either is kept
     checked_at   TEXT NOT NULL
 );
 

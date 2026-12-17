@@ -314,7 +314,7 @@ def test_no_pricecharting_token_no_request(key_folder, monkeypatch):
 def test_env_example_and_docs_send_keys_to_the_app():
     env = (ROOT / ".env.example").read_text()
     assert "CARDTRADER_TOKEN" not in env and "API keys" in env
-    assert "Data sources › Price sources and keys" in (ROOT / "README.md").read_text()  # #110: its own page
+    assert "Data sources › Price sources" in (ROOT / "README.md").read_text()  # #110: its own page
 
 
 def test_a_pricecharting_key_saved_before_is_never_used_and_goes_at_upgrade(client, key_folder, monkeypatch):

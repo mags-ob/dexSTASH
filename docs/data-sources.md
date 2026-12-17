@@ -1,7 +1,7 @@
 # Data sources
 
 What each part of Account › Data sources does, in full. Data sources opens as a list: Check for updates, then one
-row per area (Cards, Prices, Price sources and keys, Pictures, Scanning, Settings and the Activity log), each with a
+row per area (Cards, Prices, Price sources, Pictures, Scanning, Settings and the Activity log), each with a
 one-line status. A row's status is orange when something needs you, like a missing key, and red when something
 failed. Tap a row for that area's page. The app's About boxes give the short version and link here.
 [NOTICE.md](../NOTICE.md) credits each source and its terms.
@@ -65,7 +65,7 @@ TCGplayer's or PriceCharting's pages.
 
 ## API keys
 
-These are on Data sources › Price sources and keys, under the price sources. Keys are for sites' official APIs, so
+These are on Data sources › Price sources, under the price sources. Keys are for sites' official APIs, so
 dexSTASH can read their prices without reading their pages. A key is stored
 encrypted with this install's secret key, in `data/api_keys.json` next to the database but not in it: backups,
 restores and exports never hold one, and it's never shown again after you save it, only its last 4 characters. Only
@@ -113,6 +113,22 @@ adds new sets.
 
 The model only loads while it works and unloads after some idle minutes. What it learns from your confirmed scans is
 a small fingerprint each, never the photo.
+
+## Data fixes
+
+Downloaded card data sometimes has mistakes: a set with the wrong name, a set matched to the wrong TCGplayer set,
+or two different pictures joined as one art. A data fix is a small file in dexSTASH's repository that corrects one
+of them. Fixes come with each release. Turn on **Get newer fixes from GitHub** to also get fixes merged since your
+release: they're read each night and start working a day after they're merged, so a mistake can be taken back
+first. Nothing else is sent to GitHub, and no account is needed.
+
+Fixes are applied again after each Check for updates and each night, because a download can bring a mistake back.
+Anything you set yourself always wins, and the fix shows **Your choice**. Each fix has its own page, where you can
+turn it off; that puts back what the source had. **Turn all on** and **Turn all off** change every fix, after
+**Apply**. With **Turn on new fixes by themselves** off, new fixes arrive off and marked New.
+
+**Needs a fix** lists your sets that aren't matched on TCGplayer or CardTrader, where you can pick the match
+yourself, and sets with no price source.
 
 ## Activity log
 

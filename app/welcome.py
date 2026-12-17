@@ -146,4 +146,6 @@ def getting_started(conn: sqlite3.Connection, user, describe_ready: bool) -> dic
     binders = conn.execute("SELECT COUNT(*) FROM binders WHERE collection_id = ?", (user["collection_id"],)).fetchone()[0]
     items.append({"label": "Make a binder", "done": binders > 0, "href": "/collection/binders"})
     picked_theme = conn.execute("SELECT 1 FROM user_theme WHERE user_id = ?", (user["id"],)).fetchone() is not None
-    return {"items": items, "done": sum(1 for i in items if i["done"]), "theme_hint": sprites > 0 and not picked_theme}
+    from . import data_fixes
+    return {"items": items, "done": sum(1 for i in items if i["done"]), "theme_hint": sprites > 0 and not picked_theme,
+            "fixes_hint": not data_fixes.github_on(conn)}  # #110: suggested until it's on
