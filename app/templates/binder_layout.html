@@ -21,7 +21,7 @@
   {% if chases %}<label class="blay-opt"><input type="checkbox" name="keep_chases" value="1" checked><span><b>Keep chase pockets where they are</b><span class="muted">Cards fill the pockets around them.</span></span></label>
   {% else %}<input type="hidden" name="keep_chases" value="1">{% endif %}
   <p class="panel blay-sum" role="status"><b data-blay-sum>{{ total }} card{{ "s" if total != 1 }}, {{ orders.values() | first | lower }}.</b><br>
-    <span class="muted">{% if chases %}<span data-blay-chases>{{ chases }} chase pocket{{ "s" if chases != 1 }} stay put. </span>{% endif %}You can undo this.</span></p>
+    <span class="muted">{% if chases %}<span data-blay-chases>{{ chases }} chase pocket{{ "s stay" if chases != 1 else " stays" }} put. </span>{% endif %}You can undo this.</span></p>
   <button data-blay-go>Lay out {{ total }} card{{ "s" if total != 1 }}</button>
 </form>
 <script src="{{ asset("js/binder-layout.js") }}"></script>
