@@ -146,7 +146,7 @@ def test_changing_pockets_a_page_turns_a_block_back_into_one_pocket(client):
     _upload(client, b, pocket=3, size="2x2")
     page = client.get(f"/collection/binders/{b}").text
     assert "go back to one pocket each" in page
-    client.post(f"/collection/binders/{b}/settings", data={"layout": "12", "sort": "mine"})
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "12"})
     pics = {p: r for p, r in binder_pockets.rows(main.conn, b).items() if r["picture_id"]}
     assert list(pics) == [3] and (pics[3]["cols"], pics[3]["rows"]) == (1, 1)
 

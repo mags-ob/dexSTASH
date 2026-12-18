@@ -29,7 +29,7 @@
 <form method="get" action="{{ here }}" class="bp-find" hx-get="{{ here }}" hx-trigger="input changed delay:300ms from:[name=q], submit" hx-select="#bg-results" hx-target="#bg-results" hx-swap="outerHTML">
   <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Search cards" aria-label="Search cards" autocomplete="off"></label>
 </form>
-{# The card picker's tiles (#59 round 2): Not placed yet, then Not in a binder, then the search for the rest. #}
+{# The card picker's tiles: Not placed yet, then Not in a binder, then the search for the rest. #}
 {% macro pick(r, label, field="from_line", value=None, from_binder="", tone="here") %}
 <form method="post" action="{{ here }}"><input type="hidden" name="at" value="{{ at }}">
   <input type="hidden" name="{{ field }}" value="{{ value if value is not none else r.inventory_id }}">{% if from_binder %}<input type="hidden" name="from_binder" value="{{ from_binder }}">{% endif %}

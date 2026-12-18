@@ -1,6 +1,7 @@
     // A binder's pages. Swipe (the pages snap) or the arrows on the binder's edges; on a wide screen, or a phone's
     // Spread, two pages show side by side and an arrow moves two. The page is kept in the address, so Back comes
-    // back to it. The pages take the screen's height (#59 round 2), so nothing scrolls up and down.
+    // back to it. The pages take the screen's height, or less when the pockets are narrower, so nothing scrolls up
+    // and down.
     (() => {
       const openFind = document.querySelector("[data-bp-find-open]"), findForm = document.querySelector("[data-bp-find]");
       openFind?.addEventListener("click", () => {
@@ -20,7 +21,7 @@
       const count = Number(bp.dataset.count), first = box.querySelector(".bp-page:not([data-bp-cover])");
       const bar = document.querySelector(".bp-wait-bar");
       // The height left for the pages: the window less everything else on the page. Too short for pockets 52 px
-      // wide, the Not placed yet strip folds into one button (F2) and we measure again.
+      // wide, the Not placed yet strip folds into one button and we measure again.
       // Measured from what's above the pages, what's below them in the page, and the tab bar when it shows.
       function fit() {
         box.style.setProperty("--bp-h", "240px");
@@ -31,8 +32,16 @@
           bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
         }
         const tabs = document.querySelector(".tabs"), tabsH = tabs && getComputedStyle(tabs).display !== "none" ? tabs.offsetHeight : 0;
-        const room = innerHeight - (r.top + scrollY) - (bottom - r.bottom) - tabsH - 12;
-        box.style.setProperty("--bp-h", `${Math.max(240, room)}px`);
+        const room = Math.max(240, innerHeight - (r.top + scrollY) - (bottom - r.bottom) - tabsH - 12);
+        box.style.setProperty("--bp-h", `${room}px`);
+        // A narrow screen limits the pockets by width, leaving the page taller than they are: hand the spare
+        // height back, so there's no empty band above and below the pockets.
+        const grid = first?.querySelector(".bp-grid"), cells = grid ? [...grid.children] : [];
+        if (cells.length) {
+          const boxes = cells.map(c => c.getBoundingClientRect());
+          const spare = grid.clientHeight - (Math.max(...boxes.map(b => b.bottom)) - Math.min(...boxes.map(b => b.top)));
+          if (spare > 4) box.style.setProperty("--bp-h", `${Math.max(160, room - spare + 2)}px`);
+        }
         const pocket = box.querySelector(".bp-grid > *");
         if (bar && pocket && !bar.classList.contains("tight") && pocket.getBoundingClientRect().width <= 52) {
           bar.classList.add("tight");

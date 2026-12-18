@@ -37,7 +37,7 @@
 .book-cover .binder-cover-pic img { width:100%; height:100%; object-fit:cover; }
 .book-cover .badge-shared { position:absolute; top:8px; right:8px; display:grid; place-items:center; width:28px; height:28px; border-radius:50%;
   background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); z-index:1; }
-/* #59 round 2: a cover picture fills the cover inside a border in the binder's color */
+/* a cover picture fills the cover inside a border in the binder's color */
 .book-cover.framed { border:6px solid var(--binder-colour, var(--line)); box-sizing:border-box; }
 .new-book summary { list-style:none; display:grid; gap:2px; cursor:pointer; }
 .new-book summary::-webkit-details-marker { display:none; }

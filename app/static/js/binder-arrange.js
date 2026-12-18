@@ -17,7 +17,7 @@
     empty.hidden = !!name;
     pic.hidden = !picture;
     pic.querySelector("[data-bp-pocket-field]").value = at;
-    // The title says which pocket on its page (#59 round 2): "Charizard · pocket 6", "Pocket 2 is empty".
+    // The title says which pocket on its page: "Charizard · pocket 6", "Pocket 2 is empty".
     const n = Number(at) % layout + 1;
     menu.querySelector("[data-bp-menu-title]").textContent =
       name ? (chase ? `Saved for a chase: ${name} · pocket ${n}` : `${name} · pocket ${n}`) : `Pocket ${n} is empty`;

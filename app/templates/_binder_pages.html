@@ -8,23 +8,23 @@
 {# What a pocket shows: the card's picture, or its name; a chase pocket greyed with the star (#59). #}
 {% macro pocket_face(r, pics) %}{% if r.picture %}{{ card_picture(r.pics, r.name, r.number, small=True, caption=False, alt="") }}{% else %}{% set cp = pics.get(r.card_id) %}{% if cp %}{{ card_picture(cp, shown_name(r), r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ shown_name(r) }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}{% if r.chase %}<span class="bp-chase-star" aria-hidden="true">{{ icon("star-on", 16) }}</span>{% endif %}{% endif %}{% endmacro %}
 
-{# A card's name in English when it can be (#59 round 2), as the rest of the app shows it. #}
+{# A card's name in English when it can be, as the rest of the app shows it. #}
 {% macro shown_name(r) %}{{ en_name(r.name, r.card_id, r.twin_name).en if r.card_id else r.name }}{% endmacro %}
 
-{# Left or right page, as two small boxes with the page's own one filled (#59 round 2). #}
+{# Left or right page, as two small boxes with the page's own one filled. #}
 {% macro side_icon(side) %}<span class="bp-sideicon {{ side }}" role="img" aria-label="{{ side | capitalize }} side" title="{{ side | capitalize }} side"><i></i><i></i></span>{% endmacro %}
 
 {# The binder's cover on the inside or back cover: the picture fills it inside a border in the binder's color; with
-   no picture, the color and the binder's name (#59 round 2). #}
+   no picture, the color and the binder's name. #}
 {% macro cover_face(cover, label) %}<section class="bp-page bp-cover" aria-label="{{ label }}" data-bp-cover>
   <span class="bp-coverface{% if cover and cover.pics %} pic{% endif %}"{% if cover and cover.colour %} style="--cover:{{ cover.colour }}"{% endif %}>{% if cover and cover.pics %}{{ card_picture(cover.pics, cover.name, "", caption=False, alt="") }}{% else %}<b>{{ cover.name if cover else "" }}</b>{% endif %}</span>
   <span class="muted">{{ label }}</span></section>{% endmacro %}
 
-{# One card in the card picker (#59 round 2): its picture first, then name and number, then set and how many or
-   where it is. A corner mark keeps printings apart; screen readers get the whole line. #}
+{# One card in the card picker: its picture first, then name and number, then set and how many or
+   where it is. The number shows once, beside the name; screen readers get the whole line. #}
 {% macro pick_tile(r, cp, line2, tone="here", name="", value="", href="") %}{% set nm = shown_name(r) %}
 {% if href %}<a class="bp-tile" href="{{ href }}"{% else %}<button class="bp-tile"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% endif %} aria-label="{{ nm }} #{{ r.number }}{% if r.set_name %}, {{ r.set_name }}{% endif %}, {{ line2 }}" data-find-text="{{ nm }} {{ r.name }} {{ r.number }} {{ r.set_name }}">
-  <span class="bt-art">{{ card_picture(cp or [], nm, r.number, small=True, caption=False, alt="") }}<span class="bt-mark" aria-hidden="true">#{{ r.number }}</span></span>
+  <span class="bt-art">{{ card_picture(cp or [], nm, r.number, small=True, caption=False, alt="") }}</span>
   <b>{{ nm }} <span class="pk-no">#{{ r.number }}</span></b>
   <span class="bt-l2">{% if r.set_name %}{{ r.set_name }} &middot; {% endif %}<span class="bg-tag {{ tone }}">{{ line2 }}</span></span>
 {% if href %}</a>{% else %}</button>{% endif %}{% endmacro %}

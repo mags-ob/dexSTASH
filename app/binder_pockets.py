@@ -174,7 +174,7 @@ def start(conn: sqlite3.Connection, collection_id: int, binder_id: int, keep: bo
 
 
 def retire_order(conn: sqlite3.Connection, collection_id: int, binder_id: int, order: list[int]) -> None:
-    """A binder kept in an order that's no longer a setting (#59 round 2) moves to My order: back to the
+    """A binder kept in an order that's no longer a setting moves to My order: back to the
     arrangement it already has, or, never arranged, with each copy in the pocket it shows in today (order)."""
     if any(_is_card(r) for r in rows(conn, binder_id).values()):
         _check(conn, collection_id, binder_id)
@@ -392,10 +392,29 @@ def spread_start(page: int, first_side: str) -> int:
     return page
 
 
+MAX_SECTION_PAGES = 100  # more than any real binder holds, so a mistyped length can't make a huge binder
+
+
+def last_start(reach: int, first_side: str) -> int:
+    """The last page a section may start on: the last left page up to reach."""
+    return reach if side(reach, reach, first_side)["side"] == "left" else reach - 1
+
+
+def _check_reach(first_page: int, pages: int, reach: int | None, first_side: str | None) -> None:
+    """A section starts no later than the empty spread after the last card or section (reach, the last page the
+    owner sees), and covers at most MAX_SECTION_PAGES, so one typo can't add hundreds of empty pages."""
+    if pages > MAX_SECTION_PAGES:
+        raise ValueError(f"A section can cover up to {MAX_SECTION_PAGES} pages.")
+    if reach is not None and first_page > reach:
+        raise ValueError(f"Start it on page {last_start(reach, first_side or 'right')} or before, the empty spread "
+                         "after your last card or section.")
+
+
 def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
-                layout: int, first_side: str | None = None) -> None:
+                layout: int, first_side: str | None = None, reach: int | None = None) -> None:
     """A named run of pages, which may lie past the last card. Sections can't overlap. With first_side given (the
-    app always gives it), the section begins on the next left page, so it opens as one spread."""
+    app always gives it), the section begins on the next left page, so it opens as one spread. reach: the last
+    page it may start on (see _check_reach)."""
     _check(conn, collection_id, binder_id)
     if first_side and first_page >= 1:
         first_page = spread_start(first_page, first_side)
@@ -404,6 +423,7 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
         raise ValueError("Give the section a name.")
     if first_page < 1 or pages < 1 or first_page + pages > 1000:
         raise ValueError("Pick the pages it covers.")
+    _check_reach(first_page, pages, reach, first_side)
     lo, n = (first_page - 1) * layout, pages * layout
     for sec in sections(conn, binder_id):
         if lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
@@ -415,9 +435,9 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
 
 
 def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str,
-                 first_page: int, pages: int, layout: int, first_side: str) -> None:
-    """Rename a section and set the pages it covers (#59 round 2). It starts on the next left page, may cover
-    pages with no cards yet, and is refused when it would reach into another section; nothing else moves."""
+                 first_page: int, pages: int, layout: int, first_side: str, reach: int | None = None) -> None:
+    """Rename a section and set the pages it covers. It starts on the next left page, may cover pages with no
+    cards yet, and is refused when it would reach into another section or start past reach; nothing else moves."""
     _check(conn, collection_id, binder_id)
     name = " ".join((name or "").split())[:40]
     if not name:
@@ -425,6 +445,7 @@ def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, s
     first_page = spread_start(max(first_page, 1), first_side)
     if pages < 1 or first_page + pages > 1000:
         raise ValueError("Pick the pages it covers.")
+    _check_reach(first_page, pages, reach, first_side)
     lo, n = (first_page - 1) * layout, pages * layout
     for sec in sections(conn, binder_id):
         if sec["id"] != section_id and lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
@@ -435,7 +456,7 @@ def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, s
 
 
 def pages_shown(last_page: int, first_side: str) -> int:
-    """How many pages the owner sees (#59 round 2): up to the end of the spread holding last_page (the last card
+    """How many pages the owner sees: up to the end of the spread holding last_page (the last card
     or the last section page), then one whole empty spread to carry cards onto."""
     last_page = max(last_page, 1)
     if side(last_page, last_page, first_side)["side"] == "left":

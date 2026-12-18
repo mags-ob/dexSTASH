@@ -226,10 +226,10 @@ def test_a_binder_opens_as_pages_and_remembers_the_grid(client):
     assert 'class="bp-page l9"' in page and page.count('class="bp-pocket empty"') == 6 + 18 and "Page 1 of 3" in page
     assert "3 cards &middot;" in page and "sorted by set and number" in page and 'id="binder-gear"' in page
     assert "binder-more" not in page  # the gear replaced the ⋯ menu
-    client.post(f"/collection/binders/{a}/settings", data={"name": "Best cards", "layout": "4", "sort": "name"})
-    assert main.conn.execute("SELECT name, layout, sort FROM binders WHERE id = ?", (a,)).fetchone()[:] == ("Best cards", 4, "mine")  # an old form's order, kept as pockets (#59 round 2)
+    client.post(f"/collection/binders/{a}/settings", data={"name": "Best cards", "layout": "4"})
+    assert main.conn.execute("SELECT name, layout, sort FROM binders WHERE id = ?", (a,)).fetchone()[:] == ("Best cards", 4, "set")  # no Order setting
     page = client.get(f"/collection/binders/{a}", params={"find": "venusaur"}).text
-    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page and "in your order" in page  # name order kept as pockets
+    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page and "sorted by set and number" in page
     assert "No card matching" in client.get(f"/collection/binders/{a}", params={"find": "mewtwo"}).text
     grid = client.get(f"/collection/binders/{a}", params={"view": "grid"}).text
     assert "bp-page" not in grid and 'aria-current="page">Grid</a>' in grid and "data-select-toggle" in grid
@@ -237,9 +237,9 @@ def test_a_binder_opens_as_pages_and_remembers_the_grid(client):
     client.get(f"/collection/binders/{a}", params={"view": "pages"})
     loose = client.get("/collection/binders/none").text
     assert "bp-page" in loose and "share-sheet" not in loose and 'name="name"' not in loose.split('id="binder-gear"')[1]
-    client.post("/collection/binders/none/settings", data={"layout": "12", "sort": "price"})
+    client.post("/collection/binders/none/settings", data={"layout": "12"})
     assert 'class="bp-page l12"' in client.get("/collection/binders/none").text
-    r = client.post(f"/collection/binders/{a}/settings", data={"layout": "7", "sort": "name"}, follow_redirects=False)
+    r = client.post(f"/collection/binders/{a}/settings", data={"layout": "7"}, follow_redirects=False)
     assert "done=" in r.headers["location"]
 
 

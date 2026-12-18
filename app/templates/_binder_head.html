@@ -1,4 +1,4 @@
-{# A binder's header, in Pages and Grid view: what's in it, then one row (#59 round 2): Pages / Map / Grid and
+{# A binder's header, in Pages and Grid view: what's in it, then one row: Pages / Map / Grid and
    icon buttons for Find, Share and the gear. Arrange is in the page header (binder_pages.html).
    Needs in_binder, binder_view, binder_set ({layout, sort}), binder_count, binder_value, share, share_open, new_code. #}
 {% set bhere = "/collection/binders/" ~ (in_binder.id if in_binder.id else "none") %}
@@ -88,8 +88,8 @@
 <dialog id="binder-gear" class="sheet bgear" aria-labelledby="binder-gear-h"{% if sections_open %} data-gear-open{% endif %}>
   <div class="sheet-head"><h2 id="binder-gear-h">{{ in_binder.name }}</h2>
     <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
-  {# #59 round 2: cover and color first; then name, pockets, page 1's side and sections with one Save; then Lay
-     out, downloads and Delete. There's no Order: a binder is in set and number order until its first Arrange. #}
+  {# Cover and color first; then name, pockets a page and page 1's side with their Save; then sections, Lay out,
+     downloads and Delete. There's no Order: a binder is in set and number order until its first Arrange. #}
   {% if in_binder.id %}
   <div class="sheet-body bgear-cover">
     <div class="bgear-cover-row">
@@ -115,6 +115,7 @@
       {% if binder_set.sort == "mine" %}<p class="muted bgear-note">Each card keeps its pocket number, so changing this moves cards to other pages.{% if binder_spans %} Pictures that fill more than one pocket go back to one pocket each.{% endif %}</p>{% endif %}</div>
     {% if in_binder.id %}<div class="fgroup"><b>Page 1 is on the</b>
       <div class="chips">{% for k, label in (("right", "Right (most binders)"), ("left", "Left")) %}<label class="chip"><input type="radio" name="first_side" value="{{ k }}"{% if k == binder_set.first_side %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>{% endif %}
+    <button class="bgear-save">Save</button>
   </form>
   {% if in_binder.id %}
   <div class="sheet-body bgear-sections">
@@ -147,8 +148,7 @@
     </details>
   </div>
   {% endif %}
-  <div class="sheet-body bgear-save"><button form="bgear-form">Save</button></div>
-  <div class="sheet-body bgear-download">
+    <div class="sheet-body bgear-download">
     {% if in_binder.id %}<a class="btn quiet bgear-layout" href="{{ bhere }}/layout">Lay out pockets&hellip;</a>{% endif %}
     <p class="bgear-dl">Download: <a href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv" download>CSV</a>,
       <a href="/collection/binders/{{ in_binder.id if in_binder.id else 'none' }}/export.csv?format=collectr" download>Collectr</a>{% if in_binder.id %},

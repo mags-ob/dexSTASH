@@ -61,18 +61,37 @@ def test_sections_start_on_a_spread_can_be_planned_resized_and_refuse_overlap(cl
     assert [(s["name"], s["first_pocket"], s["pockets"]) for s in secs] == [("Kanto starters", 9, 18)]  # page 2, a left page
     page = client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "2", "pages": "1"}).text
     assert "already in Kanto starters" in page and "data-gear-open" in page
-    client.post(f"/collection/binders/{b}/sections", data={"name": "Water", "first_page": "6", "pages": "2"})  # no cards there yet
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Water", "first_page": "4", "pages": "1"})  # no cards there yet
     page = client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit",
-                       data={"name": "Starters", "first_page": "2", "pages": "5"}).text
-    assert "Page 6 is in Water." in page and binder_pockets.sections(main.conn, b)[0]["pockets"] == 18  # refused, nothing moved
-    client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit", data={"name": "Starters", "first_page": "2", "pages": "3"})
+                       data={"name": "Starters", "first_page": "2", "pages": "3"}).text
+    assert "Page 4 is in Water." in page and binder_pockets.sections(main.conn, b)[0]["pockets"] == 18  # refused, nothing moved
+    client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit", data={"name": "Starters", "first_page": "2", "pages": "1"})
     assert [(s["name"], s["first_pocket"], s["pockets"]) for s in binder_pockets.sections(main.conn, b)] == \
-        [("Starters", 9, 27), ("Water", 45, 18)]
+        [("Starters", 9, 9), ("Water", 27, 9)]
     page = client.get(f"/collection/binders/{b}").text
-    assert "Pages 2 to 4" in page and 'data-bp-go="2">Starters' in page and 'data-bp-go="6">Water' in page
-    assert page.count('<section class="bp-page l') == 9  # through Water (page 7), then one empty spread (8 and 9) (F7)
+    assert 'data-bp-go="2">Starters' in page and 'data-bp-go="4">Water' in page
+    assert page.count('<section class="bp-page l') == 7  # through Water (page 4, a left page) and page 5, then one empty spread (6 and 7)
     client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/delete")
     assert [s["name"] for s in binder_pockets.sections(main.conn, b)] == ["Water"]
+
+
+def test_a_section_starts_by_the_empty_spread_and_covers_at_most_100_pages(client):
+    """Review item 3: a typo like page 990 can't make the binder draw a thousand pages."""
+    user_id, b = _binder(client, "1")  # cards on page 1, so the owner sees pages 1 to 3
+    page = client.post(f"/collection/binders/{b}/sections", data={"name": "Far", "first_page": "990", "pages": "5"}).text
+    assert "Start it on page 2 or before" in page and binder_pockets.sections(main.conn, b) == []
+    page = client.post(f"/collection/binders/{b}/sections", data={"name": "Long", "first_page": "2", "pages": "101"}).text
+    assert "up to 100 pages" in page and binder_pockets.sections(main.conn, b) == []
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Water", "first_page": "2", "pages": "3"})
+    sec = binder_pockets.sections(main.conn, b)[0]
+    assert (sec["first_pocket"], sec["pockets"]) == (9, 27)
+    page = client.get(f"/collection/binders/{b}").text
+    assert page.count('<section class="bp-page l') == 7  # through Water (page 4), then the empty spread (6 and 7)...
+    page = client.post(f"/collection/binders/{b}/sections/{sec['id']}/edit",
+                       data={"name": "Water", "first_page": "6", "pages": "1"}).text
+    assert "Start it on page 2 or before" in page  # ...but an edit can't use its own pages to creep further
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Fire", "first_page": "6", "pages": "1"})
+    assert [s["name"] for s in binder_pockets.sections(main.conn, b)] == ["Water", "Fire"]
 
 
 def test_moving_a_section_moves_its_pages_and_undo_brings_it_back(client):

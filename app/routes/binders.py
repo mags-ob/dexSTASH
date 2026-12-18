@@ -171,7 +171,7 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     shown = binder_pages.view(conn, user["id"], view)
     head = _head(user, in_binder, shown, request, find)
     if in_binder["id"] is not None and head["binder_set"]["sort"] not in ("mine", "set"):
-        # Order is gone (#59 round 2), whichever view opens first
+        # There is no Order setting any more: a binder still on an old one moves to My order, whichever view opens first
         binder_pockets.retire_order(conn, user["collection_id"], in_binder["id"], _today_order(user, in_binder["id"]))
         head["binder_set"] = binder_pages.settings(conn, user["collection_id"], in_binder["id"])
     if shown == "map" and in_binder["id"] is None:
@@ -192,7 +192,7 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
     first = arranging and not mine  # the first Arrange (or coming back to My order) asks how to start
     built = pages_for(rows, kept, find, page, lambda r: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url")),
                       spots if mine else None, _picture_rows(user, spots) if mine else None)
-    if bid is not None:  # the owner always gets one empty spread after the last card or section (#59 round 2)
+    if bid is not None:  # the owner always gets one empty spread after the last card or section
         shown_pages = _pages_shown(bid, kept, len(built["pages"]))
         built["pages"] += [[None] * kept["layout"] for _ in range(shown_pages - len(built["pages"]))]
         built["sides"] = [binder_pockets.side(n, len(built["pages"]), kept["first_side"]) for n in range(1, len(built["pages"]) + 1)]
@@ -230,27 +230,34 @@ def _pages_shown(binder_id: int, kept: dict, last_page: int) -> int:
     return binder_pockets.pages_shown(max(last_page, last_section), kept["first_side"])
 
 
+def _section_reach(binder_id: int, kept: dict, leave_out: int | None = None) -> int:
+    """The last page a section may start on: the end of the empty spread after the last card and the other
+    sections (leave_out: the section being edited, so it can't creep a spread further each time)."""
+    used = binder_pockets.rows(conn, binder_id)
+    last = max(used) // kept["layout"] + 1 if used else 1
+    for s in binder_pockets.sections(conn, binder_id):
+        if s["id"] != leave_out:
+            last = max(last, (s["first_pocket"] + s["pockets"] - 1) // kept["layout"] + 1)
+    return binder_pockets.pages_shown(last, kept["first_side"])
+
+
 def _jumps(binder_id: int, layout: int) -> list[dict]:
     """Jump to section: each section's name and first page."""
     return [{"name": s["name"], "page": s["first_pocket"] // layout + 1} for s in binder_pockets.sections(conn, binder_id)]
 
 
 @router.post("/collection/binders/{binder_id}/settings")
-def binder_settings(binder_id: str, name: str = Form(""), layout: int = Form(9), sort: str = Form(""),
-                    first_side: str = Form("right"), user=Depends(current_user)):
+def binder_settings(binder_id: str, name: str = Form(""), layout: int = Form(9), first_side: str = Form("right"),
+                    user=Depends(current_user)):
     """The gear: name, pockets a page and page 1's side (Not in a binder: pockets a page). The order isn't a
-    setting any more (#59 round 2); sort is only kept for old forms."""
+    setting: a binder is in set and number order until its first Arrange."""
     in_binder = _binder_or_404(user, binder_id)
     try:
         if in_binder["id"] is not None and name.strip() and name.strip() != in_binder["name"]:
             binders.rename(conn, user["collection_id"], in_binder["id"], name)
-        if sort == "mine" and in_binder["id"] is not None and not binder_pockets.has_any(conn, in_binder["id"]):
-            # My order with nothing arranged yet starts from Arrange, which asks how
-            return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
         before = binder_pages.settings(conn, user["collection_id"], in_binder["id"])
-        was = before["layout"]
-        binder_pages.save(conn, user["collection_id"], in_binder["id"], layout, sort or before["sort"], first_side)
-        if in_binder["id"] is not None and layout != was:  # a picture's block can't survive the reflow
+        binder_pages.save(conn, user["collection_id"], in_binder["id"], layout, before["sort"], first_side)
+        if in_binder["id"] is not None and layout != before["layout"]:  # a picture's block can't survive the reflow
             binder_pictures.reset_spans(conn, in_binder["id"])
     except ValueError as e:
         return RedirectResponse(f"/collection/binders/{binder_id}?done={quote(str(e))}", status_code=303)
@@ -334,7 +341,7 @@ def _elsewhere(user, binder_id: int, q: str, loose_too: bool = False) -> list[di
 
 def _picking(user, binder_id: int, rows: list[dict], waiting: list[dict], spots: dict, layout: int, pocket: int,
              q: str, page: int, confirm: int = -1) -> dict:
-    """The card picker (#59 round 2) for an empty pocket, or (pocket -2) to find a Not placed yet card to pick up.
+    """The card picker for an empty pocket, or (pocket -2) to find a Not placed yet card to pick up.
     Groups: Not placed yet, Already in a pocket here, Not in a binder, In other binders; before you type only the
     first and Not in a binder show. confirm: a pocket here whose card was tapped, asking what to do with it."""
     q = q.strip()
@@ -811,16 +818,9 @@ def binder_section_add(binder_id: int, name: str = Form(""), first_page: int = F
     try:
         kept = binder_pages.settings(conn, user["collection_id"], binder_id)
         binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page, pages, kept["layout"],
-                                   kept["first_side"])
+                                   kept["first_side"], _section_reach(binder_id, kept))
     except ValueError as e:
         return _section_done(binder_id, str(e))
-    return _section_done(binder_id)
-
-
-@router.post("/collection/binders/{binder_id}/sections/spread")
-def binder_section_spread(binder_id: int, user=Depends(current_user)):
-    """Kept so an old page's form still lands somewhere: every section starts on a new spread now (#59 round 2)."""
-    _binder_or_404(user, str(binder_id))
     return _section_done(binder_id)
 
 
@@ -834,7 +834,7 @@ def binder_section_change(binder_id: int, section_id: int, action: str, name: st
         if action == "edit":
             kept = binder_pages.settings(conn, cid, binder_id)
             binder_pockets.edit_section(conn, cid, binder_id, section_id, name, first_page, pages, kept["layout"],
-                                        kept["first_side"])
+                                        kept["first_side"], _section_reach(binder_id, kept, section_id))
         elif action == "delete":
             binder_pockets.delete_section(conn, cid, binder_id, section_id)
         elif action in ("up", "down"):
@@ -857,7 +857,7 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
     built = pages_for(rows, kept, "", 1, lambda r: None, binder_pockets.rows(conn, bid) if mine else None)
     spots = binder_pockets.rows(conn, bid) if mine else {}
     layout, pages = kept["layout"], built["pages"]
-    used = len(pages)  # the summary counts these; the empty spread after them is drawn but not counted (F5)
+    used = len(pages)  # the summary counts these; the empty spread after them is drawn but not counted
     pages = pages + [[None] * layout for _ in range(_pages_shown(bid, kept, used) - used)]
     ids = {r["card_id"] for pg in pages for r in pg if r is not None and r.get("card_id")}
     types = dict(conn.execute(f"SELECT id, types FROM cards WHERE id IN ({','.join('?' * len(ids))})", list(ids)).fetchall()) if ids else {}

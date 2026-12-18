@@ -36,7 +36,7 @@ def settings(conn: sqlite3.Connection, collection_id: int, binder_id: int | None
                            (binder_id, collection_id)).fetchone()
         saved = dict(row) if row else {}
     sort = saved.get("sort") if saved.get("sort") in SORTS else "set"
-    if binder_id is None:  # Not in a binder has no pockets of its own, and Order is gone (#59 round 2)
+    if binder_id is None:  # Not in a binder has no pockets of its own, and there is no Order setting
         sort = "set"
     return {"layout": saved.get("layout") if saved.get("layout") in LAYOUTS else 9, "sort": sort,
             "first_side": "left" if saved.get("first_side") == "left" else "right"}
@@ -70,7 +70,7 @@ def view(conn: sqlite3.Connection, user_id: int, asked: str = "") -> str:
 
 def spread(conn: sqlite3.Connection, user_id: int, binder_id: int, asked: str = "") -> bool:
     """One page (False) or Spread (True) on a phone for this binder: what was asked for ('1' or '0'), remembered
-    for this login and binder (#59 round 2)."""
+    for this login and binder."""
     key = f"binder_spread:{binder_id}"
     if asked in ("0", "1"):
         conn.execute("INSERT INTO user_prefs (user_id, key, value) VALUES (?, ?, ?) "

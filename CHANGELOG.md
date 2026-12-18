@@ -9,7 +9,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ### New
 - **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
 - **Not placed yet** (#59): cards in a binder without a pocket wait under the pages. Place all puts them in the empty pockets or after your last card. A card added to an arranged binder waits there, so no page changes by itself.
-- **Pages know their side of the binder** (#59): each page says whether it's on the left or right, and which sheet and spread. Page 1 is on the right by default; change it in the binder's settings.
+- **Pages know their side of the binder** (#59): each page shows its number and a small left or right icon. Page 1 is on the right by default; change it in the binder's settings.
 - **Lay out pockets** (#59) fills a binder once in an order you pick (set, oldest set first, name, value, Pokédex number or date added), for the whole binder, only the cards not placed yet, or one section. Then move anything by hand.
 - **Sections** (#59): name runs of pages, like "Kanto starters", and move a section with its pages using the arrows.
 - **A Map of the whole binder** (#59): every spread in small blocks, with section names and the middle marked. Tap a spread to open it.
@@ -17,7 +17,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
 - **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, the card goes on your Chases too, and when you add that card (from Find, the card page, a scan or an import) it goes straight into the pocket.
 - **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
-- **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a colour. The Binders list shows it.
+- **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a color. The Binders list shows it.
 - **Binder pages fit the screen** (#59): pockets shrink so a page, its section and the Not placed yet strip all fit with no scrolling up and down. Arrows on the binder's edges turn pages, Jump to section opens a section, and each page shows its section's name with "Page 3" and a left or right icon.
 - **One card picker** (#59): Choose a card, pocket by pocket and the Not placed yet search share one picker of card pictures that filters as you type, grouped Not placed yet, Already in a pocket here, Not in a binder and In other binders. Tapping a card that's already in a pocket asks whether to move it here or go to it.
 - **See a whole spread on a phone** (#59): switch between One page and Spread for each binder, or turn the phone sideways.
@@ -28,7 +28,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Binders look like binders** (#59): the Binders tab shows each binder as a book cover, two to a row, with its cards, chases and value underneath. Not in a binder is a row below.
 - **Crop a picture and choose its size by its corner** (#59): drag and zoom a picture to pick what shows, and tap the pocket where a bigger picture should end.
 - **Chase any card** (#59): Save it for a chase now searches every card in the catalog, not only cards the app already keeps.
-- **Sections start on a new spread if you like** (#59), and each page shows the section it's in. The Map says how full the binder is, and pocket by pocket says how many cards are still waiting.
+- **Each page shows the section it's in** (#59). The Map says how full the binder is, and pocket by pocket says how many cards are still waiting.
 - **Download a binder's pictures and their credits** (#59) from the binder's settings.
 
 ### Changed
@@ -55,7 +55,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - Database step 29 adds the `data_fixes` table (each fix's state on this install). A newer database won't start on an older version (#110).
 - Data fixes live in `data-fixes/`, one JSON file each, listed in `data-fixes/index.json`; a test checks every file against the menu (#110).
 - A spec for binders, written from how they work today (#59).
-- Database steps 30 and 31 (#59): stored pockets and sections for binders, the Binders list's order, page 1's side, then binder covers, colours and picture pockets. Pictures you paste or upload are kept in the card photos folder. Back up first; an older version won't start on the new database.
+- Database steps 30 and 31 (#59): stored pockets and sections for binders, the Binders list's order, page 1's side, then binder covers, colors and picture pockets. Pictures you paste or upload are kept in the card photos folder. Back up first; an older version won't start on the new database.
 
 ## 1.1.2
 

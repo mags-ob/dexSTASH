@@ -5,7 +5,7 @@
 {% block title %}{{ in_binder.name }} · {{ app_name }}{% endblock %}
 {% block heading %}<span data-heading data-name="{{ in_binder.name }}">{{ in_binder.name }}</span>{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders", "Binders") }}{% endblock %}
-{# Arrange sits in the header; while arranging, Done takes its place (#59 round 2). #}
+{# Arrange sits in the header; while arranging, Done takes its place. #}
 {% block header_actions %}{% if in_binder.id %}{% if arranging and not first_arrange %}<a class="head-btn bp-done" href="/collection/binders/{{ in_binder.id }}?page={{ page }}">Done</a>{% elif not arranging %}<a class="head-btn bp-arrange" href="/collection/binders/{{ in_binder.id }}?arrange=1&page={{ page }}">Arrange</a>{% endif %}{% endif %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/collection.css") }}">
@@ -15,7 +15,7 @@
 {% set mine = binder_set.sort == "mine" %}
 {% if arranging and not first_arrange %}
 {# Arrange (#59): the tab bar hides, Not placed yet sits along the bottom, Done leaves. #}
-{# One slim line under the header (#59 round 2): what to do, or what's held with Put back. #}
+{# One slim line under the header: what to do, or what's held with Put back. #}
 <div class="bp-arrange-top">
   {% if holding %}
   <p class="bp-hint holding" role="status"><span class="bp-hint-dot" aria-hidden="true"></span><span><b>Holding {{ holding.name }}.</b> Tap a pocket.</span>
@@ -50,7 +50,7 @@
   {% if waiting %}
   <div class="bp-wait-bar">
     {{ waiting_list(waiting, pics, "Not placed yet", hold_href=bhere ~ "?arrange=1&page=" ~ page, search_href=bhere ~ "?arrange=1&page=" ~ page ~ "&pick=-2", place_all=True) }}
-    {# Too short a screen for the strip and pockets of a useful size (F2): the strip folds into this button. #}
+    {# Too short a screen for the strip and pockets of a useful size: the strip folds into this button. #}
     <a class="btn quiet bp-wait-fold" href="{{ bhere }}?arrange=1&page={{ page }}&pick=-2">Not placed yet &middot; {{ left }}</a>
   </div>
   {% endif %}
@@ -125,7 +125,7 @@
 </dialog>
 {% endif %}
 {% if picking %}
-{# The card picker (#59 round 2): one sheet for Choose a card and for searching Not placed yet. Filters as you type;
+{# The card picker: one sheet for Choose a card and for searching Not placed yet. Filters as you type;
    groups Not placed yet, Already in a pocket here, Not in a binder, In other binders. #}
 <dialog class="sheet bp-picker" id="bp-pick" aria-labelledby="bp-pick-h" data-bp-open>
   <div class="sheet-head"><h2 id="bp-pick-h">{% if picking.pocket >= 0 %}Choose a card <span class="muted">&middot; pocket {{ picking.pocket % layout + 1 }}</span>{% else %}Not placed yet{% endif %}</h2>

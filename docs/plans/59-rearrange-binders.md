@@ -493,8 +493,7 @@ the maintainer to confirm:
 - **Section edit is inline** in the gear (name, first page, pages) rather than its own screen; the frame's "Where it
   sits" mini map isn't built.
 
-Also: One page | Spread is kept per login and binder in `user_prefs`; the old `/sections/spread` address only
-redirects so old pages still land; the Map draws the empty spread but leaves it out of its counts and the middle.
+Also: One page | Spread is kept per login and binder in `user_prefs`; the Map draws the empty spread but leaves it out of its counts and the middle.
 Tests: `test_binder_*`, `test_round17` updated; new tests for the picker and its confirm step, English names, the
 list's shared icon, settings order, the empty spread, planned and resized sections, the phone Spread and 12 pockets,
 the Map's type colors and an old order kept as pockets. Whole suite: all pass but the two Windows-only
@@ -549,3 +548,20 @@ review (F1-F7, F13).
 | 36 | F6: resizing into the next section | assistant | Built (refused) |
 | 37 | F7: planned sections past the empty spread | assistant | Built |
 | 38 | F13: split round 2 out of #59 | assistant | Dropped; built on #59 |
+
+## Review, 18 Dec
+
+A review of the round 2 commits found eight things, all fixed in one commit:
+
+1. The edge arrows sat on the outer pockets and took their taps. The stage now keeps a gutter each side.
+2. On a narrow screen the page took the screen's height while the pockets were limited by its width, leaving an
+   empty band. `fit()` hands the spare height back. On a phone's Spread, pockets shrink to fit (no 52 px floor)
+   instead of spilling past the page.
+3. A section could start on page 999, so the binder drew about 1,000 pages (a 1 MB page). A section now starts no
+   later than the empty spread after the last card or the other sections, and covers at most 100 pages.
+4. CHANGELOG lines about sheet and spread labels and the old new-spread switch, and "colour".
+5. The PR body (changed through the PC, no footer).
+6. The picker showed the card number twice; the corner badge is gone from picker tiles.
+7. The settings Save sits right under Page 1's side, inside its form, above Sections.
+8. Round tags and review codes in code comments; the do-nothing `/sections/spread` route and the settings form's
+   `sort` field (no page sent them) are removed.

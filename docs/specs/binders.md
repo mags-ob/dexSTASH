@@ -81,15 +81,17 @@ flip through a binder's pages the way they look on the shelf.
     pages with no cards yet. Every section starts on a left page (the next one from the page asked for), so it
     opens as one spread; there's no setting. They can't overlap. Each row says its pages and cards ("Pages 1 to
     3 · 15 cards"); Edit changes the name, first page and number of pages, refusing a change that reaches into
-    another section ("Page 5 is in Water") and never moving other sections; Remove section keeps its pages and
+    another section ("Page 5 is in Water") and never moving other sections. A section starts no later than the
+    empty spread after the last card or the other sections, and covers at most 100 pages, so a mistyped number
+    can't add hundreds of empty pages. Remove section keeps its pages and
     cards. Pages show the name of the section they're in as their headline, and ring dots on the spine edge. The arrows swap a section, with its pages and
     everything in them, with the one before or after; pages between the two stay between them. Undo puts a
     move back.
 
 ### The gear
 
-18. Real binders: Cover and Color first (each changes at once), then Name, Pockets a page, Page 1's side and
-    Sections, one Save, then Lay out pockets, the downloads and Delete binder. Not in a binder has pockets a page
+18. Real binders: Cover and Color first (each changes at once), then Name, Pockets a page and Page 1's side
+    with their Save right under them, then Sections, Lay out pockets, the downloads and Delete binder. Not in a binder has pockets a page
     and Save. A name already used is refused with a message.
 19. Download this binder as CSV, in dexSTASH's own columns or Collectr's, with the copies in it. A real binder
     also has Pictures and credits: its cover and picture pockets with where they are, size, Art by and Found on.
@@ -241,8 +243,7 @@ flip through a binder's pages the way they look on the shelf.
   `.../pockets/fill`, `.../pockets/chase`, `GET|POST .../guide` (`?at=`, `?q=`), `GET|POST .../pictures`
   (`?pocket=` or `?cover=1`, `&tab=`, `&q=`), `POST .../pictures/size`, `.../cover`, `.../colour`;
   `GET /binder-pictures/{name}` (signed in), `GET /b/{token}/binder-picture/{id}` (visitors),
-  `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/edit|delete|up|down` (`.../sections/spread` only
-  redirects, for old pages);
+  `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/edit|delete|up|down`;
   `POST .../up|down` (the list's order; `/collection/binders?reorder=1`). Moving: `POST /collection/bulk` (`action=binder` or `remove`),
   `POST /cards/{card_id}/binder`, the card edit sheet, scan review.
 - Code: `app/binders.py` (which copies are where), `app/binder_pages.py` (layout, order, pages),

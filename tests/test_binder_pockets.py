@@ -273,10 +273,11 @@ def test_an_address_can_open_the_empty_spread(client):
     assert 'data-start="3" data-count="3"' in page
 
 
-def test_my_order_with_nothing_arranged_goes_to_arrange(client):
+def test_settings_never_change_the_order(client):
+    """There's no Order setting: an order sent by an old form is ignored, for a binder and for Not in a binder."""
     user_id, b = _binder(client, "1")
     r = client.post(f"/collection/binders/{b}/settings", data={"layout": "9", "sort": "mine"}, follow_redirects=False)
-    assert r.headers["location"].endswith("?arrange=1")
+    assert "arrange" not in r.headers["location"] and binder_pages.settings(main.conn, user_id, b)["sort"] == "set"
     assert client.post("/collection/binders/none/settings", data={"layout": "9", "sort": "mine"}).status_code == 200
     assert 'value="mine"' not in client.get("/collection/binders/none").text
 
@@ -341,7 +342,7 @@ def test_starting_again_keeps_chase_and_picture_pockets_asks_first_and_can_be_un
     chased = main.conn.execute("SELECT id FROM cards WHERE id NOT IN (SELECT card_id FROM inventory)").fetchone()[0]
     binder_pockets.save_chase(main.conn, user_id, b, 5, chased, "normal")
     binder_pockets.place(main.conn, user_id, b, 3, pocket=0)  # card 1 moved to pocket 3
-    client.post(f"/collection/binders/{b}/settings", data={"name": "Show binder", "layout": 9, "sort": "set"})
+    binder_pages.save(main.conn, user_id, b, 9, "set")  # left My order before there was no Order setting
     page = client.get(f"/collection/binders/{b}?arrange=1").text
     assert "Bring back your arrangement" in page and "data-confirm-click" in page
     client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
@@ -402,10 +403,12 @@ def test_binders_list_frames_the_picture_shows_shared_as_an_icon_and_reorder_bel
 
 
 def test_settings_put_cover_first_and_have_one_save(client):
-    """#4: cover and color first, then name, pockets, page 1's side and sections, one Save, then Lay out."""
+    """#4: cover and color first, then name, pockets and page 1's side with their Save right under them (review
+    item 7), then sections, then Lay out."""
     user_id, b = _binder(client, "1")
     page = client.get(f"/collection/binders/{b}").text
     gear = page[page.index('id="binder-gear"'):]
-    assert gear.index("Cover</b>") < gear.index("Color <span") < gear.index("Name <input") < gear.index("Sections") \
-        < gear.index('form="bgear-form">Save') < gear.index("Lay out pockets") < gear.index("Delete binder")
+    assert gear.index("Cover</b>") < gear.index("Color <span") < gear.index("Name <input") < gear.index("Page 1 is on the") \
+        < gear.index('class="bgear-save">Save') < gear.index("</form>", gear.index("Page 1 is on the")) < gear.index("Sections") \
+        < gear.index("Lay out pockets") < gear.index("Delete binder")
     assert "colour" not in gear.split("<form")[0].lower() and "Colour" not in gear
