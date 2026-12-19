@@ -58,7 +58,7 @@ A spec is written from the code the first time an issue touches that part, so so
 | Scanning | capability | [scanning.md](scanning.md) |
 | Prices | capability | [prices.md](prices.md) |
 | My Stash | capability | [my-stash.md](my-stash.md) |
-| Binders | capability | `binders.md` (not written yet) |
+| Binders | capability | [binders.md](binders.md) |
 | Chases | capability | [chases.md](chases.md) |
 | Sets and search | capability | [sets-and-search.md](sets-and-search.md) |
 | Sharing | capability | [sharing.md](sharing.md) |

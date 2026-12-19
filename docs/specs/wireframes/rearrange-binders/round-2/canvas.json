@@ -1,0 +1,25 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-17T20:00:00Z"},"title":"Rearrange binders (#59): round 2 wireframes","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"Binder pages · #3 #8 #16 #17 #18 #21","is_interactive":true},
+"Arrange.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"Arrange, holding, pocket menu · #2 #9 #14 #20 #21","is_interactive":true},
+"Picker.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"One card picker · #14 #15 #16","is_interactive":true},
+"Guide.dc.html":{"x":1410,"y":0,"w":390,"h":844,"title":"Arrange pocket by pocket · #10 #15","is_interactive":true},
+"Settings.dc.html":{"x":0,"y":964,"w":390,"h":844,"title":"Binder settings · #4"},
+"Binders.dc.html":{"x":470,"y":964,"w":390,"h":844,"title":"Binders list · #13"},
+"Picture.dc.html":{"x":940,"y":964,"w":390,"h":844,"title":"Put a picture here, draft for review · #1 #5 #7 #22","is_interactive":true},
+"Wide.dc.html":{"x":0,"y":1928,"w":1280,"h":720,"title":"Wide screen spread · #12 #13 #19","is_interactive":true},
+"SpreadSections.dc.html":{"x":1410,"y":964,"w":840,"h":560,"title":"Start each section on a new spread: on and off · #4","is_interactive":true},
+"SectionEdit.dc.html":{"x":1410,"y":1604,"w":390,"h":844,"title":"Add or edit a section · #4","is_interactive":true},
+"PhoneSpread.dc.html":{"x":1880,"y":1604,"w":390,"h":844,"title":"Both sides of a spread on a phone: options A, B, C · #28","is_interactive":true},
+"PhoneLandscape.dc.html":{"x":2350,"y":1604,"w":844,"h":390,"title":"Phone turned sideways · #28","is_interactive":true},
+"ArrangeFit.dc.html":{"x":470,"y":3648,"w":390,"h":844,"title":"Arrange: pockets shrink to fit (trial) · #23","is_interactive":true},
+"PickerFlow.dc.html":{"x":940,"y":3648,"w":390,"h":844,"title":"Picker: a card already in a pocket, step by step · #14","is_interactive":true},
+"GuideOptions.dc.html":{"x":1410,"y":3648,"w":390,"h":844,"title":"Pocket by pocket: what search shows, options 1 to 3 · #10 #15","is_interactive":true},
+"Layout12.dc.html":{"x":0,"y":2768,"w":1500,"h":760,"title":"12 pockets a page on phone, tablet, desktop · #24"}
+},
+"order":["Main.dc.html","Arrange.dc.html","Picker.dc.html","Guide.dc.html","Settings.dc.html","Binders.dc.html","Picture.dc.html","Wide.dc.html","SpreadSections.dc.html","SectionEdit.dc.html","PhoneSpread.dc.html","Layout12.dc.html","PhoneLandscape.dc.html","ArrangeFit.dc.html","PickerFlow.dc.html","GuideOptions.dc.html"],
+"notes":{
+"colors":{"x":1880,"y":0,"w":380,"fill":"orange","text":"#21 Colors, aligned with the app's other sheets (Charizard, dark)\n\nOther sheets (scan review, card page, Describe) use neutral surfaces and hairlines, with the theme color only on one primary button, selected chips (soft fill) and links (ink).\n\nThe binder screens filled the first choice of every menu with full orange, outlined pockets in orange, and added pink (chase) and purple (picture) borders and fills that don't come from the theme.\n\nHere: menu choices are neutral rows; one orange button per screen; selected = soft brown fill with ink text; the chase pink stays only on the small star; pictures get a hairline, no purple."},
+"how":{"x":1880,"y":560,"w":380,"fill":"teal","text":"How to use this round\n\nPlay the blue-marked frames: arrows turn pages, Jump to section works, tap a Not placed yet card to hold it, tap a pocket for its menu, type in the picker to filter.\n\nComment straight on any element to annotate it. Numbers in frame titles are tracker rows."}
+},
+"designSystems":[]}

@@ -6,7 +6,37 @@ Each version is its release notes, which the app shows on Account: a one-line su
 
 ## Unreleased
 
+### New
+- **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
+- **Not placed yet** (#59): cards in a binder without a pocket wait under the pages. Place all puts them in the empty pockets or after your last card. A card added to an arranged binder waits there, so no page changes by itself.
+- **Pages know their side of the binder** (#59): each page shows its number and a small left or right icon. Page 1 is on the right by default; change it in the binder's settings.
+- **Lay out pockets** (#59) fills a binder once in an order you pick (set, oldest set first, name, value, Pokédex number or date added), for the whole binder, only the cards not placed yet, or one section. Then move anything by hand.
+- **Sections** (#59): name runs of pages, like "Kanto starters", and move a section with its pages using the arrows.
+- **A Map of the whole binder** (#59): every spread in small blocks, with section names and the middle marked. Tap a spread to open it.
+- **Reorder your binders** (#59) on the Binders list with up and down arrows. New binders go to the end.
+- **Two facing pages on a big screen pair up like a real binder** (#59): page 1 faces the inside cover, then 2 and 3.
+- **Save a pocket for a chase** (#59): an empty pocket can wait for a card you don't have yet. It shows the card greyed out with a star, the card goes on your Chases too, and when you add that card (from Find, the card page, a scan or an import) it goes straight into the pocket.
+- **Arrange pocket by pocket** (#59): go through a binder one pocket at a time, search for the card that goes there, and it moves on to the next pocket. It remembers where you stopped.
+- **Binder covers** (#59): give a binder a cover from one of your cards, Pokémon art, or a picture you paste or upload, and a color. The Binders list shows it.
+- **Binder pages fit the screen** (#59): pockets shrink so a page, its section and the Not placed yet strip all fit with no scrolling up and down. Arrows on the binder's edges turn pages, Jump to section opens a section, and each page shows its section's name with "Page 3" and a left or right icon.
+- **One card picker** (#59): Choose a card, pocket by pocket and the Not placed yet search share one picker of card pictures that filters as you type, grouped Not placed yet, Already in a pocket here, Not in a binder and In other binders. Tapping a card that's already in a pocket asks whether to move it here or go to it.
+- **See a whole spread on a phone** (#59): pick One page or Spread for each binder in its settings, or turn the phone sideways.
+- **A tidier binder screen** (#59): one row with the count, value, Arrange, Find, Share and settings; Pages, Map and Grid moved into settings. In Arrange, tips and the card you're holding show at the bottom, and a card picked up from Not placed yet is highlighted.
+- **Sections can be planned and resized** (#59): a section can cover pages with no cards yet, and Edit changes its first page and length. Every section starts on a left page so it opens as one spread.
+- **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
+- **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).
+- **Scan a card into a binder** (#59): from an empty pocket, take a photo of the card that goes there. A copy already in the binder, or Not in a binder, moves in; one in another binder asks whether it's that copy or a new one; a card you don't have yet is added. Then it moves on to the next pocket.
+- **Binders look like binders** (#59): the Binders tab shows each binder as a book cover, two to a row, with its cards, chases and value underneath. Not in a binder is a row below.
+- **Crop a picture and choose its size by its corner** (#59): drag and zoom a picture to pick what shows, and tap the pocket where a bigger picture should end.
+- **Chase any card** (#59): Save it for a chase now searches every card in the catalog, not only cards the app already keeps.
+- **Each page shows the section it's in** (#59). The Map says how full the binder is, and pocket by pocket says how many cards are still waiting.
+- **Download a binder's pictures and their credits** (#59) from the binder's settings.
+
 ### Changed
+- **Binders have no Order setting** (#59): a binder is in set and number order until you first arrange it. A binder you'd set to another order goes back to your arrangement, or keeps that order as its own if you never arranged it.
+- **A 12-pocket page is 4 across and 3 down** (#59), like a real 12-pocket page.
+- **Binder screens are calmer** (#59): menus are plain rows, the cover's picture fills it inside a border in the binder's color (also on the inside cover), shared binders show a link icon, binder screens show English card names and say "color", and the Map colors each card by its type.
+- **Arrange and pocket by pocket are tidier** (#59): Arrange sits in the header with Done in its place, a pocket's menu says which pocket it is, and there's always one empty spread after your last card to carry cards onto.
 - **Data sources is a short list you tap into** (#110). Each area (Cards, Prices, Price sources, Pictures, Scanning, Settings, Data fixes, Activity log) shows one line of status and opens its own page. Something that needs you shows in orange, and something that failed in red. The tabs that didn't fit on a phone are gone.
 - **Each site's switch sits next to what it feeds** (#110): Chinese card datasets under Card sets, Bulbapedia under Pokémon data, Limitless under Pictures. A switch saves as soon as you flip it.
 - **A shorter Prices page** (#110): Update prices is at the top, then your numbers, then anything that needs a look in one orange box, then how prices work, the nightly settings and the last run. The condition rules are in "How card prices are calculated", and Clear price history is under ⋯.
@@ -18,12 +48,15 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed
+- **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
 - Database step 29 adds the `data_fixes` table (each fix's state on this install). A newer database won't start on an older version (#110).
 - Data fixes live in `data-fixes/`, one JSON file each, listed in `data-fixes/index.json`; a test checks every file against the menu (#110).
+- A spec for binders, written from how they work today (#59).
+- Database steps 30 and 31 (#59): stored pockets and sections for binders, the Binders list's order, page 1's side, then binder covers, colors and picture pockets. Pictures you paste or upload are kept in the card photos folder. Back up first; an older version won't start on the new database.
 
 ## 1.1.2
 

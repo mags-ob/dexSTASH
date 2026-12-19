@@ -314,6 +314,18 @@ def binder_csv(binder_id: str, format: str = "dexstash", user=Depends(current_us
     return _csv_file(make(conn, user["collection_id"], which), "binder-collectr" if format == "collectr" else "binder")
 
 
+@router.get("/collection/binders/{binder_id}/pictures.csv")
+def binder_pictures_csv(binder_id: int, user=Depends(current_user)):
+    """A binder's cover and picture pockets with their credits."""
+    from .. import binder_pages
+    try:
+        data = export.binder_pictures(conn, user["collection_id"], binder_id,
+                                      binder_pages.settings(conn, user["collection_id"], binder_id)["layout"])
+    except LookupError:
+        raise HTTPException(404, "No such binder.")
+    return _csv_file(data, "binder-pictures")
+
+
 @router.get("/chases/export.csv")
 def chases_csv(user=Depends(current_user)):
     """Download my chases: single-card chases with their price and shop links, without prices paid."""

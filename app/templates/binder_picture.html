@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Choose a picture · {{ in_binder.name }} · {{ app_name }}{% endblock %}
+{% block heading %}{{ "Choose a cover" if cover else "Put a picture here" }}{% endblock %}
+{% set bhere = "/collection/binders/" ~ in_binder.id %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to(bhere ~ ("?arrange=1&page=" ~ where.page if where else ""), in_binder.name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{# Choose a picture (#59): a card, Pokémon art or your own picture, for the cover or a block of pockets on one
+   page. Sites with art are plain links: the app never reads them. #}
+{% set here = bhere ~ "/pictures?" ~ ("cover=1" if cover else "pocket=" ~ pocket) %}
+{% if where %}<p class="muted" style="margin-top:0">Page {{ where.page }} &middot; Row {{ where.row }}, {{ where.place }}. A bigger picture fills the pockets right of and below this one, on this page.</p>{% endif %}
+{% if error %}<p role="alert" class="bpic-error">{{ error }}</p>{% endif %}
+<nav class="seg bh-view bpic-tabs" aria-label="Where the picture comes from">
+  {% for k, label in tabs.items() %}<a href="{{ here }}&tab={{ k }}"{% if tab == k %} class="on" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% from "_corner.html" import corner_grid %}
+{% macro size_choice() %}
+{% if not cover and corner %}{{ corner_grid(corner, corner.cells | length) }}{% endif %}
+{% endmacro %}
+
+{% if tab == "cards" %}
+<form method="get" action="{{ bhere }}/pictures" class="bp-find" style="display:flex">
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  <input type="hidden" name="tab" value="cards">
+  <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ q }}" placeholder="A card's name or number" aria-label="Search cards"></label>
+  <button>Search</button>
+</form>
+{% if q %}
+{% if cards %}
+<form method="post" action="{{ bhere }}/pictures">
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  {{ size_choice() }}
+  <div class="bpic-grid">
+    {% for c in cards %}<button name="card_id" value="{{ c.card_id }}" class="bpic-card" aria-label="Use {{ c.name }}, {{ c.set_name }} #{{ c.number }}">
+      {% if c.src %}<img src="{{ c.src }}" alt="" loading="lazy">{% else %}<span class="bp-ph">{{ c.name }}</span>{% endif %}
+      <span>{{ c.name }}<small class="muted">{{ c.set_name }} #{{ c.number }}{% if not c.yours %} &middot; not in your stash{% endif %}</small></span></button>{% endfor %}
+  </div>
+</form>
+{% else %}<p class="muted">No card matching "{{ q }}". Open it once in Find, then try again.</p>{% endif %}
+{% else %}<p class="muted">Search your stash first, then any card the app knows. The card's own picture is used, no file is saved.</p>{% endif %}
+
+{% elif tab == "pokemon" %}
+<form method="get" action="{{ bhere }}/pictures" class="bp-find" style="display:flex">
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  <input type="hidden" name="tab" value="pokemon">
+  <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ q }}" placeholder="A Pokémon, like Pikachu" aria-label="Search Pokémon"></label>
+  <button>Search</button>
+</form>
+{% if art %}
+<form method="post" action="{{ bhere }}/pictures">
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  <input type="hidden" name="species" value="{{ species }}">
+  {{ size_choice() }}
+  <div class="bpic-grid">
+    {% for a in art %}<button name="art" value="{{ a.kind }}" class="bpic-card"><img src="{{ a.src }}" alt="" loading="lazy"><span>{{ a.label }}</span></button>{% endfor %}
+  </div>
+  <p class="muted bgear-note">From the PokeAPI sprites the themes use. It's saved once, so it shows without the internet too.</p>
+</form>
+{% elif q %}<p class="muted">No Pokémon called "{{ q }}".</p>{% endif %}
+<h3 class="bp-pick-h">Find art on another site</h3>
+<p class="muted bgear-note">Opens in your browser. Press and hold a picture, Copy, come back, and Paste it under Your picture.</p>
+<ul class="bpic-links">{% for label, url in links %}<li><a href="{{ url }}" target="_blank" rel="noopener" data-found-on="{{ url }}">{{ label }} &nearr;</a></li>{% endfor %}</ul>
+
+{% else %}
+<form method="post" action="{{ bhere }}/pictures" enctype="multipart/form-data" class="bpic-yours" data-bpic-form>
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  <div class="bpic-get">
+    <button type="button" data-bpic-paste>Paste picture</button>
+    <label class="btn quiet bpic-upload">Upload from Photos<input type="file" name="photo" accept="image/*" data-bpic-file hidden></label>
+  </div>
+  <p class="muted bgear-note" data-bpic-paste-help hidden></p>
+  <div class="bpic-pastebox" contenteditable="true" data-bpic-pastebox hidden aria-label="Paste a picture here"></div>
+  <section class="bpic-check" data-bpic-check hidden>
+    <h3 class="bp-pick-h">Check before saving</h3>
+    {{ size_choice() }}
+    <div class="bpic-crop{% if cover %} cover{% endif %}" data-bpic-crop>
+      <img alt="The picture you chose" data-bpic-preview draggable="false">
+    </div>
+    <label class="bpic-zoom">Zoom <input type="range" min="1" max="4" step="0.01" value="1" data-bpic-zoom></label>
+    <p class="muted bgear-note">Drag the picture to choose what shows{{ " on the cover" if cover else " in the pockets" }}.</p>
+    <input type="hidden" name="crop" data-bpic-crop-field>
+    <label>Art by <input name="art_by" maxlength="120" placeholder="Who made it, if you know"></label>
+    <label>Found on <input name="found_on" maxlength="500" inputmode="url" placeholder="https://… where you found it" data-bpic-found></label>
+    <p class="muted bgear-note">Only use art you're allowed to share. Found on is shown as a link under the picture; the app never opens it.</p>
+    <button>Save picture</button>
+  </section>
+</form>
+<h3 class="bp-pick-h">Find art on another site</h3>
+<form method="get" action="{{ bhere }}/pictures" class="bp-find" style="display:flex">
+  {% if cover %}<input type="hidden" name="cover" value="1">{% else %}<input type="hidden" name="pocket" value="{{ pocket }}">{% endif %}
+  <input type="hidden" name="tab" value="yours">
+  <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ q }}" placeholder="A Pokémon, for a search link" aria-label="Pokémon for the art links"></label>
+  <button class="quiet">Links</button>
+</form>
+<ul class="bpic-links">{% for label, url in links %}<li><a href="{{ url }}" target="_blank" rel="noopener" data-found-on="{{ url }}">{{ label }} &nearr;</a></li>{% endfor %}</ul>
+<p class="muted bgear-note">Press and hold a picture there, Copy, come back here, and Paste picture.</p>
+{% endif %}
+<script src="{{ asset("js/binder-picture.js") }}"></script>
+{% endblock %}

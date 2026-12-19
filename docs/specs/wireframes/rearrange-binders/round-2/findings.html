@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rearrange binders (#59): round 2 findings</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:24px;color:#222;background:#fafaf8}
+h1{font-size:22px;margin:0 0 4px}
+p{margin:0 0 16px;color:#555}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #ddd;padding:6px 8px;vertical-align:top;text-align:left}
+th{background:#eee;position:sticky;top:0}
+td:first-child{white-space:nowrap}
+.k{font-size:12px;color:#666}
+</style>
+</head>
+<body>
+<h1>Rearrange binders (#59): round 2 findings</h1>
+<p>Copy of the findings tracker as of 17 Dec. Rows 1-11 compare the build with the agreed plan; rows 12-30 are the maintainer's feedback and the calls made on the round 2 wireframes (the <code>.dc.html</code> files in this folder). Decision = the maintainer's call where one was made.</p>
+<table>
+<thead><tr><th>#</th><th>Finding</th><th>Kind / status</th><th>Decision</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Your picture shows Check before saving before any picture is chosen.</td><td class="k">Bug · open</td><td></td><td>Add <code>.bpic-check[hidden]{display:none}</code> (binder-pages.css:177). Part of #22.</td></tr>
+<tr><td>2</td><td>Arrange: the Not placed yet strip covers the page turn; Place all sits beside the cards.</td><td class="k">Differs · merged</td><td></td><td>Merged into #14 and #17.</td></tr>
+<tr><td>3</td><td>Arrange sits in a second row of controls; mixed icons and text push the pages down.</td><td class="k">Differs · open</td><td></td><td>One row: Pages/Map/Grid, then icon buttons (search, Share, settings); Arrange in the header, Done replaces it.</td></tr>
+<tr><td>4</td><td>Settings sheet puts Save in the middle.</td><td class="k">Differs · open</td><td>Cover at the top</td><td>Cover and color first; then name, pockets, page 1 side, sections and one Save; then Lay out, downloads, Delete.</td></tr>
+<tr><td>5</td><td>Your picture tab order and styling differ from frame F.</td><td class="k">Differs · open</td><td></td><td>Two full-width buttons, links and steps under them, styled size choice. Part of #22.</td></tr>
+<tr><td>6</td><td>Map blocks are all one teal.</td><td class="k">Smaller · open</td><td></td><td>Color blocks by the card's type.</td></tr>
+<tr><td>7</td><td>Choose a picture, Cards tab starts empty.</td><td class="k">Smaller · open</td><td></td><td>Show this binder's cards by default. Part of #22.</td></tr>
+<tr><td>8</td><td>Outside Arrange, Not placed yet shows the full strip.</td><td class="k">Smaller · merged</td><td></td><td>Merged into #14.</td></tr>
+<tr><td>9</td><td>Menu titles lost the pocket number; Lay out the whole binder is a link among rows.</td><td class="k">Smaller · open</td><td></td><td>"Charizard · pocket 6"; three equal rows in Place all.</td></tr>
+<tr><td>10</td><td>Pocket by pocket: title and placeholder cut off, no Done.</td><td class="k">Smaller · open</td><td></td><td>Full title with Done; placeholder "Search cards".</td></tr>
+<tr><td>11</td><td>Lay out button is under the tab bar.</td><td class="k">Smaller · open</td><td></td><td>Hide the tab bar on that page or keep the button above it.</td></tr>
+<tr><td>12</td><td>Inside cover should show the binder's cover picture or color.</td><td class="k">Feedback · open</td><td>Picture fills it, border in the binder's color</td><td>Draw the cover in the inside-cover slot (and the back cover).</td></tr>
+<tr><td>13</td><td>Cover border is the chosen color, picture or not.</td><td class="k">Feedback · open</td><td>Picture fills the cover inside the border; color with no picture shows the name</td><td>Border instead of stripe; shared binders get a link icon in the top corner; Reorder centered under the list with an icon.</td></tr>
+<tr><td>14</td><td>Not placed yet: bigger, art only, with search.</td><td class="k">Feedback · open</td><td>"Already in a pocket here" is its own group; tapping a card offers Move it here, Go to its pocket, Back</td><td>Taller art-only strip; Search opens the shared picker. Replaces #2, #8.</td></tr>
+<tr><td>15</td><td>One card picker for Choose a card, pocket by pocket and Not placed yet search.</td><td class="k">Feedback · open</td><td>Tiles: name and number on line 1, set and quantity on line 2. Pocket by pocket shows Not placed yet, then Not in a binder, then "Search your entire stash"</td><td>One picker template; filter as you type; groups Not placed yet, Already in a pocket here, Not in a binder, In other binders.</td></tr>
+<tr><td>16</td><td>Show the English name for cards in another language.</td><td class="k">Feedback · open</td><td></td><td>Use <code>en_name()</code> in the binder templates.</td></tr>
+<tr><td>17</td><td>Edge arrows instead of Turn page; drop Page X of Y; Jump to section at the bottom.</td><td class="k">Feedback · open</td><td></td><td>Arrows over the binder's edges (44 px); Jump to section when the binder has sections.</td></tr>
+<tr><td>18</td><td>Section name as the headline; page line quieter.</td><td class="k">Feedback · open</td><td>Spell out "Page 1"; left or right shown as a two-box icon; no sheet number</td><td>Bold section name; "Page 1" plus side icon.</td></tr>
+<tr><td>19</td><td>Wide screen: Turn page lands on the wrong pair.</td><td class="k">Bug · open</td><td></td><td>Always end with a whole spread (see #27); check at 1024 px.</td></tr>
+<tr><td>20</td><td>Holding bar and Arrange hint push the page down.</td><td class="k">Feedback · open</td><td></td><td>One slim line under the header; Put back in it.</td></tr>
+<tr><td>21</td><td>Colors look harsh on the new binder screens.</td><td class="k">Feedback · open</td><td>Keep in #59; say "colors"</td><td>Neutral menu rows, one accent button per screen, soft fill for selected, pink only on the chase star, no purple.</td></tr>
+<tr><td>22</td><td>Put a picture here is confusing (all tabs).</td><td class="k">Feedback · open</td><td>Review with the maintainer</td><td>Takes in #1, #5, #7.</td></tr>
+<tr><td>23</td><td>Binder pages and Arrange never scroll up and down.</td><td class="k">Feedback · open</td><td>Pockets shrink to fit</td><td>Fill the screen height; only the strip and section row scroll sideways.</td></tr>
+<tr><td>24</td><td>A 12-pocket page is 4 across, 3 down.</td><td class="k">Feedback · open</td><td>Art only on the phone</td><td>4 columns in pages, Map, scan mini page; update row labels.</td></tr>
+<tr><td>25</td><td>Every section starts on a new spread; no setting.</td><td class="k">Feedback · open</td><td>Always on</td><td>Drop the checkbox; snap a new or moved section to the next left page.</td></tr>
+<tr><td>26</td><td>Plan sections on pages that don't exist yet; resize a section.</td><td class="k">Feedback · open</td><td>Yes</td><td>Planned pages on the section map; edit first page and page count with the no-overlap check.</td></tr>
+<tr><td>27</td><td>Always one empty spread after the last card.</td><td class="k">Feedback · open</td><td>While arranging and while browsing</td><td>Whole empty spread instead of one page; pockets allowed to its end.</td></tr>
+<tr><td>28</td><td>Remove the binder's Order setting.</td><td class="k">Feedback · open</td><td>Remove</td><td>New binders fill by set and number until the first Arrange, then My order; Lay out re-sorts.</td></tr>
+<tr><td>29</td><td>Phone Spread view.</td><td class="k">Feedback · open</td><td>Side by side; remember One page or Spread per binder</td><td>One page | Spread switch; sideways shows the spread full screen with a one-line header and no tab bar.</td></tr>
+<tr><td>30</td><td>Say "color", not "colour", in the app.</td><td class="k">Feedback · open</td><td>Use "color"</td><td>Change the binder screens' wording (cover color, Color label).</td></tr>
+<tr><td>31</td><td>F1: 12 pockets side by side on a phone gives about 40 px cards.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Spread side by side only for 4 and 9 pockets; 12 pockets show Spread only sideways.</td></tr>
+<tr><td>32</td><td>F2: shrink to fit has no smallest pocket.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Never below 52 px wide; below that the strip folds into a "Not placed yet · N" button.</td></tr>
+<tr><td>33</td><td>F3: removing Order would move cards in binders shown sorted today.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Database step saves each binder's sorted order as pockets; Host: line.</td></tr>
+<tr><td>34</td><td>F4: art-only tiles can't tell printings apart.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Small set mark or number on each tile; full name for screen readers.</td></tr>
+<tr><td>35</td><td>F5: the empty spread would show on shared binders.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Owner only; left out of the spread count.</td></tr>
+<tr><td>36</td><td>F6: resizing a section into the next one is undefined.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Refused ("Page 5 is in Water"); never pushes other sections.</td></tr>
+<tr><td>37</td><td>F7: planned sections can lie past the empty spread.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>Navigation reaches the last section page or the empty spread, whichever is later.</td></tr>
+<tr><td>38</td><td>F13: split round 2 out of #59.</td><td class="k">Review · in plan</td><td>Add to plan</td><td>#59 keeps rows 1-11, #19, #21, #23; the rest goes to a new issue drafted in the plan.</td></tr>
+</tbody>
+</table>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>12 pockets a page on phone, tablet and desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.dev{background:#1e1814;border:6px solid #0b0908;border-radius:22px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.bar{background:#3d2a1a;padding:10px 14px;display:flex;align-items:baseline;gap:10px}
+.bar b{font-size:15px;flex:1}
+.bar span{font-size:11px;color:#b3aaa3}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;border-radius:10px;background:#29211b;align-content:start;min-width:0}
+.pg span{aspect-ratio:63/88;border-radius:4px;display:flex;align-items:flex-end;padding:3px;box-sizing:border-box;font-size:9px;color:#f2efec;overflow:hidden;white-space:nowrap}
+.cap{font-size:13px;color:#b3aaa3;margin:0}
+h2{margin:0;font-size:16px}
+</style>
+</helmet>
+<div style="width:1500px;height:760px;box-sizing:border-box;background:#120e0b;color:#f2efec;font-family:Nunito,system-ui,sans-serif;padding:24px 28px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:baseline;gap:16px"><h1 style="margin:0;font-size:22px">12 pockets a page, 4 across and 3 down (#24)</h1><span class="cap">Same binder, Kanto starters, at three sizes</span></div>
+  <div style="flex:1;display:flex;gap:28px;align-items:flex-start">
+
+    <div style="display:grid;gap:8px;width:300px">
+      <h2>iPhone · 390 wide, upright</h2>
+      <div class="dev" style="width:300px;height:560px">
+        <div class="bar"><b>Kanto starters</b><span>Page 1</span></div>
+        <div style="padding:8px;flex:1;display:flex;flex-direction:column;gap:6px">
+          <div class="pg"><sc-for list="{{cards}}" as="c" hint-placeholder-count="12"><span style="background:{{c.bg}}"></span></sc-for></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:8px;width:500px">
+      <h2>Tablet · 820 wide</h2>
+      <div class="dev" style="width:500px;height:380px">
+        <div class="bar"><b>Kanto starters</b><span>Pages 2 and 3</span></div>
+        <div style="padding:8px;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start">
+          <div class="pg"><sc-for list="{{cards}}" as="c" hint-placeholder-count="12"><span style="background:{{c.bg}}"></span></sc-for></div>
+          <div class="pg"><sc-for list="{{cards2}}" as="c" hint-placeholder-count="12"><span style="background:{{c.bg}}"></span></sc-for></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:8px;flex:1">
+      <h2>Desktop · 1280 wide</h2>
+      <div class="dev" style="height:470px">
+        <div class="bar"><b>Kanto starters</b><span>Pages 2 and 3</span></div>
+        <div style="padding:10px;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start">
+          <div class="pg"><sc-for list="{{cards}}" as="c" hint-placeholder-count="12"><span style="background:{{c.bg}}">{{c.n}}</span></sc-for></div>
+          <div class="pg"><sc-for list="{{cards2}}" as="c" hint-placeholder-count="12"><span style="background:{{c.bg}}">{{c.n}}</span></sc-for></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = { g:'#3f5f32', f:'#6b3a22', w:'#2c4566', e:'#6b5a22' };
+    const mk = (list) => Array.from({ length: 12 }, (_, i) => list[i] ? { n: list[i][0], bg: T[list[i][1]] } : { n: '', bg: 'rgba(255,255,255,.05)' });
+    return {
+      cards: mk([['Bulbasaur','g'],['Ivysaur','g'],['Venusaur','g'],['Venusaur ex','g'],['Charmander','f'],['Charmeleon','f'],['Charizard','f'],['Charizard ex','f'],['Squirtle','w'],['Wartortle','w'],['Blastoise','w'],['Blastoise ex','w']]),
+      cards2: mk([['Pikachu','e'],['Raichu','e'],['Pikachu ex','e'],['Jolteon','e'],['Zapdos','e']])
+    };
+  }
+}
+</script>
+</body>
+</html>

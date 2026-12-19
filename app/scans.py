@@ -17,7 +17,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import binders, catalog, db, fx, inventory, pictures, scanner, search, spending
+from . import binder_pockets, binders, catalog, db, fx, inventory, pictures, scanner, search, spending
 
 log = logging.getLogger("dexstash.scan")
 GUESSES = 5  # guesses kept per photo, best first
@@ -262,6 +262,8 @@ def add_lines(conn: sqlite3.Connection, collection_id: int, user_id: int, lines:
                                (collection_id, card_id, variant, condition)).fetchone()
             if row:  # the copies just added, taken from Not in a binder
                 binders.put_some(conn, collection_id, {row["id"]: quantity}, binder_id)
+        else:  # #59: left Not in a binder, so a chase pocket waiting for this printing takes one
+            binder_pockets.fill_chases(conn, collection_id, card_id, variant)
     return len(lines)
 
 

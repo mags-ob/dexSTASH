@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrange: pockets shrink to fit the phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.seg{flex:1;min-height:40px;border:0;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0b0908;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;padding:8px 0 0">
+  <div style="padding:0 10px">
+    <div role="tablist" aria-label="Phone height" style="display:flex;background:#29211b;border-radius:12px;padding:3px;gap:2px">
+      <sc-for list="{{phones}}" as="p" hint-placeholder-count="3">
+        <button role="tab" class="seg" style="background:{{p.bg}};color:{{p.fg}}" onClick="{{p.go}}">{{p.name}}</button>
+      </sc-for>
+    </div>
+    <p style="margin:6px 2px 0;font-size:12px;color:#b3aaa3">{{note}}</p>
+  </div>
+  <div style="height:{{h}}px;margin:0 auto;width:390px;background:#1e1814;display:flex;flex-direction:column;overflow:hidden;border-top:1px dashed #6f655e;border-bottom:1px dashed #6f655e;box-sizing:border-box">
+    <header style="height:48px;flex:none;background:#3d2a1a;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <b style="flex:1;font-size:16px">Kanto starters</b><span style="font-size:12px;color:#b3aaa3">Page 1</span>
+      <button style="min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ee8329;color:#1d1d1f;font:inherit;font-weight:700">Done</button>
+    </header>
+    <p style="margin:0;flex:none;height:26px;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#b3aaa3">Tap a card below, then a pocket.</p>
+    <div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:center;position:relative">
+      <button aria-label="Previous page" style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:32px;height:52px;border:0;border-radius:0 10px 10px 0;background:rgba(18,14,11,.72);color:#f2efec;font-size:20px;z-index:2">‹</button>
+      <div style="display:grid;grid-template-columns:repeat(3,{{w}}px);gap:6px">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="9">
+          <span style="width:{{w}}px;height:{{ph}}px;border-radius:6px;background:{{c.bg}};border:{{c.bd}};box-sizing:border-box"></span>
+        </sc-for>
+      </div>
+      <button aria-label="Next page" style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:52px;border:0;border-radius:10px 0 0 10px;background:rgba(18,14,11,.72);color:#f2efec;font-size:20px;z-index:2">›</button>
+    </div>
+    <div style="flex:none;height:112px;padding:6px 12px;display:flex;flex-direction:column;gap:4px;border-top:1px solid rgba(255,255,255,.07)">
+      <div style="display:flex;font-size:12px;color:#b3aaa3"><span style="flex:1">Not placed yet · 7</span><a style="color:#f7c296">Search</a></div>
+      <div style="display:flex;gap:6px;overflow:hidden"><sc-for list="{{strip}}" as="s" hint-placeholder-count="6"><span style="flex:none;width:56px;height:78px;border-radius:5px;background:{{s}}"></span></sc-for></div>
+    </div>
+    <nav style="flex:none;height:56px;background:#29211b;display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;text-align:center;align-items:center"><span>Home</span><span>Find</span><span>dexGRID</span><span style="color:#f7c296">My Stash</span></nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { h: 667 }; }
+  renderVals() {
+    const H = this.state.h;
+    const P = [[667, 'Small · 667'], [740, 'Medium · 740'], [778, 'Large · 778']];
+    // Space left for the page once the fixed bars are drawn; pockets take whatever fits.
+    const avail = H - 48 - 26 - 112 - 56 - 16;
+    let ph = Math.floor((avail - 12) / 3), w = Math.floor(ph * 63 / 88);
+    const maxW = Math.floor((390 - 64 - 12) / 3);
+    if (w > maxW) { w = maxW; ph = Math.floor(w * 88 / 63); }
+    const g='#3f5f32', f='#6b3a22', wa='#2c4566';
+    const cells = [g,g,g,f,f,null,wa,null,null].map(c => c ? { bg: c, bd: '0' } : { bg: 'transparent', bd: '1px dashed rgba(255,255,255,.2)' });
+    return {
+      h: H, w, ph, cells, strip: ['#6b5a22','#4f3a63','#2c4566','#6b3a22','#3f5f32','#6b5a22'],
+      phones: P.map(([v, n]) => ({ name: n, bg: v === H ? '#4e3521' : 'transparent', fg: v === H ? '#f7c296' : '#f2efec', go: () => this.setState({ h: v }) })),
+      note: 'Screen height ' + H + ' px (between the dashed lines). Pockets shrink to ' + w + ' by ' + ph + ' px so the page, the strip and the tab bar all fit with no scrolling.'
+    };
+  }
+}
+</script>
+</body>
+</html>
