@@ -57,13 +57,14 @@ flip through a binder's pages the way they look on the shelf.
 14. Tapping a pocket opens the card. In a real binder each page shows its section's name as its headline, then
     "Page 3" with a two-box icon for its side, following the binder's Page 1 setting (right, the default, or
     left). Jump to section, under the pages, lists the sections and opens each one's first page.
-14a. On a phone, One page | Spread switches between one page and both pages of a spread side by side, remembered
-    for each binder and login. Spread is offered for 4 and 9 pockets a page; any binder shows its spread with the
+14a. On a phone, Pages as One page | Spread, at the top of the gear sheet, switches between one page and both pages
+    of a spread side by side, remembered for each binder and login; One page until you pick. Spread is offered for 4 and 9 pockets a page; any binder shows its spread with the
     phone turned sideways, with a one-line header and no tab bar.
 15. Find (the magnifier) looks for a card by name or number, in any language the app knows, and opens the page
     it's on with that pocket ringed, or says no card matched.
-16. Under the binder's count, value and order, one row holds the Pages, Map and Grid switch and icon buttons for
-    Find, Share (real binders; a link icon once shared) and the gear. Arrange is in the page header.
+16. Inside a binder there are no My Stash tabs. One row holds the binder's count and value, then Arrange (real
+    binders), Find (Pages), Share (real binders; a link icon once shared) and the gear. Show: Pages, Map or Grid
+    (remembered per login) is the first thing in the gear sheet; a tap switches straight away.
 17. Grid: My Stash' grid for just this binder's copies, with search, Filter, sort and Select.
 
 ### Map, Lay out and sections
@@ -105,8 +106,9 @@ flip through a binder's pages the way they look on the shelf.
 
 ### Arrange (#59)
 
-22. Arrange, in a real binder's page header, switches Arrange on; Done takes its place and leaves it. The tab bar
-    hides and one slim line under the header says what a tap does, with Pocket by pocket.
+22. Arrange, in a real binder's row, switches Arrange on; Done takes its place and leaves it. The tab bar hides,
+    and one slim line along the bottom, above Not placed yet, says what a tap does (with Pocket by pocket) or
+    what's held (with Put back).
 23. The first Arrange asks: Keep today's order (each copy takes the pocket it shows in now) or Start with empty
     pages (every copy waits under Not placed yet). After leaving My order it also offers Bring back your
     arrangement; then the other two ask first, keep chase and picture pockets where they are, and can be
@@ -128,7 +130,8 @@ flip through a binder's pages the way they look on the shelf.
     empty pocket after, the last goes into a new pocket at the end).
 26. Remove from pocket puts a card under Not placed yet; it stays in the binder.
 27. In Arrange, Not placed yet is a strip of card pictures along the bottom, with how many, a search (the card
-    picker, where a tap picks the card up) and Place all; tap a picture to pick it up. On a screen too short for
+    picker, where a tap picks the card up) and Place all; tap a picture to pick it up. The picture held stands out (an accent outline, lifted, marked
+    Holding) until it's put down. On a screen too short for
     it and pockets 52 px wide, it folds into a "Not placed yet · 13" button. Outside Arrange one line says how
     many wait, with Place them. Place all offers three equal rows: Fill the empty pockets (from page 1, around
     chases), Add after the last card, or Lay out the whole binder (opens Lay out pockets).

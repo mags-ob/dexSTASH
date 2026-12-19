@@ -20,6 +20,8 @@
       const prev = bp.querySelector("[data-bp-prev]"), next = bp.querySelector("[data-bp-next]");
       const count = Number(bp.dataset.count), first = box.querySelector(".bp-page:not([data-bp-cover])");
       const bar = document.querySelector(".bp-wait-bar");
+      // The card picked up from Not placed yet stays in sight along the strip.
+      document.querySelector(".bp-wait-card.held")?.scrollIntoView({ block: "nearest", inline: "nearest" });
       // The height left for the pages: the window less everything else on the page. Too short for pockets 52 px
       // wide, the Not placed yet strip folds into one button and we measure again.
       // Measured from what's above the pages, what's below them in the page, and the tab bar when it shows.

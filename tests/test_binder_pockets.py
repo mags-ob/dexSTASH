@@ -289,9 +289,15 @@ def test_arrange_page_holds_a_card_and_hides_the_tabs(client):
     client.post(f"/collection/binders/{b}/arrange/start", data={"start": "empty"})
     page = client.get(f"/collection/binders/{b}?arrange=1").text
     assert "Not placed yet &middot; 2" in page and "Place all" in page and "binder-arrange.js" in page
-    assert f"hold=l{_line('t1-1')}" in page and 'data-pocket="0"' in page and "bp-arrange-top" in page
+    assert f"hold=l{_line('t1-1')}" in page and 'data-pocket="0"' in page
+    # The hint sits in the bottom bar, above Not placed yet; Done takes Arrange's place in the binder's row
+    bar = page[page.index('<div class="bp-wait-bar">'):]
+    assert bar.index("Tap a pocket") < bar.index("Not placed yet &middot; 2")
+    assert 'class="bh-arrange"' in page and ">Done</a>" in page and "stash-tabs" not in page
     held = client.get(f"/collection/binders/{b}?arrange=1&hold=l{_line('t1-1')}").text
     assert "Holding" in held and 'form="bp-hold" name="to" value="0"' in held
+    # The card picked up from Not placed yet is marked; the other one isn't
+    assert held.count("bp-wait-card art held") == 1 and 'aria-label="Holding ' in held
     assert held.count('<section class="bp-page l') == 3  # page 1, then one empty spread (pages 2 and 3)
 
 

@@ -121,7 +121,8 @@ def _head(user, in_binder: dict, view: str, request: Request, find: str = "") ->
             "binder_sections": _sections_shown(in_binder["id"], binder_pages.settings(conn, cid, in_binder["id"])),
             "sections_open": request.query_params.get("sections") == "1",
             "binder_spans": in_binder["id"] is not None and binder_pictures.has_spans(conn, in_binder["id"]),
-            "binder_colours": binder_pictures.COLOURS, **_cover_of(user, in_binder["id"])}
+            "binder_colours": binder_pictures.COLOURS, **_cover_of(user, in_binder["id"]),
+            "spread_view": binder_pages.spread(conn, user["id"], in_binder["id"]) if in_binder["id"] is not None else False}
 
 
 def _cover_of(user, binder_id: int | None) -> dict:

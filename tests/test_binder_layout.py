@@ -205,3 +205,18 @@ def test_map_colors_each_card_by_its_type(client):
     main.conn.commit()
     binder_pockets.start(main.conn, user_id, b, True, [_line("t1-1")])
     assert 'bmap-cell card" style="background:#e2502c"' in client.get(f"/collection/binders/{b}?view=map").text
+
+
+def test_view_and_pages_as_live_in_the_gear_sheet(client):
+    """#59 round 3: Pages / Map / Grid and One page / Spread sit at the top of the gear sheet, One page first;
+    the binder's row is the count and value, then Arrange, Find, Share and the gear."""
+    user_id, b = _binder(client, "1")
+    page = client.get(f"/collection/binders/{b}").text
+    head, gear = page.split('id="binder-gear"')[0], page.split('id="binder-gear"')[1]
+    assert 'class="bh-arrange"' in head and ">Arrange</a>" in head and 'aria-label="View"' not in head
+    assert gear.index('aria-label="View"') < gear.index('aria-label="Pages on a phone"') < gear.index('name="name"')
+    assert 'spread=0" class="on"' in gear  # One page by default
+    assert 'spread=1" class="on"' in client.get(f"/collection/binders/{b}?spread=1").text.split('id="binder-gear"')[1]
+    for view in ("map", "grid"):
+        shown = client.get(f"/collection/binders/{b}?view={view}").text
+        assert "stash-tabs" not in shown and f'?view={view}" class="on"' in shown and 'class="bh-arrange"' in shown

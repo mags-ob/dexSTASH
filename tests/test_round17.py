@@ -224,12 +224,13 @@ def test_a_binder_opens_as_pages_and_remembers_the_grid(client):
     page = client.get(f"/collection/binders/{a}").text
     # page 1, then one empty spread (pages 2 and 3) for the owner (#59 round 2)
     assert 'class="bp-page l9"' in page and page.count('class="bp-pocket empty"') == 6 + 18 and "Page 1 of 3" in page
-    assert "3 cards &middot;" in page and "sorted by set and number" in page and 'id="binder-gear"' in page
+    assert "3 cards &middot;" in page and 'id="binder-gear"' in page
+    assert "sorted by set and number" not in page and "stash-tabs" not in page  # one row: count and value only (#59 round 3)
     assert "binder-more" not in page  # the gear replaced the ⋯ menu
     client.post(f"/collection/binders/{a}/settings", data={"name": "Best cards", "layout": "4"})
     assert main.conn.execute("SELECT name, layout, sort FROM binders WHERE id = ?", (a,)).fetchone()[:] == ("Best cards", 4, "set")  # no Order setting
     page = client.get(f"/collection/binders/{a}", params={"find": "venusaur"}).text
-    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page and "sorted by set and number" in page
+    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page
     assert "No card matching" in client.get(f"/collection/binders/{a}", params={"find": "mewtwo"}).text
     grid = client.get(f"/collection/binders/{a}", params={"view": "grid"}).text
     assert "bp-page" not in grid and 'aria-current="page">Grid</a>' in grid and "data-select-toggle" in grid

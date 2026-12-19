@@ -1,15 +1,14 @@
-{# A binder's header, in Pages and Grid view: what's in it, then one row: Pages / Map / Grid and
-   icon buttons for Find, Share and the gear. Arrange is in the page header (binder_pages.html).
-   Needs in_binder, binder_view, binder_set ({layout, sort}), binder_count, binder_value, share, share_open, new_code. #}
+{# A binder's header, in every view: one row with what's in it, then Arrange (Done while arranging), Find, Share
+   and the gear. Pages / Map / Grid and One page / Spread sit at the top of the gear sheet.
+   Needs in_binder, binder_view, binder_set ({layout, sort}), binder_count, binder_value, share, share_open, new_code;
+   arranging and page when the pages show. #}
 {% set bhere = "/collection/binders/" ~ (in_binder.id if in_binder.id else "none") %}
+{% set at_page = page | default(1) %}
 <div class="binder-head bh">
-  <p class="bh-info muted">{{ binder_count }} card{{ "s" if binder_count != 1 }} &middot; {{ binder_value | money }} &middot; {{ binder_sorted_by[binder_set.sort] }}</p>
+  <p class="bh-info"><span>{{ binder_count }} card{{ "s" if binder_count != 1 }} &middot;</span> <span>{{ binder_value | money }}</span></p>
   <div class="bh-acts">
-    <nav class="seg bh-view" aria-label="View">
-      <a href="{{ bhere }}?view=pages"{% if binder_view == "pages" %} class="on" aria-current="page"{% endif %}>Pages</a>
-      {% if in_binder.id %}<a href="{{ bhere }}?view=map"{% if binder_view == "map" %} class="on" aria-current="page"{% endif %}>Map</a>{% endif %}
-      <a href="{{ bhere }}?view=grid"{% if binder_view == "grid" %} class="on" aria-current="page"{% endif %}>Grid</a>
-    </nav>
+    {% if in_binder.id %}{% if arranging | default(false) %}<a class="bh-arrange" href="{{ bhere }}?page={{ at_page }}">Done</a>
+    {% else %}<a class="bh-arrange" href="{{ bhere }}?arrange=1&page={{ at_page }}">Arrange</a>{% endif %}{% endif %}
     {% if binder_view == "pages" %}<button type="button" class="head-btn" aria-label="Find a card in this binder" data-bp-find-open>{{ icon("search", 18) }}</button>{% endif %}
     {% if in_binder.id and share %}<button type="button" class="head-btn share-btn{% if share.on %} on{% endif %}" data-show="share-sheet" aria-label="{{ 'Shared: who can see it' if share.on else 'Share this binder' }}">{{ icon("link" if share.on else "upload", 18) }}</button>{% endif %}
     <button type="button" class="head-btn" aria-label="Binder settings" data-show="binder-gear">{{ icon("gear", 18) }}</button>
@@ -88,6 +87,22 @@
 <dialog id="binder-gear" class="sheet bgear" aria-labelledby="binder-gear-h"{% if sections_open %} data-gear-open{% endif %}>
   <div class="sheet-head"><h2 id="binder-gear-h">{{ in_binder.name }}</h2>
     <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
+  {# What shows first: Pages, Map or Grid, and on a phone One page or Spread. A tap switches straight away. #}
+  <div class="sheet-body bgear-view">
+    <b class="bgear-view-h">Show</b>
+    <nav class="seg bh-view" aria-label="View">
+      <a href="{{ bhere }}?view=pages"{% if binder_view == "pages" %} class="on" aria-current="page"{% endif %}>Pages</a>
+      {% if in_binder.id %}<a href="{{ bhere }}?view=map"{% if binder_view == "map" %} class="on" aria-current="page"{% endif %}>Map</a>{% endif %}
+      <a href="{{ bhere }}?view=grid"{% if binder_view == "grid" %} class="on" aria-current="page"{% endif %}>Grid</a>
+    </nav>
+    {% if in_binder.id and binder_set.layout != 12 %}
+    <div class="bp-mode-wrap"><b class="bgear-view-h">Pages as</b>
+    <nav class="seg bp-mode" aria-label="Pages on a phone">
+      <a href="{{ bhere }}?view=pages&page={{ at_page }}&spread=0"{% if not spread_view | default(false) %} class="on" aria-current="page"{% endif %}>One page</a>
+      <a href="{{ bhere }}?view=pages&page={{ at_page }}&spread=1"{% if spread_view | default(false) %} class="on" aria-current="page"{% endif %}>Spread</a>
+    </nav></div>
+    {% endif %}
+  </div>
   {# Cover and color first; then name, pockets a page and page 1's side with their Save; then sections, Lay out,
      downloads and Delete. There's no Order: a binder is in set and number order until its first Arrange. #}
   {% if in_binder.id %}

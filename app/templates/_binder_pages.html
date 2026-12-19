@@ -91,14 +91,15 @@
 
 {# Not placed yet (#59): copies in the binder without a pocket. In Arrange a tap picks one up (link); otherwise
    (and for visitors, as "Also in this binder") it's a plain list. #}
-{% macro waiting_list(waiting, pics, title, hold_href=None, token=None, search_href=None, place_all=False) %}
+{% macro waiting_list(waiting, pics, title, hold_href=None, token=None, search_href=None, place_all=False, held_line=None) %}
 {% if waiting %}
 <section class="bp-wait" aria-label="{{ title }}">
   <h2>{{ title }} &middot; {{ waiting | sum(attribute="waiting") }}{% if search_href %} <a class="bp-wait-search" href="{{ search_href }}" aria-label="Search Not placed yet">{{ icon("search", 18) }}</a>{% endif %}{% if place_all %}<button type="button" class="quiet bp-place-all" data-show="bp-place-all">Place all</button>{% endif %}</h2>
   <div class="bp-wait-row">
     {% for r in waiting %}
     {% set inner %}{% set cp = pics.get(r.card_id) %}<span class="bp-wait-pic">{{ card_picture(cp or [], shown_name(r), r.number, small=True, caption=False) }}<span class="bt-mark" aria-hidden="true">#{{ r.number }}</span></span><span class="bp-wait-name">{{ shown_name(r) }}</span>{% if r.waiting > 1 %}<span class="bp-wait-qty">&times;{{ r.waiting }}</span>{% endif %}{% endset %}
-    {% if hold_href %}<a class="bp-wait-card art" href="{{ hold_href }}&hold=l{{ r.inventory_id }}" aria-label="Pick up {{ shown_name(r) }} #{{ r.number }}{% if r.waiting > 1 %}, {{ r.waiting }} copies{% endif %}">{{ inner }}</a>
+    {% if hold_href and held_line == r.inventory_id %}<a class="bp-wait-card art held" href="{{ hold_href }}" aria-current="true" aria-label="Holding {{ shown_name(r) }} #{{ r.number }}. Tap to put it back">{{ inner }}<span class="bp-held-tag" aria-hidden="true">Holding</span></a>
+    {% elif hold_href %}<a class="bp-wait-card art" href="{{ hold_href }}&hold=l{{ r.inventory_id }}" aria-label="Pick up {{ shown_name(r) }} #{{ r.number }}{% if r.waiting > 1 %}, {{ r.waiting }} copies{% endif %}">{{ inner }}</a>
     {% elif token %}<button type="button" class="bp-wait-card" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}">{{ inner }}</button>
     {% else %}<a class="bp-wait-card" href="/cards/{{ r.card_id }}">{{ inner }}</a>{% endif %}
     {% endfor %}

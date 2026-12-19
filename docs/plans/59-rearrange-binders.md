@@ -565,3 +565,19 @@ A review of the round 2 commits found eight things, all fixed in one commit:
 7. The settings Save sits right under Page 1's side, inside its form, above Sections.
 8. Round tags and review codes in code comments; the do-nothing `/sections/spread` route and the settings form's
    `sort` field (no page sent them) are removed.
+
+## Round 3, 19 Dec
+
+The maintainer's asks for the binder view, drawn as frames A to D in
+[round-3/wireframe.png](../specs/wireframes/rearrange-binders/round-3/wireframe.png) and given a go on 19 Dec:
+
+- No My Stash tabs (Cards, Binders, Sets, Chases, Spending) inside a binder, in any view.
+- One row: count and value (no "in your order"), then Arrange, Find, Share and the gear. Arrange leaves the page
+  header; while arranging it reads Done.
+- Pages / Map / Grid and One page / Spread move to the top of the gear sheet. One page is the default.
+- In Arrange, the hint or Holding line sits at the bottom, above Not placed yet.
+- A card picked up from Not placed yet is outlined, lifted and marked Holding.
+
+Kept as before: the tab bar still hides in Arrange, Find shows only on Pages, Grid keeps Select in the page
+header, and Pages as is hidden on wide screens (they always show spreads). Built shots: `built-pages.png`,
+`built-gear.png`, `built-holding.png` in the same folder.

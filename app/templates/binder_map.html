@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% set wide = true %}
-{% from "_mycards.html" import switcher %}
 {% block title %}{{ in_binder.name }} · Map · {{ app_name }}{% endblock %}
 {% block heading %}<span data-heading data-name="{{ in_binder.name }}">{{ in_binder.name }}</span>{% endblock %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders", "Binders") }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ asset("css/collection.css") }}">
 <link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
-{{ switcher("binders") }}
 {% include "_binder_head.html" %}
 {# Map (#59): every spread in small blocks, the way the binder opens. A spread opens its pages. #}
 {% set sm = summary %}
