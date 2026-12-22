@@ -123,6 +123,20 @@ def test_an_attribution_line_in_a_commit_is_found(tmp_path, monkeypatch, line):
     assert any("an attribution line" in p for p in check_rules.check_history([]))
 
 
+def test_commits_already_on_main_are_left_out(tmp_path, monkeypatch):
+    import subprocess
+    _repo_with_commit(tmp_path, monkeypatch, "misty", "1+misty@users.noreply.github.com",
+                      "Merged\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
+    subprocess.run(["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    assert check_rules.check_history([]) == []
+    env = {"GIT_AUTHOR_NAME": "misty", "GIT_AUTHOR_EMAIL": "1+misty@users.noreply.github.com",
+           "GIT_COMMITTER_NAME": "misty", "GIT_COMMITTER_EMAIL": "1+misty@users.noreply.github.com",
+           "HOME": str(tmp_path), "PATH": __import__("os").environ["PATH"]}
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-q", "--allow-empty", "-m",
+                    "New\n\nGenerated with [Claude Code](https://claude.com/claude-code)"], check=True, env=env)
+    assert any("an attribution line" in p for p in check_rules.check_history([]))
+
+
 def test_a_commit_with_noreply_addresses_passes(tmp_path, monkeypatch):
     _repo_with_commit(tmp_path, monkeypatch, "misty", "1+misty@users.noreply.github.com",
                       "Add a thing\n\n- New check for commits\n\n#12")

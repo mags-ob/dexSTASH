@@ -103,8 +103,13 @@ def check_files(paths: list[str], words: list[re.Pattern]) -> list[str]:
 
 
 def check_history(words: list[re.Pattern]) -> list[str]:
-    """The problems in every commit behind the checked-out one: who wrote and committed it, and its message."""
-    out = subprocess.run(["git", "log", "-z", "--format=%h%n%an <%ae>%n%cn <%ce>%n%B", "HEAD"], cwd=ROOT,
+    """The problems in the commits behind the checked-out one that aren't on origin/main yet: who wrote and
+    committed each, and its message. Commits already on main can't be changed by a push, so they're left out
+    (#171); without origin/main every commit is checked."""
+    on_main = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=ROOT,
+                             capture_output=True, text=True).returncode == 0
+    commits = ["HEAD", "--not", "origin/main"] if on_main else ["HEAD"]
+    out = subprocess.run(["git", "log", "-z", "--format=%h%n%an <%ae>%n%cn <%ce>%n%B", *commits], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
     problems = []
     for entry in filter(None, (e.strip("\n") for e in out.split("\0"))):
