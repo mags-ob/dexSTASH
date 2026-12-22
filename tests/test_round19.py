@@ -136,8 +136,8 @@ def test_data_sources_is_a_list_of_areas_each_its_own_page(client):
     _setup_with_set(client)
     listing = client.get("/account/data").text
     rows = re.findall(r'<a href="/account/data/(\w+)[^"]*"><b>([^<]+)</b>', listing)
-    assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources and keys"), ("pictures", "Pictures"),
-                    ("scanning", "Scanning"), ("settings", "Settings"), ("log", "Activity log")]
+    assert rows == [("cards", "Cards"), ("prices", "Prices"), ("keys", "Price sources"), ("pictures", "Pictures"),
+                    ("scanning", "Scanning"), ("settings", "Settings"), ("fixes", "Data fixes"), ("log", "Activity log")]
     assert 'id="update"' in listing and "Check for updates" in listing
     assert "<b>Jobs</b>" in listing  # always there, so the list doesn't move
     for area, ids in {"cards": ("sets", "descriptions", "site-chinese", "site-bulbapedia"),

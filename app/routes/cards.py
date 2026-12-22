@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
+from .. import binder_pockets, catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
 from .. import (binders, card_pictures, recent, value as worth, chase_box, chase_pages, pokemon_words,
                 tags, tcgdex)
 from ..tcgdex import LANGUAGES
@@ -326,6 +326,8 @@ def card_adjust(
         raise HTTPException(400, str(e))
     if note.strip() and qty:
         notes.add(conn, user["collection_id"], card_id, user["id"], note)
+    if delta > 0 and qty:  # #59: a chase pocket waiting for this printing takes the new copy
+        binder_pockets.fill_chases(conn, user["collection_id"], card_id, variant)
     if paid.strip() and qty:
         spending.set_paid(conn, user["collection_id"], card_id, variant, condition, _price(paid))
     _store_price(card_id)

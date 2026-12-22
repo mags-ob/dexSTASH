@@ -26,6 +26,7 @@ RUN pip install -r requirements.lock
 
 COPY app ./app
 COPY CHANGELOG.md ./
+COPY data-fixes ./data-fixes
 COPY deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 # Files copied from a NAS or Windows share can arrive readable by their owner
 # only; the app runs as its own user, so make the code readable by everyone.

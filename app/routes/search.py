@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from .. import catalog, chinese, display, english, extras, find_arts, handmade, inventory, notes, prices, search, spending
+from .. import binder_pockets, catalog, chinese, display, english, extras, find_arts, handmade, inventory, notes, prices, search, spending
 from .. import (card_index, card_pictures, recent, recent_searches, chase, pokemon_words, saved_searches, smart, spelling, tags,
                 tcgdex, themes, tile_prices)
 from ..tcgdex import LANGUAGES
@@ -948,6 +948,7 @@ def search_add(
     our_card_id = _ensure_card(lang, set_id, card_id)
     inventory.adjust(conn, user["collection_id"], our_card_id, variant, condition, max(1, min(quantity, 99)),
                      by=user["id"], origin=origin)
+    binder_pockets.fill_chases(conn, user["collection_id"], our_card_id, variant)  # #59: a chase pocket waiting
     if paid.strip():
         spending.set_paid(conn, user["collection_id"], our_card_id, variant, condition, _price(paid))
     _store_price(our_card_id)

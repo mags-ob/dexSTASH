@@ -6,12 +6,12 @@ Spending, Home and the import diff count every copy as before; only the binder s
 card page's copy lines and scan review read binder_copies.
 
 When a line's count drops below what its binders hold (copies removed, a re-import with fewer), copies come
-out of Not in a binder first, then out of the binder holding the most. Binder pages, pockets and card order
-are tabled for later."""
+out of Not in a binder first, then out of the binder holding the most. A binder in its own order keeps each
+copy's pocket in binder_pockets (binder_pockets.py); a copy that leaves frees its pocket."""
 
 import sqlite3
 
-from . import clock, db
+from . import binder_pockets, clock, db
 
 MAX_NAME = 40
 
@@ -39,11 +39,28 @@ def tidy(conn: sqlite3.Connection, collection_id: int) -> None:
                 if not extra:
                     break
         conn.execute("DELETE FROM binder_copies WHERE qty <= 0")
+    binder_pockets.trim(conn)
 
 
 def all_for(conn: sqlite3.Connection, collection_id: int) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT id, name FROM binders WHERE collection_id = ? ORDER BY name COLLATE NOCASE",
+    return [dict(r) for r in conn.execute("SELECT id, name FROM binders WHERE collection_id = ? "
+                                          "ORDER BY position IS NULL, position, name COLLATE NOCASE",
                                           (collection_id,))]
+
+
+def move_in_list(conn: sqlite3.Connection, collection_id: int, binder_id: int, up: bool) -> None:
+    """Reorder (#59): swap a binder with the one above or below it on the Binders list."""
+    order = [b["id"] for b in all_for(conn, collection_id)]
+    if binder_id not in order:
+        return
+    i = order.index(binder_id)
+    j = i - 1 if up else i + 1
+    if not 0 <= j < len(order):
+        return
+    order[i], order[j] = order[j], order[i]
+    with db.transaction(conn):
+        for n, bid in enumerate(order):
+            conn.execute("UPDATE binders SET position = ? WHERE id = ?", (n, bid))
 
 
 def get(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> dict | None:
@@ -62,8 +79,10 @@ def create(conn: sqlite3.Connection, collection_id: int, name: str, by: int | No
     if conn.execute("SELECT 1 FROM binders WHERE collection_id = ? AND name = ? COLLATE NOCASE", (collection_id, name)).fetchone():
         raise ValueError(f"There's already a binder called {name}.")
     with db.transaction(conn):
-        cur = conn.execute("INSERT INTO binders (collection_id, name, created_by, created_at) VALUES (?, ?, ?, ?)",
-                           (collection_id, name, by, _now()))
+        # A new binder goes to the end of the list.
+        cur = conn.execute("INSERT INTO binders (collection_id, name, created_by, created_at, position) VALUES "
+                           "(?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM binders WHERE collection_id = ?))",
+                           (collection_id, name, by, _now(), collection_id))
     return cur.lastrowid
 
 
@@ -84,6 +103,8 @@ def delete(conn: sqlite3.Connection, collection_id: int, binder_id: int) -> None
         if conn.execute("DELETE FROM binders WHERE id = ? AND collection_id = ?", (binder_id, collection_id)).rowcount:
             conn.execute("DELETE FROM binder_copies WHERE binder_id = ?", (binder_id,))
             conn.execute("DELETE FROM binder_codes WHERE binder_id = ?", (binder_id,))  # its shared link's codes
+            conn.execute("DELETE FROM binder_pockets WHERE binder_id = ?", (binder_id,))
+            conn.execute("DELETE FROM binder_sections WHERE binder_id = ?", (binder_id,))
 
 
 def placement(conn: sqlite3.Connection, collection_id: int) -> dict[int, dict]:
@@ -125,6 +146,7 @@ def move(conn: sqlite3.Connection, collection_id: int, inventory_id: int, qty: i
                          "ON CONFLICT(inventory_id, binder_id) DO UPDATE SET qty = qty + excluded.qty",
                          (inventory_id, to_binder, qty))
         conn.execute("DELETE FROM binder_copies WHERE qty <= 0")
+    binder_pockets.trim(conn)
     return qty
 
 
@@ -145,6 +167,7 @@ def move_all(conn: sqlite3.Connection, collection_id: int, inventory_ids: list[i
                 conn.execute("INSERT INTO binder_copies (inventory_id, binder_id, qty) VALUES (?, ?, ?)",
                              (inventory_id, to_binder, total))
             moved += total
+    binder_pockets.trim(conn)
     return moved
 
 

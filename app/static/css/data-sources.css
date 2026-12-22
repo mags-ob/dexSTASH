@@ -29,3 +29,17 @@
 .ds-callout details, .ds-callout p { margin:4px 0 0; }
 .ds-prices > .panel { margin-top:12px; }
 .ds-prices > .panel > :first-child { margin-top:0; border-top:0; padding-top:0; }
+/* #110: data fixes */
+.ds-fixes .ds-fix-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.ds-fixes .ds-fix-status { font-size:13px; white-space:nowrap; }
+.ds-new { display:inline-block; margin-left:4px; padding:1px 7px; border-radius:8px; font-size:11px; font-weight:700;
+  background:#f4a261; color:#222; vertical-align:1px; }
+.ds-src { display:inline-block; margin-left:4px; padding:1px 7px; border-radius:8px; font-size:11px; font-weight:600;
+  background:var(--accent-soft); color:var(--accent); }
+.ds-fix-all { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+.ds-fix-all label { display:flex; gap:6px; align-items:center; font-size:14px; }
+.ds-fix-all button { margin-left:auto; }
+dialog.ds-done { position:fixed; inset:0; margin:auto; max-width:min(360px, 90vw); border:1px solid var(--line);
+  border-radius:var(--radius); background:var(--surface); color:inherit; padding:16px; z-index:50; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+dialog.ds-done p { margin:0 0 8px; font-size:14px; }
+.ds-filter { flex:1 1 100%; max-width:100%; font-size:14px; }
