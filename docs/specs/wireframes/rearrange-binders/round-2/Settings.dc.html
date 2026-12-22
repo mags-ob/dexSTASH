@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Binder settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.seg{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#29211b;color:#f2efec;font:inherit;font-size:14px}
+.on{background:#4e3521;color:#f7c296;border-color:#7a5233;font-weight:700}
+.lbl{margin:0;font-size:14px;font-weight:700}
+.note{margin:0;font-size:12px;color:#b3aaa3}
+.arr{width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1e1814;color:#f2efec;font:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0f0c0a;color:#f2efec;font-family:Nunito,system-ui,sans-serif;position:relative;overflow:hidden">
+  <div role="dialog" aria-label="Misty's binder settings" style="position:absolute;left:0;right:0;top:36px;bottom:0;background:#1e1814;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;padding:12px 16px;background:#29211b;border-bottom:1px solid rgba(255,255,255,.08)">
+      <h1 style="margin:0;font-size:17px;flex:1">Misty's binder</h1>
+      <button aria-label="Close" style="width:44px;height:44px;border-radius:22px;border:0;background:#342a22;color:#f2efec;font-size:18px">×</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:12px;align-items:center"><span style="width:46px;height:64px;border-radius:6px;background:#6b3a22;border:3px solid #ee8329"></span><span style="flex:1"><b style="font-size:14px">Cover</b><br><span class="note">Charizard ex · orange border</span></span><a href="Picture.dc.html" style="min-height:44px;display:flex;align-items:center">Change</a></div>
+      <div role="radiogroup" aria-label="Binder color" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span class="lbl" style="width:100%">Color <span style="font-weight:400;color:#b3aaa3;font-size:12px">· the cover's border</span></span>
+        <button aria-label="Red" style="width:32px;height:32px;border-radius:16px;border:0;background:#d6453a"></button>
+        <button aria-label="Orange" aria-checked="true" role="radio" style="width:32px;height:32px;border-radius:16px;border:0;background:#ee8329;box-shadow:0 0 0 2px #1e1814,0 0 0 4px #f7c296"></button>
+        <button aria-label="Yellow" style="width:32px;height:32px;border-radius:16px;border:0;background:#e3b23c"></button>
+        <button aria-label="Green" style="width:32px;height:32px;border-radius:16px;border:0;background:#3f9a3c"></button>
+        <button aria-label="Teal" style="width:32px;height:32px;border-radius:16px;border:0;background:#2a9d8f"></button>
+        <button aria-label="Blue" style="width:32px;height:32px;border-radius:16px;border:0;background:#3b7be0"></button>
+        <button aria-label="Purple" style="width:32px;height:32px;border-radius:16px;border:0;background:#8e52b8"></button>
+        <button aria-label="Pink" style="width:32px;height:32px;border-radius:16px;border:0;background:#e0609a"></button>
+        <button aria-label="Grey" style="width:32px;height:32px;border-radius:16px;border:0;background:#8a8a8a"></button>
+        <button aria-label="No color" style="height:32px;padding:0 10px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:none;color:#f2efec;font:inherit;font-size:13px">None</button>
+      </div>
+      <label style="display:grid;gap:6px"><span class="lbl">Name</span><input value="Misty's binder" style="min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font:inherit;padding:0 12px"></label>
+      <div style="display:grid;gap:6px"><p class="lbl">Pockets a page</p>
+        <div style="display:flex;gap:6px"><button class="seg">4</button><button class="seg on">9</button><button class="seg">12</button></div></div>
+      <div style="display:grid;gap:6px"><p class="lbl">Page 1 is on the</p>
+        <div style="display:flex;gap:6px"><button class="seg on">Right (most binders)</button><button class="seg">Left</button></div></div>
+      <div style="display:grid;gap:8px"><p class="lbl">Sections <span style="font-weight:400;color:#b3aaa3;font-size:12px">· arrows move a section and its pages</span></p>
+        <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:#29211b;border:1px solid rgba(255,255,255,.08)">
+          <span style="flex:1"><b style="font-size:14px">Kanto starters</b><br><span class="note">Page 1 · 6 cards</span></span>
+          <button class="arr" disabled style="opacity:.35" aria-label="Move up">↑</button><button class="arr" aria-label="Move down">↓</button><a href="SectionEdit.dc.html" style="min-width:44px;text-align:center">Edit</a></div>
+        <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:#29211b;border:1px solid rgba(255,255,255,.08)">
+          <span style="flex:1"><b style="font-size:14px">Electric and friends</b><br><span class="note">Page 2 · 8 cards</span></span>
+          <button class="arr" aria-label="Move up">↑</button><button class="arr" disabled style="opacity:.35" aria-label="Move down">↓</button><a href="SectionEdit.dc.html" style="min-width:44px;text-align:center">Edit</a></div>
+        <a href="SectionEdit.dc.html" style="min-height:44px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);color:#f2efec;display:flex;align-items:center;justify-content:center;text-decoration:none">Add a section</a></div>
+      <button style="min-height:48px;border-radius:12px;border:0;background:#ee8329;color:#1d1d1f;font:inherit;font-weight:700">Save</button>
+      <div style="border-top:1px solid rgba(255,255,255,.1);padding-top:12px;display:grid;gap:10px">
+        <a href="#" style="min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#29211b;color:#f2efec;text-decoration:none;font-weight:700">Lay out pockets…</a>
+        <a href="#" style="min-height:44px;display:flex;align-items:center">Download: CSV, Collectr, pictures and credits</a>
+        <button style="min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:none;color:#ff8a80;font:inherit">Delete binder</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

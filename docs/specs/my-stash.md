@@ -111,4 +111,4 @@ binders and sharing have their own specs.
 
 ## Open questions
 
-- Binders are part of My Stash today but have their own spec (`binders.md`), not written yet.
+- Binders are part of My Stash today but have their own spec, [binders.md](binders.md).

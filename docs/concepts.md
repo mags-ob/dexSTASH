@@ -84,7 +84,35 @@ Joining two or more arts into one by hand, in edit mode on that grid. The app pi
 earliest). Not this art takes one card back out. ([chases.md](specs/chases.md))
 
 **Binder**
-A named group of copies a person can share. ([sharing.md](specs/sharing.md))
+A named group of copies a person can share. ([binders.md](specs/binders.md), [sharing.md](specs/sharing.md))
+
+**Pocket**
+One sleeve on a binder page. Pockets count from the first page on, so a change of pockets a page keeps each
+pocket's number and the pages reflow. ([binders.md](specs/binders.md))
+
+**My order**
+A binder's own order: each copy sits in the pocket someone put it in, gaps kept. A binder is in set and number
+order until its first Arrange, then always in My order; Lay out does any re-sorting. ([binders.md](specs/binders.md))
+
+**Not placed yet**
+A copy that's in a binder but has no pocket in My order. It counts toward the binder's cards and value.
+([binders.md](specs/binders.md))
+
+**Chase pocket**
+An empty pocket saved for one exact card and printing you don't have yet. It fills when that printing is added
+Not in a binder; it counts toward neither cards nor value. ([binders.md](specs/binders.md))
+
+**Picture pocket**
+A block of pockets on one page filled by a picture (a card's, Pokémon art, or your own), with Art by and Found on
+kept beside it. A binder's **cover** is a picture too. ([binders.md](specs/binders.md))
+
+**Section**
+A named run of pages in a binder, moved with its pages. It always starts on a left page, so it opens as one
+spread, and it may cover pages with no cards yet. ([binders.md](specs/binders.md))
+
+**Spread**
+Two facing pages of an open binder. Page 1 is on the right in most binders (alone on the first spread), or on
+the left. ([binders.md](specs/binders.md))
 
 **Piles**
 How a scan batch's photos are sorted on its screen (#62): **To review** (no match, or an unsure match not yet
