@@ -48,7 +48,12 @@
         if (bar && pocket && !bar.classList.contains("tight") && pocket.getBoundingClientRect().width <= 52) {
           bar.classList.add("tight");
           fit();
+          return;
         }
+        // The edge arrows sit at the screen's middle, not the page's, so they stay put from one tap to the
+        // next even when the page's height changes (a Holding line, the strip folding).
+        const stage = box.closest(".bp-stage"), s = stage?.getBoundingClientRect();
+        if (s) stage.style.setProperty("--bp-edge-y", `${Math.round(Math.max(30, Math.min(s.height - 30, innerHeight / 2 - (s.top + scrollY))))}px`);
       }
       // #59: with page 1 on the right, two-up shows the inside cover beside it, so spreads pair 2-3, 4-5.
       const cover = box.querySelector("[data-bp-cover]");

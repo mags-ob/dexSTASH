@@ -581,3 +581,16 @@ The maintainer's asks for the binder view, drawn as frames A to D in
 Kept as before: the tab bar still hides in Arrange, Find shows only on Pages, Grid keeps Select in the page
 header, and Pages as is hidden on wide screens (they always show spreads). Built shots: `built-pages.png`,
 `built-gear.png`, `built-holding.png` in the same folder.
+
+### Round 3 testing, 22 Dec
+
+The maintainer's notes from testing round 3 on the test copy, all built:
+
+- The edge arrows stay at the screen's middle, so they don't move between taps.
+- A tapped pocket, card or choice shows its spinner on top instead of pushing the picture or words down.
+- Cards in other languages show their English name (pocket menu, Holding line, picker rows), when known.
+- Pocket by pocket asks where to start: where you stopped, the first empty pocket, this page, or page 1.
+- Not placed yet keeps its pictures one size and scrolls sideways.
+- Sections: editing stays inside the sheet (no sideways scroll); From page and To page instead of a count;
+  Add a section opens as a New section box with Cancel; a clash asks Take them in, Move the other section
+  along (with Undo), or Change the pages; errors show in the sheet.

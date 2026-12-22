@@ -135,6 +135,19 @@
   {% if in_binder.id %}
   <div class="sheet-body bgear-sections">
     <b id="bgear-sections" style="display:block">Sections <span class="muted bgear-note">&middot; the arrows move a section and its pages</span></b>
+    {# A problem with a section shows here, in the sheet, so it can be read without closing it #}
+    {% if section_clash %}
+    <div class="bsec-clash" role="alert">
+      <p><b>{{ section_clash.pages }} {{ "is" if section_clash.pages.startswith("Page ") else "are" }} already in {{ section_clash.with }}.</b></p>
+      <form method="post" action="{{ bhere }}/sections{% if section_clash.id != 'new' %}/{{ section_clash.id }}/edit{% endif %}" class="bp-choices">
+        <input type="hidden" name="name" value="{{ section_clash.name }}"><input type="hidden" name="first_page" value="{{ section_clash.first }}">
+        <input type="hidden" name="last_page" value="{{ section_clash.last }}">
+        <button name="overlap" value="take" class="bp-choice quiet"><b>Take {{ "it" if section_clash.pages.startswith("Page ") else "them" }} into {{ section_clash.name }}</b><span>{{ section_clash.with }} gives up {{ "that page" if section_clash.pages.startswith("Page ") else "those pages" }} and keeps the rest. Cards stay where they are.</span></button>
+        {% if section_clash.bump == "1" %}<button name="overlap" value="bump" class="bp-choice quiet"><b>Move {{ section_clash.with }} along</b><span>It and everything after it move back to make room, cards too. You can undo it.</span></button>{% endif %}
+        <a class="btn quiet bp-choice" href="{{ bhere }}?sections=1"><b>Change the pages</b></a>
+      </form>
+    </div>
+    {% elif section_error %}<p class="bsec-error" role="alert">{{ section_error }}</p>{% endif %}
     {% for sec in binder_sections %}
     <div class="bsec">
       <span class="bsec-what"><b>{{ sec.name }}</b><span class="muted bsec-pages">Page{{ "s" if sec.last_page != sec.first_page }} {{ sec.first_page }}{% if sec.last_page != sec.first_page %}{{ " and " if sec.last_page == sec.first_page + 1 else " to " }}{{ sec.last_page }}{% endif %} &middot; {{ sec.cards }} card{{ "s" if sec.cards != 1 }}</span></span>
@@ -145,19 +158,20 @@
       <details class="bsec-edit"><summary aria-label="Edit {{ sec.name }}">Edit</summary>
         <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/edit" class="bsec-add">
           <input name="name" value="{{ sec.name }}" maxlength="40" aria-label="Section name" required>
-          <label>Starts on page <input type="number" name="first_page" min="1" max="999" value="{{ sec.first_page }}" inputmode="numeric"></label>
-          <label>Pages <input type="number" name="pages" min="1" max="999" value="{{ sec.last_page - sec.first_page + 1 }}" inputmode="numeric"></label>
+          <label>From page <input type="number" name="first_page" min="1" max="999" value="{{ sec.first_page }}" inputmode="numeric"></label>
+          <label>To page <input type="number" name="last_page" min="1" max="999" value="{{ sec.last_page }}" inputmode="numeric"></label>
           <button class="quiet">Save section</button></form>
         <form method="post" action="{{ bhere }}/sections/{{ sec.id }}/delete" data-confirm="Remove the section {{ sec.name }}? Its pages and cards stay where they are."><button class="quiet bsec-remove">Remove section (its cards stay put)</button></form>
       </details>
     </div>
     {% endfor %}
-    <details class="bsec-new"{% if not binder_sections %} open{% endif %}><summary>Add a section</summary>
+    {# Opened, it reads as the new section being made: its heading and Cancel, then Add section #}
+    <details class="bsec-new"{% if not binder_sections %} open{% endif %}><summary><span class="bsec-closed">Add a section</span><span class="bsec-opened"><b>New section</b><span class="bsec-cancel">Cancel</span></span></summary>
     <form method="post" action="{{ bhere }}/sections" class="bsec-add">
       <input name="name" maxlength="40" placeholder="Name, like Kanto starters" aria-label="New section name" required>
-      <label>Starts on page <input type="number" name="first_page" min="1" max="999" value="1" inputmode="numeric"></label>
-      <label>Pages <input type="number" name="pages" min="1" max="999" value="1" inputmode="numeric"></label>
-      <button class="quiet">Add section</button>
+      <label>From page <input type="number" name="first_page" min="1" max="999" value="1" inputmode="numeric"></label>
+      <label>To page <input type="number" name="last_page" min="1" max="999" value="2" inputmode="numeric"></label>
+      <button class="pop">Add section</button>
       <p class="muted bgear-note">A section starts on a left page, so it opens as one spread. Its pages can be empty for now.</p>
     </form>
     </details>

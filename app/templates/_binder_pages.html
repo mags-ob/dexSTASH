@@ -31,7 +31,7 @@
 
 {# One card in a pick list (Choose a card, Save it for a chase, Arrange pocket by pocket), as in mockup C: a small
    picture, the name and number, the set, then where the copy is now in colour. name/value: the button's own. #}
-{% macro pick_row(r, cp, tag="", tone="here", name="", value="") %}<button class="bp-pick-row quiet"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}><span class="pk-thumb">{{ card_picture(cp or [], r.name, r.number, small=True, caption=False, alt="") }}</span><span class="pk-text"><b>{{ r.name }} <span class="pk-no">#{{ r.number }}</span></b>{% if r.set_name %}<span class="pk-set">{{ r.set_name }}</span>{% endif %}{% if tag %}<span class="bg-tag {{ tone }}">{{ tag }}</span>{% endif %}</span></button>{% endmacro %}
+{% macro pick_row(r, cp, tag="", tone="here", name="", value="") %}{% set nm = shown_name(r) %}<button class="bp-pick-row quiet"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}><span class="pk-thumb">{{ card_picture(cp or [], nm, r.number, small=True, caption=False, alt="") }}</span><span class="pk-text"><b>{{ nm }} <span class="pk-no">#{{ r.number }}</span></b>{% if r.set_name %}<span class="pk-set">{{ r.set_name }}</span>{% endif %}{% if tag %}<span class="bg-tag {{ tone }}">{{ tag }}</span>{% endif %}</span></button>{% endmacro %}
 
 {# A picture pocket's place on the page: it spans its block (#59). #}
 {% macro span(r) %}{% if r and r.picture %} style="grid-column:span {{ r.cols }};grid-row:span {{ r.rows }}"{% endif %}{% endmacro %}
@@ -55,21 +55,21 @@
       {% else %}<span class="bp-pocket picture" role="img" aria-label="Picture{% if r.art_by %} by {{ r.art_by }}{% endif %}"{{ span(r) }}>{{ pocket_face(r, pics) }}</span>{% endif %}
       {% elif arrange and arrange.holding %}
       <button type="submit" form="bp-hold" name="to" value="{{ at }}" class="bp-pocket{% if not r %} empty open{% endif %}{% if r and r.chase %} chase{% endif %}{% if arrange.holding.pocket == at %} held{% endif %}"
-              aria-label="{{ ('Put ' ~ arrange.holding.name ~ ' here, in place of ' ~ r.name) if r else ('Put ' ~ arrange.holding.name ~ ' in this empty pocket') }}">
+              aria-label="{{ ('Put ' ~ arrange.holding.name ~ ' here, in place of ' ~ shown_name(r)) if r else ('Put ' ~ arrange.holding.name ~ ' in this empty pocket') }}">
         {% if r %}{{ pocket_face(r, pics) }}{% endif %}
       </button>
       {% elif arrange %}
       <button type="button" class="bp-pocket{% if not r %} empty open{% endif %}{% if r and r.chase %} chase{% endif %}" data-pocket="{{ at }}"
-              {% if r and r.chase %}data-name="{{ r.name }}" data-chase="1" aria-label="Saved for a chase: {{ r.name }}, {{ r.set_name }} #{{ r.number }}: move or remove"
-              {% elif r %}data-name="{{ r.name }}" data-href="/cards/{{ r.card_id }}" aria-label="{{ r.name }}, {{ r.set_name }} #{{ r.number }}: move, remove or open"
+              {% if r and r.chase %}data-name="{{ shown_name(r) }}" data-chase="1" aria-label="Saved for a chase: {{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}: move or remove"
+              {% elif r %}data-name="{{ shown_name(r) }}" data-href="/cards/{{ r.card_id }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}: move, remove or open"
               {% else %}aria-label="Empty pocket: fill it"{% endif %}>
         {% if r %}{{ pocket_face(r, pics) }}{% endif %}
       </button>
       {% elif r and r.chase %}
-      <span class="bp-pocket chase" role="img" aria-label="Saved for a chase: {{ r.name }}, {{ r.set_name }} #{{ r.number }}">{{ pocket_face(r, pics) }}</span>
+      <span class="bp-pocket chase" role="img" aria-label="Saved for a chase: {{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}">{{ pocket_face(r, pics) }}</span>
       {% elif r %}
-      {% if token %}<button type="button" class="bp-pocket{% if hit == at %} hit{% endif %}" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}" aria-label="{{ r.name }}, {{ r.set_name }} #{{ r.number }}">
-      {% else %}<a class="bp-pocket{% if hit == at %} hit{% endif %}" href="/cards/{{ r.card_id }}" aria-label="{{ r.name }}, {{ r.set_name }} #{{ r.number }}{% if r.variant != 'normal' %}, {{ r.variant_label }}{% endif %}">{% endif %}
+      {% if token %}<button type="button" class="bp-pocket{% if hit == at %} hit{% endif %}" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}">
+      {% else %}<a class="bp-pocket{% if hit == at %} hit{% endif %}" href="/cards/{{ r.card_id }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}{% if r.variant != 'normal' %}, {{ r.variant_label }}{% endif %}">{% endif %}
         {{ pocket_face(r, pics) }}
       {% if token %}</button>{% else %}</a>{% endif %}
       {% else %}<span class="bp-pocket empty" aria-hidden="true"></span>{% endif %}

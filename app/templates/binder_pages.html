@@ -31,7 +31,7 @@
     {% elif back_to is not none %}
     <p class="bp-hint"><span>Pocket {{ opened + 1 }} is ringed.</span> <a class="bp-hint-act" href="{{ bhere }}?arrange=1&page={{ page }}&pick={{ back_to }}">Back to pocket {{ back_to + 1 }}</a></p>
     {% else %}
-    <p class="bp-hint"><span>Tap a pocket{% if waiting %}, or pick up a card below{% endif %}.</span> <a class="bp-hint-act" href="{{ bhere }}/guide">Pocket by pocket</a></p>
+    <p class="bp-hint"><span>Tap a pocket{% if waiting %}, or pick up a card below{% endif %}.</span> <button type="button" class="linkish bp-hint-act" data-show="bp-guide-start">Pocket by pocket</button></p>
     {% endif %}
     {% if waiting %}
     {{ waiting_list(waiting, pics, "Not placed yet", hold_href=bhere ~ "?arrange=1&page=" ~ page, search_href=bhere ~ "?arrange=1&page=" ~ page ~ "&pick=-2", place_all=True, held_line=holding.line if holding and holding.line is defined else None) }}
@@ -84,6 +84,19 @@
     <button formaction="{{ bhere }}/pockets/remove" class="bp-choice quiet"><b>Remove picture</b><span>Its pockets are empty again. You can undo it.</span></button>
   </form>
 </dialog>
+{% if guide_start %}
+{% macro spot(w) %}Page {{ w.page }}, pocket {{ w.pocket }}{% endmacro %}
+<dialog class="sheet" id="bp-guide-start" aria-labelledby="bp-guide-start-h" data-backdrop-close>
+  <div class="sheet-head"><h2 id="bp-guide-start-h">Where should Pocket by pocket start?</h2>
+    <button type="button" class="x-close" aria-label="Close" data-dialog-close>{{ icon("x", 14) }}</button></div>
+  <form method="get" action="{{ bhere }}/guide" class="sheet-body bp-choices">
+    {% if guide_start.stopped is not none %}<button name="at" value="{{ guide_start.stopped }}" class="bp-choice quiet"><b>Where you stopped</b><span>{{ spot(guide_start.stopped_where) }}.</span></button>{% endif %}
+    <button name="at" value="{{ guide_start.empty }}" class="bp-choice quiet"><b>The first empty pocket</b><span>{{ spot(guide_start.empty_where) }}.</span></button>
+    <button name="page" value="{{ page }}" class="bp-choice quiet" data-bp-page-value><b>This page</b><span data-bp-page-text>Page {{ page }}, first pocket.</span></button>
+    <button name="at" value="0" class="bp-choice quiet"><b>The start of the binder</b><span>Page 1, first pocket.</span></button>
+  </form>
+</dialog>
+{% endif %}
 {% if waiting %}
 <dialog class="sheet" id="bp-place-all" aria-labelledby="bp-place-all-h" data-backdrop-close>
   <div class="sheet-head"><h2 id="bp-place-all-h">Place all {{ waiting | sum(attribute="waiting") }}</h2>

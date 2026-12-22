@@ -410,8 +410,61 @@ def _check_reach(first_page: int, pages: int, reach: int | None, first_side: str
                          "after your last card or section.")
 
 
+class SectionClash(ValueError):
+    """The pages asked for are already in other sections: the owner picks Take them or Move them along."""
+
+    def __init__(self, names: list[str], pages: str, can_bump: bool):
+        super().__init__(f"{pages} {'is' if ' and ' not in pages and ' to ' not in pages else 'are'} in {' and '.join(names)}.")
+        self.names, self.pages, self.can_bump = names, pages, can_bump
+
+
+def _pages_text(lo: int, hi: int, layout: int) -> str:
+    """'Page 4', 'Pages 4 and 5' or 'Pages 4 to 7' for pockets lo up to (not including) hi."""
+    a, b = lo // layout + 1, (hi - 1) // layout + 1
+    return f"Page {a}" if a == b else f"Pages {a} and {b}" if b == a + 1 else f"Pages {a} to {b}"
+
+
+def _make_room(conn: sqlite3.Connection, binder_id: int, lo: int, n: int, layout: int, first_side: str,
+               overlap: str, leave_out: int | None) -> None:
+    """Clear pockets lo..lo+n of other sections. With no overlap choice, a clash raises SectionClash. "take": the
+    other sections give up those pages and keep the rest (one left with none goes; its cards stay put). "bump": the first section
+    in the way and everything after it (sections, cards, chases, pictures) move along by whole spreads, with Undo;
+    only when every section in the way starts inside the new pages, after the one being edited."""
+    others = [x for x in sections(conn, binder_id) if x["id"] != leave_out]
+    clash = [x for x in others if lo < x["first_pocket"] + x["pockets"] and x["first_pocket"] < lo + n]
+    if not clash:
+        return
+    s0 = min(x["first_pocket"] for x in clash)
+    mine = next((x for x in sections(conn, binder_id) if x["id"] == leave_out), None)
+    can_bump = s0 >= lo and (mine is None or mine["first_pocket"] + mine["pockets"] <= s0)
+    if overlap == "take":
+        with db.transaction(conn):
+            for x in clash:
+                start, end = x["first_pocket"], x["first_pocket"] + x["pockets"]
+                if start < lo:  # keep the part before the new pages
+                    conn.execute("UPDATE binder_sections SET pockets = ? WHERE id = ?", (lo - start, x["id"]))
+                elif end > lo + n:  # keep the part after
+                    conn.execute("UPDATE binder_sections SET first_pocket = ?, pockets = ? WHERE id = ?",
+                                 (lo + n, end - lo - n, x["id"]))
+                else:
+                    conn.execute("DELETE FROM binder_sections WHERE id = ?", (x["id"],))
+        return
+    if overlap == "bump" and can_bump:
+        pages = -(-(lo + n - s0) // layout)
+        pages += pages % 2  # whole spreads, so every page keeps its side
+        shift = pages * layout
+        before = rows(conn, binder_id)
+        if before and max(before) + shift >= MAX_POCKET:
+            raise ValueError("There's no room to move them along.")
+        spots = {p + shift if p >= s0 else p: r for p, r in before.items()}
+        moved = [dict(x, first_pocket=x["first_pocket"] + shift) for x in others if x["first_pocket"] >= s0]
+        _change(conn, binder_id, before, spots, f"Moved {moved[0]['name']} along", moved)
+        return
+    raise SectionClash([x["name"] for x in clash], _pages_text(max(lo, s0), min(lo + n, max(x["first_pocket"] + x["pockets"] for x in clash)), layout), can_bump)
+
+
 def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
-                layout: int, first_side: str | None = None, reach: int | None = None) -> None:
+                layout: int, first_side: str | None = None, reach: int | None = None, overlap: str = "") -> None:
     """A named run of pages, which may lie past the last card. Sections can't overlap. With first_side given (the
     app always gives it), the section begins on the next left page, so it opens as one spread. reach: the last
     page it may start on (see _check_reach)."""
@@ -425,9 +478,7 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
         raise ValueError("Pick the pages it covers.")
     _check_reach(first_page, pages, reach, first_side)
     lo, n = (first_page - 1) * layout, pages * layout
-    for sec in sections(conn, binder_id):
-        if lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
-            raise ValueError(f"Those pages are already in {sec['name']}.")
+    _make_room(conn, binder_id, lo, n, layout, first_side or "right", overlap, None)
     with db.transaction(conn):
         conn.execute("INSERT INTO binder_sections (binder_id, position, name, first_pocket, pockets) VALUES "
                      "(?, (SELECT COALESCE(MAX(position), -1) + 1 FROM binder_sections WHERE binder_id = ?), ?, ?, ?)",
@@ -435,7 +486,8 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
 
 
 def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str,
-                 first_page: int, pages: int, layout: int, first_side: str, reach: int | None = None) -> None:
+                 first_page: int, pages: int, layout: int, first_side: str, reach: int | None = None,
+                 overlap: str = "") -> None:
     """Rename a section and set the pages it covers. It starts on the next left page, may cover pages with no
     cards yet, and is refused when it would reach into another section or start past reach; nothing else moves."""
     _check(conn, collection_id, binder_id)
@@ -447,9 +499,7 @@ def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, s
         raise ValueError("Pick the pages it covers.")
     _check_reach(first_page, pages, reach, first_side)
     lo, n = (first_page - 1) * layout, pages * layout
-    for sec in sections(conn, binder_id):
-        if sec["id"] != section_id and lo < sec["first_pocket"] + sec["pockets"] and sec["first_pocket"] < lo + n:
-            raise ValueError(f"Page {max(lo, sec['first_pocket']) // layout + 1} is in {sec['name']}.")
+    _make_room(conn, binder_id, lo, n, layout, first_side, overlap, section_id)
     with db.transaction(conn):
         conn.execute("UPDATE binder_sections SET name = ?, first_pocket = ?, pockets = ? WHERE id = ? AND binder_id = ?",
                      (name, lo, n, section_id, binder_id))
@@ -550,9 +600,18 @@ def fill_chases(conn: sqlite3.Connection, collection_id: int, card_id: str, vari
 
 def guide_at(conn: sqlite3.Connection, binder_id: int) -> int:
     """The pocket the guided arrange stopped at; the first empty pocket when it hasn't started."""
+    stopped = guide_stopped(conn, binder_id)
+    return first_empty(conn, binder_id) if stopped is None else stopped
+
+
+def guide_stopped(conn: sqlite3.Connection, binder_id: int) -> int | None:
+    """The pocket the guided arrange stopped at, or None when it hasn't been used in this binder."""
     row = conn.execute("SELECT arrange_at FROM binders WHERE id = ?", (binder_id,)).fetchone()
-    if row and row[0] is not None:
-        return row[0]
+    return row[0] if row and row[0] is not None else None
+
+
+def first_empty(conn: sqlite3.Connection, binder_id: int) -> int:
+    """The first pocket from page 1 with nothing in it (no card, chase or picture)."""
     used = rows(conn, binder_id)
     at = 0
     while at in used:
@@ -574,4 +633,4 @@ def where_label(pocket: int, layout: int) -> dict:
     cols = 2 if layout == 4 else 3
     k = pocket % layout
     places = ["left", "right"] if cols == 2 else ["left", "middle", "right"]
-    return {"page": pocket // layout + 1, "row": k // cols + 1, "place": places[k % cols]}
+    return {"page": pocket // layout + 1, "row": k // cols + 1, "place": places[k % cols], "pocket": k + 1}

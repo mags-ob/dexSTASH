@@ -22,6 +22,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **One card picker** (#59): Choose a card, pocket by pocket and the Not placed yet search share one picker of card pictures that filters as you type, grouped Not placed yet, Already in a pocket here, Not in a binder and In other binders. Tapping a card that's already in a pocket asks whether to move it here or go to it.
 - **See a whole spread on a phone** (#59): pick One page or Spread for each binder in its settings, or turn the phone sideways.
 - **A tidier binder screen** (#59): one row with the count, value, Arrange, Find, Share and settings; Pages, Map and Grid moved into settings. In Arrange, tips and the card you're holding show at the bottom, and a card picked up from Not placed yet is highlighted.
+- **Sections by From and To page** (#59): when a section's pages are already in another section, choose to take them in or move the other section along.
+- **Pocket by pocket asks where to start** (#59): where you stopped, the first empty pocket, this page or page 1.
 - **Sections can be planned and resized** (#59): a section can cover pages with no cards yet, and Edit changes its first page and length. Every section starts on a left page so it opens as one spread.
 - **Pictures in pockets** (#59): put a picture in an empty pocket, or across a block of pockets on one page, like a real binder's art pages. Add who made it and where you found it, and friends see that under the picture.
 - **Friends see your arrangement** on a shared binder, with the cards not placed yet under "Also in this binder" (#59).

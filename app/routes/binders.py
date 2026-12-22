@@ -120,6 +120,8 @@ def _head(user, in_binder: dict, view: str, request: Request, find: str = "") ->
             "binder_has_pockets": in_binder["id"] is not None and binder_pockets.has_any(conn, in_binder["id"]),
             "binder_sections": _sections_shown(in_binder["id"], binder_pages.settings(conn, cid, in_binder["id"])),
             "sections_open": request.query_params.get("sections") == "1",
+            "section_error": request.query_params.get("section_error"),
+            "section_clash": {k[6:]: v for k, v in request.query_params.items() if k.startswith("clash_")} or None,
             "binder_spans": in_binder["id"] is not None and binder_pictures.has_spans(conn, in_binder["id"]),
             "binder_colours": binder_pictures.COLOURS, **_cover_of(user, in_binder["id"]),
             "spread_view": binder_pages.spread(conn, user["id"], in_binder["id"]) if in_binder["id"] is not None else False}
@@ -221,7 +223,16 @@ def binder_view(request: Request, binder_id: str, q: str = "", rarity: str = "",
         "opened": open if arranging and mine and open >= 0 and not holding else None,
         "back_to": back if arranging and mine and open >= 0 and back >= 0 and not holding else None,
         "jump": _jumps(bid, kept["layout"]) if bid is not None else [],
+        "guide_start": _guide_start(bid, kept["layout"]) if arranging and mine else None,
     })
+
+
+def _guide_start(binder_id: int, layout: int) -> dict:
+    """Where Pocket by pocket can start: where it stopped (if it was used), and the first empty pocket."""
+    stopped = binder_pockets.guide_stopped(conn, binder_id)
+    empty = binder_pockets.first_empty(conn, binder_id)
+    return {"stopped": stopped, "stopped_where": binder_pockets.where_label(stopped, layout) if stopped is not None else None,
+            "empty": empty, "empty_where": binder_pockets.where_label(empty, layout)}
 
 
 def _pages_shown(binder_id: int, kept: dict, last_page: int) -> int:
@@ -294,10 +305,15 @@ def _within_reach(collection_id: int, binder_id: int, pocket: int) -> None:
         raise ValueError("That pocket isn't in this binder.")
 
 
+def _shown_name(line: dict) -> str:
+    """A copy's name as the app shows it: in English when it can be (a Japanese or Chinese card's translation)."""
+    return web._en_name(line["name"], line.get("card_id"), line.get("twin_name"))["en"] if line.get("card_id") else line["name"]
+
+
 def _name_at(spots: dict, lines: dict, pocket: int) -> str:
     r = spots.get(pocket)
     line = lines.get(r["inventory_id"]) if r and r["inventory_id"] is not None else None
-    return line["name"] if line else ""
+    return _shown_name(line) if line else ""
 
 
 def _holding(hold: str, spots: dict, lines: dict) -> dict | None:
@@ -308,7 +324,7 @@ def _holding(hold: str, spots: dict, lines: dict) -> dict | None:
                 "value": pocket, "row": lines.get(spots[pocket]["inventory_id"])}
     if hold[:1] == "l" and hold[1:].isdigit() and int(hold[1:]) in lines:
         line = lines[int(hold[1:])]
-        return {"line": line["inventory_id"], "name": line["name"], "field": "from_line", "value": line["inventory_id"],
+        return {"line": line["inventory_id"], "name": _shown_name(line), "field": "from_line", "value": line["inventory_id"],
                 "row": line}
     return None
 
@@ -547,7 +563,7 @@ def _guide_here(binder_id: int, q: str = "", done: str = "") -> str:
 
 
 @router.get("/collection/binders/{binder_id}/guide")
-def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", user=Depends(current_user)):
+def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", page: int = 0, user=Depends(current_user)):
     """Arrange pocket by pocket: one pocket at a time, ringed on a small page, with a search for the card that
     goes there. Not placed yet first, then this binder's other pockets, Not in a binder and other binders."""
     in_binder = _binder_or_404(user, str(binder_id))
@@ -555,8 +571,10 @@ def binder_guide(request: Request, binder_id: int, at: int = -1, q: str = "", us
     kept = binder_pages.settings(conn, cid, binder_id)
     if kept["sort"] != "mine":  # the first Arrange asks how to start
         return RedirectResponse(f"/collection/binders/{binder_id}?arrange=1", status_code=303)
-    at = binder_pockets.set_guide_at(conn, cid, binder_id, at) if at >= 0 else binder_pockets.guide_at(conn, binder_id)
     layout = kept["layout"]
+    if at < 0 and page > 0:  # "Start on this page": its first pocket
+        at = (page - 1) * layout
+    at = binder_pockets.set_guide_at(conn, cid, binder_id, at) if at >= 0 else binder_pockets.guide_at(conn, binder_id)
     rows = collection.cards(conn, cid, binder=str(binder_id))["rows"]
     lines = {r["inventory_id"]: r for r in rows}
     spots = binder_pockets.rows(conn, binder_id)
@@ -807,35 +825,56 @@ def binder_layout(binder_id: int, order: str = Form("set"), scope: str = Form("a
                                   if sec and scope == "section" else 1, undo=1), status_code=303)
 
 
-def _section_done(binder_id: int, error: str = "") -> RedirectResponse:
-    return RedirectResponse(f"/collection/binders/{binder_id}?sections=1" + (f"&done={quote(error)}" if error else ""),
-                            status_code=303)
+def _section_done(binder_id: int, error: str = "", clash: dict | None = None, undo: bool = False) -> RedirectResponse:
+    """Back to the gear sheet's sections, where an error or a clash shows (it stays open, so it can be read)."""
+    q = "?sections=1" + ("&undo=1" if undo else "")
+    if error:
+        q += f"&section_error={quote(error)}"
+    if clash:
+        q += "&" + "&".join(f"clash_{k}={quote(str(v))}" for k, v in clash.items())
+    return RedirectResponse(f"/collection/binders/{binder_id}{q}", status_code=303)
+
+
+def _section_pages(first_page: int, last_page: int, pages: int) -> int:
+    """How many pages a section covers: from its first to its last page (the form), or a count (older forms)."""
+    return last_page - first_page + 1 if last_page else pages
+
+
+def _clash(e, name: str, first_page: int, last_page: int, pages: int, section) -> dict:
+    """What the sheet needs to ask Take them or Move them along, and send the same section again."""
+    return {"id": section, "name": name, "first": first_page, "last": last_page or first_page + pages - 1,
+            "bump": int(e.can_bump), "with": " and ".join(e.names), "pages": e.pages}
 
 
 @router.post("/collection/binders/{binder_id}/sections")
-def binder_section_add(binder_id: int, name: str = Form(""), first_page: int = Form(1), pages: int = Form(1),
-                       user=Depends(current_user)):
+def binder_section_add(binder_id: int, name: str = Form(""), first_page: int = Form(1), last_page: int = Form(0),
+                       pages: int = Form(1), overlap: str = Form(""), user=Depends(current_user)):
     _binder_or_404(user, str(binder_id))
     try:
         kept = binder_pages.settings(conn, user["collection_id"], binder_id)
-        binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page, pages, kept["layout"],
-                                   kept["first_side"], _section_reach(binder_id, kept))
+        binder_pockets.add_section(conn, user["collection_id"], binder_id, name, first_page,
+                                   _section_pages(first_page, last_page, pages), kept["layout"], kept["first_side"],
+                                   _section_reach(binder_id, kept), overlap)
+    except binder_pockets.SectionClash as e:
+        return _section_done(binder_id, clash=_clash(e, name, first_page, last_page, pages, "new"))
     except ValueError as e:
         return _section_done(binder_id, str(e))
-    return _section_done(binder_id)
+    return _section_done(binder_id, undo=overlap == "bump")
 
 
 @router.post("/collection/binders/{binder_id}/sections/{section_id}/{action}")
 def binder_section_change(binder_id: int, section_id: int, action: str, name: str = Form(""), first_page: int = Form(1),
-                          pages: int = Form(1), user=Depends(current_user)):
+                          last_page: int = Form(0), pages: int = Form(1), overlap: str = Form(""),
+                          user=Depends(current_user)):
     """Edit (name and pages), delete, or move a section up or down with its pages."""
     _binder_or_404(user, str(binder_id))
     cid = user["collection_id"]
     try:
         if action == "edit":
             kept = binder_pages.settings(conn, cid, binder_id)
-            binder_pockets.edit_section(conn, cid, binder_id, section_id, name, first_page, pages, kept["layout"],
-                                        kept["first_side"], _section_reach(binder_id, kept, section_id))
+            binder_pockets.edit_section(conn, cid, binder_id, section_id, name, first_page,
+                                        _section_pages(first_page, last_page, pages), kept["layout"], kept["first_side"],
+                                        _section_reach(binder_id, kept, section_id), overlap)
         elif action == "delete":
             binder_pockets.delete_section(conn, cid, binder_id, section_id)
         elif action in ("up", "down"):
@@ -843,9 +882,11 @@ def binder_section_change(binder_id: int, section_id: int, action: str, name: st
             return RedirectResponse(f"/collection/binders/{binder_id}?sections=1&undo=1", status_code=303)
         else:
             raise HTTPException(404)
+    except binder_pockets.SectionClash as e:
+        return _section_done(binder_id, clash=_clash(e, name, first_page, last_page, pages, section_id))
     except ValueError as e:
         return _section_done(binder_id, str(e))
-    return _section_done(binder_id)
+    return _section_done(binder_id, undo=overlap == "bump")
 
 
 def _map_page(request: Request, user, in_binder: dict, head: dict):

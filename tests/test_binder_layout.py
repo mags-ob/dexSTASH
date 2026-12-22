@@ -64,7 +64,7 @@ def test_sections_start_on_a_spread_can_be_planned_resized_and_refuse_overlap(cl
     client.post(f"/collection/binders/{b}/sections", data={"name": "Water", "first_page": "4", "pages": "1"})  # no cards there yet
     page = client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit",
                        data={"name": "Starters", "first_page": "2", "pages": "3"}).text
-    assert "Page 4 is in Water." in page and binder_pockets.sections(main.conn, b)[0]["pockets"] == 18  # refused, nothing moved
+    assert "Page 4 is already in Water." in page and binder_pockets.sections(main.conn, b)[0]["pockets"] == 18  # asks; nothing moved yet
     client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit", data={"name": "Starters", "first_page": "2", "pages": "1"})
     assert [(s["name"], s["first_pocket"], s["pockets"]) for s in binder_pockets.sections(main.conn, b)] == \
         [("Starters", 9, 9), ("Water", 27, 9)]
@@ -220,3 +220,32 @@ def test_view_and_pages_as_live_in_the_gear_sheet(client):
     for view in ("map", "grid"):
         shown = client.get(f"/collection/binders/{b}?view={view}").text
         assert "stash-tabs" not in shown and f'?view={view}" class="on"' in shown and 'class="bh-arrange"' in shown
+
+
+def test_sections_take_from_and_to_pages_and_ask_about_overlap(client):
+    """Round 3 testing: From page and To page; a clash asks Take them in or Move the other section along, in the
+    gear sheet, which stays open."""
+    user_id, b = _binder(client, "1")
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto", "first_page": "2", "last_page": "3"})
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "4", "last_page": "5"})
+    assert [(s["name"], s["first_pocket"], s["pockets"]) for s in binder_pockets.sections(main.conn, b)] == \
+        [("Kanto", 9, 18), ("Johto", 27, 18)]
+    r = client.post(f"/collection/binders/{b}/sections", data={"name": "Hoenn", "first_page": "4", "last_page": "5"},
+                    follow_redirects=False)
+    page = client.get(r.headers["location"]).text
+    gear = page.split('id="binder-gear"')[1]
+    assert "data-gear-open" in page and "Pages 4 and 5 are already in Johto." in gear
+    assert 'value="take"' in gear and 'value="bump"' in gear and "Hoenn" not in [s["name"] for s in binder_pockets.sections(main.conn, b)]
+    # Move Johto along: it and its cards go back a spread; Hoenn takes pages 4 and 5
+    main.conn.execute("INSERT INTO binder_pockets (binder_id, pocket, inventory_id) VALUES (?, 27, ?)", (b, _line("t1-1")))
+    main.conn.commit()
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Hoenn", "first_page": "4", "last_page": "5", "overlap": "bump"})
+    assert [(s["name"], s["first_pocket"], s["pockets"]) for s in binder_pockets.sections(main.conn, b)] == \
+        [("Kanto", 9, 18), ("Hoenn", 27, 18), ("Johto", 45, 18)]
+    assert 45 in binder_pockets.rows(main.conn, b)
+    # Take it in: Kanto grows over page 4, and Hoenn keeps page 5
+    kanto = next(s for s in binder_pockets.sections(main.conn, b) if s["name"] == "Kanto")
+    client.post(f"/collection/binders/{b}/sections/{kanto['id']}/edit",
+                data={"name": "Kanto", "first_page": "2", "last_page": "4", "overlap": "take"})
+    assert [(s["name"], s["first_pocket"], s["pockets"]) for s in binder_pockets.sections(main.conn, b)] == \
+        [("Kanto", 9, 27), ("Hoenn", 36, 9), ("Johto", 45, 18)]

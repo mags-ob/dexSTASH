@@ -200,3 +200,28 @@ def test_an_import_that_adds_the_printing_fills_the_chase_pocket(client, monkeyp
     client.post(f"/imports/{batch}/apply", data={"lower": ""})
     spot = binder_pockets.rows(main.conn, b)[3]
     assert spot["inventory_id"] is not None and not binder_pockets.is_chase(spot)
+
+
+def test_pocket_by_pocket_asks_where_to_start(client):
+    """Round 3 testing: Pocket by pocket asks where to start: where it stopped (once used), the first empty
+    pocket, this page or page 1."""
+    user_id, b = _binder(client, "1", "2", "TG01")
+    client.post(f"/collection/binders/{b}/arrange/start", data={"start": "keep"})
+    page = client.get(f"/collection/binders/{b}?arrange=1").text
+    sheet = page[page.index('id="bp-guide-start"'):]
+    assert 'data-show="bp-guide-start"' in page and "Where you stopped" not in sheet
+    assert "The first empty pocket" in sheet and "Page 1, pocket 4." in sheet and "This page" in sheet
+    client.get(f"/collection/binders/{b}/guide", params={"at": "7"})
+    sheet = client.get(f"/collection/binders/{b}?arrange=1").text.split('id="bp-guide-start"')[1]
+    assert "Where you stopped" in sheet and "Page 1, pocket 8." in sheet
+    # This page: its first pocket
+    client.post(f"/collection/binders/{b}/settings", data={"layout": "4"})
+    assert "Page 2" in client.get(f"/collection/binders/{b}/guide", params={"page": "2"}).text
+    assert binder_pockets.guide_stopped(main.conn, b) == 4
+
+
+def test_not_placed_yet_strip_keeps_its_cards_one_size():
+    """Round 3 testing: many cards waiting scroll sideways instead of shrinking."""
+    from pathlib import Path
+    css = (Path(main.__file__).parent / "static/css/binder-pages.css").read_text(encoding="utf-8")
+    assert ".bp-wait-card.art { flex:none;" in css and ".bp-pocket.ds-working::before" in css

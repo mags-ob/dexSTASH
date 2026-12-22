@@ -5,6 +5,6 @@
   gear.showModal();
   gear.querySelector("#bgear-sections")?.scrollIntoView({block: "start"});
   const u = new URL(location.href);
-  u.searchParams.delete("sections");
+  for (const k of [...u.searchParams.keys()]) if (k === "sections" || k === "section_error" || k.startsWith("clash_")) u.searchParams.delete(k);
   history.replaceState(history.state, "", u);
 })();

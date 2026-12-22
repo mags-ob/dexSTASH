@@ -83,22 +83,28 @@
   .bp-choices[hidden], .bp-choice[hidden], .bp-choice span[hidden] { display:none; }
   a.btn.bp-choice { display:grid; justify-content:stretch; white-space:normal; min-width:0; }
   .bgear-sections .btn { width:100%; box-sizing:border-box; }
-  .bsec { display:grid; grid-template-columns:1fr auto auto; gap:4px 8px; align-items:center; padding:8px 10px; margin-top:8px; border:1px solid var(--line); border-radius:12px; }
+  .bsec { position:relative; display:grid; grid-template-columns:minmax(0, 1fr) auto; min-width:0; gap:4px 8px; align-items:center; padding:8px 64px 8px 10px; margin-top:8px; border:1px solid var(--line); border-radius:12px; }
   .bsec-what { display:grid; min-width:0; line-height:1.25; }
   .bsec-pages { font-size:13px; }
   .bsec-acts { display:flex; gap:6px; }
   .bsec-acts button { min-width:40px; min-height:40px; padding:4px; }
-  .bsec-edit { display:contents; }
+  /* Edit sits at the row's right end; its form opens under the row at full width (a details element can't share
+     the row's grid, as its content isn't a grid item) */
+  .bsec-edit { grid-column:1 / -1; min-width:0; }
+  .bsec-edit > summary { position:absolute; top:8px; right:10px; }
   .bsec-edit > summary { list-style:none; cursor:pointer; font-weight:600; color:var(--accent-ink, var(--accent)); min-height:40px; display:flex; align-items:center; }
   .bsec-edit > summary::-webkit-details-marker, .bsec-new > summary::-webkit-details-marker { display:none; }
-  .bsec-edit[open] > form { grid-column:1 / -1; }
   .bsec-remove { margin-top:6px; }
   .bsec-new { margin-top:8px; }
   .bsec-new > summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; justify-content:center; border:1px dashed var(--line); border-radius:12px; font-weight:600; }
   .bsec-spread { margin-top:10px; }
   .bsec-add { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .bsec-add input[name=name], .bsec-add button, .bsec-add .bgear-note { grid-column:1 / -1; }
-  .bsec-add label { display:grid; gap:2px; font-size:13px; font-weight:600; }
+  .bsec-add label { display:grid; gap:2px; font-size:13px; font-weight:600; min-width:0; }
+  /* Editing a section stays inside the sheet: inputs shrink to their column instead of widening the page */
+  .bsec-add { min-width:0; }
+  .bsec-add input { min-width:0; width:100%; box-sizing:border-box; }
+  .bgear .sheet-body { min-width:0; }
   .blay { display:grid; gap:14px; }
   .blay fieldset { border:0; padding:0; margin:0; display:grid; gap:8px; }
   .blay legend { margin-bottom:6px; }
@@ -274,7 +280,15 @@
   .bp-wait-card.art.held { outline:3px solid var(--accent); outline-offset:1px; transform:translateY(-4px); }
   .bp-held-tag { position:absolute; left:50%; bottom:-2px; transform:translate(-50%, 50%); padding:0 6px; border-radius:8px;
     font-size:10.5px; font-weight:700; line-height:16px; background:var(--accent); color:var(--on); white-space:nowrap; }
-  .bp-wait-row { padding-top:6px; padding-bottom:10px; }
+  .bp-wait-row { padding-top:6px; padding-bottom:10px; scroll-snap-type:x proximity; }
+  .bp-wait-card.art { flex:none; scroll-snap-align:start; }  /* the same size however many wait: the strip scrolls sideways */
+  /* A tapped pocket, card or choice shows its spinner on top, in the middle (a choice: at its right end), instead
+     of an inline spinner pushing the picture or the words down */
+  .bp-pocket.ds-working::before, .bp-tile.ds-working::before, .bp-pick-row.ds-working::before,
+  .bp-wait-card.ds-working::before, .bp-choice.ds-working::before {
+    position:absolute; z-index:3; left:50%; top:50%; width:22px; height:22px; margin:-14px 0 0 -14px;
+    color:var(--accent); background:color-mix(in srgb, var(--surface) 85%, transparent); box-shadow:0 0 0 6px color-mix(in srgb, var(--surface) 85%, transparent); }
+  .bp-choice.ds-working::before { left:auto; right:16px; margin:-14px 0 0; }
 
   /* Pages fit the screen: binder-pages.js sets --bp-h to the height left; pockets take the size that fits
      both across and down, never under 52 px wide. Container units measure the page they're on. */
@@ -289,7 +303,7 @@
   .bp-grid > .bp-pocket { aspect-ratio:auto; width:auto; height:auto; }
   .bp-page .bp-credit { flex:none; }
   /* The arrows sit over the binder's edges */
-  .bp-edge { position:absolute; top:50%; transform:translateY(-50%); z-index:2; width:36px; height:44px; min-height:0; padding:0;
+  .bp-edge { position:absolute; top:var(--bp-edge-y, 50%); transform:translateY(-50%); z-index:2; width:36px; height:44px; min-height:0; padding:0;
     display:grid; place-items:center; border-radius:18px; border:1px solid var(--line); color:var(--fg);
     background:color-mix(in srgb, var(--surface) 88%, transparent); box-shadow:0 2px 8px rgba(0,0,0,.18); }
   .bp-edge.prev { left:-14px; }
@@ -331,6 +345,7 @@
   .bp-hint { display:flex; align-items:center; gap:8px; margin:0; min-height:32px; font-size:13.5px; color:var(--muted); }
   .bp-hint b { color:var(--fg); }
   .bp-hint-act { margin-left:auto; white-space:nowrap; font-weight:600; }
+  button.bp-hint-act { margin-left:auto; white-space:nowrap; font-weight:600; }
   .bp-hint-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--accent); }
   /* Not placed yet: a taller strip of pictures, a search, Place all; folded into a button when tight */
   .bp-wait h2 { display:flex; align-items:center; gap:8px; }
@@ -378,8 +393,19 @@
   .bgear-form .bgear-save { width:100%; }
   .bgear-layout { width:100%; box-sizing:border-box; }
   .bgear-dl { font-size:14px; margin:10px 0 0; }
-  .bsec-edit[open] > form { margin-top:8px; }
+  .bsec-edit[open] > form { margin-top:8px; margin-right:-54px; }
   /* Lay out: the button stays in reach, above the tab bar */
   .blay [data-blay-go] { position:sticky; bottom:12px; z-index:5; width:100%; min-height:48px; box-shadow:0 4px 14px rgba(0,0,0,.2); }
   @media (max-width: 819px) { body.has-tabs .blay [data-blay-go] { bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom)); } }
   .bg-side .bp-sideicon { margin-left:6px; }
+
+  /* Sections in the gear sheet: a problem shows in place; Add a section, once open, is the new section's own box */
+  .bsec-error { margin:8px 0 0; padding:10px 12px; border-radius:12px; background:var(--danger-tint, color-mix(in srgb, var(--danger-text, #c33) 14%, var(--surface))); color:var(--fg); font-size:14px; }
+  .bsec-clash { margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--accent); background:var(--accent-tint); }
+  .bsec-clash p { margin:0 0 8px; font-size:14px; }
+  .bsec-new .bsec-opened { display:none; }
+  .bsec-new[open] > summary { border:0; justify-content:space-between; min-height:36px; }
+  .bsec-new[open] .bsec-closed { display:none; }
+  .bsec-new[open] .bsec-opened { display:flex; width:100%; justify-content:space-between; align-items:center; }
+  .bsec-cancel { font-weight:600; color:var(--accent-ink, var(--accent)); }
+  .bsec-new[open] { padding:8px 10px; border:1px solid var(--line); border-radius:12px; }

@@ -4,7 +4,12 @@
   const here = document.currentScript.dataset.here;
   const page = () => new URL(location.href).searchParams.get("page") || "1";
   // Every form sends the page being looked at, so after a move the binder opens where you were.
-  document.addEventListener("submit", () => document.querySelectorAll("[data-bp-page-field]").forEach(f => { f.value = page(); }), true);
+  document.addEventListener("submit", () => document.querySelectorAll("[data-bp-page-field], [data-bp-page-value]").forEach(f => { f.value = page(); }), true);
+  // Pocket by pocket's "This page" names the page in view, which swiping changes.
+  document.querySelector('[data-show="bp-guide-start"]')?.addEventListener("click", () => {
+    const t = document.querySelector("[data-bp-page-text]");
+    if (t) t.textContent = `Page ${page()}, first pocket.`;
+  });
   document.querySelectorAll("dialog[data-bp-open]").forEach(d => d.showModal());
   const menu = document.getElementById("bp-menu");
   if (!menu) return;

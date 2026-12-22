@@ -78,12 +78,16 @@ flip through a binder's pages the way they look on the shelf.
     placed yet (into the empty pockets), or one section (only that section's pockets). Chase pockets stay put
     unless unticked. A summary ("29 cards, name.") and the button ("Lay out 29 cards") follow the choices.
     After it the binder is in My order, and Undo puts the pockets back.
-33. Sections are named runs of pages, added in the gear from a first page and a number of pages, and may cover
-    pages with no cards yet. Every section starts on a left page (the next one from the page asked for), so it
-    opens as one spread; there's no setting. They can't overlap. Each row says its pages and cards ("Pages 1 to
-    3 · 15 cards"); Edit changes the name, first page and number of pages, refusing a change that reaches into
-    another section ("Page 5 is in Water") and never moving other sections. A section starts no later than the
-    empty spread after the last card or the other sections, and covers at most 100 pages, so a mistyped number
+33. Sections are named runs of pages, added in the gear from a From page and a To page (Add a section opens a
+    New section box with Cancel and Add section), and may cover pages with no cards yet. Every section starts on
+    a left page (the next one from the page asked for), so it opens as one spread; there's no setting. They
+    can't overlap. Each row says its pages and cards ("Pages 1 to 3 · 15 cards"); Edit changes the name and its
+    From and To pages. When the pages asked for are in another section, the gear sheet stays open and asks:
+    Take them into this section (the other keeps the rest, or goes if none is left; cards stay put), Move the
+    other section along (it and everything after it, cards included, go back by whole spreads, with Undo; only
+    when it starts inside the new pages), or Change the pages. Other problems show in the sheet too. A section
+    starts no later than the empty spread after the last card or the other sections, and covers at most 100
+    pages, so a mistyped number
     can't add hundreds of empty pages. Remove section keeps its pages and
     cards. Pages show the name of the section they're in as their headline, and ring dots on the spine edge. The arrows swap a section, with its pages and
     everything in them, with the one before or after; pages between the two stay between them. Undo puts a
@@ -107,7 +111,8 @@ flip through a binder's pages the way they look on the shelf.
 ### Arrange (#59)
 
 22. Arrange, in a real binder's row, switches Arrange on; Done takes its place and leaves it. The tab bar hides,
-    and one slim line along the bottom, above Not placed yet, says what a tap does (with Pocket by pocket) or
+    and one slim line along the bottom, above Not placed yet, says what a tap does (with Pocket by pocket, which
+    asks where to start: where you stopped, the first empty pocket, this page or page 1) or
     what's held (with Put back).
 23. The first Arrange asks: Keep today's order (each copy takes the pocket it shows in now) or Start with empty
     pages (every copy waits under Not placed yet). After leaving My order it also offers Bring back your
