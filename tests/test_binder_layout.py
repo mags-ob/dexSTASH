@@ -60,7 +60,7 @@ def test_sections_start_on_a_spread_can_be_planned_resized_and_refuse_overlap(cl
     secs = binder_pockets.sections(main.conn, b)
     assert [(s["name"], s["first_pocket"], s["pockets"]) for s in secs] == [("Kanto starters", 9, 18)]  # page 2, a left page
     page = client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "2", "pages": "1"}).text
-    assert "already in Kanto starters" in page and "data-gear-open" in page
+    assert "already in Kanto starters" in page and "bsx-map" in page  # back on the Sections screen (#177)
     client.post(f"/collection/binders/{b}/sections", data={"name": "Water", "first_page": "4", "pages": "1"})  # no cards there yet
     page = client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/edit",
                        data={"name": "Starters", "first_page": "2", "pages": "3"}).text
@@ -242,8 +242,8 @@ def test_view_and_pages_as_live_in_the_gear_sheet(client):
 
 
 def test_sections_take_from_and_to_pages_and_ask_about_overlap(client):
-    """Round 3 testing: From page and To page; a clash asks Take them in or Move the other section along, in the
-    gear sheet, which stays open."""
+    """Round 3 testing: From page and To page; a clash asks Take them in or Move the other section along, on the
+    Sections screen (#177)."""
     user_id, b = _binder(client, "1")
     client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto", "first_page": "2", "last_page": "3"})
     client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "4", "last_page": "5"})
@@ -252,8 +252,8 @@ def test_sections_take_from_and_to_pages_and_ask_about_overlap(client):
     r = client.post(f"/collection/binders/{b}/sections", data={"name": "Hoenn", "first_page": "4", "last_page": "5"},
                     follow_redirects=False)
     page = client.get(r.headers["location"]).text
-    gear = page.split('id="binder-gear"')[1]
-    assert "data-gear-open" in page and "Pages 4 and 5 are already in Johto." in gear
+    gear = page.split('class="bsec-clash"')[1]
+    assert "bsx-map" in page and "Pages 4 and 5 are already in Johto." in gear
     assert 'value="take"' in gear and 'value="bump"' in gear and "Hoenn" not in [s["name"] for s in binder_pockets.sections(main.conn, b)]
     # Move Johto along: it and its cards go back a spread; Hoenn takes pages 4 and 5
     main.conn.execute("INSERT INTO binder_pockets (binder_id, pocket, inventory_id) VALUES (?, 27, ?)", (b, _line("t1-1")))

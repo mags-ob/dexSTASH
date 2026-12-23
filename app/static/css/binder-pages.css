@@ -82,28 +82,11 @@
   .pk-set { font-size:13px; color:var(--muted); }
   .bp-choices[hidden], .bp-choice[hidden], .bp-choice span[hidden] { display:none; }
   a.btn.bp-choice { display:grid; justify-content:stretch; white-space:normal; min-width:0; }
-  .bgear-sections .btn { width:100%; box-sizing:border-box; }
-  .bsec { position:relative; display:grid; grid-template-columns:minmax(0, 1fr) auto; min-width:0; gap:4px 8px; align-items:center; padding:8px 64px 8px 10px; margin-top:8px; border:1px solid var(--line); border-radius:12px; }
-  .bsec-what { display:grid; min-width:0; line-height:1.25; }
-  .bsec-pages { font-size:13px; }
-  .bsec-acts { display:flex; gap:6px; }
-  .bsec-acts button { min-width:40px; min-height:40px; padding:4px; }
-  /* Edit sits at the row's right end; its form opens under the row at full width (a details element can't share
-     the row's grid, as its content isn't a grid item) */
-  .bsec-edit { grid-column:1 / -1; min-width:0; }
-  .bsec-edit > summary { position:absolute; top:8px; right:10px; }
-  .bsec-edit > summary { list-style:none; cursor:pointer; font-weight:600; color:var(--accent-ink, var(--accent)); min-height:40px; display:flex; align-items:center; }
-  .bsec-edit > summary::-webkit-details-marker, .bsec-new > summary::-webkit-details-marker { display:none; }
-  .bsec-remove { margin-top:6px; }
-  .bsec-new { margin-top:8px; }
-  .bsec-new > summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; justify-content:center; border:1px dashed var(--line); border-radius:12px; font-weight:600; }
-  .bsec-spread { margin-top:10px; }
-  .bsec-add { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-  .bsec-add input[name=name], .bsec-add button, .bsec-add .bgear-note { grid-column:1 / -1; }
-  .bsec-add label { display:grid; gap:2px; font-size:13px; font-weight:600; min-width:0; }
-  /* Editing a section stays inside the sheet: inputs shrink to their column instead of widening the page */
-  .bsec-add { min-width:0; }
-  .bsec-add input { min-width:0; width:100%; box-sizing:border-box; }
+  /* Sections (#177): one row in the gear sheet, opening the Sections screen */
+  a.bgear-sections { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; color:inherit; text-decoration:none; }
+  a.bgear-sections > span:first-child { flex:1; display:grid; min-width:0; line-height:1.3; }
+  a.bgear-sections .muted { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bgear-chev { font-size:22px; color:var(--muted); }
   .bgear .sheet-body { min-width:0; }
   .blay { display:grid; gap:14px; }
   .blay fieldset { border:0; padding:0; margin:0; display:grid; gap:8px; }
@@ -395,19 +378,12 @@
   .bgear-form .bgear-save { width:100%; }
   .bgear-layout { width:100%; box-sizing:border-box; }
   .bgear-dl { font-size:14px; margin:10px 0 0; }
-  .bsec-edit[open] > form { margin-top:8px; margin-right:-54px; }
   /* Lay out: the button stays in reach, above the tab bar */
   .blay [data-blay-go] { position:sticky; bottom:12px; z-index:5; width:100%; min-height:48px; box-shadow:0 4px 14px rgba(0,0,0,.2); }
   @media (max-width: 819px) { body.has-tabs .blay [data-blay-go] { bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom)); } }
   .bg-side .bp-sideicon { margin-left:6px; }
 
-  /* Sections in the gear sheet: a problem shows in place; Add a section, once open, is the new section's own box */
+  /* Sections screen: a problem shows above the map */
   .bsec-error { margin:8px 0 0; padding:10px 12px; border-radius:12px; background:var(--danger-tint, color-mix(in srgb, var(--danger-text, #c33) 14%, var(--surface))); color:var(--fg); font-size:14px; }
   .bsec-clash { margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--accent); background:var(--accent-tint); }
   .bsec-clash p { margin:0 0 8px; font-size:14px; }
-  .bsec-new .bsec-opened { display:none; }
-  .bsec-new[open] > summary { border:0; justify-content:space-between; min-height:36px; }
-  .bsec-new[open] .bsec-closed { display:none; }
-  .bsec-new[open] .bsec-opened { display:flex; width:100%; justify-content:space-between; align-items:center; }
-  .bsec-cancel { font-weight:600; color:var(--accent-ink, var(--accent)); }
-  .bsec-new[open] { padding:8px 10px; border:1px solid var(--line); border-radius:12px; }

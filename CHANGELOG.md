@@ -35,6 +35,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Download a binder's pictures and their credits** (#59) from the binder's settings.
 
 ### Changed
+- **Sections are made on a map of the binder** (#177): open Sections from the binder's settings or the Map, tap a first and a last page, and name it. Tap a section to rename it, change its pages or remove it, and use the arrows to change the order. The settings sheet now has one Sections row instead of the old forms.
 - **Binders have no Order setting** (#59): a binder is in set and number order until you first arrange it. A binder you'd set to another order goes back to your arrangement, or keeps that order as its own if you never arranged it.
 - **A 12-pocket page is 4 across and 3 down** (#59), like a real 12-pocket page.
 - **Binder screens are calmer** (#59): menus are plain rows, the cover's picture fills it inside a border in the binder's color (also on the inside cover), shared binders show a link icon, binder screens show English card names and say "color", and the Map colors each card by its type.
