@@ -139,3 +139,15 @@
       document.addEventListener("scrollend", soon);
       soon();
     })();
+
+    // While typing on a phone the keyboard covers the bottom of the screen, and iOS lifts the tab bar above it with
+    // a gap of page showing in between. The bar isn't needed then, so it hides until the keyboard goes.
+    (() => {
+      const phone = matchMedia("(max-width: 819px)");
+      const box = "input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=button]), textarea, select, [contenteditable]";
+      const root = document.documentElement;
+      document.addEventListener("focusin", e => { if (phone.matches && e.target.matches?.(box)) root.classList.add("kb-up"); });
+      document.addEventListener("focusout", () => setTimeout(() => {
+        if (!document.activeElement?.matches?.(box)) root.classList.remove("kb-up");
+      }, 0));
+    })();

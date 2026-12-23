@@ -35,6 +35,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Download a binder's pictures and their credits** (#59) from the binder's settings.
 
 ### Changed
+- **Sections are made on a map of the binder** (#177): open Sections from the binder's settings or the Map, tap a first and a last page, and name it. Tap a section to rename it, change its pages or remove it, and use the arrows to change the order. The settings sheet now has one Sections row instead of the old forms.
 - **Binders have no Order setting** (#59): a binder is in set and number order until you first arrange it. A binder you'd set to another order goes back to your arrangement, or keeps that order as its own if you never arranged it.
 - **A 12-pocket page is 4 across and 3 down** (#59), like a real 12-pocket page.
 - **Binder screens are calmer** (#59): menus are plain rows, the cover's picture fills it inside a border in the binder's color (also on the inside cover), shared binders show a link icon, binder screens show English card names and say "color", and the Map colors each card by its type.
@@ -45,14 +46,18 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Jobs has its own page** (#110). "Jobs" (it was Running now) is always the first row on Data sources and shows what's running and how many wait. Tap it to see the rest. The area pages no longer show it, so nothing moves around as jobs come and go.
 - **Update prices is at the top of Data sources** (#110), next to Check for updates.
 - **Data fixes** (#110). Data sources has a new Data fixes page for small corrections to downloaded card data, like a wrong set name or two pictures joined as one art. They come with each release, and you can also get newer ones from GitHub a day after they're merged (off until you turn it on; setup suggests it). Anything you set yourself always wins, and you can turn any fix off.
-- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes, where you can pick a match.
+- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes. Find a match searches any words in a set's name, asks you to confirm before saving, and every match you pick can be undone under Matched by you.
 - **"Price sources and keys" is now "Price sources"** (#110).
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed
+- **Admins can no longer change their own password under People** (#165). Your own password only changes under Change your password, which asks for the current one. Setting someone else's password now asks for your own password too.
 - **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
+- **Binder page arrows stay put when you tap them** (#176), and the selected Jump to section button shows a clean outline.
+- **The tab bar hides while you type on a phone**, instead of riding up on the keyboard with a gap under it.
+- **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical
 - The rules check only reads commits that aren't on main yet, so a co-author line GitHub adds to a merge no longer blocks every push (#171).

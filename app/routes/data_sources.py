@@ -1,7 +1,7 @@
 """Data sources pages."""
 import json
 import logging
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -40,6 +40,8 @@ def _back(message: str | None, anchor: str = "") -> RedirectResponse:
     address = f"/account/data/{area}" if area else "/account/data"
     if message:
         address += f"?message={quote(message)}"
+        if area == "fixes":
+            anchor = "fix-said"  # Data fixes shows what happened just above Needs a fix
     return RedirectResponse(address + (f"#{anchor}" if anchor else ""), status_code=303)
 
 
@@ -97,7 +99,7 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
         "tcgcsv": tcgcsv.status(conn), "tcgcsv_on": settings.on("TCGCSV"), "euro_rate": fx.rate(conn),
         "tcgcsv_unmatched": tcgcsv.unmatched_sets(conn, kept_only=True),
         "tcgcsv_groups": {lang: tcgcsv.groups(conn, lang) for lang in tcgcsv.CATEGORIES},
-        "no_source": _no_price_source(),
+        "no_source": _no_price_source(), "set_facts": _set_facts,
         "api_keys": keys.rows(), "pc": pricecharting.status(conn),
         "typed_guessed": _typed_guessed(),
         "price_runs": sync.runs(conn, 1), "older_runs": max(sync.run_count(conn) - 1, 0),
@@ -115,6 +117,8 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
         "sites": [(key, label, use) for key, (label, use) in sites.SITES.items()], "site_on": sites.states(),
         "fixes": data_fixes.listing(conn), "fix_counts": data_fixes.counts(conn), "fixes_auto": data_fixes.auto(conn),
         "fixes_github": data_fixes.github_on(conn),
+        "picked_tc": tcgcsv.picked(conn), "picked_ct": cardtrader.picked(conn), "match_choices": _match_choices,
+        "undo": request.query_params.get("undo"),
         "applied": request.query_params.get("applied"),
     }
 
@@ -530,6 +534,22 @@ def data_prices_and_links(user=Depends(owner_user)):
     return _started(updater.start(), "Updating prices")
 
 
+def _set_facts(set_id: str) -> dict | None:
+    """What helps tell an unmatched set apart when it has no English name (PR 181 test): its code, release date,
+    series, card count, how many you have and up to four of your cards' pictures, all from data kept here. A
+    Bulbapedia search link (link out only) helps find its English name. None for a set with an English name."""
+    s = conn.execute("SELECT set_id, name, english_name, series, release_date, total FROM sets WHERE set_id = ?",
+                     (set_id,)).fetchone()
+    if s is None or s["english_name"]:
+        return None
+    yours = [r["id"] for r in conn.execute(
+        "SELECT id FROM cards WHERE set_id = ? AND id IN (SELECT card_id FROM inventory) ORDER BY id", (set_id,))]
+    pics = [p[0][0] for p in (card_pictures.for_id(conn, c) for c in yours[:4]) if p]
+    return {"code": set_id.split(":", 1)[-1], "released": (s["release_date"] or "")[:7], "series": s["series"],
+            "total": s["total"], "yours": len(yours), "pics": pics,
+            "bulbapedia": "https://bulbapedia.bulbagarden.net/w/index.php?" + urlencode({"search": s["name"]})}
+
+
 def _no_price_source() -> list[dict]:
     """Round 28: sets you keep cards from that neither TCGplayer (TCGCSV) nor CardTrader is matched to, so their cards
     get no downloaded price; each with Search links (link out only)."""
@@ -587,11 +607,44 @@ def data_key_remove(site: str, user=Depends(owner_user)):
 def data_tcgcsv_pick(set_id: str = Form(...), group: str = Form(""), user=Depends(owner_user)):
     """Round 28: the TCGplayer set for one of yours that didn't match by code, name or its cards' products."""
     if group.isdigit() and tcgcsv.pick(conn, set_id, int(group)):
-        message = "Saved. Its TCGplayer prices come with the next price update."
         data_fixes.apply(conn)  # a fix for that set now shows as your choice
-    else:
-        message = "Pick one of TCGplayer's sets listed."
-    return _back(message, "needs-fix")
+        return _picked(set_id, "tcgcsv", "Its TCGplayer prices come with the next price update.")
+    return _back("Pick one of TCGplayer's sets listed.", "needs-fix")
+
+
+def _match_choices(source: str, lang: str = "") -> list[list]:
+    """#110: the sets Find a match searches: [[id, name shown, year or code]], for the page's script."""
+    if source == "tcgcsv":
+        # TCGplayer's date for an English set is its release; for a Japanese set it's when TCGplayer listed it (old
+        # sets show this year), so those show no year and come in name order.
+        if lang == "en":
+            return [[g["group_id"], g["name"], (g.get("published_on") or "")[:4]] for g in tcgcsv.groups(conn, lang)]
+        return [[g["group_id"], g["name"], ""] for g in sorted(tcgcsv.groups(conn, lang), key=lambda g: g["name"].lower())]
+    return [[e["id"], e["name"], e["code"] or ""] for e in cardtrader.expansions(conn)]
+
+
+def _picked(set_id: str, source: str, then: str) -> RedirectResponse:
+    """Back to Data fixes saying what was saved, with an Undo for it (#110)."""
+    mine = next((p for p in (tcgcsv.picked(conn) if source == "tcgcsv" else cardtrader.picked(conn)) if p["set_id"] == set_id), None)
+    what = f"{mine['name']} → {mine['match'] or 'not on CardTrader'}" if mine else set_id
+    return RedirectResponse(f"/account/data/fixes?message={quote(f'Saved: {what}. {then}')}"
+                            f"&undo={quote(source + ':' + set_id)}#fix-said", status_code=303)
+
+
+@router.post("/account/data/tcgcsv/unpick")
+def data_tcgcsv_unpick(set_id: str = Form(...), user=Depends(owner_user)):
+    """#110: undo a TCGplayer set picked by hand."""
+    done = tcgcsv.unpick(conn, set_id)
+    data_fixes.apply(conn)  # a fix for that set can apply again
+    return _back("Undone. That set is back to its automatic TCGplayer match, if it has one." if done else None, "needs-fix")
+
+
+@router.post("/account/data/cardtrader/unpick")
+def data_cardtrader_unpick(set_id: str = Form(...), user=Depends(owner_user)):
+    """#110: undo a CardTrader expansion picked by hand."""
+    done = cardtrader.unpick(conn, set_id)
+    data_fixes.apply(conn)
+    return _back("Undone. That set is matched on CardTrader again at the next price update." if done else None, "needs-fix")
 
 
 @router.post("/account/data/cardtrader/pick")
@@ -604,8 +657,8 @@ def data_cardtrader_pick(set_id: str = Form(...), expansion: str = Form(""), use
         expansion_id = None
     cardtrader.pick(conn, set_id, expansion_id)
     data_fixes.apply(conn)  # a fix for that set now shows as your choice
-    message = "Saved. Its CardTrader prices come with the next price update." if expansion_id else "Saved. That set has no CardTrader prices."
-    return _back(message, "needs-fix")
+    return _picked(set_id, "cardtrader", "Its CardTrader prices come with the next price update." if expansion_id
+                   else "That set has no CardTrader prices.")
 
 
 @router.post("/account/data/pokemon-missing")
