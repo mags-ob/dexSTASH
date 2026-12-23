@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from markupsafe import escape
 
 from app import display, grid, main, pokeapi
 from test_app import _login, _setup_with_set, client  # noqa: F401
@@ -201,7 +202,8 @@ def test_same_grid_for_every_login(client, dexfiles):
     brocks = _login("brock", "onix-rocks1").get("/grid").text
     rules = json.loads(main.conn.execute("SELECT rules FROM grid_days").fetchone()[0])
     for label in (dexfiles.rules[k]["label"] for k in rules):
-        assert label in mine and label in brocks
+        shown = str(escape(label))  # the page escapes the apostrophe in "Doesn't evolve"
+        assert shown in mine and shown in brocks
     assert mine.count('class="dg-sq"') == 9
 
 
