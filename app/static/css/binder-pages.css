@@ -302,8 +302,9 @@
   .l12 > .bp-grid { --c:4; --r:3; }
   .bp-grid > .bp-pocket { aspect-ratio:auto; width:auto; height:auto; }
   .bp-page .bp-credit { flex:none; }
-  /* The arrows sit over the binder's edges */
-  .bp-edge { position:absolute; top:var(--bp-edge-y, 50%); transform:translateY(-50%); z-index:2; width:36px; height:44px; min-height:0; padding:0;
+  /* The arrows sit over the binder's edges. Centred with translate, not transform, so the shared pressed look
+     (transform:scale) can't undo it and drop the arrow under your finger (#176). */
+  .bp-edge { position:absolute; top:var(--bp-edge-y, 50%); translate:0 -50%; z-index:2; width:36px; height:44px; min-height:0; padding:0;
     display:grid; place-items:center; border-radius:18px; border:1px solid var(--line); color:var(--fg);
     background:color-mix(in srgb, var(--surface) 88%, transparent); box-shadow:0 2px 8px rgba(0,0,0,.18); }
   .bp-edge.prev { left:-14px; }
@@ -311,9 +312,10 @@
   .bp-edge:disabled { visibility:hidden; }
   .bp-jump { display:grid; gap:6px; margin-top:10px; }
   .bp-jump > .muted { font-size:13px; }
-  .bp-jump-row { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; }
+  /* The row scrolls, which clips anything outside it, so it gets room for the pressed ring (#176). */
+  .bp-jump-row { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px; margin:-4px; }
   .bp-jump-row button { flex:none; min-height:40px; padding:0 14px; border-radius:20px; white-space:nowrap; font-size:14px; }
-  .bp-jump-row button[aria-current] { background:var(--accent-tint); color:var(--ink); border-color:transparent; }
+  .bp-jump-row button[aria-current] { background:var(--accent-tint); color:var(--ink); border-color:transparent; outline:none; box-shadow:none; }
   .bp-left { margin:10px 2px 0; font-size:14px; }
 
   /* The inside and back cover: the cover picture fills it inside the binder's color */
