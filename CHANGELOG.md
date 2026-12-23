@@ -50,6 +50,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 
 ### Fixed
+- **Admins can no longer change their own password under People** (#165). Your own password only changes under Change your password, which asks for the current one. Setting someone else's password now asks for your own password too.
 - **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
