@@ -23,7 +23,9 @@ place for their own settings, the collection's downloads and backups, and what c
    Release notes; About.
 5. **People:** an admin adds a login (with or without admin rights), resets its password, makes it admin or
    member, or removes it. Everyone shares the one collection. An admin can't remove their own account, take
-   away their own admin rights, or remove the account the collection belongs to.
+   away their own admin rights, or remove the account the collection belongs to. Resetting someone's password
+   asks for the admin's own password too, and wrong tries count towards the sign-in lockout. An admin's own row
+   has no password box: your own password only changes under Change your password (#165).
 6. **Backups and Clear collection:** see [deploy.md](deploy.md) and [my-stash.md](my-stash.md). A backup is
    made before Clear collection.
 

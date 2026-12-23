@@ -9,7 +9,7 @@
 </form>
 {% if message %}<p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>{% endif %}
 
-<h2 style="font-size:16px">Change your password</h2>
+<h2 style="font-size:16px" id="password">Change your password</h2>
 <form method="post" action="/account/password" style="display:grid;gap:8px;max-width:320px">
   <label class="fld">Current password<input name="current" type="password" autocomplete="current-password" required></label>
   <label class="fld">New password<input name="new" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
@@ -64,16 +64,21 @@
 <table class="list">
   {% for u in users %}
   <tr>
-    <td><strong>{{ u.username }}</strong>{% if u.id == user.id %} <span class="muted">(you)</span>{% endif %}
+    <td style="vertical-align:top"><strong>{{ u.username }}</strong>{% if u.id == user.id %} <span class="muted">(you)</span>{% endif %}
       <div class="muted" style="font-size:12px">{{ "Admin" if u.is_admin else "Member" }} &middot; since {{ u.created_at | long_date }}</div></td>
     <td class="num">
       <details>
         <summary class="muted" style="font-size:13px">Manage</summary>
         <div style="display:grid;gap:6px;justify-items:end;padding:6px 0">
-          <form method="post" action="/account/users/{{ u.id }}/password" style="display:flex;gap:6px">
-            <input name="password" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password" minlength="{{ min_password }}" required style="width:150px;padding:6px 8px">
+          {% if u.id == user.id %}
+          <p class="muted" style="font-size:13px;margin:0;max-width:200px;text-align:right;white-space:normal">To change your own password, use <a href="#password">Change your password</a> above.</p>
+          {% else %}
+          <form method="post" action="/account/users/{{ u.id }}/password" style="display:grid;gap:6px;justify-items:end">
+            <input name="password" type="password" placeholder="New password" aria-label="New password for {{ u.username }}" autocomplete="new-password" minlength="{{ min_password }}" required style="width:170px;padding:6px 8px">
+            <input name="yours" type="password" placeholder="Your password" aria-label="Your password" autocomplete="current-password" required style="width:170px;padding:6px 8px">
             <button class="quiet" style="padding:6px 10px">Set</button>
           </form>
+          {% endif %}
           {% if u.id != user.id %}
           <form method="post" action="/account/users/{{ u.id }}/admin">
             <input type="hidden" name="is_admin" value="{{ '' if u.is_admin else '1' }}">
