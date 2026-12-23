@@ -146,3 +146,13 @@ def test_tab_bar_hides_while_typing_on_a_phone():
     static = Path(main.__file__).with_name("static")
     assert "html.kb-up .tabs { display:none; }" in (static / "css" / "base.css").read_text()
     assert 'classList.add("kb-up")' in (static / "js" / "base-2.js").read_text()
+
+
+def test_pockets_show_card_pictures_and_zoom(client, monkeypatch):
+    """PR 181 test: each pocket on the Sections map shows its card's picture; − and + change the size."""
+    user_id, b = _binder(client, "1", "2")
+    monkeypatch.setattr(main.web.card_pictures, "for_id", lambda conn, card_id, image_url=None: [(f"/p/{card_id}.webp", "")])
+    page = client.get(f"/collection/binders/{b}/sections").text
+    assert page.count('<span class="bmap-cell card"><img src="/p/') == 2
+    assert 'data-bsx-zoom hidden' in page and 'data-zoom="-1"' in page and 'data-zoom="1"' in page
+    assert '<img' not in client.get(f"/collection/binders/{b}?view=map").text.split('class="bmap')[1][:200]

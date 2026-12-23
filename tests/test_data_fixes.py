@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from app import chase, clock, data_fixes, main, tcgcsv
-from test_app import _setup_with_set, client  # noqa: F401
+from test_app import _entry, _setup_with_set, client  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "data-fixes"
@@ -350,3 +350,28 @@ def test_a_cardtrader_pick_can_be_undone(client):
     assert "Saved: Test Set → not on CardTrader." in page and "CardTrader: not on CardTrader" in page
     client.post("/account/data/cardtrader/unpick", data={"set_id": "t1"})
     assert main.conn.execute("SELECT 1 FROM ct_sets WHERE set_id = 't1'").fetchone() is None
+
+
+def test_set_with_no_english_name_shows_what_is_known(client, monkeypatch):
+    """PR 181 test: an unmatched set with no English name shows its code, date, cards, series and a look-up link."""
+    _setup_with_set(client)
+    _entry(client, "t1", "1", "normal")
+    main.conn.execute("UPDATE sets SET name = '新たなる試練の向こう', series = 'Neo', release_date = '2001-03-01', "
+                      "english_name = NULL WHERE set_id = 't1'")
+    main.conn.commit()
+    from app.routes import data_sources
+    real = data_sources._data_context
+
+    def unmatched(*a, **k):
+        context = real(*a, **k)
+        context.update(tcgcsv_on=True, tcgcsv_unmatched=[{"set_id": "t1", "language": "ja", "name": "新たなる試練の向こう"}],
+                       tcgcsv={**context["tcgcsv"], "groups_at": "2026-12-01"})
+        return context
+    monkeypatch.setattr(data_sources, "_data_context", unmatched)
+    page = client.get("/account/data/fixes").text
+    facts = page.split('class="ds-facts"')[1].split("</div>\n")[0]
+    assert "no English name yet" in page and "<dd>t1</dd>" in facts and "<dd>2001-03</dd>" in facts and "<dd>Neo</dd>" in facts
+    assert "you have 1" in facts and "bulbapedia.bulbagarden.net/w/index.php?search=" in facts and 'href="/sets/t1"' in facts
+    main.conn.execute("UPDATE sets SET english_name = 'Beyond' WHERE set_id = 't1'")
+    main.conn.commit()
+    assert data_sources._set_facts("t1") is None  # a set with an English name needs none of it

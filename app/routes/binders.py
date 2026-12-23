@@ -887,14 +887,16 @@ def binder_section_change(binder_id: int, section_id: int, action: str, name: st
     return _section_done(binder_id, undo=overlap == "bump")
 
 
-def _map_data(user, in_binder: dict, head: dict) -> dict:
+def _map_data(user, in_binder: dict, head: dict, pictures: bool = False) -> dict:
     """What the Map and the Sections screen draw: every page's pockets as small blocks (a card, a chase, a
-    picture or empty), the spreads, and the pages in use (the empty spread after them is drawn, not counted)."""
+    picture or empty), the spreads, and the pages in use (the empty spread after them is drawn, not counted).
+    pictures: each card's block also gets its picture's address (src), for the Sections screen."""
     bid = in_binder["id"]
     kept = head["binder_set"]
     rows = head.pop("binder_rows")
     mine = kept["sort"] == "mine"
-    built = pages_for(rows, kept, "", 1, lambda r: None, binder_pockets.rows(conn, bid) if mine else None)
+    find_pic = (lambda r: web.card_pictures.for_id(conn, r["card_id"], r.get("image_url"))) if pictures else (lambda r: None)
+    built = pages_for(rows, kept, "", 1, find_pic, binder_pockets.rows(conn, bid) if mine else None)
     spots = binder_pockets.rows(conn, bid) if mine else {}
     layout, pages = kept["layout"], built["pages"]
     used = len(pages)
@@ -912,7 +914,9 @@ def _map_data(user, in_binder: dict, head: dict) -> dict:
             if not mine:
                 kind = "card" if r is not None else "empty"
             first_type = (display.card_types(types.get(r["card_id"])) or [None])[0] if kind == "card" and r else None
-            page_cells.append({"kind": kind, "color": display.TYPES.get(first_type) if first_type else None})
+            pics = built["pics"].get(r["card_id"]) if kind == "card" and r else None
+            page_cells.append({"kind": kind, "color": display.TYPES.get(first_type) if first_type else None,
+                               "src": pics[0][0] if pics else None})
         cells.append(page_cells)
     return {"cells": cells, "spreads": _spreads(len(pages), kept["first_side"]), "layout": layout, "used": used,
             "built": built, "mine": mine}
@@ -979,7 +983,7 @@ def binder_sections_page(request: Request, binder_id: int, edit: int = 0, first:
     in_binder = _binder_or_404(user, str(binder_id))
     head = _head(user, in_binder, "map", request)
     kept = head["binder_set"]
-    m = _map_data(user, in_binder, head)
+    m = _map_data(user, in_binder, head, pictures=True)
     layout, count = m["layout"], len(m["cells"])
     secs = _sections_shown(binder_id, kept)
     cards_on = [sum(1 for c in page if c["kind"] == "card") for page in m["cells"]]  # before Arrange too

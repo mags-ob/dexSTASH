@@ -1,6 +1,14 @@
 /* #177 Sections: the binder as spreads; a tap picks pages, the sheet names, saves or removes them. */
 .bsx-hint { font-size:14px; margin:6px 0 10px; }
-.bsx-map { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px 10px; }
+.bsx-map { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--spread, 150px), 1fr)); gap:14px 10px; }
+/* Each pocket shows its card's picture; a card with none (or one that won't load) stays a block */
+.bsx-map .bmap-cell { position:relative; overflow:hidden; }
+.bsx-map .bmap-cell img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+/* − and +: how many spreads fit across, from three to one; the bigger the pages, the clearer the cards */
+.bsx-zoom { display:flex; justify-content:flex-end; gap:6px; margin:-4px 0 8px; }
+.bsx-zoom button { min-width:44px; min-height:40px; font-size:19px; padding:0; }
+.bsx-z0 { --spread:104px; }
+.bsx-z2 { --spread:100%; }
 .bsx-spread { display:grid; grid-template-columns:1fr 1fr; gap:4px; align-items:end; }
 .bsx-slot { position:relative; display:grid; padding-top:18px; min-width:0; }
 .bsx-page { position:relative; display:grid; gap:3px; align-content:start; padding:5px 5px 2px; border-radius:8px; min-height:64px;

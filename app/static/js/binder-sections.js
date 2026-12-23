@@ -9,6 +9,27 @@
     scrollTo(0, +kept);
   }
   const keep = () => sessionStorage.setItem(key, String(scrollY));
+
+  // − and +: three sizes (0 smaller, 1 as drawn, 2 one spread a row), kept for next time on this phone.
+  const zoom = document.querySelector("[data-bsx-zoom]");
+  let size = Math.min(2, Math.max(0, +(localStorage.getItem("bsx-zoom") ?? 1)));
+  const apply = () => {
+    document.documentElement.classList.remove("bsx-z0", "bsx-z2");
+    if (size !== 1) document.documentElement.classList.add("bsx-z" + size);
+    zoom.querySelector('[data-zoom="-1"]').disabled = size === 0;
+    zoom.querySelector('[data-zoom="1"]').disabled = size === 2;
+  };
+  if (zoom) {
+    zoom.hidden = false;
+    apply();
+    zoom.addEventListener("click", e => {
+      const b = e.target.closest("[data-zoom]");
+      if (!b) return;
+      size = Math.min(2, Math.max(0, size + +b.dataset.zoom));
+      localStorage.setItem("bsx-zoom", String(size));
+      apply();
+    });
+  }
   let busy = null;
   document.addEventListener("click", async e => {
     const a = e.target.closest("a[data-bsx-tap]");

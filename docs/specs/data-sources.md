@@ -118,7 +118,9 @@ each site's terms. A new source, or a new use of an old one, starts here.
     in the name; English sets show their year, Japanese sets don't, since TCGplayer's date there is when it listed
     them); tapping a result shows a confirm card (Save match / Change), Enter never saves, and after saving the
     page comes back just above Needs a fix with the message and an Undo, the lists still open. A save or Undo
-    takes the page's place in history, so Back leaves Data fixes at once. "Matched by you" lists every hand-picked match with Undo. Art fixes count the
+    takes the page's place in history, so Back leaves Data fixes at once. A set with no English name says so and shows its
+    code, release month, card count and how many you have, its series, up to four of your cards from it, a
+    Bulbapedia search link and a link to its cards here. "Matched by you" lists every hand-picked match with Undo. Art fixes count the
     next time the arts are checked. Wireframe: [data fixes](../plans/110-data-sources-cleanup/data-fixes.png).
 16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
     Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,

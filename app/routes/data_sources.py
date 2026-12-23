@@ -1,7 +1,7 @@
 """Data sources pages."""
 import json
 import logging
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -99,7 +99,7 @@ def _data_context(request: Request, user, message: str | None = None, error: boo
         "tcgcsv": tcgcsv.status(conn), "tcgcsv_on": settings.on("TCGCSV"), "euro_rate": fx.rate(conn),
         "tcgcsv_unmatched": tcgcsv.unmatched_sets(conn, kept_only=True),
         "tcgcsv_groups": {lang: tcgcsv.groups(conn, lang) for lang in tcgcsv.CATEGORIES},
-        "no_source": _no_price_source(),
+        "no_source": _no_price_source(), "set_facts": _set_facts,
         "api_keys": keys.rows(), "pc": pricecharting.status(conn),
         "typed_guessed": _typed_guessed(),
         "price_runs": sync.runs(conn, 1), "older_runs": max(sync.run_count(conn) - 1, 0),
@@ -532,6 +532,22 @@ def data_catalog_rebuild(user=Depends(owner_user)):
 def data_prices_and_links(user=Depends(owner_user)):
     """The button's old address; There are no links to read, so it updates prices."""
     return _started(updater.start(), "Updating prices")
+
+
+def _set_facts(set_id: str) -> dict | None:
+    """What helps tell an unmatched set apart when it has no English name (PR 181 test): its code, release date,
+    series, card count, how many you have and up to four of your cards' pictures, all from data kept here. A
+    Bulbapedia search link (link out only) helps find its English name. None for a set with an English name."""
+    s = conn.execute("SELECT set_id, name, english_name, series, release_date, total FROM sets WHERE set_id = ?",
+                     (set_id,)).fetchone()
+    if s is None or s["english_name"]:
+        return None
+    yours = [r["id"] for r in conn.execute(
+        "SELECT id FROM cards WHERE set_id = ? AND id IN (SELECT card_id FROM inventory) ORDER BY id", (set_id,))]
+    pics = [p[0][0] for p in (card_pictures.for_id(conn, c) for c in yours[:4]) if p]
+    return {"code": set_id.split(":", 1)[-1], "released": (s["release_date"] or "")[:7], "series": s["series"],
+            "total": s["total"], "yours": len(yours), "pics": pics,
+            "bulbapedia": "https://bulbapedia.bulbagarden.net/w/index.php?" + urlencode({"search": s["name"]})}
 
 
 def _no_price_source() -> list[dict]:

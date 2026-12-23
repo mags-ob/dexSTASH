@@ -268,7 +268,16 @@
      match saves, and Enter never does. Each pick is kept under Matched by you, with Undo. #}
   {% macro find_match(u, source, action, field) %}
   <div class="ds-match" data-source="{{ source }}" data-lang="{{ u.language }}">
-    <span>{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}</span></span>
+    {% set f = set_facts(u.set_id) %}
+    <span>{{ set_label(u.set_id, u.name) }} <span class="muted">{{ language_names.get(u.language, u.language) }}{% if f %} &middot; no English name yet{% endif %}</span></span>
+    {# A set with no English name shows what's known about it, so you can tell which set it is before searching #}
+    {% if f %}<div class="ds-facts">
+      <dl><dt>Code</dt><dd>{{ f.code }}</dd>{% if f.released %}<dt>Released</dt><dd>{{ f.released }}</dd>{% endif %}
+        <dt>Cards</dt><dd>{{ f.total }} &middot; you have {{ f.yours }}</dd>{% if f.series %}<dt>Series</dt><dd>{{ f.series }}</dd>{% endif %}</dl>
+      {% if f.pics %}<p class="muted">Your cards from it</p><div class="ds-thumbs">{% for src in f.pics %}<img src="{{ src }}" alt="" loading="lazy" data-fail="remove">{% endfor %}</div>{% endif %}
+      <p>Look it up: <a href="{{ f.bulbapedia }}" target="_blank" rel="noopener noreferrer">Bulbapedia &#8599;</a> &middot; <a href="/sets/{{ u.set_id }}">Its cards here</a></p>
+      <p class="muted ds-tip">Tip: search for the English name you find, or look for the year and card count.</p>
+    </div>{% endif %}
     <button type="button" class="quiet" data-find>Find a match</button>
     <div class="ds-find" hidden>
       <input type="search" data-search placeholder="Search {{ 'TCGplayer' if source == 'tcgcsv' else 'CardTrader' }} sets" aria-label="Search {{ 'TCGplayer' if source == 'tcgcsv' else 'CardTrader' }} sets" autocomplete="off" enterkeyhint="search">

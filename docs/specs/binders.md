@@ -80,7 +80,8 @@ flip through a binder's pages the way they look on the shelf.
     After it the binder is in My order, and Undo puts the pockets back.
 33. Sections are named runs of pages, made and changed on the Sections screen (#177), opened from the Sections
     row in the gear (it lists their names, or says Add a section) or the Map's Sections button. It draws the
-    binder as spreads, each section's name on a coloured tab over its first page and its pages edged in that
+    binder as spreads, each pocket showing its card's picture (− and + make the pages smaller or bigger, from
+    three spreads across to one; the choice is kept on that device), each section's name on a coloured tab over its first page and its pages edged in that
     colour, then a list of the sections ("Pages 4 and 5 · 3 cards") with up and down arrows; nothing drags.
     Tapping a page picks it as a new section's first page; a later page moves the end there, an earlier page
     moves the start, a page inside shrinks the end back to it. Picked pages are marked first and last, the rest
