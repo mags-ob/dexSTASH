@@ -258,3 +258,14 @@ def test_theme_sprite_stands_on_a_pixel_shadow():
     css = (Path(main.__file__).parent / "static/css/home.css").read_text()
     assert ".pk-stage::before" in css and "shape-rendering='crispEdges'" in css
     assert '<span class="pk-stage"><img src="{{ home_theme.sprite }}"' in (Path(main.__file__).parent / "templates/home.html").read_text()
+
+
+def test_scan_circle_stays_centred_when_pressed():
+    """#172: tapping the raised Scan circle didn't keep it in place on iPhone. It is centred without a transform, the
+    Scan tab doesn't shrink as a whole when pressed, and only the circle presses in, in place."""
+    css = (Path(main.__file__).parent / "static/css/base.css").read_text()
+    fab = re.search(r"\.tabs \.scan-fab \{([^}]*)\}", css).group(1)
+    assert "left:calc(50% - 26px)" in fab and "translate" not in fab
+    assert ".tabs > a.scan-tab:active, .tabs > a.scan-tab.ds-pressed { transform:none; background:none; }" in css
+    assert ".tabs > a.scan-tab.ds-pressed .scan-fab { transform:scale(.94);" in css
+
