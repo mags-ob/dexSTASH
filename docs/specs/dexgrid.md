@@ -11,6 +11,7 @@ design: the name, look and rules aren't taken from any other grid game.
    bar on iPad and PC. Its icon is a small 3×3 that mirrors today's grid: each square you've filled is filled in.
    On phones Scan is a raised circle in the middle of the tab bar, sticking up above the bar's straight top line;
    on the Scan pages the circle changes to the theme's second colour (#125 L5);
+   pressing it shrinks only the circle, in place, so it never moves sideways (#172);
    with scanning off the bar has four plain tabs. Home has a dexGRID tile with today's squares and the streak
    (#153), the streak on its own line (#125).
 2. Each day has one grid, the same for every login on the server. It is made and saved the first time anyone

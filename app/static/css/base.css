@@ -126,8 +126,9 @@
       .tabs .on { color:var(--ink); background:var(--accent-tint); }
       /* Scan is a raised circle that sticks up above the bar's straight top line. */
       .tabs > a.scan-tab { position:relative; justify-content:flex-end; padding-bottom:4px; background:none; overflow:visible; }
-      .tabs .scan-fab { position:absolute; top:-24px; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:50%;
-                        display:grid; place-items:center; background:var(--accent); color:#fff; }
+      /* #172: centred without a transform, so the press styles (which set transform) can never move it sideways. */
+      .tabs .scan-fab { position:absolute; top:-24px; left:calc(50% - 26px); width:52px; height:52px; border-radius:50%;
+                        display:grid; place-items:center; background:var(--accent); color:#fff; transition:transform 120ms var(--ease); }
       .tabs .scan-fab svg { width:26px; height:26px; }
       /* #125: on the Scan pages the circle changes to the theme's second colour (the owned-ring colour, with its
          readable icon colour), with the label in ink. Same size. */
@@ -903,7 +904,11 @@
       box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--accent) 28%, transparent); transition-duration:60ms; }
     .tabs a:active, .tabs a.ds-pressed, .top nav a:active, .top nav a.ds-pressed {
       transform:scale(.94); background:var(--accent-tint); color:var(--ink); outline:none; box-shadow:none; transition-duration:60ms; }
-    @media (prefers-reduced-motion: reduce) { .ds-pressed, :active { transform:none !important; } }
+    /* #172: the raised Scan tab doesn't shrink as a whole (that moved the circle on iPhone); only the circle presses in,
+       in place. */
+    .tabs > a.scan-tab:active, .tabs > a.scan-tab.ds-pressed { transform:none; background:none; }
+    .tabs > a.scan-tab:active .scan-fab, .tabs > a.scan-tab.ds-pressed .scan-fab { transform:scale(.94); transition-duration:60ms; }
+    @media (prefers-reduced-motion: reduce) { .ds-pressed, :active, .tabs > a.scan-tab.ds-pressed .scan-fab { transform:none !important; } }
     .ds-working { position:relative; pointer-events:none; opacity:.8; }
     .ds-working::before { content:""; display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border-radius:50%;
                           border:2.5px solid currentColor; border-right-color:transparent; animation:spin .8s linear infinite; }

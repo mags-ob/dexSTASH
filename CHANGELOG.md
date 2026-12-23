@@ -52,6 +52,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 ### Fixed
 - **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
+- **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
 
 ### Technical
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
