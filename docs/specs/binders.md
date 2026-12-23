@@ -78,25 +78,30 @@ flip through a binder's pages the way they look on the shelf.
     placed yet (into the empty pockets), or one section (only that section's pockets). Chase pockets stay put
     unless unticked. A summary ("29 cards, name.") and the button ("Lay out 29 cards") follow the choices.
     After it the binder is in My order, and Undo puts the pockets back.
-33. Sections are named runs of pages, added in the gear from a From page and a To page (Add a section opens a
-    New section box with Cancel and Add section), and may cover pages with no cards yet. Every section starts on
-    a left page (the next one from the page asked for), so it opens as one spread; there's no setting. They
-    can't overlap. Each row says its pages and cards ("Pages 1 to 3 · 15 cards"); Edit changes the name and its
-    From and To pages. When the pages asked for are in another section, the gear sheet stays open and asks:
-    Take them into this section (the other keeps the rest, or goes if none is left; cards stay put), Move the
-    other section along (it and everything after it, cards included, go back by whole spreads, with Undo; only
-    when it starts inside the new pages), or Change the pages. Other problems show in the sheet too. A section
-    starts no later than the empty spread after the last card or the other sections, and covers at most 100
-    pages, so a mistyped number
-    can't add hundreds of empty pages. Remove section keeps its pages and
-    cards. Pages show the name of the section they're in as their headline, and ring dots on the spine edge. The arrows swap a section, with its pages and
-    everything in them, with the one before or after; pages between the two stay between them. Undo puts a
-    move back.
+33. Sections are named runs of pages, made and changed on the Sections screen (#177), opened from the Sections
+    row in the gear (it lists their names, or says Add a section) or the Map's Sections button. It draws the
+    binder as spreads, each section's name on a coloured tab over its first page and its pages edged in that
+    colour, then a list of the sections ("Pages 4 and 5 · 3 cards") with up and down arrows; nothing drags.
+    Tapping a page picks it as a new section's first page; a later page moves the end there, an earlier page
+    moves the start, a page inside shrinks the end back to it. Picked pages are marked first and last, the rest
+    fade, and a sheet over the tab bar names the pages and the cards there now, with a name box, Add section
+    (the one filled button) and Cancel. Tapping a section's tab or row picks its pages the same way, with Save,
+    Cancel and Remove section (red words; its pages and cards stay put). Each tap replaces the page in the
+    history, so Back leaves the screen at once; Done goes back to the binder. Sections may cover pages with no
+    cards yet. Every section starts on a left page (the next one from the page tapped), so it opens as one
+    spread; a tap on the last page shown when it's a right page says so. They can't overlap: when the pages
+    picked are in another section, the screen asks Take them into this section (the other keeps the rest, or
+    goes if none is left; cards stay put), Move the other section along (it and everything after it, cards
+    included, go back by whole spreads, with Undo; only when it starts inside the new pages), or Change the
+    pages. A section starts no later than the empty spread after the last card or the other sections, and
+    covers at most 100 pages. Pages show the name of the section they're in as their headline, and ring dots
+    on the spine edge. The arrows swap a section, with its pages and everything in them, with the one before or
+    after; pages between the two stay between them. Undo, shown on the Sections screen, puts a move back.
 
 ### The gear
 
 18. Real binders: Cover and Color first (each changes at once), then Name, Pockets a page and Page 1's side
-    with their Save right under them, then Sections, Lay out pockets, the downloads and Delete binder. Not in a binder has pockets a page
+    with their Save right under them, then the Sections row, Lay out pockets, the downloads and Delete binder. Not in a binder has pockets a page
     and Save. A name already used is refused with a message.
 19. Download this binder as CSV, in dexSTASH's own columns or Collectr's, with the copies in it. A real binder
     also has Pictures and credits: its cover and picture pockets with where they are, size, Art by and Found on.
@@ -251,7 +256,7 @@ flip through a binder's pages the way they look on the shelf.
   `.../pockets/fill`, `.../pockets/chase`, `GET|POST .../guide` (`?at=`, `?q=`), `GET|POST .../pictures`
   (`?pocket=` or `?cover=1`, `&tab=`, `&q=`), `POST .../pictures/size`, `.../cover`, `.../colour`;
   `GET /binder-pictures/{name}` (signed in), `GET /b/{token}/binder-picture/{id}` (visitors),
-  `.../undo`. `?view=map`; `GET`/`POST .../layout`; `POST .../sections`, `.../sections/{id}/edit|delete|up|down`;
+  `.../undo` (`to=sections` returns to Sections). `?view=map`; `GET`/`POST .../layout`; `GET .../sections` (`?first=&last=`, `&edit=<id>`); `POST .../sections`, `.../sections/{id}/edit|delete|up|down`;
   `POST .../up|down` (the list's order; `/collection/binders?reorder=1`). Moving: `POST /collection/bulk` (`action=binder` or `remove`),
   `POST /cards/{card_id}/binder`, the card edit sheet, scan review.
 - Code: `app/binders.py` (which copies are where), `app/binder_pages.py` (layout, order, pages),

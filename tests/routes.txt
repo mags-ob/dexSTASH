@@ -288,6 +288,7 @@ GET /collection/binders/{binder_id}/layout binder_layout_page
 POST /collection/binders/{binder_id}/layout binder_layout
 POST /collection/binders/{binder_id}/sections binder_section_add
 POST /collection/binders/{binder_id}/sections/{section_id}/{action} binder_section_change
+GET /collection/binders/{binder_id}/sections binder_sections_page
 POST /collection/binders/{binder_id}/pockets/chase binder_pocket_chase
 GET /collection/binders/{binder_id}/guide binder_guide
 POST /collection/binders/{binder_id}/guide binder_guide_place

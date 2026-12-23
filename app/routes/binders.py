@@ -119,9 +119,6 @@ def _head(user, in_binder: dict, view: str, request: Request, find: str = "") ->
             "binder_rows": data["rows"],
             "binder_has_pockets": in_binder["id"] is not None and binder_pockets.has_any(conn, in_binder["id"]),
             "binder_sections": _sections_shown(in_binder["id"], binder_pages.settings(conn, cid, in_binder["id"])),
-            "sections_open": request.query_params.get("sections") == "1",
-            "section_error": request.query_params.get("section_error"),
-            "section_clash": {k[6:]: v for k, v in request.query_params.items() if k.startswith("clash_")} or None,
             "binder_spans": in_binder["id"] is not None and binder_pictures.has_spans(conn, in_binder["id"]),
             "binder_colours": binder_pictures.COLOURS, **_cover_of(user, in_binder["id"]),
             "spread_view": binder_pages.spread(conn, user["id"], in_binder["id"]) if in_binder["id"] is not None else False}
@@ -151,7 +148,8 @@ def _sections_shown(binder_id: int | None, kept: dict) -> list[dict]:
     for sec in binder_pockets.sections(conn, binder_id):
         lo, hi = sec["first_pocket"], sec["first_pocket"] + sec["pockets"] - 1
         cards = sum(1 for p, r in spots.items() if lo <= p <= hi and r.get("inventory_id") is not None)
-        out.append(dict(sec, first_page=lo // kept["layout"] + 1, last_page=hi // kept["layout"] + 1, cards=cards))
+        first, last = lo // kept["layout"] + 1, hi // kept["layout"] + 1
+        out.append(dict(sec, first_page=first, last_page=last, cards=cards, pages_words=_pages_words(first, last)))
     return out
 
 
@@ -528,11 +526,14 @@ def binder_pocket_fill(binder_id: int, where: str = Form("gaps"), page: int = Fo
 
 
 @router.post("/collection/binders/{binder_id}/undo")
-def binder_undo(binder_id: int, page: int = Form(1), user=Depends(current_user)):
-    """Undo the last move, remove or Place all, while nothing has changed since."""
+def binder_undo(binder_id: int, page: int = Form(1), to: str = Form(""), user=Depends(current_user)):
+    """Undo the last move, remove or Place all, while nothing has changed since. to=sections goes back to the
+    Sections screen, where a section move is undone."""
     _binder_or_404(user, str(binder_id))
-    done = "" if binder_pockets.undo(conn, user["collection_id"], binder_id) else \
-        "&done=" + quote("That can't be undone now: the binder changed since.")
+    undone = binder_pockets.undo(conn, user["collection_id"], binder_id)
+    if to == "sections":
+        return _section_done(binder_id, "" if undone else "That can't be undone now: the binder changed since.")
+    done = "" if undone else "&done=" + quote("That can't be undone now: the binder changed since.")
     return RedirectResponse(_back(binder_id, page) + done, status_code=303)
 
 
@@ -826,13 +827,10 @@ def binder_layout(binder_id: int, order: str = Form("set"), scope: str = Form("a
 
 
 def _section_done(binder_id: int, error: str = "", clash: dict | None = None, undo: bool = False) -> RedirectResponse:
-    """Back to the gear sheet's sections, where an error or a clash shows (it stays open, so it can be read)."""
-    q = "?sections=1" + ("&undo=1" if undo else "")
-    if error:
-        q += f"&section_error={quote(error)}"
-    if clash:
-        q += "&" + "&".join(f"clash_{k}={quote(str(v))}" for k, v in clash.items())
-    return RedirectResponse(f"/collection/binders/{binder_id}{q}", status_code=303)
+    """Back to the Sections screen, where an error or a clash shows."""
+    q = {"undo": 1 if undo else 0, "section_error": error}
+    q.update({f"clash_{k}": v for k, v in (clash or {}).items()})
+    return RedirectResponse(_sections_url(binder_id, **q), status_code=303)
 
 
 def _section_pages(first_page: int, last_page: int, pages: int) -> int:
@@ -879,7 +877,7 @@ def binder_section_change(binder_id: int, section_id: int, action: str, name: st
             binder_pockets.delete_section(conn, cid, binder_id, section_id)
         elif action in ("up", "down"):
             binder_pockets.move_section(conn, cid, binder_id, section_id, action == "up")
-            return RedirectResponse(f"/collection/binders/{binder_id}?sections=1&undo=1", status_code=303)
+            return _section_done(binder_id, undo=True)
         else:
             raise HTTPException(404)
     except binder_pockets.SectionClash as e:
@@ -889,9 +887,9 @@ def binder_section_change(binder_id: int, section_id: int, action: str, name: st
     return _section_done(binder_id, undo=overlap == "bump")
 
 
-def _map_page(request: Request, user, in_binder: dict, head: dict):
-    """Map: every spread as small blocks (a card, a chase, empty), sections named, the middle marked. A spread
-    opens the pages there."""
+def _map_data(user, in_binder: dict, head: dict) -> dict:
+    """What the Map and the Sections screen draw: every page's pockets as small blocks (a card, a chase, a
+    picture or empty), the spreads, and the pages in use (the empty spread after them is drawn, not counted)."""
     bid = in_binder["id"]
     kept = head["binder_set"]
     rows = head.pop("binder_rows")
@@ -899,7 +897,7 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
     built = pages_for(rows, kept, "", 1, lambda r: None, binder_pockets.rows(conn, bid) if mine else None)
     spots = binder_pockets.rows(conn, bid) if mine else {}
     layout, pages = kept["layout"], built["pages"]
-    used = len(pages)  # the summary counts these; the empty spread after them is drawn but not counted
+    used = len(pages)
     pages = pages + [[None] * layout for _ in range(_pages_shown(bid, kept, used) - used)]
     ids = {r["card_id"] for pg in pages for r in pg if r is not None and r.get("card_id")}
     types = dict(conn.execute(f"SELECT id, types FROM cards WHERE id IN ({','.join('?' * len(ids))})", list(ids)).fetchall()) if ids else {}
@@ -916,7 +914,18 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
             first_type = (display.card_types(types.get(r["card_id"])) or [None])[0] if kind == "card" and r else None
             page_cells.append({"kind": kind, "color": display.TYPES.get(first_type) if first_type else None})
         cells.append(page_cells)
-    secs = binder_pockets.sections(conn, bid) if mine else []
+    return {"cells": cells, "spreads": _spreads(len(pages), kept["first_side"]), "layout": layout, "used": used,
+            "built": built, "mine": mine}
+
+
+def _map_page(request: Request, user, in_binder: dict, head: dict):
+    """Map: every spread as small blocks (a card, a chase, empty), sections named, the middle marked. A spread
+    opens the pages there."""
+    bid = in_binder["id"]
+    kept = head["binder_set"]
+    m = _map_data(user, in_binder, head)
+    cells, spreads, layout, used, built = m["cells"], m["spreads"], m["layout"], m["used"], m["built"]
+    secs = binder_pockets.sections(conn, bid) if m["mine"] else []
     names = {}
     for sec in secs:
         names.setdefault(sec["first_pocket"] // layout + 1, []).append(sec["name"])
@@ -924,7 +933,6 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
     for sec in secs:
         for n in range(sec["first_pocket"] // layout + 1, (sec["first_pocket"] + sec["pockets"] - 1) // layout + 2):
             covering.setdefault(n, sec["name"])
-    spreads = _spreads(len(pages), kept["first_side"])
     labels = []
     for k, spread in enumerate(spreads):
         here = [n for n in spread if n is not None]
@@ -940,6 +948,75 @@ def _map_page(request: Request, user, in_binder: dict, head: dict):
         "waiting": built["waiting"], "summary": {"sheets": sheets, "pages": used, "filled": filled,
                                                  "pockets": used * layout, "waiting": waiting},
     })
+
+
+# --- The Sections screen (#177): the binder as a map, pages picked by tapping --------------------------------------
+
+SECTION_COLOURS = ("#e8a33d", "#8db5ff", "#d98ad6", "#7fd18b", "#f07b6b", "#c9b56a")
+
+
+def _sections_url(binder_id: int, **q) -> str:
+    """The Sections screen, with whatever is being picked or changed."""
+    extra = "&".join(f"{k}={quote(str(v))}" for k, v in q.items() if v not in (None, "", 0))
+    return f"/collection/binders/{binder_id}/sections" + (f"?{extra}" if extra else "")
+
+
+def _tap(first: int, last: int, n: int) -> tuple[int, int]:
+    """The pages picked after tapping page n: the first tap picks one page; a page before or after the pick
+    grows it to there; a page inside shrinks the end back to it."""
+    if not first:
+        return n, n
+    if n < first:
+        return n, last
+    return first, n
+
+
+@router.get("/collection/binders/{binder_id}/sections")
+def binder_sections_page(request: Request, binder_id: int, edit: int = 0, first: int = 0, last: int = 0,
+                         undo: int = 0, user=Depends(current_user)):
+    """Sections: the binder as spreads with each section's name over its pages. Tap a first and a last page to
+    make a section; tap a section to rename it, change its pages or remove it; the arrows change the order."""
+    in_binder = _binder_or_404(user, str(binder_id))
+    head = _head(user, in_binder, "map", request)
+    kept = head["binder_set"]
+    m = _map_data(user, in_binder, head)
+    layout, count = m["layout"], len(m["cells"])
+    secs = _sections_shown(binder_id, kept)
+    cards_on = [sum(1 for c in page if c["kind"] == "card") for page in m["cells"]]  # before Arrange too
+    for k, sec in enumerate(secs):
+        sec["colour"] = SECTION_COLOURS[k % len(SECTION_COLOURS)]
+        sec["cards"] = sum(cards_on[sec["first_page"] - 1:sec["last_page"]])
+    editing = next((s for s in secs if s["id"] == edit), None)
+    if editing and not first:
+        first, last = editing["first_page"], editing["last_page"]
+    first = binder_pockets.spread_start(min(max(first, 0), count), kept["first_side"]) if first else 0
+    error = request.query_params.get("section_error")
+    if first > count:  # the last page shown is a right page: a section there would have no spread to open on
+        first, error = 0, "A section starts on a left page, so it opens as one spread. Pick an earlier page."
+    last = min(max(last, first), count) if first else 0
+    in_page = {}  # page -> the section over it
+    for sec in secs:
+        for n in range(sec["first_page"], sec["last_page"] + 1):
+            in_page.setdefault(n, sec)
+    taps = {}
+    for n in range(1, count + 1):
+        a, b = _tap(first, last, n)
+        taps[n] = _sections_url(binder_id, edit=editing["id"] if editing else 0, first=a, last=b)
+    picked = {"first": first, "last": last, "pages": _pages_words(first, last),
+              "cards": sum(cards_on[first - 1:last])} if first else None
+    return templates.TemplateResponse(request, "binder_sections.html", {
+        "user": user, "in_binder": in_binder, "cells": m["cells"], "spreads": m["spreads"], "layout": layout,
+        "sections": secs, "in_page": in_page, "taps": taps, "picked": picked, "editing": editing,
+        "edit_urls": {s["id"]: _sections_url(binder_id, edit=s["id"]) for s in secs},
+        "section_error": error,
+        "section_clash": {k[6:]: v for k, v in request.query_params.items() if k.startswith("clash_")} or None,
+        "undo_text": binder_pockets.undo_text(conn, binder_id) if undo else None,
+    })
+
+
+def _pages_words(first: int, last: int) -> str:
+    """'Page 4', 'Pages 4 and 5' or 'Pages 4 to 7'."""
+    return f"Page {first}" if first == last else f"Pages {first} and {last}" if last == first + 1 else f"Pages {first} to {last}"
 
 
 def _middle(spreads: int) -> int:
