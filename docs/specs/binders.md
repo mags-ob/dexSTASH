@@ -80,7 +80,8 @@ flip through a binder's pages the way they look on the shelf.
     After it the binder is in My order, and Undo puts the pockets back.
 33. Sections are named runs of pages, added in the gear from a From page and a To page (Add a section opens a
     New section box with Cancel and Add section), and may cover pages with no cards yet. Every section starts on
-    a left page (the next one from the page asked for), so it opens as one spread; there's no setting. They
+    page 1 or a left page (the next one from the page asked for), so it opens as one spread; there's no
+    setting. Page 1 is kept as asked even when it is a right page, since nothing comes before it. They
     can't overlap. Each row says its pages and cards ("Pages 1 to 3 · 15 cards"); Edit changes the name and its
     From and To pages. When the pages asked for are in another section, the gear sheet stays open and asks:
     Take them into this section (the other keeps the rest, or goes if none is left; cards stay put), Move the

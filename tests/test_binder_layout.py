@@ -56,7 +56,7 @@ def test_lay_out_one_section_reorders_only_its_pockets(client):
 def test_sections_start_on_a_spread_can_be_planned_resized_and_refuse_overlap(client):
     """#59 round 2: #25 always a new spread, #26 planned and resized, F6 never into another section."""
     user_id, b = _binder(client, "1")
-    client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto starters", "first_page": "1", "pages": "2"})
+    client.post(f"/collection/binders/{b}/sections", data={"name": "Kanto starters", "first_page": "2", "pages": "2"})
     secs = binder_pockets.sections(main.conn, b)
     assert [(s["name"], s["first_pocket"], s["pockets"]) for s in secs] == [("Kanto starters", 9, 18)]  # page 2, a left page
     page = client.post(f"/collection/binders/{b}/sections", data={"name": "Johto", "first_page": "2", "pages": "1"}).text
@@ -73,6 +73,25 @@ def test_sections_start_on_a_spread_can_be_planned_resized_and_refuse_overlap(cl
     assert page.count('<section class="bp-page l') == 7  # through Water (page 4, a left page) and page 5, then one empty spread (6 and 7)
     client.post(f"/collection/binders/{b}/sections/{secs[0]['id']}/delete")
     assert [s["name"] for s in binder_pockets.sections(main.conn, b)] == ["Water"]
+
+
+def test_a_section_may_start_on_page_1_on_either_first_side(client):
+    """#176: page 1 is a right page when the binder opens on the right, but a section asked for there starts
+    there, on add and on edit, instead of quietly moving to page 2. Other pages still go to the next left page."""
+    user_id, b = _binder(client, "1")
+    for first_side in ("right", "left"):
+        client.post(f"/collection/binders/{b}/settings", data={"name": "Show binder", "first_side": first_side})
+        assert binder_pages.settings(main.conn, user_id, b)["first_side"] == first_side
+        client.post(f"/collection/binders/{b}/sections", data={"name": "Starters", "first_page": "1", "pages": "2"})
+        sec = binder_pockets.sections(main.conn, b)[0]
+        assert (sec["first_pocket"], sec["pockets"]) == (0, 18)
+        client.post(f"/collection/binders/{b}/sections/{sec['id']}/edit", data={"name": "Starters", "first_page": "2", "pages": "1"})
+        assert binder_pockets.sections(main.conn, b)[0]["first_pocket"] == (9 if first_side == "right" else 18)  # next left page
+        client.post(f"/collection/binders/{b}/sections/{sec['id']}/edit", data={"name": "Starters", "first_page": "1", "pages": "1"})
+        assert binder_pockets.sections(main.conn, b)[0]["first_pocket"] == 0
+        client.post(f"/collection/binders/{b}/sections/{sec['id']}/delete")
+    assert binder_pockets.spread_start(1, "right") == 1 and binder_pockets.spread_start(3, "right") == 4
+    assert binder_pockets.spread_start(2, "left") == 3
 
 
 def test_a_section_starts_by_the_empty_spread_and_covers_at_most_100_pages(client):

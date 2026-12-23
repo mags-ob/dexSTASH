@@ -53,6 +53,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Changing a card's condition or printing keeps it in its binder** (#59), in the same pocket. Before, it went back to Not in a binder.
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
+- **Binder page arrows stay put when you tap them** (#176), and the selected Jump to section button shows a clean outline.
+- **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical
 - The rules check only reads commits that aren't on main yet, so a co-author line GitHub adds to a merge no longer blocks every push (#171).
