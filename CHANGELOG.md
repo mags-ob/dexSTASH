@@ -55,6 +55,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
 
 ### Technical
+- The rules check only reads commits that aren't on main yet, so a co-author line GitHub adds to a merge no longer blocks every push (#171).
+- The push check ignores one Pillow alert (GHSA-rr9w-vmjp-9cg9, a crash in ImageMath, which dexSTASH doesn't use) until Pillow ships a fix (#171).
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
 - Database step 29 adds the `data_fixes` table (each fix's state on this install). A newer database won't start on an older version (#110).
 - Data fixes live in `data-fixes/`, one JSON file each, listed in `data-fixes/index.json`; a test checks every file against the menu (#110).
