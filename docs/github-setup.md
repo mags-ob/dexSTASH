@@ -100,7 +100,8 @@ Merged and Released are not columns. Releases are tags on `main`.
 ## 6. Local tools (each contributor)
 
 - `git config core.hooksPath tools/hooks` (the commit hook runs the scan; the push hook runs ruff and the
-  rules check, then gitleaks and pip-audit when installed, then the tests)
+  rules check, then gitleaks and pip-audit when installed, then the tests). The rules check reads the commits
+  that aren't on `origin/main` yet; commits already on main can't be changed by a push.
 - Install gitleaks (`brew install gitleaks`).
 - Copy `rules/private-words.example.txt` to `rules/private-words.txt` and add
   your own words. This file is git-ignored.
