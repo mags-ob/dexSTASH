@@ -86,8 +86,8 @@ flip through a binder's pages the way they look on the shelf.
     moves the start, a page inside shrinks the end back to it. Picked pages are marked first and last, the rest
     fade, and a sheet over the tab bar names the pages and the cards there now, with a name box, Add section
     (the one filled button) and Cancel. Tapping a section's tab or row picks its pages the same way, with Save,
-    Cancel and Remove section (red words; its pages and cards stay put). Each tap replaces the page in the
-    history, so Back leaves the screen at once; Done goes back to the binder. Sections may cover pages with no
+    Cancel and Remove section (red words; its pages and cards stay put). Each tap swaps the map in place, so the
+    screen holds still, and replaces the page in the history, so Back leaves the screen at once; Done goes back to the binder. Sections may cover pages with no
     cards yet. Every section starts on page 1 or a left page (the next one from the page tapped), so it opens
     as one spread; page 1 is kept even when it is a right page, since nothing comes before it. A tap on the last page shown when it's a right page says so. They can't overlap: when the pages
     picked are in another section, the screen asks Take them into this section (the other keeps the rest, or

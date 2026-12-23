@@ -45,8 +45,10 @@ dialog.ds-done p { margin:0 0 8px; font-size:14px; }
 /* #110: Find a match, confirm, and Matched by you */
 .ds-match { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); }
 .ds-match > span { flex:1 1 160px; min-width:0; }
-.ds-find, .ds-confirm { flex:1 1 100%; }
-.ds-find input { width:100%; font-size:16px; }
+/* min-width:0 and border-box keep the search and its results inside the card on a phone */
+.ds-find, .ds-confirm { flex:1 1 100%; min-width:0; box-sizing:border-box; }
+.ds-find input { width:100%; box-sizing:border-box; font-size:16px; }
+.ds-result { overflow-wrap:anywhere; }
 .ds-results { list-style:none; margin:6px 0 0; padding:0; max-height:280px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
 .ds-results:empty { display:none; }
 .ds-results li + li { border-top:1px solid var(--line); }

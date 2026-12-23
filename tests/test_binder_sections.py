@@ -2,6 +2,7 @@
 
 import html
 import re
+from pathlib import Path
 
 from app import binder_pockets, main
 from app.routes import binders as binder_routes
@@ -128,3 +129,20 @@ def test_each_sheet_has_one_filled_button(client):
     page = client.get(f"/collection/binders/{b}/sections?first=2&last=2").text
     sheet = page.split('class="bsx-sheet"')[1]
     assert sheet.count('class="pop"') == 1 and 'class="btn quiet" href=' in sheet
+
+
+def test_a_tap_swaps_the_map_in_place(client):
+    """PR 181 test: the map, list and sheet sit in one block that a tap swaps in place, so the screen holds still."""
+    user_id, b = _binder(client, "1")
+    page = client.get(f"/collection/binders/{b}/sections?first=2&last=3").text
+    body = page.split('<div id="bsx-body">')[1]
+    assert 'class="bsx-map' in body and 'class="bsx-sheet"' in body
+    script = (Path(main.__file__).with_name("static") / "js" / "binder-sections.js").read_text()
+    assert "bsx-body" in script and "replaceState" in script
+
+
+def test_tab_bar_hides_while_typing_on_a_phone():
+    """PR 181 test: the tab bar doesn't ride up on the keyboard; it hides while a box has focus."""
+    static = Path(main.__file__).with_name("static")
+    assert "html.kb-up .tabs { display:none; }" in (static / "css" / "base.css").read_text()
+    assert 'classList.add("kb-up")' in (static / "js" / "base-2.js").read_text()

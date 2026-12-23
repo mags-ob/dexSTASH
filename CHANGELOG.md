@@ -56,6 +56,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **The browser tab for Data sources shows its name** instead of a line of code (#110).
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
 - **Binder page arrows stay put when you tap them** (#176), and the selected Jump to section button shows a clean outline.
+- **The tab bar hides while you type on a phone**, instead of riding up on the keyboard with a gap under it.
 - **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical

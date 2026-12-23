@@ -62,6 +62,23 @@
     row.querySelector("[data-change]").addEventListener("click", () => { confirmCard.hidden = true; find.hidden = false; search.focus(); });
   });
 
+  // #110: on Data fixes, saving a match or an Undo takes the place of this page in history instead of adding a
+  // step, so Back leaves Data fixes in one go rather than stepping through each saved notice.
+  document.querySelectorAll(".ds-confirm, .ds-picked, .ds-undo").forEach(f => f.addEventListener("submit", async e => {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    try {
+      const r = await fetch(f.action, {method: "POST", body: new FormData(f), credentials: "same-origin"});
+      const page = await r.text();
+      if (!r.ok) throw new Error(r.status);
+      const same = r.url === location.href.split("#")[0];
+      location.replace(r.url + (page.includes('id="fix-said"') ? "#fix-said" : "#needs-fix"));
+      if (same) location.reload();  // only the # changed, which wouldn't load the page again
+    } catch {
+      HTMLFormElement.prototype.submit.call(f);  // the plain way still works
+    }
+  }));
+
   // Keeping less price history asks first.
   document.querySelectorAll("form[data-keep]").forEach(f => f.addEventListener("submit", e => {
     const old = f.dataset.keep.split(" ").map(Number);

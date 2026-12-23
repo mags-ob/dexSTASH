@@ -43,5 +43,6 @@
 /* Remove reads as a remove: red words, no box, under the buttons */
 .bsx-remove { margin-top:6px; }
 .bsx-remove button.danger { min-height:40px; padding:0; color:var(--danger-text); border:0; background:transparent; font-weight:600; }
-@media (max-width: 819px) { body.has-tabs .bsx-sheet { bottom:calc(var(--tabbar) + 8px + env(safe-area-inset-bottom)); } }
+@media (max-width: 819px) { body.has-tabs .bsx-sheet { bottom:calc(var(--tabbar) + 8px + env(safe-area-inset-bottom)); }
+  html.kb-up body.has-tabs .bsx-sheet { bottom:8px; } }
 @media (min-width: 820px) { .bsx-sheet { max-width:520px; } }

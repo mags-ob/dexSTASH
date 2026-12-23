@@ -17,10 +17,12 @@
 {% endfor %}
 {% endmacro %}
 {% block content %}
-{% if message %}<div class="ds-said"><p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>
+{% macro said(id="") %}<div class="ds-said"{% if id %} id="{{ id }}"{% endif %}><p class="{{ 'error' if error else '' }}" role="status">{{ message }}</p>
 {% if undo and ":" in undo %}{% set src, undo_set = undo.split(":", 1) %}{% if src in ("tcgcsv", "cardtrader") %}
 <form method="post" action="/account/data/{{ src }}/unpick" class="ds-undo"><input type="hidden" name="set_id" value="{{ undo_set }}"><button class="quiet">Undo</button></form>
-{% endif %}{% endif %}</div>{% endif %}
+{% endif %}{% endif %}</div>{% endmacro %}
+{# On Data fixes what happened shows just above Needs a fix, where the work is, so it's seen without scrolling up #}
+{% if message and area != "fixes" %}{{ said() }}{% endif %}
 
 {% if area == "running" %}{% include "_running.html" %}{% endif %}
 
@@ -255,6 +257,7 @@
   {% endfor %}
 </nav>
 {% endif %}
+{% if message %}{{ said("fix-said") }}{% endif %}
 {% set needs_tc = tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
 {% set ct = cardtrader %}
 {% set needs_ct = ct.token and ct.unmatched and ct_expansions %}
@@ -282,7 +285,7 @@
   </div>
   {% endmacro %}
   {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}
-  <details class="ds-sub" open><summary>{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer</summary>
+  <details class="ds-sub" open><summary>{{ tcgcsv_unmatched | length }} of your sets {{ "isn't" if tcgcsv_unmatched | length == 1 else "aren't" }} matched on TCGplayer</summary>
     {% for u in tcgcsv_unmatched %}{{ find_match(u, "tcgcsv", "/account/data/tcgcsv/pick", "group") }}{% endfor %}
   </details>
   {% for lang in tcgcsv_unmatched | map(attribute="language") | unique %}
@@ -290,7 +293,7 @@
   {% endfor %}
   {% endif %}
   {% if ct.token and ct.unmatched and ct_expansions %}
-  <details class="ds-sub"><summary>{{ ct.unmatched | length }} set{{ "s" if ct.unmatched | length != 1 }} not matched on CardTrader</summary>
+  <details class="ds-sub" open><summary>{{ ct.unmatched | length }} of your sets {{ "isn't" if ct.unmatched | length == 1 else "aren't" }} matched on CardTrader</summary>
     {% for u in ct.unmatched %}{{ find_match(u, "cardtrader", "/account/data/cardtrader/pick", "expansion") }}{% endfor %}
   </details>
   <script type="application/json" id="ds-sets-cardtrader">{{ match_choices("cardtrader") | tojson }}</script>
@@ -340,7 +343,7 @@
   {% set ct = cardtrader %}
   <p class="muted ds-sub">TCGdex: TCGplayer prices for printings TCGCSV doesn't price.</p>
   {% if tcgcsv_on %}<p class="muted ds-sub">TCGCSV: {{ tcgcsv.matched }} sets matched{% if tcgcsv.unmatched and tcgcsv.groups_at %}, {{ tcgcsv.unmatched }} not matched{% endif %}{% if tcgcsv.last %} &middot; {{ tcgcsv.priced }} cards &middot; last run {{ tcgcsv.last.at | when }}{% if tcgcsv.last.errors %}, {{ tcgcsv.last.errors }} problem{{ "s" if tcgcsv.last.errors != 1 }}{% endif %}{% else %} &middot; first run with the next price update{% endif %}.</p>{% endif %}
-  {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}<p class="ds-sub" id="tcgcsv"><span class="ds-warn">{{ tcgcsv_unmatched | length }} of your set{{ "s" if tcgcsv_unmatched | length != 1 }} not matched on TCGplayer.</span> <a href="/account/data/fixes#needs-fix">Fix on Data fixes &rsaquo;</a></p>{% endif %}
+  {% if tcgcsv_on and tcgcsv_unmatched and tcgcsv.groups_at %}<p class="ds-sub" id="tcgcsv"><span class="ds-warn">{{ tcgcsv_unmatched | length }} of your sets {{ "isn't" if tcgcsv_unmatched | length == 1 else "aren't" }} matched on TCGplayer.</span> <a href="/account/data/fixes#needs-fix">Fix on Data fixes &rsaquo;</a></p>{% endif %}
   {% set ct = cardtrader %}
   <p class="muted ds-sub" id="cardtrader">CardTrader: {% if not ct.token %}no key. Add one below for CardTrader's Near Mint prices.
     {%- elif ct.refused %}<span class="error">CardTrader refused your token. Make a new one on CardTrader (Settings › API) and save it below.</span>

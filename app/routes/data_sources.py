@@ -40,6 +40,8 @@ def _back(message: str | None, anchor: str = "") -> RedirectResponse:
     address = f"/account/data/{area}" if area else "/account/data"
     if message:
         address += f"?message={quote(message)}"
+        if area == "fixes":
+            anchor = "fix-said"  # Data fixes shows what happened just above Needs a fix
     return RedirectResponse(address + (f"#{anchor}" if anchor else ""), status_code=303)
 
 
@@ -597,7 +599,11 @@ def data_tcgcsv_pick(set_id: str = Form(...), group: str = Form(""), user=Depend
 def _match_choices(source: str, lang: str = "") -> list[list]:
     """#110: the sets Find a match searches: [[id, name shown, year or code]], for the page's script."""
     if source == "tcgcsv":
-        return [[g["group_id"], g["name"], (g.get("published_on") or "")[:4]] for g in tcgcsv.groups(conn, lang)]
+        # TCGplayer's date for an English set is its release; for a Japanese set it's when TCGplayer listed it (old
+        # sets show this year), so those show no year and come in name order.
+        if lang == "en":
+            return [[g["group_id"], g["name"], (g.get("published_on") or "")[:4]] for g in tcgcsv.groups(conn, lang)]
+        return [[g["group_id"], g["name"], ""] for g in sorted(tcgcsv.groups(conn, lang), key=lambda g: g["name"].lower())]
     return [[e["id"], e["name"], e["code"] or ""] for e in cardtrader.expansions(conn)]
 
 
@@ -606,7 +612,7 @@ def _picked(set_id: str, source: str, then: str) -> RedirectResponse:
     mine = next((p for p in (tcgcsv.picked(conn) if source == "tcgcsv" else cardtrader.picked(conn)) if p["set_id"] == set_id), None)
     what = f"{mine['name']} → {mine['match'] or 'not on CardTrader'}" if mine else set_id
     return RedirectResponse(f"/account/data/fixes?message={quote(f'Saved: {what}. {then}')}"
-                            f"&undo={quote(source + ':' + set_id)}", status_code=303)
+                            f"&undo={quote(source + ':' + set_id)}#fix-said", status_code=303)
 
 
 @router.post("/account/data/tcgcsv/unpick")

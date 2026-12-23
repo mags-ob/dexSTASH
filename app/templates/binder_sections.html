@@ -7,8 +7,9 @@
 <link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
 <link rel="stylesheet" href="{{ asset("css/binder-sections.css") }}">
 {# Sections (#177): the binder as a map. Every page is a link carrying the pages picked after tapping it, so a
-   tap is one page load and nothing drags. The sheet at the bottom names, saves or removes what's picked. #}
+   tap works without scripts and nothing drags; binder-sections.js swaps the map in place so the screen holds still. The sheet at the bottom names, saves or removes what's picked. #}
 {% set here = "/collection/binders/" ~ in_binder.id %}
+<div id="bsx-body">
 <p class="muted bsx-hint">
   {%- if editing %}Tap pages to change where {{ editing.name }} starts or ends.
   {%- elif picked %}Tap another page to change the end.
@@ -80,6 +81,7 @@
 {% else %}
 <p class="bsx-done"><a class="btn pop" href="{{ here }}">Done</a></p>
 {% endif %}
+</div>
 
 {% if undo_text %}
 <link rel="stylesheet" href="{{ asset("css/undo-bar.css") }}">

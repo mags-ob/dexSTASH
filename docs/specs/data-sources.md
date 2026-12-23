@@ -115,8 +115,10 @@ each site's terms. A new source, or a new use of an old one, starts here.
     has its switch and Apply, why, what it's about and a link to the file on GitHub. Apply covers the page until
     it's done, then a pop-up says what changed. "Needs a fix" lists sets not matched on TCGplayer or CardTrader
     (moved from Price sources) and sets with no price source. Find a match opens a search (every word, anywhere
-    in the name); tapping a result shows a confirm card (Save match / Change), Enter never saves, and after saving
-    the message has an Undo. "Matched by you" lists every hand-picked match with Undo. Art fixes count the
+    in the name; English sets show their year, Japanese sets don't, since TCGplayer's date there is when it listed
+    them); tapping a result shows a confirm card (Save match / Change), Enter never saves, and after saving the
+    page comes back just above Needs a fix with the message and an Undo, the lists still open. A save or Undo
+    takes the page's place in history, so Back leaves Data fixes at once. "Matched by you" lists every hand-picked match with Undo. Art fixes count the
     next time the arts are checked. Wireframe: [data fixes](../plans/110-data-sources-cleanup/data-fixes.png).
 16a. Card sets (#125): every set of English and the languages you use (sets stored here, languages searched in
     Find; mainland Chinese from its own list) is downloaded once into the catalog file (Find's card catalog,

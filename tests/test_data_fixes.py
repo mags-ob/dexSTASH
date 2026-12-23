@@ -267,7 +267,23 @@ def test_needs_a_fix_holds_the_unmatched_sets(client, monkeypatch):
     keys = client.get("/account/data/keys").text
     assert 'action="/account/data/tcgcsv/pick"' not in keys and 'href="/account/data/fixes#needs-fix"' in keys
     r = client.post("/account/data/tcgcsv/pick", data={"set_id": "t1", "group": "x"}, follow_redirects=False)
-    assert r.headers["location"].startswith("/account/data/fixes?") and r.headers["location"].endswith("#needs-fix")
+    # What happened shows just above Needs a fix, so the page lands there
+    assert r.headers["location"].startswith("/account/data/fixes?") and r.headers["location"].endswith("#fix-said")
+    said = client.get(r.headers["location"]).text
+    assert said.count('class="ds-said"') == 1 and said.index('id="fix-said"') < said.index('id="needs-fix"')
+    assert "1 of your sets isn&#39;t matched on TCGplayer" in said or "1 of your sets isn't matched on TCGplayer" in said
+
+
+def test_find_a_match_years_only_for_english_sets(client):
+    """TCGplayer's date on a Japanese set is when it was listed, so those show no year and come in name order."""
+    from app.routes import data_sources
+    main.conn.executemany("INSERT OR REPLACE INTO tcgcsv_groups (category, group_id, name, abbreviation, published_on) VALUES (?, ?, ?, '', ?)",
+                    [(3, 9001, "Base Set", "1999-01-09T00:00:00"), (85, 9002, "Gym Challenge", "2026-05-01T00:00:00"),
+                     (85, 9003, "Battle Road", "2026-06-01T00:00:00")])
+    en = {c[0]: c for c in data_sources._match_choices("tcgcsv", "en")}
+    assert en[9001][2] == "1999"
+    ja = [c for c in data_sources._match_choices("tcgcsv", "ja") if c[0] in (9002, 9003)]
+    assert [c[1] for c in ja] == ["Battle Road", "Gym Challenge"] and all(c[2] == "" for c in ja)
 
 
 def test_setup_suggests_github_fixes_and_home_hints_until_on(client):
