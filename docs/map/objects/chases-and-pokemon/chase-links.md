@@ -3,9 +3,9 @@ type: object
 cluster: chases-and-pokemon
 universe: unchecked
 status: stub
-description: A card or Pokémon someone is chasing
+description: Links (a shop page, a listing) someone saved on a chase
 entity: app/schema.sql:443
 tables: [chase_links]
 ---
 
-# Chases
+# Chase links

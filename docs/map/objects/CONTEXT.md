@@ -5,10 +5,10 @@ listing its cards with their status.
 
 | Cluster | Covers |
 |---|---|
-| [collection](collection/_index.md) | cards, sets, copies, notes, tags, purchases, wants |
+| [collection](collection/_index.md) | cards, sets, copies, notes, tags, purchases, pulls |
 | [prices](prices/_index.md) | price quotes, the main price, history, rates, source tables |
 | [binders](binders/_index.md) | binders, pockets, sections, pictures, share links |
-| [chases-and-pokemon](chases-and-pokemon/_index.md) | chases, followed Pokémon, Pokémon tags and themes |
+| [chases-and-pokemon](chases-and-pokemon/_index.md) | chases (table `wants`), chase links, followed Pokémon, themes |
 | [arts-and-pictures](arts-and-pictures/_index.md) | artists, arts, picture matching |
 | [scanning](scanning/_index.md) | scan batches, scans, matches, the scanner |
 | [catalog-and-sources](catalog-and-sources/_index.md) | Find's catalog, caches, data fixes, outside sites |

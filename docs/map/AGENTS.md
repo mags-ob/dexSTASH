@@ -28,7 +28,7 @@ part should do.
 |---|---|
 | My Stash, a copy | `inventory` |
 | A printing | a row in `cards` |
-| Chases | `chase_links` |
+| Chases | `wants` (links saved on a chase: `chase_links`) |
 | A shared binder link | `binder_codes` |
 | Find's catalog | `index_sets`, `index_cards` in the catalog database |
 | A login | `users` |
