@@ -49,6 +49,7 @@ you think it is. Keep the board current ([rules/code.md](rules/code.md#the-board
 | Issues, comments, pull requests, commits, labels | [rules/writing.md](rules/writing.md) |
 | What the app does, part by part | [docs/specs/README.md](docs/specs/README.md) |
 | Plan files and their wireframes | [docs/plans/README.md](docs/plans/README.md) |
+| What the code is made of, and what a change would touch | [docs/map/](docs/map/AGENTS.md) |
 | Which folder holds what | [app/](app/README.md), [tests/](tests/README.md), [tools/](tools/README.md) |
 | Editing process files (this file, `agents/`, `rules/`, `tools/`, `.github/`) | [Process changes](docs/lifecycle.md#process-changes): a `process` issue only |
 
