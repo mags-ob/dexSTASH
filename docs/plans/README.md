@@ -5,6 +5,20 @@ When the work needs more than that, the detail goes here, in
 `<issue>-<short-name>.md` (for example `106-short-readable-issues.md`), linked
 from the issue's Plan section.
 
+A plan with wireframes or mockups is a folder instead, so the design work stays
+with its plan:
+
+```
+docs/plans/<issue>-<short-name>/
+  plan.md        the plan file
+  wireframes/    the pictures and HTML mockups the Plan section links to
+```
+
+Older plans keep their wireframes in
+[docs/specs/wireframes/](../specs/wireframes/), because old issues link there.
+`110-data-sources-cleanup/` is an older folder that holds only pictures; its plan
+is the single file beside it.
+
 Plan files are kept after the work merges. They are the record of design
 context, so a later plan can point back to what was done instead of digging
 through old issues. Read the ones for your area before planning.

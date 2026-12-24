@@ -94,7 +94,7 @@ Write down:
 - When asked, open a draft pull request that says `Closes #<issue>`. Keep
   commits and the pull request short and readable: a few bullets on what
   changed; the why is on the issue and detail in the plan file (see
-  "Issues, comments and pull requests are for people" in `AGENTS.md`).
+  [rules/writing.md](../rules/writing.md)).
 
 **If the plan turns out wrong:** stop, update the issue's Plan section (and
 the wireframe and plan file if they change), and get a new go before changing
@@ -150,7 +150,7 @@ the rest N/A with a reason.
 | Performance | Hot paths, large data, startup or image size | Reviewer |
 | Manual exploratory | Anything the automated tests can't judge | Validator |
 
-The project's actual commands live in `AGENTS.md` once the stack is chosen.
+The project's actual commands live in [rules/code.md](../rules/code.md#project).
 
 **If it fails:** comment briefly what failed and which criterion it breaks. A code
 fix goes back to Build on the same pull request. If the plan was wrong, go back
@@ -242,6 +242,8 @@ section.
 - It never decides anything the issue doesn't say. If it changes what the
   issue says, the issue is updated and needs a new go.
 - Before planning, read earlier plan files for the same area.
+- A plan with wireframes is a folder: `docs/plans/<issue>-<short-name>/plan.md`
+  with the pictures in `wireframes/` beside it.
 
 See [plans/README.md](plans/README.md).
 

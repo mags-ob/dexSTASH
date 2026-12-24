@@ -47,7 +47,7 @@ DEXSTASH_HTTPS_ONLY=0 uvicorn app.main:app --reload
 The tests need no network: every outside request is replaced with a fake one.
 `tools/demo_data.py` makes a demo collection to click around in. On Windows, set
 `PYTHONUTF8=1` first. The project's code rules are in
-[AGENTS.md](../AGENTS.md#project).
+[rules/code.md](../rules/code.md#project).
 
 ## How the code is laid out
 

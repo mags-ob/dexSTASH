@@ -12,7 +12,7 @@ Turn the approved plan into tested code in a draft pull request.
 1. **Review** the plan, the plan file if there is one, UI/UX and affected
    code. Make sure you understand the
    change before editing.
-2. **Branch** from `main` using the naming rule in `AGENTS.md`.
+2. **Branch** from `main` using the naming rule in [AGENTS.md](../AGENTS.md#always).
 3. **Edit the code** to the plan, in small steps.
 4. **Write tests** to the table in `docs/lifecycle.md#tests`: unit (one per
    acceptance criterion where practical), a regression test for every bug fix,
@@ -22,7 +22,8 @@ Turn the approved plan into tested code in a draft pull request.
    line (plain words for collectors, or under Technical; see
    [Release notes](../docs/lifecycle.md#release-notes)). If the change touches a doc the plan missed, update it and say so in
    the pull request.
-6. **Run the tests and lint** and fix failures.
+6. **Run the tests and lint** and fix failures, then the scan and link check
+   ([Before you push](../rules/code.md#before-you-push)).
 7. **Draft the pull request** with `Closes #<issue>`, only when asked. Say
    what changed in a few short bullets; list anything outside the plan. No
    file-by-file walkthroughs or long test output.
@@ -31,7 +32,7 @@ Turn the approved plan into tested code in a draft pull request.
 
 Code, tests and configuration the plan names, `docs/specs/`,
 `docs/concepts.md`, `docs/product.md`, `docs/decisions/`, the issue's plan
-file in `docs/plans/`, `README.md` and `CHANGELOG.md`. Keep the plan file in
+file or folder in `docs/plans/`, `README.md` and `CHANGELOG.md`. Keep the plan file in
 step with what was built.
 
 ## Stop and ask when
