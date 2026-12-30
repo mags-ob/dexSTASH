@@ -1,4 +1,4 @@
-# Specs
+# docs/specs/: what each part of dexSTASH does, one spec per part
 
 Start with [overview.md](overview.md), which lists every part and its spec, and
 [architecture.md](architecture.md).
@@ -24,7 +24,7 @@ A capability spec links to the technical specs it relies on instead of repeating
 4. **Interfaces:** pages and routes, tables, settings, outside sources, and the other specs it depends on.
 5. **Open questions:** anything not decided yet.
 
-Keep each spec to one part. File names are lowercase with hyphens, such as `prices.md` or `data-model.md`.
+Start a new spec from [_template.md](_template.md). Keep each spec to one part. File names are lowercase with hyphens, such as `prices.md` or `data-model.md`.
 
 ## How specs are kept current
 

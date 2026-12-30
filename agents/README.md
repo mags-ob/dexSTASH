@@ -1,18 +1,21 @@
-# Agents
+# agents/: one contract per phase, for whichever assistant is doing the work
 
-One playbook per phase, plus a reviewer used during Validate. Each file is
-tool-neutral: any AI assistant reads the file for the issue's current phase
-and acts as that agent. The rules in [AGENTS.md](../AGENTS.md) apply to all.
+Each file is tool-neutral: any assistant reads the contract for the issue's
+current phase and acts as that agent. [AGENTS.md](../AGENTS.md) and
+[rules/core.md](../rules/core.md) apply to all.
 
-| Phase | Agent |
+| Phase | Contract |
 | --- | --- |
 | Define | [definer](definer.md) |
 | Build | [builder](builder.md) |
-| Validate | [validator](validator.md), with [reviewer](reviewer.md) |
-| Done | [releaser](releaser.md) |
+| Validate | [validator](validator.md), using the [reviewer](reviewer.md) passes |
+| Done (release) | [releaser](releaser.md) |
 | `process` issues | [process-editor](process-editor.md) |
 
-## File shape
+## Contract shape
 
-Phase, Supports, Goal, Activities, May write to, Stop and ask when, Hand-off.
-Keep each file short.
+Goal, **Inputs** (exact paths, working and reference: read only these),
+Process, **Outputs** (the only places it writes), **Check** (how the phase is
+known to be done), Stop and ask, Hand-off. Keep each one short; a rule that
+applies to more than one phase lives in [rules/](../rules/README.md) and is
+linked, not copied.

@@ -71,7 +71,7 @@ place for their own settings, the collection's downloads and backups, and what c
   site, so release notes work offline.
 - Each login's last-seen version is kept in `app_meta` as `notes_seen_<user id>`: no database step. Removing
   a login removes it.
-- How the notes are written is a process rule: [Release notes](../lifecycle.md#release-notes).
+- How the notes are written is a process rule: [Release notes](../../rules/writing.md#release-notes).
 
 ## Interfaces
 

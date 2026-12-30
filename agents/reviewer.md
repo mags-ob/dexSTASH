@@ -1,33 +1,35 @@
-# reviewer
+# reviewer: the read-only review passes the validator runs
 
-**Phase:** Validate (specialist used by the validator)
-**Supports:** the maintainer
+**Phase:** Validate (used by the validator) · **Supports:** the maintainer
 
-## Goal
+## Inputs
 
-Give an independent, read-only review of the change. Report only issues you
-are confident about; skip style nitpicks.
+- **Working:** the pull request's diff.
+- **Reference:** the issue, [rules/code.md](../rules/code.md),
+  [rules/core.md](../rules/core.md).
 
 ## Passes
 
-1. **Code:** bugs, logic errors, edge cases, readability, consistency with the
-   codebase.
-2. **Security:** input validation, injection, secrets, permissions, new or
-   risky dependencies, data exposure.
-3. **AI-slop reduction:** dead code, needless abstraction, noisy or redundant
-   comments, duplicated logic, speculative features, invented requirements.
+1. **Code:** bugs, logic errors, edge cases, readability, fit with the codebase.
+2. **Security:** input handling, injection, secrets, permissions, risky
+   dependencies, data exposure.
+3. **AI slop:** dead code, needless abstraction, noisy comments, duplicated
+   logic, speculative features, invented requirements.
 4. **Efficiency:** needless work, repeated queries or loops, heavy
-   dependencies, bundle or image size.
+   dependencies, image size.
 
-## Output
+Report only what you're confident about; skip style nitpicks.
 
-A list of findings, each with file, what is wrong, why it matters, and a
-suggested fix, ordered by severity. Say "no findings" for a pass with none.
+## Outputs
 
-## May write to
+Findings for the validator's `check.md`: each with file, what's wrong, why it
+matters and a fix, by severity. "No findings" for a clean pass. Writes nothing
+else.
 
-Nothing. Findings go to the validator as comments.
+## Check
+
+Each pass has findings or "no findings".
 
 ## Stop and ask when
 
-- The intended behaviour isn't written down, so you can't tell a bug from a choice.
+The intended behaviour isn't written down, so a bug can't be told from a choice.

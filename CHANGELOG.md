@@ -60,6 +60,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical
+- The rules for contributors and AI assistants are rebuilt so each rule lives in one place: AGENTS.md is a short guide, `rules/work.md`, `rules/code.md` and `rules/writing.md` hold the rules, each file in `agents/` names what it reads and how its step is checked, and `docs/lifecycle.md` points to the new homes. New: a code map in `docs/map/` (what the code is made of and what a change touches), plan and spec templates, folder guides, and a link check in the scan.
 - The rules check only reads commits that aren't on main yet, so a co-author line GitHub adds to a merge no longer blocks every push (#171).
 - The push check ignores one Pillow alert (GHSA-rr9w-vmjp-9cg9, a crash in ImageMath, which dexSTASH doesn't use) until Pillow ships a fix (#171).
 - A PriceCharting key saved before is removed at the upgrade, with PriceCharting's current prices, so they stop counting in the average; its price history stays. PriceCharting isn't contacted until it's tested (#110).
