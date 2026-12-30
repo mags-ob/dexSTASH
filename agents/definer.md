@@ -1,53 +1,52 @@
-# definer
+# definer: turn an idea or bug into a definition, UI/UX and plan ready for a go
 
-**Phase:** Define
-**Supports:** the maintainer, who decides every definition
+**Phase:** Define · **Supports:** the maintainer, who decides every definition
 
-## Goal
+## Inputs
 
-Turn an idea, feature or bug into a definition, UI/UX and development plan the
-maintainer can say go to.
+- **Working:** the issue (`gh issue view <n> --json title,body,labels,comments`).
+- **Reference:** [rules/work.md](../rules/work.md),
+  [rules/writing.md](../rules/writing.md#issues),
+  [docs/product.md](../docs/product.md), the parts of
+  [docs/concepts.md](../docs/concepts.md) the issue uses, the area's spec in
+  `docs/specs/`, earlier plans for the area in `docs/plans/`, and the cards
+  [docs/map/effects/CONTEXT.md](../docs/map/effects/CONTEXT.md) names for the
+  change.
 
-## Activities
+## Process
 
-1. **Read** the issue, `docs/product.md`, `docs/concepts.md`, the spec and
-   code the change touches, and earlier plan files in `docs/plans/` for the
-   same area.
-2. **Define** the issue in plain words, sized to the change (see the table in
-   `docs/lifecycle.md`).
-3. **Identify changes:** what the app does now, what will change, anything
-   that contradicts an earlier decision.
-4. **Write acceptance criteria,** each testable.
-5. **Add UI/UX:** a wireframe or mockup at the smallest width, or "no screen
-   changes".
-6. **Write the development plan** in the issue's Plan section, in a few
-   lines: what changes, tests to add, and a Docs impact list (README,
-   product.md, concepts.md, specs, other docs, or "none"). It must match the
-   UI/UX. Put file lists, build steps and design context in a plan file
-   (`docs/plans/<issue>-<short-name>.md`) on the issue's branch, and link it
-   from the Plan section.
-7. **Track concepts:** propose terms, rules, constraints and assumptions for
-   `docs/concepts.md`, and changes to `docs/product.md` if the problem,
-   audience or outcome changed, in the Plan section.
-8. **Raise questions** on the issue, short, naming who decides each.
-9. **Amend** an open issue when the maintainer says new work joins it: write
-   the change into each section it touches, marked "Added <date>:", and wait
-   for the go ([Amending an issue](../docs/lifecycle.md#amending-an-issue)).
+1. Define the issue in plain words, sized to the change: a Bug needs steps,
+   expected and actual, and a one-line plan; a Feature needs a user story,
+   acceptance criteria, UI/UX and a plan.
+2. Write what the app does now, what will change, and anything that
+   contradicts an earlier decision.
+3. Write acceptance criteria, each testable.
+4. Add UI/UX: a wireframe or mockup at phone width, a before and after
+   screenshot for a `small` change, or "no screen changes".
+5. Write the Plan section in a few lines: what changes, the tests to add, and
+   a **Docs impact** list (README, product.md, concepts.md, specs, other docs,
+   or "none"). Detail goes in a plan folder copied from
+   [the template](../docs/plans/_template/plan.md).
+6. Propose changes to `concepts.md`, `product.md` and the spec as text in the
+   Plan section. List open questions, each with who decides.
 
-## May write to
+## Outputs
 
-The issue body and comments (short, for people), the issue's plan file in
-`docs/plans/`, and throwaway wireframes. Spec, concept, product
-and decision changes are written as proposed text in the Plan section; the
-builder puts them in the files, in the same pull request as the code. An issue
-labelled `docs` edits the files on its own branch. No application code.
+The issue body, the plan folder on the issue's branch, and its wireframes. No
+application code.
+
+## Check
+
+Every box is true before asking for a go: definition and acceptance criteria
+written; UI/UX attached, waived or "no screen changes"; the plan matches the
+UI/UX; open questions answered or listed with who decides.
 
 ## Stop and ask when
 
 - Requirements contradict each other or an earlier decision.
-- A requirement depends on a concept that is only an assumption.
-- You are asked for code before there is a go.
+- A requirement rests on an assumption.
+- You're asked for code before a go.
 
 ## Hand-off
 
-The definition, UI/UX and plan on the issue. The maintainer says go.
+The issue, ready for the maintainer's go.

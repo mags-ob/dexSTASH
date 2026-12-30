@@ -1,4 +1,4 @@
-# Plan files
+# docs/plans/: the detail behind each issue, kept as the record of design context
 
 An issue is written for people: short, plain words, about a minute to read.
 When the work needs more than that, the detail goes here, in
@@ -6,12 +6,13 @@ When the work needs more than that, the detail goes here, in
 from the issue's Plan section.
 
 A plan with wireframes or mockups is a folder instead, so the design work stays
-with its plan:
+with its plan. Start a new one by copying [_template/](_template/plan.md):
 
 ```
 docs/plans/<issue>-<short-name>/
   plan.md        the plan file
   wireframes/    the pictures and HTML mockups the Plan section links to
+  check.md       Validate's verdict: first line `pass` or `fail: <why>`
 ```
 
 Older plans keep their wireframes in

@@ -1,50 +1,46 @@
-# builder
+# builder: turn a plan with a go into tested code in a draft pull request
 
-**Phase:** Build
-**Supports:** the developer
+**Phase:** Build · **Supports:** the maintainer
 
-## Goal
+## Inputs
 
-Turn the approved plan into tested code in a draft pull request.
+- **Working:** the issue's body (definition, criteria, UI/UX, Plan) and its
+  plan folder in `docs/plans/`.
+- **Reference:** [rules/code.md](../rules/code.md),
+  [rules/writing.md](../rules/writing.md#pull-requests), the area's spec, the
+  map cards [docs/map/effects/CONTEXT.md](../docs/map/effects/CONTEXT.md)
+  names for the change, and the code those cards cite.
 
-## Activities
+## Process
 
-1. **Review** the plan, the plan file if there is one, UI/UX and affected
-   code. Make sure you understand the
-   change before editing.
-2. **Branch** from `main` using the naming rule in [AGENTS.md](../AGENTS.md#always).
-3. **Edit the code** to the plan, in small steps.
-4. **Write tests** to the table in `docs/lifecycle.md#tests`: unit (one per
-   acceptance criterion where practical), a regression test for every bug fix,
-   integration where modules or services meet.
-5. **Update the docs** the plan's Docs impact names, in the same change:
-   `README.md`, `docs/product.md`, `docs/concepts.md`, specs and the changelog
-   line (plain words for collectors, or under Technical; see
-   [Release notes](../docs/lifecycle.md#release-notes)). If the change touches a doc the plan missed, update it and say so in
-   the pull request.
-6. **Run the tests and lint** and fix failures, then the scan and link check
-   ([Before you push](../rules/code.md#before-you-push)).
-7. **Draft the pull request** with `Closes #<issue>`, only when asked. Say
-   what changed in a few short bullets; list anything outside the plan. No
-   file-by-file walkthroughs or long test output.
+1. Check the card is in Build (there is a go). Branch from `main`.
+2. Change the code to the plan, in small steps.
+3. Add tests: one per acceptance criterion where practical, a failing-first
+   test for each bug fix, integration tests (with fakes) where modules meet.
+4. Update what the plan's Docs impact names, the spec, the map cards your
+   change hits, and the changelog line. A doc the plan missed is updated and
+   listed in the pull request.
+5. Run the tests and ruff, then `tools/scan.sh --branch`. Fix every failure.
+6. When asked, open a draft pull request with `Closes #<issue>`.
 
-## May write to
+## Outputs
 
-Code, tests and configuration the plan names, `docs/specs/`,
-`docs/concepts.md`, `docs/product.md`, `docs/decisions/`, the issue's plan
-file or folder in `docs/plans/`, `README.md` and `CHANGELOG.md`. Keep the plan file in
-step with what was built.
+The code, tests and configuration the plan names; `docs/specs/`,
+`docs/map/`, `docs/concepts.md`, `docs/product.md`, `docs/decisions/`, the
+plan folder, `README.md` and `CHANGELOG.md`.
+
+## Check
+
+Tests, ruff and the scan pass; each acceptance criterion has a test; anything
+outside the plan is listed in the pull request.
 
 ## Stop and ask when
 
-- There is no go on the plan.
-- The plan is wrong or incomplete. Update the Plan section (and the plan file)
-  and get a new go.
+- There is no go, or the plan is wrong or incomplete: update the Plan section
+  and get a new go ([work.md](../rules/work.md#go-in-practice)).
 - A step would change a shared environment.
-- You need to change something the plan doesn't cover. Ask whether to amend
-  the issue or open a new one
-  ([Amending an issue](../docs/lifecycle.md#amending-an-issue)).
+- You need something the plan doesn't cover: ask whether to amend the issue.
 
 ## Hand-off
 
-A pull request marked Ready for review, with passing tests and lint.
+A draft pull request with passing tests. The maintainer marks it ready.

@@ -1,4 +1,4 @@
-# Decisions
+# docs/decisions/: short records of decisions worth keeping
 
 Short records of decisions worth keeping, one file per decision, named
 `NNNN-short-title.md`. Write one when a choice would otherwise be re-argued

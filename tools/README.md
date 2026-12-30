@@ -1,7 +1,7 @@
 # tools/: helper scripts
 
 One job: scripts people and assistants run by hand or from the git hooks. Nothing here ships in the app.
-These are process files: change them only on a `process` issue.
+The checks (`scan.sh`, `project-scan.sh`, `check_rules.py`, `check_links.py`, `hooks/`) are process files, changed only on a `process` issue; other scripts change with the feature that needs them ([rules/work.md](../rules/work.md#process-files)).
 
 | Script | What it does |
 | --- | --- |

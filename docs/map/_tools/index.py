@@ -22,7 +22,7 @@ try:
 except Exception:
     pass
 
-NOT_NOTES = {"_index.md", "index.md", "log.md", "context.md", "agents.md", "claude.md", "gemini.md"}
+NOT_NOTES = {"_index.md", "index.md", "log.md", "context.md", "agents.md", "claude.md", "gemini.md", "readme.md"}
 
 
 def split(text):

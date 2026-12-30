@@ -1,60 +1,68 @@
-# rules/writing.md: issues, comments, pull requests and labels
+# rules/writing.md: how issues, pull requests, commits, comments and release notes are written
 
-How anything people read on GitHub is written, moved here from `AGENTS.md` so the
-entry file stays a short router.
+The one home for anything people read on GitHub or in the app's release notes.
 
-## Issues, comments and pull requests are for people
+## Issues
 
-Write issues and issue comments short, in plain words, easy to skim: a few
-lines per section, about a minute to read the whole issue. The definition,
-acceptance criteria, UI/UX and a short plan stay in the issue, and the go and
-approval are given there.
+- Short and plain, easy to skim: a few lines per section, about a minute to
+  read. Definition, acceptance criteria, UI/UX and a short Plan section live in
+  the body; the go and approval are given there.
+- Detail an assistant needs goes in the plan file
+  ([docs/plans/](../docs/plans/README.md)), linked from the Plan section.
+- Ask the maintainer before opening any issue. Suggest it; fold related work
+  into an open issue when the maintainer agrees
+  ([amending](work.md#amending-an-issue)).
+- Every issue keeps exactly one of `bug`, `feature` or `process`.
 
-Detail an assistant needs (file lists, step-by-step build plans, test notes,
-design context) goes in a plan file, `docs/plans/<issue>-<short-name>.md`,
-linked from the issue's Plan section. Write one when the work needs more than
-the issue holds. It goes on the issue's branch, merges with the work and is
-kept as the record of design context
-([docs/plans/README.md](../docs/plans/README.md)). If the plan file changes what
-the issue says, update the issue and get a new go.
+## Reports and comments
 
-Comments say what happened, what's next and who needs to act. Logs and test
-output go in the plan file, not on the issue or the pull request.
+Say what happened, what's next and who needs to act, on the issue or pull
+request. If your tool adds attribution to comments, report in the maintainer's
+chat instead. Logs and test output go in the plan file, never on GitHub.
 
-Pull requests follow the same rule. The description says what changed in a
-few short bullets, for someone who has read the issue. Leave out
-file-by-file walkthroughs, long test output and anything already in the
-issue; detail goes in the plan file. Tests run fit on one line. Keep the
-checklist, one short line per item, ticked only when fully done; otherwise
-write "Partly", "Not done" or "N/A" and a few words why.
+## Pull requests
 
-## Commits and pull requests
+- A draft, opened only when asked, with `Closes #<issue>` (one issue per pull
+  request unless the maintainer groups them). The builder hands off a draft;
+  the maintainer marks it ready, or an assistant does when asked.
+- The [template](../.github/pull_request_template.md) is the Validate
+  checklist. Tick an item only when fully done; otherwise "Partly", "Not done"
+  or "N/A" and a few words why.
+- The description says what changed in a few short bullets for someone who
+  has read the issue: no file-by-file walkthrough, no long test output. Tests
+  run fit on one line. List anything outside the plan.
+- A `Host:` line only when someone running dexSTASH must act (a database step,
+  a new setting).
 
-- **Commits and pull requests:** short, saying only what changed; the why is on
-  the issue. A commit is one summary line (`Add image files to releases`), at
-  most a few short lines more if needed, and the issue (`#12`). The pull
-  request has `Closes #<issue>` and a `Host:` line only when someone running
-  dexSTASH must act (a database step, a new setting). `CHANGELOG.md` gets a
-  line under `## Unreleased` for every change people will notice, in plain
-  words under New, Fixed or Changed, or under Technical
-  ([Release notes](../docs/lifecycle.md#release-notes)). Branch names
-  after the prefix are lower case with dashes, never a tool's own session name.
-- **One team:** commits, pull requests, issues and comments carry no
-  attribution lines (`Co-Authored-By`, "Generated with ..."), no sign-offs, no
-  links to anyone's assistant sessions or projects, and no "requested by". Who
-  wrote a commit is in its author field.
+## Commits and branches
+
+- A commit is one short line saying what changed (`Add image files to
+  releases`), at most a few more short lines, and the issue (`#12`). The why
+  is on the issue.
+- Branches are `feature/`, `fix/`, `docs/`, `chore/`, `refactor/` or `test/`
+  plus a short lower-case name with dashes, never a tool's session name. Never
+  work on `main`.
+- **One team:** no attribution lines (`Co-Authored-By`, "Generated with ..."),
+  no sign-offs, no links to anyone's assistant sessions or projects, no
+  "requested by". Who wrote a commit is in its author field.
+
+## Release notes
+
+Each version in `CHANGELOG.md` is its release notes, shown in the app on
+Account and on Home after an update, so they're written for collectors:
+
+- A one-line summary of what they get.
+- `### New`, `### Fixed`, `### Changed`: what people see or can now do, in
+  plain words. A bold start, one or two short sentences, the issue number. No
+  code names, file names or jargon.
+- `### Technical` last: steps before and after updating, database steps,
+  settings, code and process changes.
+
+Every pull request adds its line under `## Unreleased` in the same layout.
 
 ## Labels
 
-Labels (including any project labels) are defined in
-[docs/github-setup.md](../docs/github-setup.md#labels). You may add and remove any
-label on an issue or pull request, and create, rename, edit or delete labels.
-If a new or changed label should last, also list it in `.github/labels.yml` and
-`docs/github-setup.md` on a `process` issue. Every issue keeps exactly
-one of `bug`, `feature` or `process`. After any label change, say which label
-and why.
-
-## When you finish
-
-Leave a short comment on the issue: what you did, what's left, and any
-questions with who should answer them.
+Labels are defined in [docs/github-setup.md](../docs/github-setup.md#labels).
+You may add, remove, create, rename, edit or delete any label; a lasting change
+also goes in `.github/labels.yml` and `docs/github-setup.md` on a `process`
+issue. After any label change, say which label and why.
