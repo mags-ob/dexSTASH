@@ -10,7 +10,7 @@ part should do.
 |---|---|
 | [objects/](objects/CONTEXT.md) | one card per noun (a table, or a module that owns one), in clusters |
 | [processes/](processes/_index.md) | one card per movement that really runs: add a copy, scan, prices, nightly, start, import, share |
-| `effects/` | not written yet: "if you change X, open these cards" (slice 4) |
+| [effects/](effects/CONTEXT.md) | "if you change X, open these cards", and what outside the code points in |
 | [_meta/schema.md](_meta/schema.md) | the card types, fields and allowed values |
 | `_templates/`, `_tools/` | blank cards, and `index.py`, which writes each cluster's `_index.md` |
 
@@ -20,6 +20,7 @@ part should do.
 |---|---|
 | know what a thing is | the cluster's `_index.md` in [objects/](objects/CONTEXT.md), then one card |
 | know how something happens, step by step | [processes/_index.md](processes/_index.md), then one card |
+| know what a change would touch | [effects/CONTEXT.md](effects/CONTEXT.md), then the cards it names |
 | know how to read the map | [CONTEXT.md](CONTEXT.md) |
 | add or fill a card | copy from `_templates/`, then run `python docs/map/_tools/index.py docs/map/objects/<cluster>` |
 
