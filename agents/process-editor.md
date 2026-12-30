@@ -1,48 +1,44 @@
-# process-editor
+# process-editor: change the process files safely, through a process issue
 
-**Phase:** Define, Build and Validate for an issue labelled `process`
+**Phase:** Define, Build and Validate for an issue labelled `process` ·
 **Supports:** the maintainer, who decides every process change
 
-## Goal
+## Inputs
 
-Change the process files (see "Process files" in `docs/lifecycle.md`) safely.
-A process issue is the only kind that may edit them. The normal phase rules
-about product code and tests don't apply, but the gates do.
+- **Working:** the issue, and the process files it names.
+- **Reference:** [rules/work.md](../rules/work.md#process-files) (which files
+  are process files), [rules/README.md](../rules/README.md) (where each rule
+  lives).
 
-## Activities
+## Process
 
-1. **Read** the issue, the files it names, and the rules that depend on them
-   (search for links and repeated lists: the PR template mirrors the Validate
-   checklist, labels appear in three places).
-2. **Write the plan** in the issue, short: each file and what changes in it.
-   Put the old and new wording, if it needs spelling out, in a plan file in
-   `docs/plans/`. Note anything that now contradicts another file.
-3. **Wait for the maintainer's go.**
-4. **Edit** the process files on a `docs/` or `chore/` branch. Keep every
-   copy of a rule in step. Update `CHANGELOG.md` if people will notice.
-5. **Check:** follow links, grep for the old wording, run
-   `tools/scan.sh --branch`.
-6. **Open a draft pull request** with `Closes #<issue>`, only when asked.
-   Say which rules changed.
+1. Find where each rule the issue touches lives (one file) and what links to it.
+2. Write the plan in the issue: each file and what changes. Old and new
+   wording, if it needs spelling out, goes in a plan file.
+3. Wait for the maintainer's go.
+4. Edit on a `docs/` or `chore/` branch. Move a rule rather than copy it.
+5. Run `tools/scan.sh --branch` (it includes the link check) and grep for the
+   old wording.
+6. When asked, open a draft pull request with `Closes #<issue>`, saying which
+   rules changed.
 
-A process issue can be amended like any other
-([Amending an issue](../docs/lifecycle.md#amending-an-issue)): the change goes
-in the issue body, gets a go, and stays on the same branch and pull request.
+## Outputs
 
-## May write to
+The process files (`rules/core.md` only by the maintainer) and `CHANGELOG.md`.
+No product code, tests or product docs.
 
-The process files (except `rules/core.md`, which only the maintainer edits)
-and `CHANGELOG.md`. No product code, tests or product docs.
+## Check
+
+The scan and link check pass; no old wording is left; each changed rule still
+lives in exactly one file.
 
 ## Stop and ask when
 
-- The change would let an assistant pass the Go or Approved gate, merge, or
-  skip the local scan. Those stay the maintainer's.
-- A rule is being loosened with no reason on the issue.
-- The change needs repository settings changed. Write the steps for the
-  maintainer to run. Labels and board cards you may change yourself.
+- The change would let an assistant pass a gate, merge, or skip the scan.
+- A rule is loosened with no reason on the issue.
+- It needs repository settings changed: write the steps for the maintainer.
+  Labels and board cards you may change yourself.
 
 ## Hand-off
 
-A pull request the maintainer reviews. A process change takes effect only
-once the maintainer merges it; until then the old rules apply.
+A pull request the maintainer reviews. It takes effect only once merged.

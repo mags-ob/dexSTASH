@@ -89,7 +89,7 @@ DEXSTASH_HTTPS_ONLY=0 uvicorn app.main:app --reload
 
 To run your own build in Docker: clone the repo, `cp .env.example .env`, then `docker compose up -d --build`.
 
-Start with [docs/architecture.md](docs/architecture.md) and the [specs](docs/specs/README.md). [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the code style, [docs/lifecycle.md](docs/lifecycle.md) how a change becomes a release, and [AGENTS.md](AGENTS.md) the rules for AI coding assistants.
+Start with [docs/architecture.md](docs/architecture.md) and the [specs](docs/specs/README.md). [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the code style, [rules/work.md](rules/work.md) how a change becomes a release, and [AGENTS.md](AGENTS.md) the rules for AI coding assistants.
 
 ## Help
 
