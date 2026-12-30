@@ -17,7 +17,7 @@ Input: card photos sent from the Scan page into a batch. Movement: each photo is
 
 ## Why this shape
 
-Scans queue by `status` in their own table, not as jobs, so a batch of hundreds of photos is a few hundred rows the scanner takes one at a time, and the web app never reads a photo itself. The photo and what was read are deleted once a scan is added or skipped, so the database doesn't fill with photos.
+Scans queue by `status` in their own table, not as jobs, so a batch of hundreds of photos is a few hundred rows the scanner takes one at a time, and the web app never reads a photo itself. The photo and what was read are deleted as soon as a scan is added, so the database doesn't fill with photos; a deleted scan keeps its photo for Put back until the batch is done (`app/scans.py:315`).
 
 ## Steps
 

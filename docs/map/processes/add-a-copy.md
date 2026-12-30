@@ -17,7 +17,7 @@ Input: a card id, printing, condition and a count from the card page. Movement: 
 
 ## Why this shape
 
-Every count change goes through `inventory.set_quantity`, so the history, the chase celebration and the `kept_rev` triggers on `inventory` never miss a change. The page never waits on a price site: `_store_price` works the price out from what's stored and queues a short run instead.
+Every count change goes through `inventory.set_quantity`, so the history and the chase celebration see it (the `kept_rev` triggers sit on `inventory` itself). The one exception: removing a whole set deletes its copies directly and writes no history line (`app/catalog.py:260`). The page never waits on a price site: `_store_price` works the price out from what's stored and queues a short run instead.
 
 ## Steps
 

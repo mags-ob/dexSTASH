@@ -3,7 +3,7 @@ type: object
 cluster: prices
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: Price history: each source's and each average's price over time
 entity: app/schema.sql:136
 tables: [price_snapshots]
@@ -41,7 +41,7 @@ Citations: `app/schema.sql:136`, `app/prices.py:84` (`apply_tcgcsv`), `app/price
 
 | Surface | Role |
 |---|---|
-| `prices.py`, `value.py`, upgrades | write |
+| `prices.py`, `value.py`, `catalog.remove_set`, upgrades | write |
 | card page, value, Home | read |
 
 ## See

@@ -3,7 +3,7 @@ type: object
 cluster: prices
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: One source's price for one printing: the input to the average
 entity: app/catalog.sql:125
 tables: [price_quotes]
@@ -15,7 +15,7 @@ What one price source says one printing costs, in that source's currency. Produc
 
 ## Why this shape
 
-Every source writes here and nowhere else, so adding a source means adding quotes, not a new path to the screen (the one-price-path rule). It lives in the catalog database because quotes can be downloaded again, so backups skip it. A quote with an empty `variant` belongs to no one printing and is placed by `prices.resolve` (for example onto the base printing).
+Every source's current price comes in here, so adding a source means adding quotes, not a new path to the screen (the one-price-path rule). Sources also add their own history points to [Price snapshots](price-snapshots.md) (`app/prices.py:95`, `app/prices.py:120`), and TCGdex's raw pricing is kept on the card (`cards.pricing_json`). It lives in the catalog database because quotes can be downloaded again, so backups skip it. A quote with an empty `variant` belongs to no one printing and is placed by `prices.resolve` (for example onto the base printing).
 
 ## Shape
 

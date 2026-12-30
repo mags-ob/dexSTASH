@@ -3,7 +3,7 @@ type: object
 cluster: binders
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: A binder: its name, page layout, order, cover, sharing and arrange state
 entity: app/schema.sql:484
 tables: [binders]
@@ -36,7 +36,7 @@ Citations: `app/schema.sql:484`, `app/db.py:444`, `app/db.py:819` (step 30), `ap
 
 ## If you change this
 
-- **Hits:** the Binders list and pages (`binders.py`, `binder_pages.py`, `routes/binders.py`), arranging (`binder_pockets.py`), covers (`binder_pictures.py`), sharing (`shared.py`, `routes/shared.py`), scanning into a binder (`binder_scan.py`), the export. New columns need a database step.
+- **Hits:** the Binders list and pages (`binders.py`, `binder_pages.py`, `routes/binders.py`), arranging (`binder_pockets.py`), covers (`binder_pictures.py`), sharing (`shared.py`, `routes/shared.py`), scanning into a binder (`binder_scan.py`), the export. New columns need a database step. A new page setting must also go into `binder_pages.settings` and `binder_pages.save` and every caller of `save` (`app/routes/binders.py:271`, `app/routes/binders.py:480`, the My order switch), or it falls back to its default; Not in a binder keeps its layout as JSON in `app_meta` (`app/binder_pages.py:52`), which `save` rewrites whole.
 - **Does not hit:** [Copies](../collection/copies.md): deleting or reordering binders never changes what's owned.
 
 ## Surfaces

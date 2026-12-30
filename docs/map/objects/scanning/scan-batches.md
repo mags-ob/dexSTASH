@@ -3,7 +3,7 @@ type: object
 cluster: scanning
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: A batch of scanned photos, or a trade, waiting to be reviewed
 entity: app/schema.sql:275
 tables: [scan_batches]
@@ -15,7 +15,7 @@ One go at taking card photos, which can be left and picked up later; a trade is 
 
 ## Why this shape
 
-The batch carries what applies to all its cards (language, where you got them), so each photo needn't ask. A trade reuses batches (`trade_with` set) rather than a table of its own, so trade scans get reading, review and adding for free. Once a scan is added or skipped its photo and read text are deleted and only the outcome stays.
+The batch carries what applies to all its cards (language, where you got them), so each photo needn't ask. A trade reuses batches (`trade_with` set) rather than a table of its own, so trade scans get reading, review and adding for free. Adding a scan deletes its photo and read text at once, so only the outcome stays. A deleted (skipped) scan keeps its photo for Put back until the batch is done: Add all with nothing left to match, Delete batch, or Clear finished batches (`app/scans.py:292`, `app/scans.py:315`, `app/routes/scans.py:984`).
 
 ## Shape
 

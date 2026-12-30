@@ -17,7 +17,7 @@ Input: every kept card (owned, chased, followed, opened, or matched on a scan). 
 
 ## Why this shape
 
-Downloads and working out are kept apart: sources only write `price_quotes`, and `prices.resolve` is the only thing that writes `prices`. A new source therefore only has to bring quotes. Both runs are jobs with one runner, so they never overlap; adds queue their sets so ten quick adds make one short run.
+Downloads and working out are kept apart: sources only write `price_quotes`, and `prices.resolve` is the only thing that works out `prices` (other writers only re-save the local currency or delete rows; see [Prices](../objects/prices/prices.md)). A new source therefore only has to bring quotes. Both runs are jobs with one runner, so they never overlap; adds queue their sets so ten quick adds make one short run.
 
 ## Steps
 

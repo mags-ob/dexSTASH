@@ -3,7 +3,7 @@ type: object
 cluster: prices
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: The price shown for each printing: the average of its sources, worked out by prices.resolve
 entity: app/schema.sql:77
 tables: [prices]
@@ -15,7 +15,7 @@ The stored price every page shows for a printing, with its range, sources and co
 
 ## Why this shape
 
-Pages read this table and never work a price out while drawing, so a page stays fast; only `prices.resolve` writes it, deleting and rewriting a card's rows whenever a quote or typed price changes. Local-currency columns are stored at resolve time with the rate used, so a page never converts.
+Pages read this table and never work a price out while drawing, so a page stays fast; `prices.resolve` works the rows out, deleting and rewriting a card's rows whenever a quote or typed price changes. Three other writers touch it: `localize_all` re-saves the local-currency columns at new rates (`app/prices.py:539`), `prune` deletes rows of cards nobody keeps any more (`app/prices.py:161`), and removing a set deletes its cards' rows once nobody uses them (`app/catalog.py:280`). Local-currency columns are stored at resolve time with the rate used, so a page never converts.
 
 ## Shape
 
@@ -43,7 +43,8 @@ Citations: `app/schema.sql:77`, `app/prices.py:394` (`resolve`), `app/prices.py:
 
 | Surface | Role |
 |---|---|
-| `prices.resolve` | writes (the only writer, plus database steps) |
+| `prices.resolve` | writes (works the rows out) |
+| `prices.localize_all`, `prices.prune`, `catalog.remove_set`, database steps | update or delete |
 | every page with a price, exports | read |
 
 ## See

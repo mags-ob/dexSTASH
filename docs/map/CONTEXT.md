@@ -15,7 +15,7 @@ open only the cards you need. Never read the whole `objects/` folder: the indexe
 ## Status
 
 `stub` (frontmatter and heading only), `verified` (with a date, a commit and citations), or `stale`
-(the code changed since). A card is `verified` only after its claims were checked against the code.
+(the code changed since). A card is `verified` only after its claims were read against the code, not just after its cited lines were found. A claim with "only", "never" or "every" names its exceptions, or it isn't verified.
 
 ## Rules
 

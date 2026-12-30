@@ -3,7 +3,7 @@ type: object
 cluster: jobs-and-startup
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: Numbered steps that change the database once each, in order
 entity: app/db.py
 ---
@@ -31,7 +31,7 @@ Citations: `app/db.py:861` (`LATEST`), `app/db.py:864` (`init`), `app/db.py:907`
 
 ## If you change this
 
-- **Hits:** every table. A new step raises `LATEST`, needs a `Host:` line in the pull request, and means a backup before updating.
+- **Hits:** every table. A new step raises `LATEST`, needs a `Host:` line in the pull request, and means a backup before updating. Tests pin the number: `tests/test_binder_pictures.py:54` asserts `LATEST == 31`.
 - **Does not hit:** [Upgrade tasks](upgrade-tasks.md).
 
 ## Surfaces

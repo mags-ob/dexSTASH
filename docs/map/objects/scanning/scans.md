@@ -3,7 +3,7 @@ type: object
 cluster: scanning
 universe: live
 status: verified
-verified: 2026-12-24 74afc43
+verified: 2026-12-30 74afc43
 description: One photo in a batch: what was read, the guesses, and what was added
 entity: app/schema.sql:285
 tables: [scans]
@@ -19,7 +19,7 @@ One card photo and its journey: waiting, reading, ready, then added, skipped or 
 
 ## Shape
 
-- `id`, `batch_id` → [Scan batches](scan-batches.md), `collection_id`, `created_by`, `photo` (NULL once deleted), `status`.
+- `id`, `batch_id` → [Scan batches](scan-batches.md), `collection_id`, `created_by`, `photo` (NULL once the scan is added, or once its batch is done; a deleted scan keeps it for Put back), `status`.
 - `read_json`, `guesses_json` (up to 5), `picture_json`; the result `card_id`, `variant`, `condition`, `quantity`, `paid`, `added_by`, `message`, `done_at`, `rev`, `prev_status`.
 - Added by steps: `language`, `language_sure`, `paid_currency`, `side`, `from_line`, `by_guest`, `trade_price`, `in_binder`, `undo_json` and more.
 
