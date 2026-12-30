@@ -20,5 +20,5 @@ See. Template: [../_templates/object.md](../_templates/object.md).
 
 ## process (a verb)
 
-`type: process`, `status`, `consumes` and `produces` (links to object cards). Written only for movements
+`type: process`, `status`, `verified`, `description`, `consumes` and `produces` (links to object cards). Written only for movements
 that really run. Template: [../_templates/process.md](../_templates/process.md).

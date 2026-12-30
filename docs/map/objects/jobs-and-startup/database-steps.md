@@ -20,7 +20,7 @@ A step is never changed or undone once released, and the database records the la
 
 - `_step_1` to `_step_31` in `STEPS`; `LATEST = 31`; `init()` runs them; `_add_columns` adds a column only when missing; `UNUSED_COLUMNS` lists columns no longer used.
 
-Citations: `app/db.py:861` (`LATEST`), `app/db.py:862` (`init`), `app/db.py:907` (`UNUSED_COLUMNS`)
+Citations: `app/db.py:861` (`LATEST`), `app/db.py:864` (`init`), `app/db.py:907` (`UNUSED_COLUMNS`)
 
 ## Connected to
 
