@@ -168,7 +168,7 @@ If you build on your server, unpack the new release over the old files (`sudo ta
 
 On start the app backs up the database (`data/backups/…-upgrade.db`) and then makes its numbered database changes in order, each all or nothing. [CHANGELOG.md](../CHANGELOG.md) says what a version changes and whether there's anything to do.
 
-A restart (an update, or `docker compose restart`) stops background jobs: anything that was running or waiting shows "Stopped by a restart" under Account › Data sources › Running now, and you start it again yourself. Scans pick up where they were. A nightly price update missed while the server was off isn't caught up; it runs the next night, or press Update prices.
+A restart (an update, or `docker compose restart`) stops background jobs: anything that was running or waiting shows "Stopped by a restart" under Account › Data sources › Jobs, and you start it again yourself. Scans pick up where they were. A nightly price update missed while the server was off isn't caught up; it runs the next night, or press Update prices.
 
 With an image file (below), updating is loading the new release's file and changing the version in `.env`. Before a big update, press Account › Backups › Back up now and Download photos and keep both somewhere else.
 
@@ -205,7 +205,7 @@ Uncomment `ports` under `app` in `docker-compose.yml`, set `DEXSTASH_HTTPS_ONLY=
 
 ## Good to know
 
-- **Outgoing traffic.** If your firewall limits what the server may reach, allow `api.tcgdex.net` and `assets.tcgdex.net`, `tcgcsv.com`, `www.ecb.europa.eu` and `raw.githubusercontent.com`. `tcgplayer-cdn.tcgplayer.com` for TCGplayer's product pictures, and `api.cardtrader.com` with a CardTrader token. Each site you switch on under Data sources › Price and picture sites needs its own host too. The README's "Where data comes from" lists them all.
+- **Outgoing traffic.** If your firewall limits what the server may reach, allow `api.tcgdex.net` and `assets.tcgdex.net`, `tcgcsv.com`, `www.ecb.europa.eu` and `raw.githubusercontent.com`. `tcgplayer-cdn.tcgplayer.com` for TCGplayer's product pictures, and `api.cardtrader.com` with a CardTrader token. Each site you switch on in Data sources needs its own host too. The README's "Where data comes from" lists them all.
 - **Prices update once a night** (04:00 in your time zone by default). Turn it off or change the time under Account › Data sources › Prices. If the server was off at that time, the update runs shortly after the app starts again. The same update fetches new sets for Find's card catalog, makes the nightly backup and thins old price history as set under Prices › Price history.
 - **Activity log.** Both containers write their log to `data/logs/` (2 MB × 3 files each, passwords and keys left out). Admins can read it on a phone under Account › Data sources › Activity log, and **Copy last hour** copies it for a bug report. Docker's own log stops at 3 files of 10 MB per container.
 - **One web worker on purpose:** the login lockout and the job runner live in one process. Photos are read in `dexstash-scanner` (or, with `DEXSTASH_SCANNER=inside`, a lowest-priority child of the app), which shares the database with the app (SQLite WAL; a writer waits its turn).

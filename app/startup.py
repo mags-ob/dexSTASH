@@ -57,6 +57,11 @@ def before_first_page(conn, backups: Path) -> None:
     if new:
         upgrades.mark_all(conn)
     done = upgrades.run(conn, slow=False)
+    try:  # #110: the data fixes this release carries, applied after the backup
+        from . import data_fixes
+        data_fixes.refresh(conn)
+    except Exception:
+        log.exception("data fixes not applied at start-up")
     region.load(conn)  # The time zone setting (saved from .env on the first start)
     fx.load(conn)  # The currency setting and the last exchange rates
     web.read_scanning_switch()  # the in-app scanning switch, now that the database is ready
@@ -88,6 +93,8 @@ def after_first_page(conn) -> threading.Thread:
                 finally:
                     STATE["finishing"] = False
             web._resume_illustrations()  # a restart stopped the illustrations fill: it carries on
+            from . import catalog_load
+            catalog_load.start_all(work_conn, web.api_for)  # #125: the whole catalog's download starts or carries on
             scans.drop_chinese_batches(work_conn)
             web.picture_saver.poke_if_changed(work_conn)  # notes what's kept now, so a change after this is seen
             if web.SCANNER_MODE == "threads":  # the scanner does this when it starts

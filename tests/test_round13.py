@@ -8,6 +8,7 @@ from app import auth, main
 from app import web
 from app.routes import search as search_pages
 from tests.test_app import client  # noqa: F401  (the test app, with no accounts yet)
+from conftest import data_pages  # noqa: E402
 
 
 # --- 2: the secret key is made for you ----------------------------------------------------------------
@@ -170,13 +171,13 @@ def test_the_zone_is_saved_from_data_sources(client, zone_kept):
     from app import display, region
     from test_app import _setup_with_set
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert 'action="/account/data/zone"' in page and '<option value="Europe/London">' in page
     r = client.post("/account/data/zone", data={"zone": "Nowhere/Atlantis"})
     assert "Pick a time zone" in r.text
     client.post("/account/data/zone", data={"zone": "Europe/Berlin"})
     assert display.zone().key == "Europe/Berlin" and region._meta(main.conn, region.ZONE_KEY) == "Europe/Berlin"
-    assert "Europe/Berlin time" in client.get("/account/data").text
+    assert "Europe/Berlin time" in data_pages(client)
 
 
 def test_the_nightly_run_moves_with_the_zone(zone_kept, monkeypatch):
@@ -310,7 +311,7 @@ def test_the_price_filter_follows_the_currency(money):
 def test_the_currency_is_picked_in_data_sources(client, money):
     from test_app import _setup_with_set
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert 'action="/account/data/currency"' in page and '<option value="CAD">' not in page or "Canadian dollar (CAD)" in page
     client.post("/account/data/currency", data={"currency": "CAD"})
     assert money.setting() == "CAD" and money.shown() == "CAD"

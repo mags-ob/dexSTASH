@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrange</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.pk{border-radius:7px;padding:4px;display:flex;flex-direction:column;gap:3px;border:1px solid rgba(255,255,255,.08);min-width:0;height:128px;font:inherit;color:#f2efec;text-align:left;cursor:pointer}
+.art{flex:1;border-radius:4px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.row{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#29211b;color:#f2efec;font:inherit;cursor:pointer;width:100%}
+.row span{font-size:13px;color:#b3aaa3}
+.th{width:64px;flex:0 0 64px;height:90px;border-radius:6px;border:1px solid rgba(255,255,255,.1);padding:3px;display:flex;flex-direction:column;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <header style="background:#3d2a1a;border-radius:0 0 22px 22px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+    <h1 style="margin:0;font-size:20px;flex:1;min-width:0">Arranging Misty's binder</h1>
+    <a href="Main.dc.html" style="min-height:44px;padding:0 18px;border-radius:22px;background:#ee8329;color:#1d1d1f;font-weight:700;display:flex;align-items:center;text-decoration:none">Done</a>
+  </header>
+  <div style="margin:10px 16px 0;min-height:44px;display:flex;align-items:center;gap:10px;font-size:14px">
+    <sc-if value="{{holding}}" hint-placeholder-val="{{false}}">
+      <span style="width:24px;height:34px;border-radius:4px;background:{{heldBg}};border:1px solid rgba(255,255,255,.2)" aria-hidden="true"></span>
+      <span style="flex:1"><b>Holding {{heldName}}.</b> <span style="color:#b3aaa3">Tap a pocket.</span></span>
+      <button onClick="{{putBack}}" style="min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#29211b;color:#f2efec;font:inherit">Put back</button>
+    </sc-if>
+    <sc-if value="{{idle}}" hint-placeholder-val="{{true}}">
+      <span style="flex:1;color:#b3aaa3">Tap a pocket, or pick up a card below.</span>
+      <a href="Guide.dc.html" style="font-size:14px;min-height:44px;display:flex;align-items:center">Pocket by pocket</a>
+    </sc-if>
+  </div>
+  <section aria-label="Page 1 of 3" style="margin:6px 16px 0;padding:10px 10px 12px;background:#29211b;border-radius:16px;border:1px solid rgba(255,255,255,.07)">
+    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0;font-size:17px">{{secName}}</h2>
+      <span style="font-size:12px;color:#b3aaa3;margin-left:auto">{{secWhere}}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+      <sc-for list="{{pockets}}" as="c" hint-placeholder-count="9">
+        <button class="pk" style="background:{{c.bg}};border-style:{{c.border}};opacity:{{c.op}}" aria-label="{{c.aria}}" onClick="{{c.tap}}">
+          <span class="art"><sc-if value="{{c.chase}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="#f06595" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></sc-if></span>
+          <span style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px">{{c.name}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+  <nav aria-label="Jump to section" style="margin:8px 16px 0;display:flex;gap:6px;overflow-x:auto">
+    <sc-for list="{{secs}}" as="j" hint-placeholder-count="3"><button onClick="{{j.go}}" style="min-height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:{{j.bg}};color:{{j.fg}};font:inherit;font-size:13px;white-space:nowrap">{{j.name}}</button></sc-for>
+  </nav>
+  <section aria-label="Not placed yet" style="margin-top:auto;background:#29211b;border-top:1px solid rgba(255,255,255,.08);padding:10px 16px 16px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h2 style="margin:0;font-size:16px;flex:1">Not placed yet · {{waitCount}}</h2>
+      <a href="Picker.dc.html" aria-label="Search Not placed yet" style="width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;color:#f2efec"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></a>
+      <button onClick="{{openPlace}}" style="min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#1e1814;color:#f2efec;font:inherit">Place all</button>
+    </div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px">
+      <sc-for list="{{waiting}}" as="w" hint-placeholder-count="6">
+        <button class="th" style="background:{{w.bg}};outline:{{w.ring}}" aria-label="Pick up {{w.name}}" onClick="{{w.pick}}"><span class="art"></span><span style="font-size:10px;color:#f2efec;text-align:center">{{w.qty}}</span></button>
+      </sc-for>
+    </div>
+  </section>
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.45)" onClick="{{close}}"></div>
+    <div role="dialog" aria-label="{{sheetTitle}}" style="position:absolute;left:0;right:0;bottom:0;background:#1e1814;border-radius:16px 16px 0 0">
+      <div style="display:flex;align-items:center;padding:12px 16px;background:#29211b;border-radius:16px 16px 0 0;border-bottom:1px solid rgba(255,255,255,.08)">
+        <h2 style="margin:0;font-size:17px;flex:1">{{sheetTitle}} <span style="font-weight:400;color:#b3aaa3;font-size:14px">{{sheetSub}}</span></h2>
+        <button onClick="{{close}}" aria-label="Close" style="width:44px;height:44px;border-radius:22px;border:0;background:#342a22;color:#f2efec;font-size:18px">×</button>
+      </div>
+      <div style="display:grid;gap:8px;padding:14px 16px 24px">
+        <sc-for list="{{choices}}" as="o" hint-placeholder-count="3">
+          <button class="row" onClick="{{o.go}}"><b>{{o.t}}</b><span>{{o.d}}</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { held: null, sheet: null, at: null,
+    grid: [['Bulbasaur','g'],['Ivysaur','g'],null,['Charmander','f'],['Charmeleon','f'],['Charizard ex','f'],['Squirtle','w'],['Wartortle','n',1],['Blastoise ex','w']],
+    wait: [['Raichu','e',3],['Charizard (j)','f',1],['Staryu','w',2],['Gengar ex','p',3],['Mew ex','p',1],['Vaporeon','w',1]] }; }
+  renderVals() {
+    const T = { g:'#3f5f32', f:'#6b3a22', w:'#2c4566', e:'#6b5a22', p:'#4f3a63', n:'#4a423c' };
+    const s = this.state, held = s.held;
+    const close = () => this.setState({ sheet: null });
+    const place = (i) => { const g = s.grid.slice(); if (s.from != null) g[s.from] = null; g[i] = [held[0], held[1]]; this.setState({ grid: g, held: null, from: null, sheet: null, wait: s.wait.filter(w => w[0] !== held[0]) }); };
+    const tap = (i) => () => {
+      const c = s.grid[i];
+      if (held) { if (!c) place(i); else this.setState({ sheet: 'ask', at: i }); return; }
+      this.setState({ sheet: c ? (c[2] ? 'chase' : 'card') : 'empty', at: i });
+    };
+    const at = s.at, cur = at != null ? s.grid[at] : null;
+    const sheets = {
+      card: [cur && cur[0], 'pocket ' + (at + 1), [['Move or swap','Pick it up, then tap where it goes.'],['Remove from pocket','It waits under Not placed yet, still in this binder.'],['Open card','']]],
+      chase: [cur && cur[0], 'chase · pocket ' + (at + 1), [['Move or swap','Pick it up, then tap where it goes.'],['Remove from pocket','The pocket is empty again.']]],
+      empty: ['Pocket ' + (at + 1) + ' is empty', '', [['Choose a card','Not placed yet first, then the rest of your stash.'],['Save it for a chase','Waits for a card you don’t have yet.'],['Put a picture here','A card, Pokémon art or your own picture.'],['Pocket by pocket from here','Search a card for each pocket in turn.']]],
+      ask: [cur && cur[0] + ' is in that pocket', '', [['Swap them', (cur && cur[0]) + ' goes to Not placed yet.'],['Push the rest along','Each card after it moves one pocket, up to the next empty one.']]],
+      place: ['Place all ' + s.wait.length, '', [['Fill the empty pockets','From page 1, around chases.'],['Add after the last card','Pages you’ve arranged don’t change.'],['Lay out the whole binder','Every card in an order you pick.']]]
+    };
+    const sh = s.sheet ? sheets[s.sheet] : null;
+    return {
+      holding: !!held, idle: !held, heldName: held ? held[0] : '', heldBg: held ? T[held[1]] : 'none',
+      putBack: () => this.setState({ held: null, from: null }),
+      pockets: s.grid.map((c, i) => ({ name: c ? c[0] : '', chase: !!(c && c[2]), bg: c ? T[c[1]] : 'transparent', border: c ? 'solid' : 'dashed', op: c && c[2] ? 0.75 : 1, aria: c ? c[0] + ', pocket ' + (i + 1) : 'Empty pocket ' + (i + 1), tap: tap(i) })),
+      waiting: s.wait.map(w => ({ name: w[0], bg: T[w[1]], qty: w[2] > 1 ? '×' + w[2] : '', ring: held && held[0] === w[0] ? '2px solid #f7c296' : 'none', pick: () => this.setState({ held: w, from: null }) })),
+      waitCount: s.wait.reduce((n, w) => n + w[2], 0),
+      openPlace: () => this.setState({ sheet: 'place' }),
+      sheetOpen: !!sh, sheetTitle: sh ? sh[0] : '', sheetSub: sh ? sh[1] : '',
+      choices: sh ? sh[2].map(([t, d], k) => ({ t, d, go: s.sheet === 'ask' ? () => { const g = s.grid.slice(); const fromPocket = s.from != null; if (fromPocket) g[s.from] = k === 0 ? cur : null; g[at] = [held[0], held[1]]; this.setState({ grid: g, held: null, from: null, sheet: null, wait: s.wait.filter(w => w[0] !== held[0]).concat(k === 0 && !fromPocket ? [[cur[0], cur[1], 1]] : []) }); } : (s.sheet === 'card' && k === 0) ? () => this.setState({ held: [cur[0], cur[1]], from: at, sheet: null }) : close })) : [],
+      close,
+      secName: [['Kanto starters'],['Electric and friends'],['Water']][s.sec || 0][0],
+      secWhere: ['p1 · right · spread 1/2','p2 · left · spread 2/2','p3 · right · spread 2/2'][s.sec || 0],
+      secs: ['Kanto starters','Electric and friends','Water'].map((name, k) => ({ name, bg: k === (s.sec || 0) ? '#4e3521' : '#29211b', fg: k === (s.sec || 0) ? '#f7c296' : '#f2efec', go: () => this.setState({ sec: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -435,7 +435,7 @@ def twin(card_id: str) -> str | None:
 # --- step 4: arts -------------------------------------------------------------------
 
 def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float = THRESHOLD,
-          art: dict | None = None, trace: list | None = None) -> list[dict]:
+          art: dict | None = None, rules: tuple | None = None, trace: list | None = None) -> list[dict]:
     """Group cards into arts. cards: {card_id, lang, illustrator, release_date, rarity}.
     vectors: whole-card fingerprints; art: illustration fingerprints. Two cards with both illustrations
     are one art when they score at least art_bar's bar: the same illustrator (a lower bar between
@@ -443,7 +443,8 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
     illustrator, and different illustrators never, not even through a card with no illustrator. A
     pair without both illustrations falls back to the whole card: the same illustrator and at least
     threshold. Your fixes win: a card you took out stays on its own, one you added joins that art. A
-    card with no picture is its own art. Returns [{cover, cards: {card_id: score}}], arts with the
+    card with no picture is its own art. rules: the data fixes that are on (data_fixes.art_rules: pairs never
+    joined, pairs joined), applied under your own fixes. Returns [{cover, cards: {card_id: score}}], arts with the
     most cards first. trace: when given, each join that changed a group is added to it as {a, b, score,
     bar, rule} (for the "Why these are one art" report, #131)."""
     import numpy as np
@@ -460,13 +461,19 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
 
     # The artists in each group, so a card with no artist can't chain two artists' cards into one art.
     artists = {i: ({_norm(by_id[i].get("illustrator"))} - {""}) for i in ids}
+    apart, joins = rules or (set(), [])
+    in_group = {i: {i} for i in ids}  # each group's cards, for the data fixes' "keep apart" pairs
+
+    def kept_apart(ra, rb) -> bool:
+        return bool(apart) and any(frozenset((x, y)) in apart for x in in_group[ra] for y in in_group[rb])
 
     def union(a, b, checked=True, score=None, bar=None, rule=None):
         ra, rb = find(a), find(b)
-        if ra == rb or (checked and artists[ra] and artists[rb] and artists[ra] != artists[rb]):
+        if ra == rb or (checked and ((artists[ra] and artists[rb] and artists[ra] != artists[rb]) or kept_apart(ra, rb))):
             return
         parent[rb] = ra
         artists[ra] = artists[ra] | artists[rb]
+        in_group[ra] |= in_group.pop(rb)
         if trace is not None:
             trace.append({"a": a, "b": b, "score": None if score is None else round(float(score), 3),
                           "bar": bar, "rule": rule})
@@ -499,6 +506,9 @@ def group(cards: list[dict], vectors: dict, fixes: list[dict], threshold: float 
             for j in range(i + 1, len(members)):
                 if (members[i] not in art or members[j] not in art) and scores[i, j] >= threshold:
                     union(members[i], members[j], score=scores[i, j], bar=threshold, rule="whole card, same artist")
+    for a, b in joins:  # data fixes' joins, for cards you haven't placed yourself
+        if a in parent and b in parent and a not in pinned and b not in pinned and not kept_apart(find(a), find(b)):
+            union(a, b, checked=False, rule="shipped data fix")
     for f in fixes:
         if f["card_id"] in parent and f.get("join_card_id") in parent:
             union(f["join_card_id"], f["card_id"], checked=False, rule="your fix")  # your fixes win
@@ -568,7 +578,8 @@ def regroup(conn: sqlite3.Connection, dex: int, vectors, threshold: float = THRE
     for c in cards:
         c["illustrator"] = c["illustrator"] or artists.get(c["card_id"])
     fixes = fixes_of(conn, dex)
-    arts = group(cards, whole, fixes, threshold, art)
+    from . import data_fixes
+    arts = group(cards, whole, fixes, threshold, art, rules=data_fixes.art_rules(conn))
     manual = {f["card_id"] for f in fixes if f.get("join_card_id")}
     conn.execute("DELETE FROM art_cards WHERE art_id IN (SELECT id FROM arts WHERE dex_id = ?)", (dex,))
     conn.execute("DELETE FROM arts WHERE dex_id = ?", (dex,))

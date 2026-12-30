@@ -20,4 +20,4 @@ Tests run: <!-- one line: which ran and the result, e.g. "full suite and ruff pa
 - [ ] Efficiency review
 - [ ] Acceptance criteria walked through on the running change
 - [ ] UI checked at smallest width, and accessibility (or no screen changes)
-- [ ] Docs aligned: README, product.md, concepts.md, specs and other docs match this change; changelog added
+- [ ] Docs aligned: README, product.md, concepts.md, specs and other docs match this change; changelog line added (plain words under New, Fixed or Changed, or under Technical)

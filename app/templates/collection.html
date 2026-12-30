@@ -36,10 +36,11 @@
   <button>Show cards</button>
 </form>
 {% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset("css/collection.css") }}">
+{% if in_binder %}<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">{% endif %}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ asset("css/collection.css") }}">
-{{ switcher("binders" if in_binder else "cards") }}
-{% if in_binder %}<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">{% include "_binder_head.html" %}{% endif %}
+{% if not in_binder %}{{ switcher("cards") }}{% endif %}
+{% if in_binder %}{% include "_binder_head.html" %}{% endif %}
 {{ active_chips(active, clear) }}
 {% if did_you_mean %}<p class="did-you-mean" style="font-size:15px;margin:4px 2px 12px">Did you mean <a href="{{ did_you_mean.href }}" data-replace><strong>{{ did_you_mean.name }}</strong></a>?</p>{% endif %}
 {% if done %}<p role="status">{{ done }}</p>{% endif %}
@@ -71,7 +72,7 @@
   <p class="muted">{% if active %}No cards match these filters.{% elif in_binder %}Nothing here yet. Use Select on Cards, or a scan's Put in binder, to move cards in.{% else %}No cards yet. Use Find or Scan to add some.{% endif %}</p>
   {% endif %}
 </div>
-<p class="muted" style="font-size:12px">Every condition but Damaged counts at the card's price. Tap a card for its printing, condition, price source and what you paid.</p>
+<p class="muted" style="font-size:12px">Each copy counts at the price for its condition. Tap a card for its printing, condition, price source and what you paid.</p>
 
 {% if rows %}
 <div class="bulk-bar" role="toolbar" aria-label="Selected cards">

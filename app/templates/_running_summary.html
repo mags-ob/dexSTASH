@@ -1,0 +1,13 @@
+{# #110: the Jobs row on the Data sources list, always there so the page never shifts: the job running now (and
+   how many wait), or else the newest failure, or that nothing runs. It refreshes itself while something runs or
+   waits; the whole list is on the Jobs page. #}
+{% set busy = running | selectattr("running") | rejectattr("waiting") | list %}
+{% set waiting = running | selectattr("waiting") | list %}
+{% set failed = running | rejectattr("running") | rejectattr("waiting") | selectattr("error") | list %}
+<a id="running" class="ds-jobs" href="/account/data/running"
+   {% if busy or waiting %}hx-get="/account/data/running?summary=1" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}><b>Jobs</b>
+  {%- if busy %}<span class="muted"><span class="spin" aria-hidden="true"></span> {{ busy[0].describe() }}{% if waiting %} &middot; {{ waiting | length }} waiting{% endif %}</span>
+  {%- elif waiting %}<span class="muted">{{ waiting | length }} waiting</span>
+  {%- elif failed and failed[0].error == restarted %}<span class="ds-warn">{{ failed[0].label }}: stopped by a restart</span>
+  {%- elif failed %}<span class="error">{{ failed[0].label }} failed</span>
+  {%- else %}<span class="muted">Nothing running</span>{% endif %}</a>

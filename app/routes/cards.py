@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import art_report, catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
+from .. import art_report, binder_pockets, catalog, extras, find_arts, handmade, inventory, notes, prices, scans, spending, wants
 from .. import (binders, card_pictures, recent, value as worth, chase_box, chase_pages, pokemon_words,
                 tags, tcgdex)
 from ..tcgdex import LANGUAGES
@@ -54,10 +54,20 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "SELECT c.*, s.name AS set_name, s.logo_url, s.language FROM cards c JOIN sets s ON s.set_id = c.set_id "
         "WHERE c.id = ?", (card_id,)
     ).fetchone()
+    if card is None and web.from_catalog(card_id):  # #125: a set removed from the main file comes back from the catalog
+        card = conn.execute("SELECT c.*, s.name AS set_name, s.logo_url, s.language FROM cards c JOIN sets s "
+                            "ON s.set_id = c.set_id WHERE c.id = ?", (card_id,)).fetchone()
     if card is None:
         raise HTTPException(404)
     card_prices, pricing = _prices_for(card_id, card)  # not kept: TCGCSV's stored price, never a live one
-    recent.record(conn, card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
+    cardtrader_check = None
+    if not prices.card_prices(conn, card_id):  # #137: a card nobody keeps: CardTrader is read in the background
+        cardtrader_check = web.ask_cardtrader(card_id)
+        card_prices, pricing = _prices_for(card_id, card)  # a read that ran at once (tests) has priced it already
+        if card_prices:  # TCGplayer's price from the set's file shows meanwhile; CardTrader joins it next visit
+            cardtrader_check = None
+    if not request.headers.get("HX-Request"):  # the price box's "Checking CardTrader…" refresh isn't a new view
+        recent.record(conn, user["id"], card_id, card["name"], card["number"], card["image_url"], f"/cards/{card_id}")
     extra = extras.get(conn, card_id)
     links = _links(card, card["language"], pricing, extra)
     holdings = inventory.holdings(conn, user["collection_id"], card_id)
@@ -96,7 +106,8 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "history": inventory.history(conn, user["collection_id"], card_id),
         "fix_row": _fix_row(user, request.query_params.get("fix")),
         "scan_fix": _scan_fix(user, request.query_params.get("scan")),
-        "prices": card_prices,
+        "prices": card_prices, "cardtrader_check": cardtrader_check,
+        "cardtrader_poll": f"/cards/{quote(card_id, safe='')}/cardtrader-check",
         "hand_by": _username(card["hand_added_by"]), "hand_error": request.query_params.get("hand_error"),
         "twin_url": None,  # A mainland card's English version isn't shown
         "lang": lang, "tcgdex_card_id": tcgdex_card_id, "tcgdex_set": tcgdex_set,
@@ -122,6 +133,13 @@ def card_view(request: Request, card_id: str, user=Depends(current_user)):
         "condition": request.session.get("entry_condition", "NM"),
         "origins": inventory.ORIGINS, "origin": request.session.get("entry_origin", ""),
     })
+
+
+@router.get("/cards/{card_id}/cardtrader-check")
+def card_cardtrader_check(card_id: str, user=Depends(current_user)):
+    """#152: the price box's "Checking CardTrader…" asks here instead of loading the whole page each time."""
+    done = bool(prices.card_prices(conn, card_id)) or web.ask_cardtrader(card_id) != "checking"
+    return web.cardtrader_check_reply(done)
 
 
 @router.get("/cards/{card_id}/art-report")
@@ -316,6 +334,8 @@ def card_adjust(
         raise HTTPException(400, str(e))
     if note.strip() and qty:
         notes.add(conn, user["collection_id"], card_id, user["id"], note)
+    if delta > 0 and qty:  # #59: a chase pocket waiting for this printing takes the new copy
+        binder_pockets.fill_chases(conn, user["collection_id"], card_id, variant)
     if paid.strip() and qty:
         spending.set_paid(conn, user["collection_id"], card_id, variant, condition, _price(paid))
     _store_price(card_id)

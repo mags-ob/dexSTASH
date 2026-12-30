@@ -58,7 +58,7 @@
 {% if evo %}{% call evolution(evo) %}{{ poke_tags() }}{% endcall %}
 {% elif ptags %}<section class="evo">{{ poke_tags() }}</section>{% endif %}
 
-{% if running %}<p class="banner" style="margin-top:12px">Getting {{ name }}'s cards and comparing their pictures. It shows under Running now on Data sources; <a href="">refresh</a> to see the latest.</p>{% endif %}
+{% if running %}<p class="banner" style="margin-top:12px">Getting {{ name }}'s cards and comparing their pictures. It shows under Jobs on Data sources; <a href="">refresh</a> to see the latest.</p>{% endif %}
 
 <script src="{{ asset("js/pokemon-set.js") }}"></script>
 <template id="nopic"><span class="nopic">{% if sprite %}<img src="{{ sprite }}" alt="">{% endif %}<b>No picture</b></span></template>

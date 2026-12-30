@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px}
+h1{color:#222;font-size:20px;margin:0 0 4px}.sub{color:#444;margin:0 0 16px;font-size:13px}
+.row{display:flex;gap:16px;align-items:flex-start}
+.col{width:340px}.cap{color:#222;font-weight:700;margin:0 0 2px;font-size:15px}.why{color:#333;font-size:12.5px;margin:0 0 8px;min-height:52px}
+.ph{background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003;padding-bottom:10px}
+.top{background:#1d3b36;padding:13px 16px;font-size:19px;font-weight:600}
+.tabs{display:flex;gap:2px;margin:10px 12px;background:#22282c;border-radius:10px;padding:3px}
+.tabs span{flex:1;text-align:center;padding:7px 0;border-radius:8px;color:#aab;font-size:12.5px}.tabs .on{background:#3a4247;color:#fff}
+.chips{display:flex;gap:6px;margin:10px 12px;flex-wrap:wrap}.chips span{border:1px solid #3c454a;border-radius:14px;padding:3px 10px;font-size:12.5px;color:#cfd6da}.chips .on{background:#2a9d8f;color:#04231f;border-color:#2a9d8f}
+h3{margin:12px 16px 6px;font-size:15px}h4{margin:12px 16px 4px;font-size:12px;color:#9aa4aa;font-weight:600;letter-spacing:.02em}
+.card{margin:0 12px 8px;background:#1b2023;border:1px solid #2c3337;border-radius:12px;padding:9px 12px}
+.list{margin:0 12px 8px;background:#1b2023;border:1px solid #2c3337;border-radius:12px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid #2c3337}.li:first-child{border-top:0}
+.li b{font-weight:600}.chev{color:#6c777d;font-size:18px}
+.muted{color:#9aa4aa;font-size:12px}.ok{color:#7bd389}.warn{color:#f4a261}
+.btn{display:inline-block;background:#2a9d8f;color:#04231f;padding:6px 11px;border-radius:9px;margin:6px 6px 0 0;font-weight:600;font-size:13px}
+.btn2{display:inline-block;border:1px solid #3c454a;padding:5px 9px;border-radius:9px;margin:6px 0 0;font-size:13px}
+.tog{width:32px;height:19px;border-radius:10px;background:#3a4247;position:relative;flex:none}.tog:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:7px;background:#aab}
+.tog.onn{background:#2a9d8f}.tog.onn:after{left:16px;background:#fff}
+.soon{font-size:10.5px;background:#2c3337;color:#aab;padding:1px 6px;border-radius:8px;margin-left:5px}
+.acc{display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid #2c3337}.acc:first-child{border-top:0}
+.sep{color:#6c777d;text-align:center;font-size:11px;margin:6px 0}
+.pros{color:#222;font-size:12.5px;margin:8px 2px 0;padding-left:16px}.pros li{margin:2px 0}
+</style></head><body>
+<h1>Data sources: four ways to lay out the page (phone width)</h1>
+<p class="sub">Each option includes the same fixes: the #110 key rows, the #36 data fixes line, each switch beside what it feeds, and the page title bug. Only the layout differs.</p>
+<div class="row">
+
+<div class="col"><p class="cap">A. Tidied tabs (sent earlier)</p><p class="why">Keep today's five tabs, with shorter names so they fit. Least change; you already know where things are.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="tabs"><span class="on">Cards</span><span>Prices</span><span>Pictures</span><span>Settings</span><span>Log</span></div>
+<h3>Update everything</h3><div class="card">Checked 4:00 AM · 2 new sets<br><span class="btn">Check for updates</span><div class="muted" style="margin-top:6px">Data fixes: 3 applied with 1.2.0 ›</div></div>
+<h3>Card sets</h3><div class="card">English <span class="ok">Done</span> · Japanese <span class="ok">Done</span><div class="li" style="padding:8px 0 0;border:0"><span>Mainland Chinese sets</span><span class="tog onn"></span></div></div>
+<h3>Pokémon data</h3><div class="card">Pokédex · descriptions · sprites ✓<div class="li" style="padding:8px 0 0;border:0"><span>Bulbapedia descriptions</span><span class="tog onn"></span></div></div>
+<div class="sep">Prices, Pictures, Settings and Log on their own tabs</div>
+</div>
+<ul class="pros"><li>Smallest build</li><li>Prices tab is still the long one</li></ul></div>
+
+<div class="col"><p class="cap">B. One list, tap in for detail</p><p class="why">Like iPhone Settings. The page is a short list with one status line per area. Tap a row for that area's page. Problems show in orange on the list.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="card" style="margin-top:10px">Everything up to date · checked 4:00 AM<br><span class="btn">Check for updates</span></div>
+<div class="list">
+<div class="li"><span><b>Cards</b><br><span class="muted">English, Japanese, Chinese · 2 new sets</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Prices</b><br><span class="muted">17 cards priced · nightly at 4:00 AM</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Price sources and keys</b><br><span class="warn">CardTrader: no key</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Pictures</b><br><span class="muted">17 of 17 cards</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Scanning</b><br><span class="muted">Off</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Data fixes</b><br><span class="muted">3 applied with 1.2.0</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Settings</b><br><span class="muted">US dollar · New York · ebay.com</span></span><span class="chev">›</span></div>
+<div class="li"><span><b>Activity log</b></span><span class="chev">›</span></div>
+</div></div>
+<ul class="pros"><li>Whole page fits one screen; problems stand out</li><li>One more tap to change anything</li><li>Biggest change: each area gets its own page</li></ul></div>
+
+<div class="col"><p class="cap">C. Grouped by where data comes from</p><p class="why">Sections follow the source, not the task: always on, downloads you choose, keys you add. Each source says what it gives you and when it last ran.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="tabs"><span class="on">Sources</span><span>Updates</span><span>Settings</span><span>Log</span></div>
+<h4>ALWAYS ON</h4>
+<div class="list">
+<div class="li"><span><b>TCGdex</b><br><span class="muted">Cards, sets, pictures · checked 4:00 AM</span></span><span class="ok">✓</span></div>
+<div class="li"><span><b>TCGCSV</b><br><span class="muted">TCGplayer prices · 12 sets · 4:00 AM</span></span><span class="ok">✓</span></div>
+<div class="li"><span><b>Exchange rates</b><br><span class="muted">European Central Bank · today</span></span><span class="ok">✓</span></div>
+</div>
+<h4>YOU TURN ON</h4>
+<div class="list">
+<div class="li"><span><b>Mainland Chinese sets</b><br><span class="muted">Sets and pictures, personal use</span></span><span class="tog onn"></span></div>
+<div class="li"><span><b>Bulbapedia</b><br><span class="muted">Descriptions for Describe</span></span><span class="tog onn"></span></div>
+<div class="li"><span><b>Limitless TCG</b><br><span class="muted">Japanese pictures</span></span><span class="tog"></span></div>
+</div>
+<h4>NEED YOUR KEY</h4>
+<div class="list">
+<div class="li"><span><b>CardTrader</b><br><span class="warn">No key</span></span><span class="btn2" style="margin:0">Add key</span></div>
+<div class="li"><span><b>PokemonPriceTracker</b><span class="soon">Coming soon</span></span></div>
+<div class="li"><span><b>PriceCharting</b><span class="soon">Coming soon</span></span></div>
+</div></div>
+<ul class="pros"><li>Answers "where does my data come from?" at a glance</li><li>Fits the Oct "three kinds of source" idea</li><li>Update buttons, history, data fixes move to Updates</li></ul></div>
+
+<div class="col"><p class="cap">D. One page, folded sections</p><p class="why">No tabs. Every section is folded to one status line; tap to open it. Chips at the top jump to a section. Nothing is hidden behind a tab you can't see.</p>
+<div class="ph"><div class="top">Data sources</div>
+<div class="chips"><span class="on">Cards</span><span>Prices</span><span>Keys</span><span>Pictures</span><span>Scanning</span><span>Settings</span><span>Log</span></div>
+<div class="list">
+<div class="acc"><span><b>Cards</b> <span class="muted">· 2 new sets</span></span><span>▾</span></div>
+</div>
+<div class="card" style="margin-top:-4px">English <span class="ok">Done</span> · Japanese <span class="ok">Done</span><br><span class="btn">Check for updates</span><div class="li" style="padding:8px 0 0;border:0"><span>Mainland Chinese sets</span><span class="tog onn"></span></div><div class="li" style="padding:6px 0 0;border:0"><span>Bulbapedia descriptions</span><span class="tog onn"></span></div><div class="muted" style="margin-top:6px">Data fixes: 3 applied with 1.2.0 ›</div></div>
+<div class="list">
+<div class="acc"><span><b>Prices</b> <span class="muted">· 17 priced · nightly 4:00 AM</span></span><span>▸</span></div>
+<div class="acc"><span><b>API keys</b> <span class="warn">· CardTrader: no key</span></span><span>▸</span></div>
+<div class="acc"><span><b>Pictures</b> <span class="muted">· 17 of 17</span></span><span>▸</span></div>
+<div class="acc"><span><b>Scanning</b> <span class="muted">· Off</span></span><span>▸</span></div>
+<div class="acc"><span><b>Settings</b> <span class="muted">· USD · New York</span></span><span>▸</span></div>
+<div class="acc"><span><b>Activity log</b></span><span>▸</span></div>
+</div></div>
+<ul class="pros"><li>Everything on one page, one tap to open</li><li>Opening a big section (Prices) still makes a long page</li></ul></div>
+
+</div></body></html>

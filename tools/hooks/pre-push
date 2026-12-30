@@ -15,7 +15,10 @@ if command -v gitleaks >/dev/null 2>&1; then
 fi
 if "$py" -c "import pip_audit" 2>/dev/null; then
   echo "pre-push: pip-audit"
-  "$py" -m pip_audit --requirement requirements/requirements.lock --progress-spinner off
+  # GHSA-rr9w-vmjp-9cg9: a crash in Pillow's ImageMath, which dexSTASH never uses; no fixed Pillow yet (#171).
+  # Take this out when Pillow ships a fix and the lock moves to it.
+  "$py" -m pip_audit --requirement requirements/requirements.lock --progress-spinner off \
+    --ignore-vuln GHSA-rr9w-vmjp-9cg9
 fi
 echo "pre-push: tests"
 "$py" -m pytest -q

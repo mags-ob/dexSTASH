@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 from app import binders, collectr, db, main, prices, scanning, scans, settings, spending, web
-from conftest import with_assets
-from test_app import _csv, _entry, _fake_pokeapi, _row, _setup_with_set, client  # noqa: F401
+from conftest import data_pages, with_assets
+from test_app import FARIGIRAF_ZH, _csv, _entry, _fake_pokeapi, _row, _setup_with_set, client  # noqa: F401
 from test_round8 import _shared_binder, _visitor
+from test_round12 import _lines
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -93,6 +94,15 @@ def test_one_stray_character_does_not_change_the_language():
     assert scans.detect_language(["SVI EN 063/198", "ピカチュウ"]) == ("en", True)  # the printed EN code wins
 
 
+def test_mostly_english_text_stays_english_with_stray_han_characters():
+    """#162: an English Rowlet read three Han characters from its copyright line and was looked up in Chinese."""
+    rowlet = ["80", "Rowlet", "FindaFriend", "Search your deckfor a Pokemon, reveal it and put it into",
+              "your hand. Then, shuffle your deck.", "Tackle", "本车事"]
+    assert scans.detect_language(rowlet) == ("en", True)
+    assert scans.detect_language(["皮卡丘", "HP 60"]) == ("zh", False)  # a short Chinese card is still Chinese
+    assert scans.detect_language(_lines(FARIGIRAF_ZH)) == ("zh-cn", True)  # Chinese text with some English in it
+
+
 def test_unsure_photos_also_try_the_usual_language_and_english(client):
     uid = _setup_with_set(client)
     batch = scans.create_batch(main.conn, uid, uid) if hasattr(scans, "create_batch") else None
@@ -165,14 +175,14 @@ def test_ebay_site_setting_and_card_page_link(client):
     client.post("/account/data/ebay", data={"site": "ebay.co.uk"})
     assert prices.ebay_site(main.conn) == "ebay.co.uk"
     assert "https://www.ebay.co.uk/sch/183454/" in client.get("/cards/t1-1").text
-    assert 'id="ebay"' in client.get("/account/data").text
+    assert 'id="ebay"' in data_pages(client)
 
 
 # --- 14, 17b, 19. words on pages ----------------------------------------------------------------------------
 
 def test_scanning_languages_said_and_preview_line_gone(client):
     _setup_with_set(client)
-    assert "For Korean cards, tap the photo's language tag and pick KO." in client.get("/account/data").text
+    assert "For Korean cards, tap the photo's language tag and pick KO." in data_pages(client)
     assert "For Korean cards" in (ROOT / "docs/scanning.md").read_text()
     assert "Preview only" not in (ROOT / "app/templates/card.html").read_text()
 
@@ -227,7 +237,7 @@ def test_scanning_switch_says_why_inside_is_unavailable(client, monkeypatch):
     monkeypatch.setattr(scanning, "memory_limit", lambda: 1024 ** 3)
     monkeypatch.setattr(web, "SCANNER_LOCKED", False)
     monkeypatch.setattr(web, "SCANNER_MODE", "off")
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "On isn't available: This container has 1.0 GB" in page
     with pytest.raises(ValueError):
         web.set_scanning(True)

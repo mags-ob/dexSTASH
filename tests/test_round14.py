@@ -5,6 +5,7 @@ from pathlib import Path
 from starlette.routing import Match
 
 from app import main
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -190,15 +191,26 @@ def test_a_new_install_starts_with_every_site_off(tmp_path, monkeypatch):
 
 
 def test_data_sources_switches(client, switches):
+    """Each site's switch sits beside what it feeds (#110): Chinese sets and Bulbapedia under Cards, Limitless
+    under Pictures. Flipping one changes only that site."""
     _setup_with_set(client)
-    page = client.get("/account/data").text
-    assert '<h2 id="sites">Price and picture sites</h2>' in page and 'name="limitless" value="1" checked' in page
+    cards, pics = client.get("/account/data/cards").text, client.get("/account/data/pictures").text
+    assert 'id="site-chinese"' in cards and 'id="site-bulbapedia"' in cards and 'id="site-limitless"' in pics
+    assert 'name="limitless" value="1" checked' in pics
+    page = data_pages(client)
     assert 'name="pricecharting"' not in page and 'name="tcgplayer"' not in page  # round 15b: never read
+    assert "Price and picture sites" not in page
+    r = client.post("/account/data/sites", data={"only": "chinese"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/account/data/cards?") and r.headers["location"].endswith("#site-chinese")
+    r = client.post("/account/data/sites", data={"only": "chinese"})
+    assert "Chinese card datasets is off. Nothing was deleted." in r.text
+    assert switches == {"limitless": True, "chinese": False, "bulbapedia": True}
+    assert 'name="chinese" value="1">' in r.text and "Load all Chinese sets" not in r.text
+    # A form with every site (and no `only`) still sets each one.
     r = client.post("/account/data/sites", data={"limitless": "1"})
     assert "Off: Chinese card datasets, Bulbapedia. Nothing was deleted." in r.text
     assert switches == {"limitless": True, "chinese": False, "bulbapedia": False}
-    assert 'name="chinese" value="1">' in r.text and 'name="limitless" value="1" checked' in r.text
-    assert "Load all Chinese sets" not in r.text and "Download descriptions" not in r.text
+    assert "Download descriptions" not in client.get("/account/data/cards").text
 
 
 # --- 6: one paste box for a price link --------------------------------------------------------------

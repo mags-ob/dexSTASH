@@ -23,7 +23,12 @@ to date, without sending your collection anywhere.
 3. The app works from a phone browser and as a Home Screen app. Every page also works on a computer.
    On a phone, Home's header shows the logo and the app name (`APP_NAME`); other pages show their own title.
    The Home Screen app uses the normal status bar in both looks, and the page starts below the clock, so iOS 26
-   and later don't blur the header (#140).
+   and later don't blur the header (#140). Every tap shows at once, iPhone included: buttons, chips and tiles
+   press in under a wash and ring of the theme colour, tabs get the theme pill, and links and rows the theme tint
+   (#125 L6). The tab bar stays on the bottom of the screen: iOS 26 (Safari, and apps on its engine such as
+   DuckDuckGo) can leave fixed bars part way up after its own bar hides or the keyboard closes, so the app moves it
+   back down after scrolls and resizes (#125 L14). Every page with the tab bar starts with a Skip to content link, hidden until a
+   keyboard or screen reader reaches it, that jumps past the tab bar and the top bar to the page (#125).
 4. A new install starts with a first-run wizard (password, time zone and currency, languages, sites, downloads),
    then a Getting started list on Home.
 5. Card data comes from open sources, downloaded and kept on the server. Prices come from the sources in
@@ -53,11 +58,12 @@ A spec is written from the code the first time an issue touches that part, so so
 | Scanning | capability | [scanning.md](scanning.md) |
 | Prices | capability | [prices.md](prices.md) |
 | My Stash | capability | [my-stash.md](my-stash.md) |
-| Binders | capability | `binders.md` (not written yet) |
+| Binders | capability | [binders.md](binders.md) |
 | Chases | capability | [chases.md](chases.md) |
 | Sets and search | capability | [sets-and-search.md](sets-and-search.md) |
 | Sharing | capability | [sharing.md](sharing.md) |
-| Accounts and first start | capability | `accounts-and-setup.md` (not written yet) |
+| dexGRID, the daily Pokémon puzzle | capability | [dexgrid.md](dexgrid.md) |
+| Accounts and first start | capability | [accounts-and-setup.md](accounts-and-setup.md) |
 | Data model and database steps | technical | `data-model.md` (not written yet) |
 | Data sources and their terms | technical | [data-sources.md](data-sources.md) |
 | Design system | technical | `design-system.md` (not written yet) |

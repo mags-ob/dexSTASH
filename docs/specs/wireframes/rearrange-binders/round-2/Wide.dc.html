@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wide screen spread</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.edge{width:52px;height:52px;border-radius:26px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font-size:22px;cursor:pointer;flex:0 0 52px}
+.jump{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.1);font:inherit;font-size:14px;cursor:pointer}
+.pc{border-radius:6px;border:1px solid rgba(255,255,255,.08);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pc i{flex:1;border-radius:4px;background:rgba(255,255,255,.12)}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;padding:24px 32px;gap:16px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <h1 style="margin:0;font-size:24px;flex:1">Misty's binder <span style="font-weight:400;font-size:15px;color:#b3aaa3">· {{spreadText}}</span></h1>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;gap:16px">
+    <button class="edge" aria-label="Previous spread" onClick="{{prev}}" style="opacity:{{prevOp}}">‹</button>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;height:520px">
+      <sc-for list="{{sides}}" as="s" hint-placeholder-count="2">
+        <section aria-label="{{s.label}}" style="border-radius:14px;padding:12px;background:{{s.bg}};border:{{s.border}};display:flex;flex-direction:column;gap:8px;box-sizing:border-box">
+          <sc-if value="{{s.isPage}}" hint-placeholder-val="{{true}}">
+            <div style="display:flex;align-items:baseline"><h2 style="margin:0;font-size:17px;flex:1">{{s.section}}</h2><span style="font-size:12px;color:#b3aaa3;display:flex;align-items:center;gap:6px">{{s.where}}<span role="img" aria-label="{{s.sideName}}" title="{{s.sideName}}" style="display:flex;gap:2px"><span style="width:8px;height:11px;border-radius:2px;border:1px solid #b3aaa3;background:{{s.lbg}}"></span><span style="width:8px;height:11px;border-radius:2px;border:1px solid #b3aaa3;background:{{s.rbg}}"></span></span></span></div>
+            <div style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:6px">
+              <sc-for list="{{s.cards}}" as="c" hint-placeholder-count="9"><span class="pc" style="background:{{c.bg}};border-style:{{c.bs}}"><i></i><b style="font-size:11px">{{c.n}}</b></span></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{s.isCover}}" hint-placeholder-val="{{false}}">
+            <div style="flex:1;display:grid;place-items:center;gap:8px;align-content:center">
+              <span style="width:150px;aspect-ratio:63/88;border-radius:10px;background:#6b3a22;padding:8px;box-sizing:border-box;display:flex"><i style="flex:1;border-radius:6px;background:rgba(255,255,255,.14)"></i></span>
+              <b style="font-size:18px">{{s.coverText}}</b><span style="font-size:12px;color:#b3aaa3">{{s.coverNote}}</span>
+            </div>
+          </sc-if>
+        </section>
+      </sc-for>
+    </div>
+    <button class="edge" aria-label="Next spread" onClick="{{next}}" style="opacity:{{nextOp}}">›</button>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+    <span style="font-size:13px;color:#b3aaa3;margin-right:4px">Jump to section</span>
+    <sc-for list="{{secs}}" as="j" hint-placeholder-count="3"><button class="jump" style="background:{{j.bg}};color:{{j.fg}}" onClick="{{j.go}}">{{j.name}}</button></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sp: 0 }; }
+  renderVals() {
+    const T = { g:'#3f5f32', f:'#6b3a22', w:'#2c4566', e:'#6b5a22', p:'#4f3a63' };
+    const fill = (list) => Array.from({ length: 9 }, (_, i) => list[i] ? { n: list[i][0], bg: T[list[i][1]], bs: 'solid' } : { n: '', bg: 'transparent', bs: 'dashed' });
+    const pg = {
+      1: ['Kanto starters', 'Page 1|right', fill([['Bulbasaur','g'],['Ivysaur','g'],['Venusaur ex','g'],['Charmander','f'],['Charmeleon','f'],['Charizard ex','f'],['Squirtle','w'],['Wartortle','w'],['Blastoise ex','w']])],
+      2: ['Electric and friends', 'Page 2|left', fill([['Pikachu','e'],['Raichu','e'],['Pikachu ex','e'],['Charizard','f'],['Psyduck','w'],['Staryu','w'],['Mew ex','p'],['Gengar ex','p']])],
+      3: ['Electric and friends', 'Page 3|right', fill([['Jolteon','e'],['Zapdos','e']])],
+      4: ['Water', 'Page 4|left', fill([['Gyarados ex','w'],['Lapras','w'],['Vaporeon','w']])],
+      5: ['Water', 'Page 5|right', fill([])],
+      6: ['Empty spread', 'Page 6|left', fill([])],
+      7: ['Empty spread', 'Page 7|right', fill([])]
+    };
+    const page = (n) => ({ isPage: true, isCover: false, section: pg[n][0], where: pg[n][1].split('|')[0], sideName: pg[n][1].split('|')[1] + '-hand page', lbg: pg[n][1].endsWith('left') ? '#b3aaa3' : 'transparent', rbg: pg[n][1].endsWith('right') ? '#b3aaa3' : 'transparent', cards: pg[n][2], label: 'Page ' + n, bg: '#29211b', border: '1px solid rgba(255,255,255,.07)' });
+    const inside = { isPage: false, isCover: true, coverText: 'Inside cover', coverNote: 'The cover picture fills the page, inside a border in the binder’s color (#12)', label: 'Inside cover', bg: 'linear-gradient(160deg,#c2562a,#6b3a22 55%,#2a1a10)', border: '4px solid #ee8329', cards: [] };
+    const back = { isPage: false, isCover: true, coverText: 'Back cover', coverNote: 'Fills the half-empty last spread (#19)', label: 'Back cover', bg: 'linear-gradient(200deg,#c2562a,#6b3a22 55%,#2a1a10)', border: '4px solid #ee8329', cards: [] };
+    const spreads = [[inside, page(1)], [page(2), page(3)], [page(4), page(5)], [page(6), page(7)]];
+    const texts = ['inside cover and page 1', 'pages 2 and 3', 'pages 4 and 5', 'pages 6 and 7, always one empty spread after the last card'];
+    const sp = this.state.sp;
+    const secs = [['Kanto starters', 0], ['Electric and friends', 1], ['Water', 2]];
+    return { sides: spreads[sp], spreadText: 'spread ' + (sp + 1) + ' of 4: ' + texts[sp],
+      prev: () => this.setState({ sp: Math.max(0, sp - 1) }), next: () => this.setState({ sp: Math.min(3, sp + 1) }),
+      prevOp: sp === 0 ? 0.3 : 1, nextOp: sp === 3 ? 0.3 : 1,
+      secs: secs.map(([name, s]) => ({ name, bg: s === sp ? '#4e3521' : '#29211b', fg: s === sp ? '#f7c296' : '#f2efec', go: () => this.setState({ sp: s }) })) };
+  }
+}
+</script>
+</body>
+</html>

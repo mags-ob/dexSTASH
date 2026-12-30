@@ -11,6 +11,7 @@ from app import activity, main, search, themes, web
 from test_app import _setup_with_set, client  # noqa: F401
 from test_review_fixes import ManyCards
 from test_round8 import _shared_binder, _visitor
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CSS = (ROOT / "app" / "static" / "css" / "base.css").read_text()
@@ -113,9 +114,9 @@ def test_the_scanning_off_notice_is_short():
 
 def test_each_data_sources_about_is_short_and_links_to_the_guide(client):
     _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     abouts = re.findall(r'<details class="ds-about"><summary>About</summary>(.*?)</details>', page, re.S)
-    assert len(abouts) == 9
+    assert len(abouts) == 8  # #110: Price sources has one; the Activity log is a row on the list, with none
     for about in abouts:
         assert 'href="https://github.com/mags-ob/dexSTASH/blob/main/docs/data-sources.md#' in about
         words = len(re.sub(r"<[^>]+>", " ", about).split())

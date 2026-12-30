@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose a card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.tile{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;color:#f2efec;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.cardart{aspect-ratio:63/88;border-radius:8px;border:1px solid rgba(255,255,255,.1);padding:5px;display:flex}
+.cardart span{flex:1;border-radius:5px;background:rgba(255,255,255,.12)}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:#29211b;color:#f2efec;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="background:#29211b;border-bottom:1px solid rgba(255,255,255,.08);padding:12px 16px 12px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h1 style="margin:0;font-size:18px;flex:1">Choose a card <span style="font-weight:400;color:#b3aaa3;font-size:14px">· pocket 3</span></h1>
+      <a href="Arrange.dc.html" aria-label="Close" style="width:44px;height:44px;border-radius:22px;background:#342a22;color:#f2efec;display:grid;place-items:center;text-decoration:none;font-size:18px">×</a>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;background:#1e1814;border:1px solid rgba(255,255,255,.14)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b3aaa3" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input value="{{q}}" onChange="{{onQ}}" placeholder="Name, number or set" aria-label="Filter cards" style="flex:1;min-width:0;border:0;background:none;color:#f2efec;font:inherit;font-size:16px;outline:none">
+    </label>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:4px 16px 24px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section id="{{g.id}}" aria-label="{{g.name}}">
+        <h2 style="margin:16px 0 4px;font-size:15px">{{g.name}} <span style="font-weight:400;color:#b3aaa3">· {{g.n}}</span></h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px">
+          <sc-for list="{{g.cards}}" as="c" hint-placeholder-count="3">
+            <a class="tile" href="Arrange.dc.html" aria-label="{{c.aria}}">
+              <span class="cardart" style="background:{{c.bg}}"><span></span></span>
+              <b style="font-size:13px;line-height:1.2">{{c.l1}}</b>
+              <span style="font-size:11px;color:#b3aaa3;line-height:1.25">{{c.l2}}</span>
+            </a>
+          </sc-for>
+        </div>
+        <sc-if value="{{g.hasMore}}" hint-placeholder-val="{{false}}"><button style="margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#29211b;color:#f2efec;font:inherit;font-size:14px">{{g.more}}</button></sc-if>
+      </section>
+    </sc-for>
+    <sc-if value="{{none}}" hint-placeholder-val="{{false}}"><p style="color:#b3aaa3;margin-top:24px">No card matches “{{q}}”. Try a number or a set name.</p></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { q: '' }; }
+  renderVals() {
+    const T = { g:'#3f5f32', f:'#6b3a22', w:'#2c4566', e:'#6b5a22', p:'#4f3a63' };
+    const data = [
+      ['wait', 'Not placed yet', 'In this binder, waiting for a pocket.', [
+        ['Raichu', '', '#011', 'e', '×3'], ['Charizard', 'リザードン (j)', '#006 · 151', 'f', '×1'], ['Staryu', '', '#013', 'w', '×2'],
+        ['Gengar ex', '', '#021', 'p', '×3'], ['Mew ex', '', '#022', 'p', '×1'], ['Vaporeon', '', '#020', 'w', '×1']]],
+      ['here', 'Elsewhere in this binder', 'Moves here; its pocket empties.', [
+        ['Charmeleon', '', '#005 · page 1', 'f', 'Moves here'], ['Pikachu', 'ピカチュウ (j)', '#025 · page 2', 'e', 'Moves here']]],
+      ['loose', 'Not in a binder', 'From your stash.', [
+        ['Charmander', '', '#004 · 151', 'f', '×2'], ['Lapras', '', '#018', 'w', '×1']]],
+      ['other', 'In other binders', 'Leaves a gap there.', [
+        ['Charizard ex', '', '#006 · Trade box', 'f', 'Gap in Trade box']]]
+    ];
+    // At scale: how many each group holds in a big stash (1,000+). Only a few show; the rest come from the search or See all.
+    const totals = { wait: 214, here: 386, loose: 1120, other: 640 };
+    data[1][1] = 'Already in a pocket here'; data[1][2] = 'Picking one moves it out of its pocket, which empties.';
+    const q = (this.state.q || '').trim().toLowerCase();
+    const shown = q ? data : data.slice(0, 1);  // before typing: only Not placed yet
+    const groups = shown.map(([id, name, note, cards]) => {
+      const hits = cards.filter(c => !q || (c[0] + ' ' + c[1] + ' ' + c[2]).toLowerCase().includes(q));
+      const n = q ? hits.length : totals[id];
+      return { id, name, note, n: n.toLocaleString(), hasMore: !q && n > hits.length, more: 'See all ' + n.toLocaleString(), cards: hits.map(([en, orig, sub, t, tag]) => ({
+        en, l1: en + ' ' + sub.split(' · ')[0], l2: (sub.split(' · ')[1] || '151') + ' · ' + tag, sub, bg: T[t], tag,
+        tagColor: id === 'other' ? '#f0b37a' : '#f7c296', aria: en + ', ' + sub + ', ' + tag })) };
+    }).filter(g => g.cards.length);
+    return {
+      q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }),
+      groups, none: groups.length === 0, idle: !q,
+      jumps: groups.map(g => ({ id: g.id, name: g.name, n: g.n }))
+    };
+  }
+}
+</script>
+</body>
+</html>

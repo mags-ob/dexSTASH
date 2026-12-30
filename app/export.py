@@ -169,6 +169,36 @@ def chases(conn: sqlite3.Connection, collection_id: int) -> bytes:
     return _csv(CHASE_COLUMNS, rows)
 
 
+PICTURE_COLUMNS = ["Where", "Page", "Pocket", "Size", "Kind", "Card", "Art by", "Found on"]
+
+
+def binder_pictures(conn: sqlite3.Connection, collection_id: int, binder_id: int, layout: int) -> bytes:
+    """A binder's cover and picture pockets with their credits (Art by, Found on), as typed. The cards CSV stays
+    cards only, so it still imports anywhere."""
+    found = conn.execute("SELECT cover_picture FROM binders WHERE id = ? AND collection_id = ?",
+                         (binder_id, collection_id)).fetchone()
+    if found is None:
+        raise LookupError(binder_id)
+
+    def picture(pid):
+        return conn.execute("SELECT * FROM binder_pictures WHERE id = ? AND collection_id = ?", (pid, collection_id)).fetchone()
+
+    def credit(p) -> list:
+        kind = "A card's picture" if p["kind"] == "card" else "Picture file"
+        return [kind, p["card_id"] or "", p["art_by"] or "", p["found_on"] or ""]
+
+    rows = []
+    if found["cover_picture"] and (p := picture(found["cover_picture"])):
+        rows.append(["Cover", "", "", "", *credit(p)])
+    for r in conn.execute("SELECT pocket, picture_id, cols, rows FROM binder_pockets WHERE binder_id = ? AND picture_id IS NOT NULL "
+                          "AND cols > 0 ORDER BY pocket", (binder_id,)):
+        p = picture(r["picture_id"])
+        if p:
+            size = "1 pocket" if r["cols"] * r["rows"] == 1 else f"{r['cols']} wide, {r['rows']} tall"
+            rows.append(["Page", r["pocket"] // layout + 1, r["pocket"] % layout + 1, size, *credit(p)])
+    return _csv(PICTURE_COLUMNS, rows)
+
+
 def known_binder(conn: sqlite3.Connection, collection_id: int, binder_id: str) -> int | None | str:
     """A binder id from the address ('none': Not in a binder); raises LookupError when it isn't yours."""
     if binder_id == "none":

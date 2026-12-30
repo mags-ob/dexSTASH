@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Both sides of a spread on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.tab{flex:1;min-height:40px;border:0;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
+.pg{display:grid;gap:3px;padding:5px;border-radius:8px;background:#29211b;box-sizing:border-box;min-width:0}
+.pg span{aspect-ratio:63/88;border-radius:3px}
+.lbl{font-size:12px;color:#b3aaa3;display:flex;justify-content:space-between}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <header style="background:#3d2a1a;border-radius:0 0 22px 22px;padding:14px 16px;display:grid;gap:4px">
+    <h1 style="margin:0;font-size:20px">Kanto starters</h1>
+    <span style="font-size:12px;color:#b3aaa3">Pages 2 and 3 · Misty's binder</span>
+    <div role="group" aria-label="Show" style="display:flex;gap:4px;margin-top:4px"><span style="padding:6px 12px;border-radius:9px;font-size:12px;background:transparent;border:1px solid rgba(255,255,255,.12)">One page</span><span style="padding:6px 12px;border-radius:9px;font-size:12px;background:#4e3521;color:#f7c296">Spread</span></div>
+  </header>
+  <div style="padding:10px 12px 0">
+    <div role="tablist" aria-label="Option" style="display:flex;background:#29211b;border-radius:12px;padding:3px;gap:2px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button role="tab" class="tab" style="background:{{t.bg}};color:{{t.fg}}" onClick="{{t.go}}">{{t.name}}</button>
+      </sc-for>
+    </div>
+    <p style="margin:8px 2px 0;font-size:13px;color:#b3aaa3;min-height:54px">{{explain}}</p>
+  </div>
+
+  <div style="flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;position:relative">
+    <button aria-label="Previous spread" style="position:absolute;left:2px;top:120px;z-index:2;width:36px;height:56px;border-radius:0 12px 12px 0;border:0;background:rgba(18,14,11,.72);color:#f2efec;font-size:22px">‹</button>
+    <button aria-label="Next spread" style="position:absolute;right:2px;top:120px;z-index:2;width:36px;height:56px;border-radius:12px 0 0 12px;border:0;background:rgba(18,14,11,.72);color:#f2efec;font-size:22px">›</button>
+    <sc-if value="{{isA}}" hint-placeholder-val="{{true}}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:12px;background:#120e0b">
+        <div style="display:grid;gap:4px"><span class="lbl"><span>Page 2</span><span>left</span></span>
+          <div class="pg" style="grid-template-columns:repeat(3,1fr)"><sc-for list="{{left}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div></div>
+        <div style="display:grid;gap:4px"><span class="lbl"><span>Page 3</span><span>right</span></span>
+          <div class="pg" style="grid-template-columns:repeat(3,1fr)"><sc-for list="{{right}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isB}}" hint-placeholder-val="{{false}}">
+      <div style="flex:1;overflow-y:auto;display:grid;gap:10px;align-content:start;padding:0 30px">
+        <div style="display:grid;gap:4px"><span class="lbl"><span>Page 2</span><span>left</span></span>
+          <div class="pg" style="grid-template-columns:repeat(3,1fr)"><sc-for list="{{left}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div></div>
+        <div style="display:grid;gap:4px"><span class="lbl"><span>Page 3</span><span>right</span></span>
+          <div class="pg" style="grid-template-columns:repeat(3,1fr)"><sc-for list="{{right}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isC}}" hint-placeholder-val="{{false}}">
+      <div style="flex:1;display:grid;place-items:center">
+        <div style="width:744px;height:330px;transform:rotate(90deg) scale(.95);display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border-radius:14px;background:#120e0b;box-sizing:border-box">
+          <div class="pg" style="grid-template-columns:repeat(3,1fr);align-content:center;padding:8px"><sc-for list="{{left}}" as="c" hint-placeholder-count="9"><span style="background:{{c}};height:96px;aspect-ratio:auto"></span></sc-for></div>
+          <div class="pg" style="grid-template-columns:repeat(3,1fr);align-content:center;padding:8px"><sc-for list="{{right}}" as="c" hint-placeholder-count="9"><span style="background:{{c}};height:96px;aspect-ratio:auto"></span></sc-for></div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Main" style="height:64px;background:#29211b;border-top:1px solid rgba(255,255,255,.07);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px;text-align:center;align-items:center">
+    <span>Home</span><span>Find</span><span>dexGRID</span><span style="color:#f7c296;font-weight:700">My Stash</span>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { opt: 'A' }; }
+  renderVals() {
+    const o = this.state.opt;
+    const g = '#3f5f32', f = '#6b3a22', w = '#2c4566', e = '#6b5a22', x = 'rgba(255,255,255,.05)';
+    const left = [g, g, g, f, f, f, w, w, w], right = [e, e, e, e, x, x, x, x, x];
+    const names = { A: 'Side by side', B: 'Stacked', C: 'Turn sideways' };
+    const ex = {
+      A: 'A: both pages shrink to sit side by side in portrait. Best for seeing the shape of a spread; tap a page to zoom.',
+      B: 'B: left page above, right page below, each at its real shape. Scroll down to see the whole spread.',
+      C: 'C: turning the phone sideways shows the spread; see the landscape frame next to this one. Upright stays one page at a time.'
+    };
+    return {
+      tabs: ['A', 'B', 'C'].map(k => ({ name: names[k], bg: k === o ? '#4e3521' : 'transparent', fg: k === o ? '#f7c296' : '#f2efec', go: () => this.setState({ opt: k }) })),
+      explain: ex[o], isA: o === 'A', isB: o === 'B', isC: o === 'C',
+      left, right, left6: left, right6: right
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -49,7 +49,8 @@ for a person to check and add them, all on the household's own server with no cl
 8. The photo's text is read on the CPU (RapidOCR): the name near the top and the bottom line with the set
    code, language and number, like `POR EN 037/088` or `MEP EN 054`. Older cards have only `037/088`.
 9. Each photo's language is worked out from that text: a printed `EN`, kana for Japanese, Hangul for Korean,
-   and for Chinese the set code or simplified against traditional characters. The language can be changed by
+   and for Chinese the set code or simplified against traditional characters. Text that is mostly English
+   letters stays English even when a few Chinese characters are read, often from the copyright line. The language can be changed by
    hand, and the card is looked up again in it.
 10. Japanese and Chinese cards print no language after the set code (`M1S 014/063`, `CBB4C 0602/07`), so the
     code is picked out by comparing with that language's set codes, and the name can be in kana or Chinese

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Binders list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#f7c296}a:hover{color:#fff}
+.book{aspect-ratio:3/4;border-radius:12px;padding:10px;display:grid;place-items:center;box-sizing:border-box}
+.mini{width:62%;aspect-ratio:63/88;border-radius:6px;border:1px solid rgba(255,255,255,.15);padding:4px;display:flex;box-sizing:border-box}
+.mini span{flex:1;border-radius:4px;background:rgba(255,255,255,.14)}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <header style="background:#3d2a1a;border-radius:0 0 22px 22px;padding:16px;display:flex;align-items:center">
+    <h1 style="margin:0;font-size:22px;flex:1">My Stash</h1>
+  </header>
+  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:14px;flex:1;overflow:hidden">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px">
+      <a href="Main.dc.html" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#f2efec">
+        <span class="book" style="position:relative;padding:0;overflow:hidden;border:4px solid #ee8329;background:linear-gradient(160deg,#c2562a,#6b3a22 55%,#2a1a10);color:#f7c296;font-size:11px;place-items:end start"><span style="padding:8px">Charizard ex art, fills the cover</span><span role="img" aria-label="Shared" title="Shared" style="position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:14px;background:rgba(18,14,11,.8);display:grid;place-items:center;color:#f2efec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span></span>
+        <b style="font-size:15px">Misty's binder</b><span style="font-size:13px;color:#b3aaa3">24 cards · 1 chase · $164.72</span></a>
+      <a href="#" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#f2efec">
+        <span class="book" style="background:#1f3340;border:4px solid #4f8fbf"><b style="font-size:20px;color:#cfe3f2;text-align:center">Trade box</b></span>
+        <b style="font-size:15px">Trade box</b><span style="font-size:13px;color:#b3aaa3">0 cards</span></a>
+      <a href="#" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#f2efec">
+        <span class="book" style="padding:0;overflow:hidden;border:4px solid #3f9a3c;background:radial-gradient(circle at 50% 40%,#6f9a4a,#3f5f32 45%,#1d2a17);color:#cfe8c0;font-size:11px;place-items:end start"><span style="padding:8px">Pokémon art, fills the cover</span></span>
+        <b style="font-size:15px">Gym leaders</b><span style="font-size:13px;color:#b3aaa3">4 cards · $1.95</span></a>
+      <a href="#" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#f2efec">
+        <span class="book" style="border:2px dashed rgba(255,255,255,.2);font-size:32px;color:#b3aaa3">+</span>
+        <b style="font-size:15px">New binder</b><span style="font-size:13px;color:#b3aaa3">One for each real binder</span></a>
+    </div>
+    <div style="display:flex;justify-content:center"><button style="min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#29211b;color:#f2efec;font:inherit;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Reorder</button></div>
+  </div>
+  <nav aria-label="Main" style="height:64px;background:#29211b;border-top:1px solid rgba(255,255,255,.07);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px;text-align:center;align-items:center">
+    <span>Home</span><span>Find</span><span>dexGRID</span><span style="color:#f7c296;font-weight:700">My Stash</span>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

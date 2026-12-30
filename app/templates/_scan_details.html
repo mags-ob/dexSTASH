@@ -84,7 +84,7 @@
     <div class="rv-price" data-cv-price>{% if info.price is not none %}<strong>{{ (info.price * (0 if condition == "DMG" else 1)) | money }}</strong>{% else %}<span class="muted">{{ "Checking prices…" if info.checking else "No price found yet" }}</span>{% endif %}</div>
   </div>
   <div class="rv-prices">
-    {% for l in info.lines %}<div class="rv-line{% if l.left_out %} muted{% endif %}"><span>{{ l.name }}{% if l.note %} <span class="muted">&middot; {{ l.note }}</span>{% endif %}</span>
+    {% for l in info.lines %}<div class="rv-line{% if l.left_out %} muted{% endif %}"><span>{{ l.name }}{% if l.kind %}<span class="kind-tag is-{{ l.kind | replace(' ', '-') }}">{{ l.kind | capitalize }}</span>{% endif %}{% if l.note %} <span class="muted">&middot; {{ l.note }}</span>{% endif %}</span>
       {% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.amount }} &#8599;</a>{% else %}<span>{{ l.amount }}</span>{% endif %}</div>{% endfor %}
     {% if info.ct_checking %}<div class="rv-line"><span>CardTrader</span><span class="muted">Checking CardTrader…</span></div>{% endif %}
     <div class="rv-links">

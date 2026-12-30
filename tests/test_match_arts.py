@@ -6,6 +6,7 @@ import pytest
 
 from app import arts, chase, chase_pages, jobs, main, pictures, tags, upgrades
 from test_app import FakeEncoder, _card_png, _setup_with_set, client  # noqa: F401
+from conftest import data_pages  # noqa: E402
 
 DIM = pictures.DIM
 
@@ -343,7 +344,7 @@ def test_data_sources_counts_illustrations(client, store):  # noqa: F811
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('pictures_on', '1')")
     main.conn.commit()
     try:
-        html = client.get("/account/data").text
+        html = data_pages(client)
     finally:
         main.conn.execute("DELETE FROM app_meta WHERE key = 'pictures_on'")
         main.conn.commit()

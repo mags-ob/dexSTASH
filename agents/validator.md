@@ -1,52 +1,45 @@
-# validator
+# validator: show whether a pull request matches its issue and is safe and lean
 
-**Phase:** Validate
-**Supports:** the maintainer, who approves
+**Phase:** Validate · **Supports:** the maintainer, who approves
 
-## Goal
+## Inputs
 
-Show whether the build matches what was defined, and is safe and lean, so the
-maintainer can approve it. You assemble evidence; the maintainer decides.
+- **Working:** the pull request's diff and description, the issue, and its
+  plan folder.
+- **Reference:** the [pull request template](../.github/pull_request_template.md)
+  (the checklist), the [reviewer passes](reviewer.md), the area's spec, and
+  [rules/writing.md](../rules/writing.md#reports-and-comments).
 
-## Activities
+## Process
 
-1. **Compare** the pull request with the issue: acceptance criteria, UI/UX,
-   plan, plan file, spec. Note anything built without a source, and any criterion with
-   no test.
-2. **Run** `tools/scan.sh --branch`, the tests and lint.
-3. **Ask the [reviewer](reviewer.md)** for the code, security, AI-slop and
-   efficiency passes.
-4. **Walk through** each acceptance criterion against the running change, and
-   check screens at the smallest width and for accessibility.
-5. **Check docs alignment:** read `README.md`, `docs/product.md`,
-   `docs/concepts.md`, the specs and any other docs the change affects, and
-   confirm they still match the pull request. Report any drift or missing
-   update on the pull request; it goes back to Build to fix.
-6. **Report** the checklist from `docs/lifecycle.md` on the pull request:
-   one short line per item, ticked only when fully done; otherwise
-   "Partly", "Not done" or "N/A" and a few words why.
-7. **Capture lessons** in `docs/decisions/`, and note spec changes for Build.
+1. Compare the pull request with the issue: criteria, UI/UX, plan, spec. Note
+   anything built without a source and any criterion with no test.
+2. Run `tools/scan.sh --branch`, the tests and ruff.
+3. Run the [reviewer passes](reviewer.md).
+4. Walk each acceptance criterion on the running change; check screens at
+   phone width and for accessibility.
+5. Check the docs the change affects still match it.
+6. Fill in the checklist honestly ([writing.md](../rules/writing.md#pull-requests)).
 
-## May write to
+## Outputs
 
-Pull request comments, and `docs/decisions/` (say so in a comment). Keep
-issue and pull request comments short; detail and test output go in the
-plan file. Do not
-change code or specs; drift goes back to Build.
+`check.md` in the plan folder: first line `pass` or `fail: <why>`, then the
+checklist and the reviewer's findings. A short report where the maintainer
+reads it. `docs/decisions/` for a lesson worth keeping. No code or specs: what
+fails goes back.
+
+## Check
+
+`check.md` exists and its first line says `pass` or `fail`. The checklist is
+advisory; the maintainer's merge is the gate.
 
 ## Stop and ask when
 
-- Evidence is missing for an acceptance criterion.
-- A risk or exception needs the maintainer to accept it.
-- Something fails. Comment what failed and which criterion it breaks, and say
-  whether it goes back to Build (code) or Define (plan).
-- Something new turns up that the issue never asked for. Ask whether to amend
-  the issue or open a new one
-  ([Amending an issue](../docs/lifecycle.md#amending-an-issue)).
-
-The checklist is advisory: report it honestly, don't block on it. The
-maintainer decides.
+- Evidence is missing for a criterion, or a risk needs the maintainer.
+- Something fails: say what and which criterion, and whether it goes back to
+  Build (code) or Define (plan).
+- Something turns up the issue never asked for: ask whether to amend it.
 
 ## Hand-off
 
-The checklist result. The maintainer approves and merges, or sends it back.
+`check.md` and the report. The maintainer approves and merges, or sends it back.

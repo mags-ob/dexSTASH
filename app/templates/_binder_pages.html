@@ -1,27 +1,109 @@
 {# A binder's pages, 4, 9 or 12 pockets each, one copy a pocket, empty sleeves after the last card.
-   Swipe or Turn page; the page is kept in the address (?page=). token: a shared link's (tapping opens the card there). #}
+   Swipe or the arrows on the binder's edges; the page is kept in the address (?page=). token: a shared link's
+   (tapping opens the card there). sides: each page's side and section (#59). arrange: the owner's Arrange mode
+   ({'holding': the card picked up or None}): a tap opens a pocket's menu, or with a card held puts it in that
+   pocket. cover: {'pics', 'colour', 'name'} drawn on the inside and back cover. jump: [{'name', 'page'}] for Jump
+   to section. spread: a phone shows both pages of a spread side by side. Pockets shrink to fit the screen. #}
 {% from "_macros.html" import card_picture %}
-{% macro binder_pages(pages, layout, page, hit, pics, token=None) %}
-<div class="bp" data-bp data-start="{{ page }}" data-count="{{ pages | length }}">
+{# What a pocket shows: the card's picture, or its name; a chase pocket greyed with the star (#59). #}
+{% macro pocket_face(r, pics) %}{% if r.picture %}{{ card_picture(r.pics, r.name, r.number, small=True, caption=False, alt="") }}{% else %}{% set cp = pics.get(r.card_id) %}{% if cp %}{{ card_picture(cp, shown_name(r), r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ shown_name(r) }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}{% if r.chase %}<span class="bp-chase-star" aria-hidden="true">{{ icon("star-on", 16) }}</span>{% endif %}{% endif %}{% endmacro %}
+
+{# A card's name in English when it can be, as the rest of the app shows it. #}
+{% macro shown_name(r) %}{{ en_name(r.name, r.card_id, r.twin_name).en if r.card_id else r.name }}{% endmacro %}
+
+{# Left or right page, as two small boxes with the page's own one filled. #}
+{% macro side_icon(side) %}<span class="bp-sideicon {{ side }}" role="img" aria-label="{{ side | capitalize }} side" title="{{ side | capitalize }} side"><i></i><i></i></span>{% endmacro %}
+
+{# The binder's cover on the inside or back cover: the picture fills it inside a border in the binder's color; with
+   no picture, the color and the binder's name. #}
+{% macro cover_face(cover, label) %}<section class="bp-page bp-cover" aria-label="{{ label }}" data-bp-cover>
+  <span class="bp-coverface{% if cover and cover.pics %} pic{% endif %}"{% if cover and cover.colour %} style="--cover:{{ cover.colour }}"{% endif %}>{% if cover and cover.pics %}{{ card_picture(cover.pics, cover.name, "", caption=False, alt="") }}{% else %}<b>{{ cover.name if cover else "" }}</b>{% endif %}</span>
+  <span class="muted">{{ label }}</span></section>{% endmacro %}
+
+{# One card in the card picker: its picture first, then name and number, then set and how many or
+   where it is. The number shows once, beside the name; screen readers get the whole line. #}
+{% macro pick_tile(r, cp, line2, tone="here", name="", value="", href="") %}{% set nm = shown_name(r) %}
+{% if href %}<a class="bp-tile" href="{{ href }}"{% else %}<button class="bp-tile"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% endif %} aria-label="{{ nm }} #{{ r.number }}{% if r.set_name %}, {{ r.set_name }}{% endif %}, {{ line2 }}" data-find-text="{{ nm }} {{ r.name }} {{ r.number }} {{ r.set_name }}">
+  <span class="bt-art">{{ card_picture(cp or [], nm, r.number, small=True, caption=False, alt="") }}</span>
+  <b>{{ nm }} <span class="pk-no">#{{ r.number }}</span></b>
+  <span class="bt-l2">{% if r.set_name %}{{ r.set_name }} &middot; {% endif %}<span class="bg-tag {{ tone }}">{{ line2 }}</span></span>
+{% if href %}</a>{% else %}</button>{% endif %}{% endmacro %}
+
+{# One card in a pick list (Choose a card, Save it for a chase, Arrange pocket by pocket), as in mockup C: a small
+   picture, the name and number, the set, then where the copy is now in colour. name/value: the button's own. #}
+{% macro pick_row(r, cp, tag="", tone="here", name="", value="") %}{% set nm = shown_name(r) %}<button class="bp-pick-row quiet"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}><span class="pk-thumb">{{ card_picture(cp or [], nm, r.number, small=True, caption=False, alt="") }}</span><span class="pk-text"><b>{{ nm }} <span class="pk-no">#{{ r.number }}</span></b>{% if r.set_name %}<span class="pk-set">{{ r.set_name }}</span>{% endif %}{% if tag %}<span class="bg-tag {{ tone }}">{{ tag }}</span>{% endif %}</span></button>{% endmacro %}
+
+{# A picture pocket's place on the page: it spans its block (#59). #}
+{% macro span(r) %}{% if r and r.picture %} style="grid-column:span {{ r.cols }};grid-row:span {{ r.rows }}"{% endif %}{% endmacro %}
+
+{# Art by and Found on, under the page a picture is on (nothing when both are empty). #}
+{% macro credits(pg) %}{% set pics_here = pg | selectattr("picture", "defined") | rejectattr("covered") | selectattr("picture") | list %}{% for c in pics_here %}{% if c.art_by or c.found_on %}<p class="bp-credit muted">Picture{% if c.art_by %}: art by {{ c.art_by }}{% endif %}{% if c.found_on %} &middot; found on <a href="{{ c.found_on }}" rel="noopener nofollow" target="_blank">{{ c.found_host or "the web" }}</a>{% endif %}</p>{% endif %}{% endfor %}{% endmacro %}
+
+{% macro binder_pages(pages, layout, page, hit, pics, token=None, sides=None, arrange=None, cover=None, jump=None, spread=False) %}
+<div class="bp{% if arrange %} arranging{% endif %}{% if spread %} spread{% endif %}" data-bp data-start="{{ page }}" data-count="{{ pages | length }}" data-layout="{{ layout }}">
+  <div class="bp-stage">
   <div class="bp-pages" data-bp-pages tabindex="0" aria-label="Binder pages">
-    {% for pg in pages %}{% set p = loop.index0 %}
-    <section class="bp-page l{{ layout }}" aria-label="Page {{ loop.index }} of {{ pages | length }}">
+    {% if sides and sides[0].side == "right" %}{{ cover_face(cover, "Inside cover") }}{% endif %}
+    {% for pg in pages %}{% set p = loop.index0 %}{% set sd = sides[p] if sides else None %}
+    <section class="bp-page l{{ layout }}"{% if sd %} data-side="{{ sd.side }}"{% endif %} aria-label="Page {{ loop.index }} of {{ pages | length }}{% if sd %}, {{ sd.side }} side{% if sd.section %}, {{ sd.section }}{% endif %}{% endif %}">
+      {% if sd %}<p class="bp-side">{% if sd.section %}<b class="bp-sec-name">{{ sd.section }}</b>{% endif %}<span class="bp-where">Page {{ loop.index }}{{ side_icon(sd.side) }}</span></p>{% endif %}
+      <div class="bp-grid">
       {% for r in pg %}{% set at = p * layout + loop.index0 %}
-      {% if r %}
-      {% if token %}<button type="button" class="bp-pocket{% if hit == at %} hit{% endif %}" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}" aria-label="{{ r.name }}, {{ r.set_name }} #{{ r.number }}">
-      {% else %}<a class="bp-pocket{% if hit == at %} hit{% endif %}" href="/cards/{{ r.card_id }}" aria-label="{{ r.name }}, {{ r.set_name }} #{{ r.number }}{% if r.variant != 'normal' %}, {{ r.variant_label }}{% endif %}">{% endif %}
-        {% set cp = pics.get(r.card_id) %}
-        {% if cp %}{{ card_picture(cp, r.name, r.number, small=True, caption=False) }}{% else %}<span class="bp-ph">{{ r.name }}<small><span class="cno">#{{ r.number }}</span></small></span>{% endif %}
+      {% if r and r.covered %}{# filled by the picture before it #}
+      {% elif r and r.picture %}
+      {% if arrange and not arrange.holding %}<button type="button" class="bp-pocket picture" data-pocket="{{ at }}" data-name="Picture" data-picture="1"{{ span(r) }} aria-label="Picture: change its size or remove it">{{ pocket_face(r, pics) }}</button>
+      {% else %}<span class="bp-pocket picture" role="img" aria-label="Picture{% if r.art_by %} by {{ r.art_by }}{% endif %}"{{ span(r) }}>{{ pocket_face(r, pics) }}</span>{% endif %}
+      {% elif arrange and arrange.holding %}
+      <button type="submit" form="bp-hold" name="to" value="{{ at }}" class="bp-pocket{% if not r %} empty open{% endif %}{% if r and r.chase %} chase{% endif %}{% if arrange.holding.pocket == at %} held{% endif %}"
+              aria-label="{{ ('Put ' ~ arrange.holding.name ~ ' here, in place of ' ~ shown_name(r)) if r else ('Put ' ~ arrange.holding.name ~ ' in this empty pocket') }}">
+        {% if r %}{{ pocket_face(r, pics) }}{% endif %}
+      </button>
+      {% elif arrange %}
+      <button type="button" class="bp-pocket{% if not r %} empty open{% endif %}{% if r and r.chase %} chase{% endif %}" data-pocket="{{ at }}"
+              {% if r and r.chase %}data-name="{{ shown_name(r) }}" data-chase="1" aria-label="Saved for a chase: {{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}: move or remove"
+              {% elif r %}data-name="{{ shown_name(r) }}" data-href="/cards/{{ r.card_id }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}: move, remove or open"
+              {% else %}aria-label="Empty pocket: fill it"{% endif %}>
+        {% if r %}{{ pocket_face(r, pics) }}{% endif %}
+      </button>
+      {% elif r and r.chase %}
+      <span class="bp-pocket chase" role="img" aria-label="Saved for a chase: {{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}">{{ pocket_face(r, pics) }}</span>
+      {% elif r %}
+      {% if token %}<button type="button" class="bp-pocket{% if hit == at %} hit{% endif %}" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}">
+      {% else %}<a class="bp-pocket{% if hit == at %} hit{% endif %}" href="/cards/{{ r.card_id }}" aria-label="{{ shown_name(r) }}, {{ r.set_name }} #{{ r.number }}{% if r.variant != 'normal' %}, {{ r.variant_label }}{% endif %}">{% endif %}
+        {{ pocket_face(r, pics) }}
       {% if token %}</button>{% else %}</a>{% endif %}
       {% else %}<span class="bp-pocket empty" aria-hidden="true"></span>{% endif %}
       {% endfor %}
+      </div>
+      {{ credits(pg) }}
     </section>
     {% endfor %}
+    {% if sides and sides[-1].side == "left" %}{{ cover_face(cover, "Back cover") }}{% endif %}
   </div>
-  <div class="bp-turn">
-    <button type="button" class="quiet" data-bp-prev aria-label="Turn back a page">&lsaquo;</button>
-    <span data-bp-at aria-live="polite">Page {{ page }} of {{ pages | length }}</span>
-    <button type="button" data-bp-next>Turn page &rsaquo;</button>
+  <button type="button" class="bp-edge prev" data-bp-prev aria-label="Turn back a page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button type="button" class="bp-edge next" data-bp-next aria-label="Turn the page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
+  <span class="vh" data-bp-at aria-live="polite">Page {{ page }} of {{ pages | length }}</span>
+  {% if jump %}<nav class="bp-jump" aria-label="Jump to section"><span class="muted">Jump to section</span>
+    <div class="bp-jump-row">{% for j in jump %}<button type="button" class="quiet" data-bp-go="{{ j.page }}">{{ j.name }}</button>{% endfor %}</div></nav>{% endif %}
 </div>
+{% endmacro %}
+
+{# Not placed yet (#59): copies in the binder without a pocket. In Arrange a tap picks one up (link); otherwise
+   (and for visitors, as "Also in this binder") it's a plain list. #}
+{% macro waiting_list(waiting, pics, title, hold_href=None, token=None, search_href=None, place_all=False, held_line=None) %}
+{% if waiting %}
+<section class="bp-wait" aria-label="{{ title }}">
+  <h2>{{ title }} &middot; {{ waiting | sum(attribute="waiting") }}{% if search_href %} <a class="bp-wait-search" href="{{ search_href }}" aria-label="Search Not placed yet">{{ icon("search", 18) }}</a>{% endif %}{% if place_all %}<button type="button" class="quiet bp-place-all" data-show="bp-place-all">Place all</button>{% endif %}</h2>
+  <div class="bp-wait-row">
+    {% for r in waiting %}
+    {% set inner %}{% set cp = pics.get(r.card_id) %}<span class="bp-wait-pic">{{ card_picture(cp or [], shown_name(r), r.number, small=True, caption=False) }}<span class="bt-mark" aria-hidden="true">#{{ r.number }}</span></span><span class="bp-wait-name">{{ shown_name(r) }}</span>{% if r.waiting > 1 %}<span class="bp-wait-qty">&times;{{ r.waiting }}</span>{% endif %}{% endset %}
+    {% if hold_href and held_line == r.inventory_id %}<a class="bp-wait-card art held" href="{{ hold_href }}" aria-current="true" aria-label="Holding {{ shown_name(r) }} #{{ r.number }}. Tap to put it back">{{ inner }}<span class="bp-held-tag" aria-hidden="true">Holding</span></a>
+    {% elif hold_href %}<a class="bp-wait-card art" href="{{ hold_href }}&hold=l{{ r.inventory_id }}" aria-label="Pick up {{ shown_name(r) }} #{{ r.number }}{% if r.waiting > 1 %}, {{ r.waiting }} copies{% endif %}">{{ inner }}</a>
+    {% elif token %}<button type="button" class="bp-wait-card" data-card="/b/{{ token }}/card/{{ r.card_id | urlencode }}?printing={{ r.variant }}">{{ inner }}</button>
+    {% else %}<a class="bp-wait-card" href="/cards/{{ r.card_id }}">{{ inner }}</a>{% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endmacro %}

@@ -5,6 +5,7 @@ from pathlib import Path
 from app import main, recent, web
 from test_app import _entry, _setup_with_set, client  # noqa: F401
 from test_round8 import ManyAPI
+from conftest import data_pages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -115,7 +116,7 @@ def test_scanning_off_hides_the_scan_tab(client, monkeypatch):
 def test_the_scanning_switch_turns_the_reader_on_and_off(client, monkeypatch):
     _setup_with_set(client)
     _switchable(monkeypatch)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert 'action="/account/data/scanning"' in page and "Set in .env" not in page
     r = client.post("/account/data/scanning", data={"on": "1"}, follow_redirects=False)
     assert r.status_code == 303 and "#scanner" in r.headers["location"]
@@ -132,7 +133,7 @@ def test_the_scanning_switch_turns_the_reader_on_and_off(client, monkeypatch):
 def test_dot_env_wins_over_the_switch(client, monkeypatch):
     _setup_with_set(client)
     monkeypatch.setattr(web, "SCANNER_LOCKED", True)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Set in .env" in page and "disabled" in page
     before = web.SCANNER_MODE
     r = client.post("/account/data/scanning", data={"on": "0"}, follow_redirects=False)
@@ -221,13 +222,15 @@ def test_a_binder_opens_as_pages_and_remembers_the_grid(client):
     for r in main.conn.execute("SELECT id FROM inventory").fetchall():
         binders.move(main.conn, user_id, r["id"], 1, a, None)
     page = client.get(f"/collection/binders/{a}").text
-    assert 'class="bp-page l9"' in page and page.count('class="bp-pocket empty"') == 6 and "Page 1 of 1" in page
-    assert "3 cards &middot;" in page and "sorted by set and number" in page and 'id="binder-gear"' in page
+    # page 1, then one empty spread (pages 2 and 3) for the owner (#59 round 2)
+    assert 'class="bp-page l9"' in page and page.count('class="bp-pocket empty"') == 6 + 18 and "Page 1 of 3" in page
+    assert "3 cards &middot;" in page and 'id="binder-gear"' in page
+    assert "sorted by set and number" not in page and "stash-tabs" not in page  # one row: count and value only (#59 round 3)
     assert "binder-more" not in page  # the gear replaced the ⋯ menu
-    client.post(f"/collection/binders/{a}/settings", data={"name": "Best cards", "layout": "4", "sort": "name"})
-    assert main.conn.execute("SELECT name, layout, sort FROM binders WHERE id = ?", (a,)).fetchone()[:] == ("Best cards", 4, "name")
+    client.post(f"/collection/binders/{a}/settings", data={"name": "Best cards", "layout": "4"})
+    assert main.conn.execute("SELECT name, layout, sort FROM binders WHERE id = ?", (a,)).fetchone()[:] == ("Best cards", 4, "set")  # no Order setting
     page = client.get(f"/collection/binders/{a}", params={"find": "venusaur"}).text
-    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page and "sorted by name" in page
+    assert 'class="bp-page l4"' in page and "bp-pocket hit" in page
     assert "No card matching" in client.get(f"/collection/binders/{a}", params={"find": "mewtwo"}).text
     grid = client.get(f"/collection/binders/{a}", params={"view": "grid"}).text
     assert "bp-page" not in grid and 'aria-current="page">Grid</a>' in grid and "data-select-toggle" in grid
@@ -235,9 +238,9 @@ def test_a_binder_opens_as_pages_and_remembers_the_grid(client):
     client.get(f"/collection/binders/{a}", params={"view": "pages"})
     loose = client.get("/collection/binders/none").text
     assert "bp-page" in loose and "share-sheet" not in loose and 'name="name"' not in loose.split('id="binder-gear"')[1]
-    client.post("/collection/binders/none/settings", data={"layout": "12", "sort": "price"})
+    client.post("/collection/binders/none/settings", data={"layout": "12"})
     assert 'class="bp-page l12"' in client.get("/collection/binders/none").text
-    r = client.post(f"/collection/binders/{a}/settings", data={"layout": "7", "sort": "name"}, follow_redirects=False)
+    r = client.post(f"/collection/binders/{a}/settings", data={"layout": "7"}, follow_redirects=False)
     assert "done=" in r.headers["location"]
 
 

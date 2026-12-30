@@ -150,9 +150,19 @@ def move(conn: sqlite3.Connection, user_id: int, card_id: str, variant: str, con
         (user_id, card_id, to_variant, to_condition),
     ).fetchone()
     qty = row["quantity"]
+    # The copies stay in their binders and pockets (#59): the old line's rows go with it, so keep them first.
+    in_binders = conn.execute("SELECT binder_id, qty FROM binder_copies WHERE inventory_id = ?", (row["id"],)).fetchall()
+    in_pockets = conn.execute("SELECT binder_id, pocket FROM binder_pockets WHERE inventory_id = ?", (row["id"],)).fetchall()
     set_quantity(conn, user_id, card_id, variant, condition, 0, by=by, cheer=False)
     set_quantity(conn, user_id, card_id, to_variant, to_condition, qty + (target["quantity"] if target else 0), by=by,
                  cheer=False)
+    new_id = conn.execute("SELECT id FROM inventory WHERE user_id = ? AND card_id = ? AND variant = ? AND condition = ?",
+                          (user_id, card_id, to_variant, to_condition)).fetchone()[0]
+    conn.executemany("INSERT INTO binder_copies (inventory_id, binder_id, qty) VALUES (?, ?, ?) "
+                     "ON CONFLICT(inventory_id, binder_id) DO UPDATE SET qty = qty + excluded.qty",
+                     [(new_id, b, n) for b, n in in_binders])
+    conn.executemany("INSERT OR IGNORE INTO binder_pockets (binder_id, pocket, inventory_id) VALUES (?, ?, ?)",
+                     [(b, p, new_id) for b, p in in_pockets])
     if target is None:  # a new line keeps what the old one knew
         conn.execute(
             "UPDATE inventory SET acquired_price = ?, acquired_currency = ?, acquired_date = ?, origin = ?, "

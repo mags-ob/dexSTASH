@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>dexSTASH Home: the usual layout, on your theme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap" rel="stylesheet">
+<style>
+/* Theme roles as app/themes.py names them, filled with an example Vaporeon theme. */
+:root { --accent:#2f6fb8; --c-dark:#18375e; --on-dark:#fff; --c-light:#e6f3fb; --c-chip:#cfe6f6; --second:#f2d36b; --on-second:#2a2410;
+        --bg:#f3f7fb; --surface:#fff; --fg:#1d1d1f; --muted:#56606b; --line:rgba(24,55,94,.12); --ok:#147333; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:390px; height:844px; overflow:hidden; }
+body { background:var(--bg); color:var(--fg); font:400 15px/1.35 "Nunito", system-ui, sans-serif; }
+::selection { background:var(--second); color:var(--on-second); }
+/* The header is the theme's dark colour, full strength; the sprite and value live in it. */
+.head { background:var(--c-dark); color:var(--on-dark); padding:14px 16px 16px; border-radius:0 0 24px 24px; }
+.bar { display:flex; align-items:center; justify-content:space-between; }
+.brand { font-weight:900; font-size:19px; }
+.av { width:34px; height:34px; border-radius:50%; background:var(--second); color:var(--on-second); display:grid; place-items:center; font-weight:800; }
+.poke { display:flex; align-items:center; gap:10px; margin-top:10px; color:#d6e6f7; font-size:13px; }
+.poke b { color:#fff; font-size:15px; }
+.vrow { display:flex; align-items:flex-end; justify-content:space-between; margin-top:10px; gap:10px; }
+.v { font-size:40px; font-weight:900; letter-spacing:-.02em; line-height:1; font-variant-numeric:tabular-nums; }
+.d { font-size:14px; color:#d6e6f7; margin-top:4px; }
+.d b { color:#8ff0b5; font-weight:800; }
+.upd { display:flex; align-items:center; gap:8px; background:var(--second); color:var(--on-second); border:0; border-radius:999px; padding:11px 15px; font:800 15px "Nunito"; white-space:nowrap; min-height:44px; }
+svg.chart { display:block; margin-top:12px; }
+.rng { display:flex; gap:4px; margin-top:6px; }
+.rng b { flex:1; text-align:center; padding:5px 0; border-radius:8px; font-size:13px; font-weight:700; color:#b8cde4; }
+.rng b.on { background:rgba(255,255,255,.14); color:#fff; }
+.tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 16px 0; }
+.tile { display:flex; gap:10px; align-items:center; background:var(--c-light); border-radius:16px; padding:10px 12px; color:inherit; text-decoration:none; font-size:13px; color:var(--muted); }
+.tile b { display:block; color:var(--c-dark); font-size:15px; font-weight:800; }
+.mini { display:grid; grid-template-columns:repeat(3, 10px); gap:2px; flex:none; }
+.mini i { width:10px; height:10px; border-radius:3px; background:var(--c-chip); }
+.mini i.f { background:var(--accent); }
+.h { display:flex; justify-content:space-between; align-items:baseline; margin:18px 16px 8px; font-weight:900; font-size:18px; color:var(--c-dark); }
+.h a { color:var(--accent); font-weight:700; font-size:14px; text-decoration:none; }
+.grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:0 16px; }
+.card { aspect-ratio:63/88; border-radius:7px; background:#f7f3e6; border:4px solid var(--t); padding:3px; display:flex; flex-direction:column; box-shadow:0 4px 10px rgba(24,55,94,.14); }
+.card i { font-style:normal; font-size:9px; font-weight:800; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:2px 0; border-radius:2px; background:var(--t); display:grid; place-items:center; text-decoration:none; color:#fff; font:900 24px "Nunito"; }
+.cap { font-size:12px; margin-top:5px; }
+.cap b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:800; }
+.cap span { color:var(--muted); font-variant-numeric:tabular-nums; }
+nav { position:fixed; bottom:0; left:0; right:0; height:76px; background:var(--surface); border-top:1px solid var(--line); display:flex; justify-content:space-around; padding-top:10px; font-size:12px; color:var(--muted); }
+nav a { display:grid; justify-items:center; gap:4px; color:inherit; text-decoration:none; }
+nav a.on { color:var(--accent); font-weight:800; }
+</style></head><body>
+<section class="head">
+  <div class="bar"><span class="brand">dexSTASH</span><span class="av">M</span></div>
+  <div class="poke"><svg width="40" height="40" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#6ec6f0" d="M6 2h4v1h1v2h1v3h1v4h-1v1h-2v1H6v-1H4v-1H3V8h1V5h1V3h1z"/><path fill="#cfeffd" d="M6 4h4v2h1v4H5V6h1z"/><path fill="#18375e" d="M6 6h1v1H6zm3 0h1v1H9z"/></svg>
+    <span><b>Vaporeon</b> &middot; #134 &middot; today's Pokémon<br>Its cells are a lot like water.</span></div>
+  <div class="vrow"><div><div class="v">$166.67</div><div class="d">28 cards &middot; <b>+$3.40</b> since yesterday</div></div>
+    <button class="upd"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Update prices</button></div>
+  <svg class="chart" width="358" height="60" viewBox="0 0 358 60" aria-label="Value over 30 days"><path d="M0 50 L30 47 L60 49 L90 41 L120 43 L150 35 L180 38 L210 30 L240 27 L270 29 L300 20 L330 17 L358 10" fill="none" stroke="#f2d36b" stroke-width="2.5"/><path d="M0 50 L30 47 L60 49 L90 41 L120 43 L150 35 L180 38 L210 30 L240 27 L270 29 L300 20 L330 17 L358 10 V60 H0Z" fill="#f2d36b" opacity=".14"/></svg>
+  <div class="rng"><b>1D</b><b>1W</b><b class="on">1M</b><b>1Y</b><b>All</b></div>
+</section>
+<div class="tiles">
+  <a class="tile" href="#"><span class="mini" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span><span><b>dexGRID</b>3 of 9 &middot; 4 days</span></a>
+  <a class="tile" href="#"><span style="width:22px;aspect-ratio:63/88;border-radius:3px;background:#f8d030;flex:none"></span><span><b>Pikachu ex</b>Chase &minus;12%</span></a>
+</div>
+<div class="h">Recently added <a href="#">See all</a></div>
+<div class="grid">
+  <div><div class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></div><div class="cap"><b>Mew ex</b><span>$48.00</span></div></div>
+  <div><div class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></div><div class="cap"><b>Gengar ex</b><span>$11.20</span></div></div>
+  <div><div class="card" style="--t:#6890f0"><i>Vaporeon</i><u>20</u></div><div class="cap"><b>Vaporeon</b><span>$2.30</span></div></div>
+</div>
+<nav><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+</body></html>

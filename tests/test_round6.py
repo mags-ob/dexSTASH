@@ -5,6 +5,7 @@ import pytest
 from app import main, saved_searches, smart, spelling
 from app import web
 from test_app import FakeSearchAPI, _entry, _setup_with_set, client  # noqa: F401  (the client fixture)
+from conftest import data_pages  # noqa: E402
 
 NAMES = ["Pikachu", "Charizard", "Bulbasaur", "Squirtle", "Jigglypuff", "Gengar", "Eevee", "Gyarados", "Snorlax",
          "Lucario", "Garchomp", "Greninja", "Rayquaza", "Psyduck", "Alakazam", "Dragonite", "Umbreon", "Vaporeon",
@@ -60,7 +61,7 @@ def test_vintage_years(client):
     assert smart.vintage_year(20, date(2026, 5, 1)) == 2007  # older than 20 years: 2006 and earlier
     assert smart.is_vintage("2006-11-01", 20, date(2026, 5, 1)) and not smart.is_vintage("2007-01-01", 20, date(2026, 5, 1))
     client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
-    assert 'name="years" value="20"' in client.get("/account/data").text
+    assert 'name="years" value="20"' in data_pages(client)
     r = client.post("/account/data/vintage", data={"years": "25"})
     assert smart.vintage_years(main.conn) == 25 and 'name="years" value="25"' in r.text
 

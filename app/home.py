@@ -9,7 +9,6 @@ from .inventory import VARIANTS
 
 CHANGE_DAYS = 30
 MOVERS = 3  # Home's movers each way
-POKEDOKU_URL = "https://pokedoku.com/"  # a link out only: nothing is read from the site
 
 
 def _today() -> date:
@@ -38,7 +37,7 @@ def change(conn: sqlite3.Connection, collection_id: int, today: date | None = No
     since = min(days, key=lambda d: (abs((date.fromisoformat(d) - target).days), d))
     then = now = 0.0
     for r in conn.execute(
-        """SELECT i.quantity, i.condition, p.price AS now,
+        """SELECT i.quantity, i.condition, p.price AS now, p.by_condition,
                   COALESCE((SELECT ps.price FROM price_snapshots ps WHERE ps.card_id = i.card_id AND ps.variant = i.variant
                      AND ps.source = 'average' AND date(ps.captured_at) <= :since
                    ORDER BY ps.captured_at DESC LIMIT 1),
@@ -50,7 +49,7 @@ def change(conn: sqlite3.Connection, collection_id: int, today: date | None = No
            WHERE i.user_id = :cid""", {"cid": collection_id, "since": since}):
         if r["then_price"] is None:
             continue
-        share = prices.share(r["condition"])
+        share = prices.share(r["condition"], r["now"], r["by_condition"])
         then += r["then_price"] * r["quantity"] * share
         now += r["now"] * r["quantity"] * share
     amount = round(now - then, 2)
@@ -80,13 +79,13 @@ def movers(conn: sqlite3.Connection, collection_id: int, today: date | None = No
 
 
 def recently_added(conn: sqlite3.Connection, collection_id: int, limit: int = 8) -> list[dict]:
-    """The last cards added that you still have, newest first, with who added them."""
+    """The last cards added that you still have, newest first, with who added them and the added printing's price."""
     out, seen = [], set()
     for r in conn.execute(
-        """SELECT l.card_id, l.at, l.variant, c.name, c.number, c.image_url, s.name AS set_name, s.logo_url,
+        """SELECT l.card_id, l.at, l.variant, c.name, c.number, c.image_url, s.name AS set_name, s.logo_url, p.price,
                   COALESCE(u.username, CASE WHEN l.user_id IS NULL THEN NULL ELSE 'a removed user' END) AS by
            FROM inventory_log l JOIN cards c ON c.id = l.card_id JOIN sets s ON s.set_id = c.set_id
-           LEFT JOIN users u ON u.id = l.user_id
+           LEFT JOIN users u ON u.id = l.user_id LEFT JOIN prices p ON p.card_id = l.card_id AND p.variant = l.variant
            WHERE l.collection_id = ? AND l.delta > 0
              AND EXISTS (SELECT 1 FROM inventory i WHERE i.user_id = l.collection_id AND i.card_id = l.card_id)
            ORDER BY l.id DESC LIMIT 200""", (collection_id,)):

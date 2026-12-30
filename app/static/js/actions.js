@@ -11,6 +11,11 @@
   on("submit", "form[data-confirm]", (form, e) => {
     if (!confirm(form.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  // One button of a form that asks first: <button data-confirm-click="Start again?">.
+  on("submit", "form", (form, e) => {
+    const asks = e.submitter?.dataset.confirmClick;
+    if (asks && !confirm(asks)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   // A form that never sends itself (htmx sends it): <form data-no-submit>.
   on("submit", "form[data-no-submit]", (form, e) => e.preventDefault(), true);
 

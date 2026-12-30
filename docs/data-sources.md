@@ -1,7 +1,10 @@
 # Data sources
 
-What each part of Account › Data sources does, in full. The app's About boxes give the short version and link
-here. [NOTICE.md](../NOTICE.md) credits each source and its terms.
+What each part of Account › Data sources does, in full. Data sources opens as a list: Check for updates, then one
+row per area (Cards, Prices, Price sources, Pictures, Scanning, Settings and the Activity log), each with a
+one-line status. A row's status is orange when something needs you, like a missing key, and red when something
+failed. Tap a row for that area's page. The app's About boxes give the short version and link here.
+[NOTICE.md](../NOTICE.md) credits each source and its terms.
 
 ## Check for updates
 
@@ -46,8 +49,9 @@ average of every source that has one for that printing:
 
 - TCGplayer's market price (else its mid) from TCGCSV, a free daily copy of TCGplayer's prices, or from TCGdex for
   printings TCGCSV doesn't have.
-- CardTrader's Near Mint median, with a token. It's the median of the Near Mint listings in the card's language (of
-  the cheapest 25 or so its API sends). A printing with no Near Mint listing gets none, and a listing that doesn't
+- CardTrader's Near Mint price, with a token: the ranked average of the Near Mint listings in the card's language (of
+  the cheapest 25 or so its API sends), the cheapest counting most. With no Near Mint listing, it's worked out from
+  the best played condition's listings. A listing that doesn't
   say its language is left out. A listing for the whole card counts only for the card's one Normal or Holo printing.
   One request a second, through CardTrader's own API.
 - A price you typed for that printing.
@@ -61,22 +65,29 @@ TCGplayer's or PriceCharting's pages.
 
 ## API keys
 
-Keys are for sites' official APIs, so dexSTASH can read their prices without reading their pages. A key is stored
+These are on Data sources › Price sources, under the price sources. Keys are for sites' official APIs, so
+dexSTASH can read their prices without reading their pages. A key is stored
 encrypted with this install's secret key, in `data/api_keys.json` next to the database but not in it: backups,
 restores and exports never hold one, and it's never shown again after you save it, only its last 4 characters. Only
 the person who set up dexSTASH sees this section.
 
-TCGplayer isn't issuing new API keys, and its prices already come from TCGCSV, so it has no row here.
+CardTrader takes a key. PokemonPriceTracker and PriceCharting show as coming soon and take no key yet, because
+they haven't been tested. A PriceCharting key saved by an earlier version was removed, along with PriceCharting's
+current prices, so they no longer count in a card's price; their price history stays. eBay's own sold-price API isn't
+open to new apps, so it has no row; Search eBay sold on a card page is a link and stays. TCGplayer isn't issuing new
+API keys, and its prices already come from TCGCSV, so it has no row here.
 
 ## Sites on and off
 
-The app only contacts a site here while it's on. Off, nothing is sent to it, not even from your phone: its pictures
+Each site's switch sits beside what it feeds: Chinese card datasets under Cards › Card sets, Bulbapedia under Cards ›
+Pokémon data, and Limitless TCG under Pictures. Flipping one saves it straight away. The app only contacts a site
+while it's on. Off, nothing is sent to it, not even from your phone: its pictures
 aren't shown. Turning a site off deletes nothing. Pictures, Chinese sets and descriptions you already have stay as
 they are, and are read again once you turn it back on.
 
 Always on: TCGdex (sets, cards and pictures), TCGCSV (TCGplayer's daily prices and product pictures), PokéAPI
 (Pokémon names, the Pokédex and sprites), the European Central Bank (exchange rates) and, with a token, CardTrader's
-API. A new install starts with the sites here off. TCGplayer and PriceCharting links only open in your browser.
+API. A new install starts with these switches off. TCGplayer and PriceCharting links only open in your browser.
 
 ## Pictures
 
@@ -102,6 +113,22 @@ adds new sets.
 
 The model only loads while it works and unloads after some idle minutes. What it learns from your confirmed scans is
 a small fingerprint each, never the photo.
+
+## Data fixes
+
+Downloaded card data sometimes has mistakes: a set with the wrong name, a set matched to the wrong TCGplayer set,
+or two different pictures joined as one art. A data fix is a small file in dexSTASH's repository that corrects one
+of them. Fixes come with each release. Turn on **Get newer fixes from GitHub** to also get fixes merged since your
+release: they're read each night and start working a day after they're merged, so a mistake can be taken back
+first. Nothing else is sent to GitHub, and no account is needed.
+
+Fixes are applied again after each Check for updates and each night, because a download can bring a mistake back.
+Anything you set yourself always wins, and the fix shows **Your choice**. Each fix has its own page, where you can
+turn it off; that puts back what the source had. **Turn all on** and **Turn all off** change every fix, after
+**Apply**. With **Turn on new fixes by themselves** off, new fixes arrive off and marked New.
+
+**Needs a fix** lists your sets that aren't matched on TCGplayer or CardTrader, where you can pick the match
+yourself, and sets with no price source.
 
 ## Activity log
 

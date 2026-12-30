@@ -139,7 +139,7 @@ def _days(conn, start: date, today: date) -> list[str]:
 
 def _lines(conn, collection_id: int) -> list[dict]:
     return [dict(r) for r in conn.execute(
-        """SELECT i.card_id, i.variant, i.condition, SUM(i.quantity) AS quantity, p.price AS now
+        """SELECT i.card_id, i.variant, i.condition, SUM(i.quantity) AS quantity, p.price AS now, p.by_condition
            FROM inventory i LEFT JOIN prices p ON p.card_id = i.card_id AND p.variant = i.variant
            WHERE i.user_id = ? GROUP BY i.card_id, i.variant, i.condition""", (collection_id,))]
 
@@ -187,7 +187,7 @@ def _series(conn: sqlite3.Connection, lines: list[dict], key: str, today: date) 
                     found = hist.at((ln["card_id"], ln["variant"]), day)
                     price = found[0] if found else None
                 if price is not None:
-                    total += price * ln["quantity"] * prices.share(ln["condition"])
+                    total += price * ln["quantity"] * prices.share(ln["condition"], ln["now"], ln["by_condition"])
             points.append((day, round(total, 2)))
     change = round(points[-1][1] - points[0][1], 2) if len(points) > 1 else None
     percent = round(100 * change / points[0][1], 1) if change is not None and points[0][1] else None

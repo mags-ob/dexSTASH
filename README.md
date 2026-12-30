@@ -29,7 +29,7 @@ Track set completion, find any card in any language, scan cards in batches and w
 | **Pokémon and artists** | A page for each Pokémon and artist, with cards grouped into arts: the same illustration in English, Japanese and Chinese. Follow one, and new cards come in with the nightly update. |
 | **Scan** | Photograph cards in batches with your phone. Off until an admin turns it on. |
 | **Trade** | Scan your cards and theirs, compare totals, and your stash updates when you finish. |
-| **Prices** | TCGplayer, CardTrader and PriceCharting, averaged, with history and top movers. Updated nightly. |
+| **Prices** | TCGplayer and CardTrader, averaged, with history and top movers. Updated nightly. |
 | **Organise** | Binders you can share by link, chases (cards, a Pokémon or an artist), conditions, spending and pack pulls. |
 | **Household** | Several logins sharing one collection, with who added what. |
 | **Your data** | Import and export CSV (including Collectr format). Nightly backups, and a backup before every upgrade. |
@@ -70,7 +70,8 @@ Card data and prices download into your own `data/` folder while the app runs; n
 
 - **Always on:** [TCGdex](https://tcgdex.dev) (sets, cards, pictures) and [PokéAPI](https://pokeapi.co) (Pokémon names, types, sprites).
 - **On by default:** [TCGCSV](https://tcgcsv.com) (TCGplayer prices) and the [European Central Bank](https://www.ecb.europa.eu) (exchange rates).
-- **Optional:** CardTrader and PriceCharting prices (your own API key, added in Data sources › Prices › API keys), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+- **Optional:** CardTrader prices (your own API key, added in Data sources › Price sources), Limitless TCG pictures, mainland Chinese card datasets, Bulbapedia descriptions and the CLIP picture model for scanning. An admin turns these on in **Data sources**.
+- **Data fixes:** small corrections to card data, in [`data-fixes/`](data-fixes/README.md). They ship with each release; with **Get newer fixes from GitHub** on, they're also read from this repository's main branch (`raw.githubusercontent.com`) a day after they're merged.
 
 [NOTICE.md](NOTICE.md) credits each source and its terms.
 
@@ -88,7 +89,7 @@ DEXSTASH_HTTPS_ONLY=0 uvicorn app.main:app --reload
 
 To run your own build in Docker: clone the repo, `cp .env.example .env`, then `docker compose up -d --build`.
 
-Start with [docs/architecture.md](docs/architecture.md) and the [specs](docs/specs/README.md). [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the code style, [docs/lifecycle.md](docs/lifecycle.md) how a change becomes a release, and [AGENTS.md](AGENTS.md) the rules for AI coding assistants.
+Start with [docs/architecture.md](docs/architecture.md) and the [specs](docs/specs/README.md). [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the code style, [rules/work.md](rules/work.md) how a change becomes a release, and [AGENTS.md](AGENTS.md) the rules for AI coding assistants.
 
 ## Help
 

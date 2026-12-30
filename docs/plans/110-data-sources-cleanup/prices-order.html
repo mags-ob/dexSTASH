@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9ecef;font:14px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecef;padding:20px;width:1560px}
+h1{color:#222;font-size:19px;margin:0 0 4px}.sub{color:#444;margin:0 0 14px;font-size:13px}
+.row{display:flex;gap:16px;align-items:flex-start}.col{width:370px}.cap{color:#222;font-weight:700;margin:0 0 2px;font-size:14px}.why{color:#333;font-size:12px;margin:0 0 6px;min-height:32px}
+.ph{background:#121619;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px #0003;padding-bottom:12px}
+.top{background:#1d3b36;padding:12px 14px;font-size:18px;font-weight:600}
+.card{margin:10px 12px 0;background:#1b2023;border:1px solid #2c3337;border-radius:12px;padding:10px 12px}
+.gap{height:18px}
+.list{margin:0 12px;background:#1b2023;border:1px solid #2c3337;border-radius:12px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-top:1px solid #2c3337}.li:first-child{border-top:0}
+.muted{color:#9aa4aa;font-size:12px}.warn{color:#f4a261}.err{color:#ef7b7b}.ok{color:#7bd389}
+.btn{display:inline-block;background:#2a9d8f;color:#04231f;padding:6px 11px;border-radius:9px;margin-top:6px;font-weight:600;font-size:13px}
+.bar{height:6px;background:#2c3337;border-radius:3px;margin-top:6px}.bar span{display:block;height:6px;width:35%;background:#2a9d8f;border-radius:3px}
+.run{display:flex;justify-content:space-between;align-items:center;gap:8px}.chev{color:#6c777d;font-size:18px}
+.new{outline:2px dashed #f4a261;outline-offset:3px}
+h3{margin:12px 16px 6px;font-size:14.5px}
+ol{color:#222;font-size:13px}
+
+.callout{margin:10px 12px 0;background:#3a2a12;border:1px solid #f4a261;border-radius:12px;padding:10px 12px}
+.callout b{color:#f4a261}
+.sec{margin:14px 16px 4px;font-weight:700;font-size:14px}
+.det{color:#cfd6da}
+.num{display:inline-block;background:#f4a261;color:#222;border-radius:50%;width:18px;height:18px;text-align:center;font-size:12px;line-height:18px;margin-right:6px;font-weight:700}
+</style></head><body>
+<h1>Prices page in your order</h1>
+<p class="sub">Left: today (PR 168). Right: proposed. Numbers follow your list. Problems go in one orange callout and it's hidden when there are none.</p>
+<div class="row">
+<div class="col"><p class="cap">Today</p><p class="why">Stats, button, last run, nightly, history, then How and About at the bottom.</p>
+<div class="ph"><div class="top">‹ Prices</div>
+<div class="card">17 cards priced · updated 2 hours ago<br><span class="muted">▸ 2 of your sets with no price source</span><br><span class="btn">Update prices</span> <span class="muted">⋯</span><br><span class="muted">Your 17 printings: 15 priced, 2 no price.</span><br><span class="muted">▸ Last price update: finished, 2 hours ago</span>
+<div style="margin-top:10px"><b>Nightly price update</b><br><span class="muted">☑ every night · At 04:00 · Save</span></div>
+<div style="margin-top:10px"><b>Price history</b><br><span class="muted">12,400 rows · keep daily for… · Save · ⋯</span></div>
+<div style="margin-top:10px"><b>Typed prices to check</b><br><span class="muted">2 cards</span></div>
+<div style="margin-top:10px" class="muted">▸ How card prices are calculated<br>▸ About</div></div>
+</div></div>
+<div class="col"><p class="cap">Proposed</p><p class="why">Button first, then the numbers, then the explanation, then settings, and the run details last.</p>
+<div class="ph"><div class="top">‹ Prices</div>
+<div class="card new"><span class="num">1</span><span class="btn" style="margin-top:0">Update prices</span> <span class="muted">⋯ Rebuild downloaded data</span></div>
+<div class="card new"><span class="num">2</span><b>17 cards priced</b><br><span class="muted">Last run: finished, 2 hours ago</span><br><span class="det">Your 17 printings: 15 priced, <u>2 no price</u>.</span></div>
+<div class="callout new"><b>⚠ Needs a look</b><br><span class="det">2 of your sets have no price source ▸</span><br><span class="det">2 typed prices to check ▸</span><br><span class="det">The last update had 3 errors ▸</span></div>
+<div class="card new"><span class="num">3</span><span class="det">▸ How card prices are calculated</span><br><span class="det">▸ About</span></div>
+<div class="card new"><span class="num">4</span><b>Nightly price update</b><br><span class="muted">☑ Update prices by itself every night<br>At 04:00 · Save</span></div>
+<div class="card"><b>Price history</b> <span class="muted">(stays with the settings)</span><br><span class="muted">12,400 rows · keep daily for… · Save · ⋯</span></div>
+<div class="card new"><span class="num">5</span><b>Run summary</b><br><span class="muted">▸ Last price update: finished, 2 hours ago<br>Older price updates (12) ›</span></div>
+</div></div>
+<div class="col" style="width:420px"><p class="cap" style="margin-top:0">What moves where</p><ol>
+<li>Update prices is the first thing on the page, with Rebuild in its ⋯ menu.</li>
+<li>Price details: cards priced, when it last ran and the printings line. Anything wrong goes in the orange "Needs a look" callout: sets with no price source, typed prices to check, and errors from the last run. Each line opens its list. No problems means no callout.</li>
+<li>How card prices are calculated, and About.</li>
+<li>Nightly timing. I kept Price history settings right after it, because you didn't place them. Say if you want them elsewhere.</li>
+<li>Run summary: the full last run and older runs. It opens by itself only if the last run failed.</li>
+</ol></div>
+</div></body></html>

@@ -73,12 +73,20 @@ the stash.
 
 ### The Chases page
 
-12. Chases lists every single chase with its price (the cheapest priced printing, "from" when more than one
-    has a price) and how it moved over the last 30 days, then the followed Pokémon and artists.
+12. Chases shows a short preview of each section, 3 across on a phone, 4 on a tablet and 6 on a wide screen,
+    each with See all (its own page, Back to Chases) (#125 L15):
+    - Single cards: 2 rows, the biggest price drop over the last 30 days first, then the rest. Each shows its
+      price (the cheapest priced printing, "from" when more than one has a price) and how it moved. Only this
+      section has a line under its title. See all lists every single chase in the same order, with the filters.
+    - Pokémon: 3 rows of Pokémon, one tile per evolution family. The families come in a new order each day (the
+      same all day); a family never splits, so one that doesn't fit in the rows left waits for another day. See
+      all lists every family, the most arts owned across the family first (2 + 8 + 3 = 13; how many arts there
+      are doesn't count), with no score shown.
+    - Artists: 2 rows, the most arts owned first; See all in the same order.
 13. Single chases can be searched by name or number and filtered by language and price range. Filters are
     remembered per login.
-14. Home shows chases whose cheapest printing fell 10% or more in the last week. Value over time can show
-    movers among chases.
+14. Home shows chases whose cheapest printing fell 10% or more in the last week, the biggest drop also as a
+    tile under the header (#153). Value over time can show movers among chases.
 15. The chases download is a CSV of single chases: name, English name, set, set code, number, language,
     printing, price with its currency and date, chasing since, who added it, and the Chase box's shop links.
     Prices paid are never in it.

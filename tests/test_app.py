@@ -3,7 +3,7 @@ import json
 import re
 import sqlite3
 import time
-from conftest import template_with_assets, with_assets  # noqa: E402
+from conftest import data_pages, template_with_assets, with_assets# noqa: E402
 
 import pytest
 from fastapi.testclient import TestClient
@@ -78,14 +78,15 @@ def client(monkeypatch):
     __import__("app.english").english.changed()
     main.conn.executescript("DELETE FROM datasets; DELETE FROM scans; DELETE FROM scan_batches; DELETE FROM trade_invites; DELETE FROM trade_agreed; DELETE FROM import_rows; DELETE FROM import_batches; DELETE FROM import_map; "
                             "DELETE FROM notes; DELETE FROM inventory_log; "
+                            "DELETE FROM grid_answers; DELETE FROM grid_plays; "  # dexGRID answers don't leak into the next test (#125)
                             "DELETE FROM pulls; DELETE FROM purchases; DELETE FROM wants; DELETE FROM inventory; "
                             "DELETE FROM prices; DELETE FROM price_snapshots; "
                             "DELETE FROM cards; DELETE FROM sets; DELETE FROM users; "
                             "DELETE FROM pokemon_palette; DELETE FROM user_theme; DELETE FROM daily_pokemon; DELETE FROM theme_settings; DELETE FROM user_prefs; "
-                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
+                            "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM opened_cards; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
                             "DELETE FROM followed_pokemon; DELETE FROM pokemon_cards; DELETE FROM art_cards; DELETE FROM arts; "
                             "DELETE FROM art_fixes; DELETE FROM chase_links; DELETE FROM chase_photos; "
-                            "DELETE FROM binder_copies; DELETE FROM binders; DELETE FROM card_views; DELETE FROM followed_pictures; DELETE FROM picture_lookups; "
+                            "DELETE FROM binder_copies; DELETE FROM binder_pockets; DELETE FROM binder_sections; DELETE FROM binders; DELETE FROM card_views; DELETE FROM followed_pictures; DELETE FROM picture_lookups; "
                             "DELETE FROM tcgcsv_groups; DELETE FROM tcgcsv_sets; DELETE FROM tcgcsv_cards; DELETE FROM tcgcsv_prices; DELETE FROM tcgcsv_products; DELETE FROM tcgcsv_group_reads; "
                             "DELETE FROM tcgcsv_product_prices; "
                             "DELETE FROM ct_expansions; DELETE FROM ct_sets; DELETE FROM ct_blueprints; DELETE FROM price_quotes; "
@@ -475,7 +476,7 @@ def test_values_and_price_display(client, monkeypatch):
     assert main.conn.execute("SELECT 1 FROM prices WHERE card_id = 't1-2'").fetchone() is None
 
 
-def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
+def test_conditions_count_at_their_share_and_printing_mismatch(client, monkeypatch):
     monkeypatch.setattr(web, "api", FakePricedAPI())
     user_id = _setup_with_set(client)
     _entry(client, "t1", "1", "normal", "LP")
@@ -483,11 +484,11 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     _entry(client, "t1", "1", "masterball")  # ≈ Poké Ball's
     client.post("/cards/t1-1/notes", data={"text": "Bent corner"})
 
-    # Lightly Played counts at the near mint price; Damaged isn't counted.
+    # #137: with no price for its condition, Lightly Played counts at 80% of Near Mint ($0.18) and Damaged at 25%.
     v = prices.collection_value(main.conn, user_id)
-    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)
+    assert (round(v["value"], 2), v["unpriced"], v["damaged"]) == (2.68, 0, 1)  # $0.14 + $0.04 (shown to the cent) + ≈ $2.50
     page = client.get("/collection").text
-    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" in page
+    assert 'badge-l">LP<' in page and ">DMG<" in page and "Damaged, not counted" not in page
     # The Master Ball copy has no price, but TCGplayer prices other printings of the card.
     assert "TCGplayer has no Master Ball Reverse price for this card" in page and "Change to Normal" in page
     assert "Cardmarket" not in page
@@ -500,7 +501,7 @@ def test_damaged_not_counted_and_printing_mismatch(client, monkeypatch):
     held = {(h["variant"], h["condition"]): h["quantity"] for h in inventory.holdings(main.conn, user_id, "t1-1")}
     assert held == {("normal", "NM"): 1, ("normal", "LP"): 1, ("normal", "DMG"): 1}
     assert main.conn.execute("SELECT variant FROM notes WHERE text = 'Bent corner'").fetchone()[0] is None  # whole card
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 0.36  # $0.18 + $0.14 + $0.04
 
     # Changing the condition merges into the line that's already there.
     client.post("/cards/t1-1/move", data={"variant": "normal", "condition": "LP", "to_variant": "normal",
@@ -1615,7 +1616,7 @@ def test_backup_restore_from_account_page(client, monkeypatch, tmp_path):
     client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
     sam = _login("sam", "squirtle99")
     assert sam.post("/account/backups").status_code == 403
-    assert "Backups" not in sam.get("/account").text
+    assert "Backups</h2>" not in sam.get("/account").text
 
     assert "Nothing was restored" in client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "yes"}).text
     r = client.post(f"/account/backups/{b['name']}/restore", data={"confirm": "RESTORE"}, follow_redirects=False)
@@ -1873,7 +1874,7 @@ def _load(client):
 
 def test_load_chinese_set_with_star_printings_and_english_version(client, chs):
     owner = _setup_with_set(client)
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Load all Chinese sets" in page and "Nothing is running" in page
     job = _load(client)
     assert job.error is None and job.result == "Loaded 2 Chinese sets."
@@ -1888,7 +1889,7 @@ def test_load_chinese_set_with_star_printings_and_english_version(client, chs):
     page = client.get("/cards/zh-cn:CSV7C-141").text
     assert "English version: Farigiraf ex" not in page and "PriceCharting" in page  # round 11 (P): no English version
     assert "No price" in page and "q=Farigiraf+ex+141+Chinese" in page  # its own number, not the twin's
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Load all Chinese sets" not in page and "Chinese (mainland)</td><td class=\"num\">2 sets" in page
     # Gem Pack cards are numbered like the printed ones.
     gem = main.conn.execute("SELECT * FROM cards WHERE id = 'zh-cn:CBB4C-0601'").fetchone()
@@ -1962,7 +1963,7 @@ def test_data_sources_only_for_the_owner(client, chs):
     assert sam.get("/account/data").status_code == 403
     assert sam.post("/account/data/chs/all").status_code == 403
     assert sam.post("/account/data/check").status_code == 403
-    assert "Data sources" in client.get("/account").text and "Data sources" not in sam.get("/account").text
+    assert "Data sources" in client.get("/account").text and "Data sources</h2>" not in sam.get("/account").text
     r = client.get("/account/data/running")
     assert r.status_code == 200 and "Running now" in r.text
 
@@ -2110,7 +2111,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     (pictures.IMAGES / "en" / "old").mkdir(parents=True)
     (pictures.IMAGES / "en" / "old" / "1.webp").write_bytes(b"kept by an earlier version")
     assert pictures.drop_kept_images() == 1 and not pictures.IMAGES.exists()
-    r = client.get("/account/data")
+    r = client.get("/account/data/scanning")
     assert "Turn on Enhanced Search" in r.text and "fingerprints of every set" in r.text
     client.post("/account/data/pictures/on")
     _all_jobs_done()
@@ -2118,7 +2119,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     assert len(pics) == 3 and not pictures.IMAGES.exists()  # only fingerprints are kept
     rows = pictures.index_for("en").rows
     assert {r["card"] for r in rows} == {"t1-1", "t1-2", "t1-TG01"} and {r["name"] for r in rows} == {"Bulbasaur", "Ivysaur", "Venusaur"}
-    r = client.get("/account/data")
+    r = client.get("/account/data/scanning")
     assert "3 pictures" in r.text and "Rebuild" not in r.text.replace("Rebuild downloaded data", "")  # (round 15c: the catalog's button)
     # Check for updates adds new sets; a set it already has all of isn't fetched again.
     client.post("/account/data/check")
@@ -2144,7 +2145,7 @@ def test_turning_on_enhanced_search_fingerprints_every_set(client, pics):
     assert results["Nightly new sets for Enhanced Search"] == "New sets are being added to Enhanced Search."
     assert results["Adding new sets to Enhanced Search"] == "Enhanced Search is up to date." and len(pics) == 3
     client.post("/account/data/pictures/off")
-    assert "Turn on Enhanced Search" in client.get("/account/data").text
+    assert "Turn on Enhanced Search" in data_pages(client)
 
 
 def test_picture_search_queue_finds_the_card_and_badges_other_languages(client, monkeypatch, pics):
@@ -2369,7 +2370,7 @@ def test_card_extras_price_and_pictures(client, monkeypatch):
     # removing the link takes its price away.
     client.post("/cards/t1-1/extras", data={"manual_price": "4"})
     assert _typed("t1-1") == {"normal": 4.0}
-    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1236.59
+    assert round(prices.collection_value(main.conn, user_id)["value"], 2) == 1235.95  # #137: TCGplayer counts twice in the average
     client.post("/cards/t1-1/extras", data={"remove": "pricecharting"})
     assert _typed("t1-1", "pricecharting") == {}
     assert "Your price · today" not in client.get("/cards/t1-1").text  # two sources: the chip is the average
@@ -2547,7 +2548,7 @@ def test_sprites_download_and_theme_applies(client, sprites):
     assert sprites.counts(main.conn) == {"normal": 3, "shiny": 3, "at": sprites.counts(main.conn)["at"]}
     assert sprites.download(main.conn, get=lambda url: 1 / 0, ids=[1, 25, 94]).startswith("0 sprites")  # once only
     page = client.get("/").text
-    assert 'class="poke-tile"' in page and 'src="/sprites/1.png"' in page and "<button" not in page.split('class="poke-tile"')[1].split("</div>")[0]
+    assert 'class="poke-tile"' in page and 'src="/sprites/1.png"' in page and "<button" not in page.split('class="poke-tile"')[1].split("</a>")[0]
     assert client.get("/sprites/1.png").headers["content-type"] == "image/png"
     assert client.get("/sprites/999.png").status_code == 404
 
@@ -2798,7 +2799,7 @@ def test_nightly_price_update(client, monkeypatch):
     _setup_with_set(client)
     s = sync.nightly_settings(main.conn)
     assert (s["on"], s["time"], s["last"]) == (True, "04:00", None)  # on by default
-    assert "Nightly price update" in client.get("/account/data").text
+    assert "Nightly price update" in data_pages(client)
     client.post("/account/data/nightly", data={"on": "1", "at": "5:30"})
     assert sync.nightly_settings(main.conn)["time"] == "05:30"
     assert "Use a time like" in client.post("/account/data/nightly", data={"on": "1", "at": "25:00"}).text

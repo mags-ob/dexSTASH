@@ -46,7 +46,7 @@ def test_home_price_area(client, monkeypatch):
     main.conn.commit()
     page = client.get("/").text
     assert "spent" not in page and "/spending" not in page  # H1
-    assert '<div class="card-count">2 cards</div>' in page and "since " in page  # H2
+    assert '<span class="card-count">2 cards</span>' in page and "since " in page  # H2
     assert "Most valuable card" in page  # H3
     assert "Today's movers" in page and 'href="/value?moves=1d#movers"' in page  # H4
     up, down = page.index('class="mlist mv-up"'), page.index('class="mlist mv-down"')
@@ -62,7 +62,7 @@ def test_movers_fill_in_and_review_comes_first(client, monkeypatch):
     main.conn.commit()
     page = client.get("/").text
     assert "Moves fill in day by day" in page
-    assert page.index("Cards to review") < page.index("Recently added")
+    assert page.index("Recently added") < page.index("Cards to review")  # #153: cards before review (movers first on a phone, by CSS)
 
 
 def test_value_page_shows_todays_movers(client, monkeypatch):
@@ -107,7 +107,7 @@ def test_no_fact_without_the_file(tmp_path):
     assert facts.for_day(197, date(2026, 10, 30), tmp_path) is None
 
 
-def test_pokemon_tile_has_the_fact_and_pokedoku(client, monkeypatch):
+def test_pokemon_tile_has_the_fact_and_no_pokedoku(client, monkeypatch):
     monkeypatch.setattr(web, "api", FakePricedAPI())
     _setup_with_set(client)
     from app.routes import home as home_routes
@@ -116,4 +116,4 @@ def test_pokemon_tile_has_the_fact_and_pokedoku(client, monkeypatch):
     monkeypatch.setattr(facts, "for_day", lambda species, day: "Its rings glow." if species == 197 else None)
     page = client.get("/").text
     assert 'aria-label="Umbreon\'s set"' in page and "Its rings glow." in page
-    assert f'href="{home.POKEDOKU_URL}" target="_blank" rel="noopener noreferrer"' in page
+    assert "pokedoku" not in page.lower()  # #150: dexGRID replaces the link out

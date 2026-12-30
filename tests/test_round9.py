@@ -1,6 +1,6 @@
 """Round 9: English names for links, the confirm pop-up, Enhanced Search score and learning, pictures
 wherever we have one, the scanner container, the dexSTASH rename and the UI overhaul."""
-from conftest import template_with_assets, with_assets  # noqa: E402
+from conftest import data_pages, template_with_assets, with_assets# noqa: E402
 
 import json
 from urllib.parse import unquote_plus
@@ -133,7 +133,7 @@ def test_enhanced_search_scores_and_learns_from_confirmed_scans(client, monkeypa
     client.post(f"/scans/item/{yellow}/add")
     assert main.conn.execute("SELECT rank FROM picture_scores WHERE scan_id = ?", (yellow,)).fetchone()[0] == blue_rank
     assert main.conn.execute("SELECT card_id FROM picture_learned").fetchall()[-1][0] == "t1-TG01"
-    page = client.get("/account/data").text
+    page = data_pages(client)
     assert "Your card was first in 1 of 2 scans, in the top 5 in 2" in page and "learned from 2 of your confirmed scans" in page
     # Next time the same yellow photo finds the blue card first.
     again = _picture_scan(client, batch_id, worker, YELLOW)
@@ -144,7 +144,7 @@ def test_enhanced_search_scores_and_learns_from_confirmed_scans(client, monkeypa
     assert pictures.sync_learned(main.conn) == 2
     assert not any(r["key"].startswith("scan:") for r in pictures.index_for("en").rows)
     client.post("/account/data/pictures/score/reset")
-    assert "No scores yet" in client.get("/account/data").text
+    assert "No scores yet" in data_pages(client)
 
 
 def test_learning_keeps_five_per_card_and_a_changed_match_forgets():
@@ -261,12 +261,12 @@ def test_the_app_says_when_the_scanner_is_off(client, monkeypatch):
     main.conn.commit()
     page = client.get(f"/scans/{batch_id}").text
     assert "Scanner is off" in page and "sudo docker compose --profile scanner up -d" in page
-    assert "Scanner is off" in client.get("/account/data").text
+    assert "Scanner is off" in data_pages(client)
     main.conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('scanner_seen', ?)", (str(time.time()),))
     main.conn.commit()
     web._scanner_seen.clear()
     assert "Scanner is off" not in client.get(f"/scans/{batch_id}").text
-    assert "Scanner running" in client.get("/account/data").text
+    assert "Scanner running" in data_pages(client)
     web._scanner_seen.clear()
 
 

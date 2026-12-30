@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>dexSTASH Home: Split-Flap Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --accent:#2f6fb8; --c-dark:#18375e; --c-light:#e6f3fb; --second:#f2d36b; --flap:#0f1115; --fg:#1d1d1f; --muted:#56606b; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:390px; height:844px; overflow:hidden; }
+body { background:var(--c-light); color:var(--fg); font:400 15px/1.35 "Barlow", system-ui, sans-serif; }
+::selection { background:var(--second); color:var(--flap); }
+/* The board: theme-dark frame, black flap cells, white letters; a lamp in the theme's second colour marks a change. */
+.board { background:var(--c-dark); color:#fff; padding:14px 14px 16px; }
+.bar { display:flex; align-items:center; justify-content:space-between; }
+.brand { font:700 22px "Barlow Condensed"; letter-spacing:.02em; }
+.av { width:34px; height:34px; border-radius:50%; background:var(--second); color:var(--flap); display:grid; place-items:center; font-weight:700; }
+.flaps { display:flex; gap:3px; margin-top:12px; }
+.flaps b { width:34px; height:52px; background:var(--flap); border-radius:4px; display:grid; place-items:center; font:700 40px/1 "Barlow Condensed"; position:relative; }
+.flaps b::after { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(255,255,255,.18); }
+.flaps b.p { width:18px; background:none; }
+.lbl { display:flex; justify-content:space-between; margin-top:6px; font:500 14px "Barlow Condensed"; letter-spacing:.06em; color:#b8cde4; }
+.lbl em { font-style:normal; color:var(--second); }
+.rows { margin-top:12px; display:grid; gap:4px; }
+.r { display:grid; grid-template-columns:10px 1fr auto auto; gap:8px; align-items:center; background:var(--flap); border-radius:4px; padding:7px 10px; font:600 17px "Barlow Condensed"; letter-spacing:.04em; }
+.r i { width:8px; height:8px; border-radius:50%; background:#3a3f48; }
+.r.lit i { background:var(--second); box-shadow:0 0 0 3px rgba(242,211,107,.2); }
+.r s { text-decoration:none; color:#9ea8b4; font-weight:500; }
+.r .up { color:#8ff0b5; }
+.upd { margin-top:12px; width:100%; display:flex; justify-content:center; align-items:center; gap:8px; background:var(--second); color:var(--flap); border:0; border-radius:8px; padding:12px; font:700 17px "Barlow Condensed"; letter-spacing:.06em; }
+.poke { display:flex; gap:10px; align-items:center; margin:12px 16px 0; font-size:13px; color:var(--muted); }
+.poke b { color:var(--c-dark); }
+.dg { margin-left:auto; display:flex; gap:8px; align-items:center; background:#fff; border-radius:10px; padding:6px 10px; color:var(--c-dark); font-weight:700; text-decoration:none; }
+.mini { display:grid; grid-template-columns:repeat(3, 8px); gap:2px; }
+.mini i { width:8px; height:8px; border-radius:2px; background:#cfe6f6; }
+.mini i.f { background:var(--accent); }
+.h { display:flex; justify-content:space-between; margin:14px 16px 8px; font:700 19px "Barlow Condensed"; letter-spacing:.04em; color:var(--c-dark); }
+.h a { font:600 14px "Barlow"; color:var(--accent); text-decoration:none; letter-spacing:0; }
+.grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:0 16px; }
+.card { aspect-ratio:63/88; border-radius:6px; background:#f7f3e6; border:4px solid var(--t); padding:3px; display:flex; flex-direction:column; }
+.card i { font-style:normal; font-size:8px; font-weight:700; color:#222; white-space:nowrap; overflow:hidden; }
+.card u { flex:1; margin:2px 0; border-radius:2px; background:var(--t); display:grid; place-items:center; text-decoration:none; color:#fff; font:700 20px "Barlow Condensed"; }
+.cap { font-size:12px; margin-top:4px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+nav { position:fixed; bottom:0; left:0; right:0; height:76px; background:#fff; display:flex; justify-content:space-around; padding-top:10px; font-size:12px; color:var(--muted); }
+nav a { display:grid; justify-items:center; gap:4px; color:inherit; text-decoration:none; }
+nav a.on { color:var(--accent); font-weight:700; }
+</style></head><body>
+<section class="board" aria-label="Your stash's value">
+  <div class="bar"><span class="brand">dexSTASH</span><span class="av">M</span></div>
+  <div class="flaps" aria-label="$166.67"><b>$</b><b>1</b><b>6</b><b>6</b><b class="p">.</b><b>6</b><b>7</b></div>
+  <div class="lbl"><span>STASH VALUE &middot; 28 CARDS</span><em>+$3.40 TODAY</em></div>
+  <div class="rows" aria-label="Today's movers">
+    <div class="r lit"><i></i><span>CHARIZARD EX</span><s>$23.30</s><span class="up">&#9650; $1.20</span></div>
+    <div class="r"><i></i><span>MEW EX</span><s>$46.90</s><span class="up">&#9650; $1.10</span></div>
+  </div>
+  <button class="upd"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>UPDATE PRICES</button>
+</section>
+<div class="poke"><svg width="36" height="36" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2f6fb8" d="M6 2h4v1h1v2h1v3h1v4h-1v1h-2v1H6v-1H4v-1H3V8h1V5h1V3h1z"/></svg>
+  <span><b>Vaporeon</b> #134<br>melts into water</span>
+  <a class="dg" href="#"><span class="mini"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i></span>dexGRID 3/9</a></div>
+<div class="h">RECENTLY ADDED <a href="#">See all</a></div>
+<div class="grid">
+  <div><div class="card" style="--t:#f85888"><i>Mew ex</i><u>22</u></div><div class="cap">Mew ex</div></div>
+  <div><div class="card" style="--t:#705898"><i>Gengar ex</i><u>21</u></div><div class="cap">Gengar ex</div></div>
+  <div><div class="card" style="--t:#6890f0"><i>Vaporeon</i><u>20</u></div><div class="cap">Vaporeon</div></div>
+  <div><div class="card" style="--t:#a8a878"><i>Eevee</i><u>19</u></div><div class="cap">Eevee</div></div>
+</div>
+<nav><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Find</a>
+<a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>My Stash</a></nav>
+</body></html>

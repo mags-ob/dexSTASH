@@ -8,7 +8,7 @@ no pictures and no other site.
 
 import sqlite3
 
-from . import arts, catalog, chase, tags
+from . import arts, catalog, chase, data_fixes, tags
 
 # The picture a fingerprint was made from, in plain words, by where it came from.
 _SOURCES = (("assets.tcgdex.net", "TCGdex"), ("limitlesstcg", "Limitless"), ("tcgplayer", "TCGplayer"))
@@ -102,7 +102,7 @@ def explain(conn: sqlite3.Connection, card_id: str) -> dict:
     store, dex, cards, whole, art, sources = inputs
     trace: list = []
     fixes = chase.fixes_of(conn, dex)
-    groups = chase.group(cards, whole, fixes, art=art, trace=trace)
+    groups = chase.group(cards, whole, fixes, art=art, rules=data_fixes.art_rules(conn), trace=trace)
     mine = next((g for g in groups if card_id in g["cards"]), None)
     members = list(mine["cards"]) if mine else [card_id]
     cover = mine["cover"] if mine else card_id

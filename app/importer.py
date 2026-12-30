@@ -14,7 +14,7 @@ import logging
 import sqlite3
 from datetime import date
 
-from . import catalog, clock, collectr, db, fx, inventory, notes, spending
+from . import binder_pockets, catalog, clock, collectr, db, fx, inventory, notes, spending
 from .collectr import SOURCE
 
 log = logging.getLogger("dexstash.import")
@@ -435,6 +435,8 @@ def apply(conn: sqlite3.Connection, collection_id: int, batch_id: int, user_id: 
         conn.execute("UPDATE import_batches SET status = 'applied', applied_at = ?, purchase_id = ?, message = ? "
                      "WHERE id = ?", (clock.now(), done["purchase_id"],
                                       json.dumps(done), batch_id))
+    for printing in dict.fromkeys((key[0], key[1]) for key, _ in done["added_lines"]):
+        binder_pockets.fill_chases(conn, collection_id, *printing)  # #59: added Not in a binder, so a waiting chase pocket takes one
     return done
 
 

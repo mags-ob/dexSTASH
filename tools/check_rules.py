@@ -11,7 +11,7 @@ It prints each problem with its file and line and exits with 1 when there is any
 - Every commit's author, committer and message, the same way, plus links to private pages (an AI assistant's
   sessions or projects). A merge made on github.com is written with the merger's profile name and e-mail, so
   this is what notices an account that doesn't keep its e-mail private. Attribution lines (Co-Authored-By,
-  "Generated with ...") fail too: AGENTS.md, one team.
+  "Generated with ...") fail too: rules/writing.md, one team.
 
 A line that has to break a pattern on purpose (a test of this check, say) ends with the marker
 `rules: allow`.
@@ -37,7 +37,7 @@ ALLOWED_EMAILS = {"mmdmo2090@gmail.com"}
 
 # Pages only their owner can open: links to them say nothing to a reader and point at someone's account.
 PRIVATE_LINK = re.compile(r"claude\.ai/code/(?:session|project)|claude\.ai/project/")
-# Attribution lines in a commit message (AGENTS.md: one team; the author field says who wrote it).
+# Attribution lines in a commit message (rules/writing.md: one team; the author field says who wrote it).
 ATTRIBUTION = re.compile(r"^\s*(?:Co-Authored-By|Signed-off-by|Claude-Session)\s*:|Generated (?:with|by) \[?Claude", re.I)
 
 NEVER_COMMITTED = [
@@ -103,8 +103,13 @@ def check_files(paths: list[str], words: list[re.Pattern]) -> list[str]:
 
 
 def check_history(words: list[re.Pattern]) -> list[str]:
-    """The problems in every commit behind the checked-out one: who wrote and committed it, and its message."""
-    out = subprocess.run(["git", "log", "-z", "--format=%h%n%an <%ae>%n%cn <%ce>%n%B", "HEAD"], cwd=ROOT,
+    """The problems in the commits behind the checked-out one that aren't on origin/main yet: who wrote and
+    committed each, and its message. Commits already on main can't be changed by a push, so they're left out
+    (#171); without origin/main every commit is checked."""
+    on_main = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=ROOT,
+                             capture_output=True, text=True).returncode == 0
+    commits = ["HEAD", "--not", "origin/main"] if on_main else ["HEAD"]
+    out = subprocess.run(["git", "log", "-z", "--format=%h%n%an <%ae>%n%cn <%ce>%n%B", *commits], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
     problems = []
     for entry in filter(None, (e.strip("\n") for e in out.split("\0"))):

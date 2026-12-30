@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone turned sideways</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:8px;background:#29211b;height:100%;box-sizing:border-box;align-content:center}
+.pg span{aspect-ratio:63/88;border-radius:3px}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:40px;height:64px;border:0;background:rgba(18,14,11,.72);color:#f2efec;font-size:24px;cursor:pointer}
+</style>
+</helmet>
+<div style="width:844px;height:390px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="height:36px;display:flex;align-items:center;gap:10px;padding:0 54px;background:#3d2a1a;font-size:13px">
+    <b style="flex:1">{{section}}</b><span style="color:#b3aaa3">{{pages}}</span>
+  </div>
+  <div style="flex:1;position:relative;padding:6px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:0">
+    <button class="arrow" aria-label="Previous spread" style="left:0;border-radius:0 12px 12px 0;opacity:{{prevOp}}" onClick="{{prev}}">‹</button>
+    <div class="pg"><sc-for list="{{left}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div>
+    <div class="pg"><sc-for list="{{right}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div>
+    <button class="arrow" aria-label="Next spread" style="right:0;border-radius:12px 0 0 12px;opacity:{{nextOp}}" onClick="{{next}}">›</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sp: 1 }; }
+  renderVals() {
+    const g='#3f5f32', f='#6b3a22', w='#2c4566', e='#6b5a22', x='rgba(255,255,255,.05)';
+    const S = [
+      { section: 'Kanto starters', pages: 'Inside cover and page 1', left: Array(9).fill('#6b3a22'), right: [g,g,g,f,f,f,w,w,w] },
+      { section: 'Electric', pages: 'Pages 2 and 3', left: [e,e,e,e,f,w,w,x,x], right: [e,e,x,x,x,x,x,x,x] },
+      { section: 'Empty spread', pages: 'Pages 4 and 5', left: Array(9).fill(x), right: Array(9).fill(x) }
+    ];
+    const sp = this.state.sp, cur = S[sp];
+    return { ...cur, prev: () => this.setState({ sp: Math.max(0, sp - 1) }), next: () => this.setState({ sp: Math.min(2, sp + 1) }),
+      prevOp: sp === 0 ? 0.3 : 1, nextOp: sp === 2 ? 0.3 : 1 };
+  }
+}
+</script>
+</body>
+</html>

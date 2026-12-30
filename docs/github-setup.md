@@ -1,7 +1,7 @@
 # GitHub setup
 
 What to configure on a new repository so the process in
-[lifecycle.md](lifecycle.md) works. All of it is free and none of it needs
+[rules/work.md](../rules/work.md) works. All of it is free and none of it needs
 GitHub Actions. Do it once, in this order.
 
 ## 1. Repository
@@ -48,7 +48,7 @@ deleted. Phase is not a label: it is the board column.
 | `bug` | Type | Bug form | Something doesn't work as expected |
 | `feature` | Type | Feature form | A new capability, change, docs, chore or refactor |
 | `process` | Type | Process change form | A change to the workflow, agents, lifecycle or other process files (not product.md or concepts.md). The only type that may edit them |
-| `small` | Size | Maintainer or an assistant | Short Define: the issue body is the plan (see [Small changes](lifecycle.md#small-changes)) |
+| `small` | Size | Maintainer or an assistant | Short Define: the issue body is the plan (see [Small changes](../rules/work.md#small-changes)) |
 | `docs` | Scope | Maintainer or an assistant | Documentation only; no code changes |
 | `priority:high` | Priority | Maintainer or an assistant | Do before other work. No label means normal |
 | `needs-info` | Status | Anyone | Waiting on an answer before it can move on |
@@ -100,7 +100,8 @@ Merged and Released are not columns. Releases are tags on `main`.
 ## 6. Local tools (each contributor)
 
 - `git config core.hooksPath tools/hooks` (the commit hook runs the scan; the push hook runs ruff and the
-  rules check, then gitleaks and pip-audit when installed, then the tests)
+  rules check, then gitleaks and pip-audit when installed, then the tests). The rules check reads the commits
+  that aren't on `origin/main` yet; commits already on main can't be changed by a push.
 - Install gitleaks (`brew install gitleaks`).
 - Copy `rules/private-words.example.txt` to `rules/private-words.txt` and add
   your own words. This file is git-ignored.

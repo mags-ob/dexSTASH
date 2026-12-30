@@ -32,3 +32,4 @@
 main:has(.tv-foot) { padding-bottom:calc(var(--tabbar, 0px) + 100px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .tv-links a:active { transform:none; } }
 @media (max-width: 819px) { body:has(.tv-top) header.top { display:none; } }
+.tv-price .price-kinds { display:block; text-align:right; font-size:11px; font-weight:400; } /* sales + listings (#137) */

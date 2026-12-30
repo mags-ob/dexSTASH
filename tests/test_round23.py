@@ -6,6 +6,7 @@ import time
 from app import card_pictures, db, importer, inventory, jobs, main, prices, startup, sync, web
 from test_app import FakePricedAPI, _setup_with_set, client  # noqa: F401
 from test_round15d import _quote
+from conftest import data_pages  # noqa: E402
 
 
 def _jobs():
@@ -113,7 +114,7 @@ def test_a_restart_stops_every_job_and_an_import_waits_for_you(client):
     rows = {r["key"]: (r["status"], r["error"]) for r in main.conn.execute("SELECT * FROM jobs")}
     assert rows == {"prices": ("stopped", jobs.RESTARTED), "chs": ("stopped", jobs.RESTARTED),
                     "recheck:6": ("stopped", jobs.RESTARTED), "old": ("done", None)}
-    assert "stopped by a restart. Start it again when you want it." in client.get("/account/data").text
+    assert "stopped by a restart. Start it again when you want it." in data_pages(client)
     page = client.get(f"/imports/{batch}").text
     assert importer.STOPPED in page and "Start matching again" in page
     assert main.conn.execute("SELECT status FROM import_batches WHERE id = ?", (batch,)).fetchone()[0] == "stopped"

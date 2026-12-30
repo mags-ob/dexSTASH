@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import auth, card_index, cardtrader, db, display, fx, pictures, region, settings, sites, sync, tcgcsv, themes, welcome
+from .. import auth, card_index, cardtrader, data_fixes, db, display, fx, pictures, region, settings, sites, sync, tcgcsv, themes, welcome
 from .. import web
 from ..web import _Route, _is_owner, background, conn, log, signed_in, templates
 from .data_sources import _load_all_chinese, fetch_rates_soon, start_enhanced_search, start_pokemon_data
@@ -51,6 +51,7 @@ def _page(request: Request, user, number: int, error: str | None = None, status_
         "zone": display.zone().key, "zones": region.zone_names(), "currencies": fx.CURRENCIES, "currency": fx.setting(),
         "languages": welcome.LANGUAGES, "collected": welcome.collected(conn),
         "sites": [(key, label, use) for key, (label, use) in sites.SITES.items()], "site_on": sites.states(),
+        "fixes_github": data_fixes.github_on(conn),
         "nightly": sync.nightly_settings(conn), "cardtrader_token": bool(cardtrader.token()),
         "scanning": _scanning(), "first_pages": FIRST_PAGES, **extra,
     }
@@ -150,6 +151,7 @@ async def welcome_cards(request: Request, user=Depends(_wizard_user)):
         with db.transaction(conn):
             for site in sites.SITES:
                 sites.set_on(conn, site, form.get(f"site-{site}") == "1")
+            data_fixes.set_github(conn, form.get("site-fixes") == "1")  # #110
             sync.save_nightly(conn, form.get("nightly") == "1", str(form.get("at") or sync.DEFAULT_TIME))
             welcome.save_choices(conn, languages=langs)
             welcome.reached(conn, 4)

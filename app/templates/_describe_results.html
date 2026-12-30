@@ -12,7 +12,7 @@
 {% if used %}<div class="chips" style="margin:0 0 8px">{% for label, rest in used %}<a class="chip on" href="#" data-describe-words="{{ rest }}" aria-label="Stop using {{ label }}">{{ label }} {{ icon("x", 14) }}</a>{% endfor %}</div>{% endif %}
 <div class="spr-grid">
   {% for r in results %}
-  <a href="/search?{{ {'q': r.name, 'lang': lang} | urlencode }}" title="#{{ '%03d' % r.dex }} {{ r.name }}">
+  <a href="/search?{{ {'q': r.name, 'lang': lang} | urlencode }}" title="#{{ '%03d' % r.dex }} {{ r.name }}" data-describe-pick="{{ r.name }}">
     {% if r.sprite %}<img src="{{ r.sprite }}" alt="" loading="lazy">{% else %}<span class="no-spr">#{{ '%03d' % r.dex }}</span>{% endif %}
     <span>{{ r.name }}</span>
   </a>

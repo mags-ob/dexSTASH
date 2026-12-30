@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_binder_pages.html" import pocket_face, pick_tile, side_icon %}
+{% block title %}Pocket by pocket · {{ in_binder.name }} · {{ app_name }}{% endblock %}
+{% block heading %}Pocket by pocket{% endblock %}
+{% block header_actions %}<a class="head-btn bp-done" href="/collection/binders/{{ in_binder.id }}?arrange=1&page={{ where.page }}">Done</a>{% endblock %}
+{% block back %}{% from "_macros.html" import back_to %}{{ back_to("/collection/binders/" ~ in_binder.id ~ "?arrange=1&page=" ~ where.page, in_binder.name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ asset("css/binder-pages.css") }}">
+{# Arrange pocket by pocket (#59): the pocket being filled is ringed on its page; picking a card puts one copy
+   there and goes on to the next pocket. Where it stopped is kept per binder. #}
+{% set here = "/collection/binders/" ~ in_binder.id ~ "/guide" %}
+{% if done %}<p role="status" class="panel bg-done">{{ done }}</p>{% endif %}
+<div class="bg-top">
+  <div class="bp-page bg-mini l{{ layout }}" aria-hidden="true">
+    {% for c in page_rows %}<span class="bp-pocket{% if not c.row %} empty{% endif %}{% if c.row and c.row.chase %} chase{% endif %}{% if c.here %} bg-here{% endif %}">{% if c.row %}{{ pocket_face(c.row, pics) }}{% endif %}</span>{% endfor %}
+  </div>
+  <div>
+    <p class="muted bg-side">Page {{ where.page }}{{ side_icon(side) }}</p>
+    <h2 class="bg-where">Pocket {{ at % layout + 1 }}</h2>
+    <p class="muted bg-side">Row {{ where.row }}, {{ where.place }}</p>
+    <p class="muted" style="margin:0">{% if now and now.chase %}Saved for a chase: {{ now.name }}.{% elif now %}Now: {{ now.name }}. A card you pick swaps with it.{% else %}This pocket is empty.{% endif %}</p>
+    <p class="bg-left">Not placed yet: <b>{{ left }}</b></p>
+    <form method="post" action="{{ here }}" class="bg-steps"><input type="hidden" name="at" value="{{ at }}">
+      <button name="step" value="back" class="quiet"{% if at == 0 %} disabled{% endif %}>Back</button>
+      <button name="step" value="next" class="quiet">{% if now %}Next pocket{% else %}Leave empty{% endif %} &rsaquo;</button>
+    </form>
+  </div>
+</div>
+<form method="get" action="{{ here }}" class="bp-find" hx-get="{{ here }}" hx-trigger="input changed delay:300ms from:[name=q], submit" hx-select="#bg-results" hx-target="#bg-results" hx-swap="outerHTML">
+  <label class="sbox small">{{ icon("search", 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Search cards" aria-label="Search cards" autocomplete="off"></label>
+</form>
+{# The card picker's tiles: Not placed yet, then Not in a binder, then the search for the rest. #}
+{% macro pick(r, label, field="from_line", value=None, from_binder="", tone="here") %}
+<form method="post" action="{{ here }}"><input type="hidden" name="at" value="{{ at }}">
+  <input type="hidden" name="{{ field }}" value="{{ value if value is not none else r.inventory_id }}">{% if from_binder %}<input type="hidden" name="from_binder" value="{{ from_binder }}">{% endif %}
+  {{ pick_tile(r, pics.get(r.card_id) or r.pic, label, tone) }}
+</form>
+{% endmacro %}
+<div id="bg-results">
+  {% set loose = elsewhere | selectattr("from_binder", "equalto", "none") | list %}
+  {% set other = elsewhere | rejectattr("from_binder", "equalto", "none") | list %}
+  {% if waiting %}<section class="bp-pick-group"><h3 class="bp-pick-h">Not placed yet <span class="muted">&middot; {{ waiting | length }}</span></h3><div class="bp-tiles">
+  {% for r in waiting %}{{ pick(r, "×" ~ r.waiting) }}{% endfor %}</div></section>{% endif %}
+  {% if pockets %}<section class="bp-pick-group"><h3 class="bp-pick-h">Already in a pocket here <span class="muted">&middot; {{ pockets | length }}</span></h3><div class="bp-tiles">
+  {% for c in pockets %}{{ pick(c.line, "Page " ~ c.page ~ ", moves here", "from_pocket", c.pocket) }}{% endfor %}</div></section>{% endif %}
+  {% if loose %}<section class="bp-pick-group"><h3 class="bp-pick-h">Not in a binder <span class="muted">&middot; {{ loose | length }}</span></h3><div class="bp-tiles">
+  {% for r in loose %}{{ pick(r, "×" ~ r.qty, from_binder="none", tone="free") }}{% endfor %}</div></section>{% endif %}
+  {% if other %}<section class="bp-pick-group"><h3 class="bp-pick-h">In other binders <span class="muted">&middot; {{ other | length }}</span></h3><div class="bp-tiles">
+  {% for r in other %}{{ pick(r, "In " ~ r.where ~ (", leaves a gap" if r.gap else ""), from_binder=r.from_binder, tone="other") }}{% endfor %}</div></section>{% endif %}
+  {% if q and not waiting and not pockets and not elsewhere %}<p class="muted">No card matches "{{ q }}". Try a number or a set name.</p>{% endif %}
+  {% if not q %}<button type="button" class="quiet bp-search-all" data-bp-focus=".bp-find [name=q]">Search your entire stash</button>{% endif %}
+</div>
+<script src="{{ asset("js/binder-pages.js") }}"></script>
+{% endblock %}

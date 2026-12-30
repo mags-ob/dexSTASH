@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket by pocket: what search shows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.tab{flex:1;min-height:38px;border:0;border-radius:9px;font:inherit;font-size:12px;cursor:pointer}
+.grp{margin:10px 0 6px;font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+.grp span{font-weight:400;color:#b3aaa3;font-size:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{display:grid;gap:3px;font-size:11px;color:#b3aaa3;min-width:0}
+.tile i{display:block;aspect-ratio:63/88;border-radius:5px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:8px 10px;background:#0b0908">
+    <div role="tablist" aria-label="Option" style="display:flex;background:#29211b;border-radius:12px;padding:3px;gap:2px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" class="tab" style="background:{{t.bg}};color:{{t.fg}}" onClick="{{t.go}}">{{t.name}}</button></sc-for>
+    </div>
+    <p style="margin:6px 2px 0;font-size:12px;color:#b3aaa3;min-height:48px">{{explain}}</p>
+  </div>
+  <div style="padding:10px 16px;display:flex;align-items:center;gap:10px;background:#29211b">
+    <span style="display:grid;grid-template-columns:repeat(3,10px);gap:2px"><sc-for list="{{mini}}" as="m" hint-placeholder-count="9"><i style="width:10px;height:14px;border-radius:2px;background:{{m}}"></i></sc-for></span>
+    <span style="flex:1"><b style="font-size:15px">Pocket 14</b><br><span style="font-size:12px;color:#b3aaa3">Page 2 · pocket 5 of 9</span></span>
+    <button style="min-height:40px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:none;color:#f2efec;font:inherit;font-size:13px">Leave empty</button>
+  </div>
+  <div style="padding:10px 16px 0"><input value="{{q}}" aria-label="Search cards" placeholder="Search cards" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font:inherit;padding:0 12px"></div>
+  <div style="flex:1;overflow:hidden;padding:0 16px">
+    <p class="grp">Not placed yet <span>{{waitN}}</span></p>
+    <div class="g4"><sc-for list="{{wait}}" as="c" hint-placeholder-count="2"><span class="tile"><i style="background:{{c.bg}}"></i>{{c.n}}</span></sc-for></div>
+
+    <sc-if value="{{showAll}}" hint-placeholder-val="{{true}}">
+      <p class="grp">Already in a pocket here <span>1</span></p>
+      <div class="g4"><span class="tile"><i style="background:#6b3a22"></i>Charizard ex<br>Page 1 · pocket 6</span></div>
+      <p class="grp">Not in a binder <span>1</span></p>
+      <div class="g4"><span class="tile"><i style="background:#6b3a22"></i>Charizard</span></div>
+      <p class="grp">In other binders <span>1</span></p>
+      <div class="g4"><span class="tile"><i style="background:#6b3a22"></i>Charcadet<br>Trade box</span></div>
+    </sc-if>
+
+    <sc-if value="{{showMore}}" hint-placeholder-val="{{false}}">
+      <p class="grp">Not in a binder <span>1</span></p>
+      <div class="g4"><span class="tile"><i style="background:#6b3a22"></i>Charizard</span></div>
+      <button style="margin-top:14px;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:none;color:#f7c296;font:inherit">Search your entire stash for "chariz"</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { opt: 1 }; }
+  renderVals() {
+    const o = this.state.opt;
+    const names = ['1 · All groups', '2 · Two groups + link', '3 · Not placed yet only'];
+    const ex = [
+      '1: the same as Choose a card. Typing "chariz" fills every group. Most powerful, but the screen gets long while you go pocket by pocket.',
+      '2 (chosen): Not placed yet first, then Not in a binder; a button under them searches your entire stash.',
+      '3: only Not placed yet. Simplest, but a card in another pocket or binder can\'t be reached from here.'
+    ];
+    const f='#6b3a22', x='rgba(255,255,255,.06)';
+    return {
+      tabs: names.map((n, i) => ({ name: n, bg: i + 1 === o ? '#4e3521' : 'transparent', fg: i + 1 === o ? '#f7c296' : '#f2efec', go: () => this.setState({ opt: i + 1 }) })),
+      explain: ex[o - 1], q: 'chariz', showAll: o === 1, showMore: o === 2,
+      wait: [{ n: 'Charmander', bg: f }], waitN: 1,
+      mini: [f, f, f, f, '#ee8329', x, x, x, x]
+    };
+  }
+}
+</script>
+</body>
+</html>

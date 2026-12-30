@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start each section on a new spread</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pg{border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0;border:1px solid rgba(255,255,255,.08)}
+.cells{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.cells span{border-radius:2px}
+</style>
+</helmet>
+<div style="width:840px;height:560px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:center;gap:16px">
+    <h1 style="margin:0;font-size:20px;flex:1">Each section starts on a new spread (always on, no setting)</h1>
+  </div>
+  <p style="margin:0;font-size:14px;color:#b3aaa3;max-width:760px">{{explain}}</p>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;flex:1">
+    <sc-for list="{{spreads}}" as="s" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+        <span style="font-size:12px;color:#b3aaa3">Spread {{s.n}}</span>
+        <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:6px;border-radius:12px;background:#29211b">
+          <sc-for list="{{s.pages}}" as="p" hint-placeholder-count="2">
+            <div class="pg" style="background:{{p.bg}};border-style:{{p.bs}}">
+              <span style="font-size:11px;font-weight:700;color:{{p.fg}}">{{p.label}}</span>
+              <span style="font-size:10px;color:#b3aaa3">{{p.sec}}</span>
+              <div class="cells"><sc-for list="{{p.cells}}" as="c" hint-placeholder-count="9"><span style="background:{{c}}"></span></sc-for></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":560}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { on: true }; }
+  renderVals() {
+    const on = this.state.on;
+    const full = (col) => Array(9).fill(col), none = Array(9).fill('transparent');
+    const K = '#6b3a22', E = '#6b5a22';
+    const page = (n, sec, col) => ({ label: 'Page ' + n, sec: sec || 'empty', cells: col ? full(col) : none, bg: col ? '#342a22' : 'transparent', bs: col ? 'solid' : 'dashed', fg: '#f2efec' });
+    const cover = { label: 'Inside cover', sec: '', cells: none, bg: '#241a12', bs: 'solid', fg: '#b3aaa3' };
+    const pages = on
+      ? [cover, page(1, 'Kanto starters', K), page(2, 'Kanto starters', K), page(3, '', null), page(4, 'Electric', E), page(5, 'Electric', E), page(6, 'empty spread, always one after the last card', null), page(7, 'empty spread', null)]
+      : [cover, page(1, 'Kanto starters', K), page(2, 'Kanto starters', K), page(3, 'Electric', E), page(4, 'Electric', E), page(5, '', null), page(6, 'empty spread', null), page(7, 'empty spread', null)];
+    const spreads = [0, 1, 2, 3].map(i => ({ n: i + 1, pages: [pages[i * 2], pages[i * 2 + 1]] }));
+    return { on, toggle: () => this.setState({ on: !on }), spreads,
+      state: on ? 'On' : 'Off',
+      explain: on
+        ? 'Electric starts on page 4, the left page of spread 3, so the open binder shows the whole section together. Page 3 is left empty.'
+        : 'Off: Electric starts on the very next page, page 3. That is the right page of spread 2, so the section is split: its first page faces the end of Kanto starters.' };
+  }
+}
+</script>
+</body>
+</html>

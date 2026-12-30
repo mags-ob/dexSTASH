@@ -1,0 +1,15 @@
+{# Size by tapping the block's far corner (#59): the page the picture starts on, one button a pocket. The start
+   pocket is the top-left corner; tapping a pocket right of or below it makes the block reach there. #}
+{% macro corner_grid(corner, layout, current="1x1") %}
+<fieldset class="fgroup bpic-size"><legend><b>Size</b> <span class="muted">Tap the far corner of the block</span></legend>
+  <div class="bpic-corner l{{ layout }}" style="--cols:{{ corner.cols }}" data-bpic-corner>
+    {% for c in corner.cells %}
+    {% if c.size %}<label class="bpic-cell{% if c.start %} start{% endif %}{% if c.stops %} stops{% elif c.card %} card{% endif %}" data-size="{{ c.size }}">
+      <input type="radio" name="size" value="{{ c.size }}"{% if c.size == current %} checked{% endif %}{% if c.stops %} disabled{% endif %}
+        aria-label="{{ c.size.replace('x', ' wide, ') }} tall{% if c.stops %}: something is in the way{% endif %}"></label>
+    {% else %}<span class="bpic-cell off" aria-hidden="true"></span>{% endif %}
+    {% endfor %}
+  </div>
+  <p class="muted bgear-note"><b data-bpic-size-text>{{ current.replace('x', ' wide, ') }} tall.</b> Cards in the way wait under Not placed yet. You can undo it.</p>
+</fieldset>
+{% endmacro %}

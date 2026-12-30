@@ -18,11 +18,11 @@
 <div class="tv-who">
   <div style="min-width:0"><h2 class="one">{{ en_name(current.name, current.lang or "en").en }}</h2>
     <span class="muted">{{ scan_set(current.set_id, current.set_name, current.lang) }} &middot; <span class="cno">#{{ current.number }}</span></span></div>
-  <div class="tv-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% else %}<span class="muted">No price</span>{% endif %}</div>
+  <div class="tv-price">{% if info and info.price is not none %}<strong>{{ info.price | money }}</strong>{% if info.kinds %}<small class="muted price-kinds">{{ info.kinds }}</small>{% endif %}{% else %}<span class="muted">No price</span>{% endif %}</div>
 </div>
 {% if info %}
 <div class="panel tv-lines">
-  {% for l in info.lines %}<div class="tv-line"><span>{{ l.name }}{% if l.note %} <span class="muted">&middot; {{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}
+  {% for l in info.lines %}<div class="tv-line"><span>{{ l.name }}{% if l.kind %}<span class="kind-tag is-{{ l.kind | replace(' ', '-') }}">{{ l.kind | capitalize }}</span>{% endif %}{% if l.note %} <span class="muted">&middot; {{ l.note }}</span>{% endif %}</span><span>{{ l.amount }}</span></div>{% endfor %}
   <div class="tv-links">
     <a href="{{ info.tcg_url }}" target="_blank" rel="noopener noreferrer">{{ "TCGplayer" if info.tcg_exact else "Search TCGplayer" }} &#8599;</a>
     <a href="{{ info.pc_url }}" target="_blank" rel="noopener noreferrer">{{ "PriceCharting" if info.pc_exact else "Search PriceCharting" }} &#8599;</a>

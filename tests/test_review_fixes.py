@@ -144,6 +144,27 @@ def test_a_failed_tile_price_isnt_asked_again_at_once(monkeypatch):
     tiles.run()
     assert tiles.get("en", "c-1", 1)["price_map"] == {} and not tiles.waiting and tries == ["c-1"]
 
+def test_a_batch_opens_when_a_cards_price_lookup_fails(client, monkeypatch):
+    """#162: a card TCGdex doesn't have keeps a "no price" placeholder; its tile reads that, with no error."""
+    _setup_with_set(client)
+    monkeypatch.setattr(scan_routes, "tile_prices", scan_routes.TilePrices())
+
+    def not_found(lang, card_id, quiet=True):
+        raise httpx.HTTPStatusError("not found", request=httpx.Request("GET", "https://tcgdex"),
+                                    response=httpx.Response(404))
+    monkeypatch.setattr(scan_routes, "_offer", not_found)
+    batch_id = _trade(client)
+    _photo(batch_id, "t1-9", "mine")  # a card no source has a price for
+    assert client.get(f"/scans/{batch_id}").status_code == 200
+    scan_routes.tile_prices.wait()  # the lookup failed and left its placeholder
+    assert client.get(f"/scans/{batch_id}").status_code == 200
+    assert scan_routes.tile_prices.get("en", "t1-9", batch_id)["rows"] == []  # the placeholder is what the tile read
+    for condition in ("NM", "LP", "Damaged"):  # each copy's own condition reads the empty price list
+        main.conn.execute("UPDATE scans SET condition = ? WHERE batch_id = ?", (condition, batch_id))
+        main.conn.commit()
+        assert client.get(f"/scans/{batch_id}").status_code == 200
+
+
 def test_tile_prices_forget_old_entries(monkeypatch):
     tiles = scan_routes.TilePrices()
     tiles.offers["old"] = (-10_000.0, {})

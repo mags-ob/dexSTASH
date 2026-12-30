@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Picker: a card already in a pocket</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.tab{flex:1;min-height:38px;border:0;border-radius:9px;font:inherit;font-size:12px;cursor:pointer}
+.grp{margin:10px 0 6px;font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+.grp span{font-weight:400;color:#b3aaa3;font-size:12px}
+.tile{display:grid;gap:3px;font-size:11px;color:#b3aaa3;min-width:0}
+.tile i{display:block;aspect-ratio:63/88;border-radius:5px}
+.row{min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#29211b;color:#f2efec;font:inherit;font-size:15px;text-align:left;padding:0 14px;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1e1814;color:#f2efec;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <div style="padding:8px 10px;background:#0b0908">
+    <div role="tablist" aria-label="Step" style="display:flex;background:#29211b;border-radius:12px;padding:3px;gap:2px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" class="tab" style="background:{{t.bg}};color:{{t.fg}}" onClick="{{t.go}}">{{t.name}}</button></sc-for>
+    </div>
+    <p style="margin:6px 2px 0;font-size:12px;color:#b3aaa3">{{explain}}</p>
+  </div>
+
+  <sc-if value="{{showPicker}}" hint-placeholder-val="{{true}}">
+    <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div style="padding:12px 16px;display:flex;align-items:center;gap:8px;background:#29211b">
+        <b style="flex:1;font-size:16px">Choose a card for pocket 14</b><span style="font-size:12px;color:#b3aaa3">Page 2</span>
+      </div>
+      <div style="padding:10px 16px 0"><input value="chariz" aria-label="Search cards" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#29211b;color:#f2efec;font:inherit;padding:0 12px"></div>
+      <div style="flex:1;overflow:hidden;padding:0 16px">
+        <p class="grp">Not placed yet <span>1</span></p>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><span class="tile"><i style="background:#6b3a22"></i>Charmander</span></div>
+        <p class="grp">Already in a pocket here <span>2 · tap to see where</span></p>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <button onClick="{{openCard}}" class="tile" style="border:0;background:none;padding:0;text-align:left;cursor:pointer;color:#b3aaa3;font:inherit;font-size:11px"><i style="background:#6b3a22;outline:{{ring}};outline-offset:2px"></i>Charizard ex<br>Page 1 · pocket 6</button>
+          <span class="tile"><i style="background:#6b3a22"></i>Charmeleon<br>Page 1 · pocket 5</span>
+        </div>
+        <p class="grp">Not in a binder <span>1</span></p>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><span class="tile"><i style="background:#6b3a22"></i>Charizard</span></div>
+        <p class="grp">In other binders <span>1</span></p>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><span class="tile"><i style="background:#6b3a22"></i>Charcadet<br>Trade box</span></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showSheet}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;top:92px;background:rgba(0,0,0,.55);display:flex;align-items:flex-end">
+      <div role="dialog" aria-label="Charizard ex" style="width:100%;background:#1e1814;border-radius:16px 16px 0 0;padding:16px;display:grid;gap:10px;box-sizing:border-box">
+        <div style="display:flex;gap:12px;align-items:center"><span style="width:54px;height:75px;border-radius:5px;background:#6b3a22"></span>
+          <span><b style="font-size:16px">Charizard ex</b><br><span style="font-size:13px;color:#b3aaa3">Already in Page 1, pocket 6 (Kanto starters)</span></span></div>
+        <button class="row" style="background:#ee8329;color:#1d1d1f;border:0;font-weight:700">Move it to pocket 14</button>
+        <span style="font-size:12px;color:#b3aaa3;margin-top:-4px">Pocket 6 becomes empty. You can undo.</span>
+        <button class="row" onClick="{{goPocket}}">Go to its pocket</button>
+        <button class="row" onClick="{{back}}">Back to the list</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showPage}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <header style="background:#3d2a1a;padding:12px 16px;display:flex;align-items:center"><b style="flex:1;font-size:17px">Kanto starters</b><span style="font-size:12px;color:#b3aaa3">Page 1</span></header>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 40px">
+        <sc-for list="{{page}}" as="c" hint-placeholder-count="9"><span style="aspect-ratio:63/88;border-radius:6px;background:{{c.bg}};outline:{{c.ring}};outline-offset:2px"></span></sc-for>
+      </div>
+      <div role="dialog" aria-label="Pocket 6" style="margin:auto 0 0;background:#29211b;border-radius:16px 16px 0 0;padding:14px 16px;display:grid;gap:8px">
+        <b style="font-size:15px">Pocket 6 · Charizard ex</b>
+        <button class="row">Move to another pocket</button>
+        <button class="row">Swap with a card</button>
+        <button class="row">Take out of the binder</button>
+        <button class="row" style="border:0;background:none;color:#f7c296;text-align:center">Back to pocket 14</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { step: 1 }; }
+  renderVals() {
+    const st = this.state.step;
+    const names = ['1 · Search', '2 · Tap the card', '3 · Go to its pocket'];
+    const ex = [
+      'Typing "chariz" in the picker for pocket 14. "Already in a pocket here" is its own group, each card with its page and pocket. Tap Charizard ex.',
+      'A sheet says where the card is and offers: move it here (the old pocket empties, with undo), go to its pocket, or back to the list.',
+      'Go to its pocket turns to Page 1, rings pocket 6 and opens its usual pocket menu. "Back to pocket 14" returns to where you started.'
+    ];
+    const f='#6b3a22', g='#3f5f32', w='#2c4566';
+    const page = [g,g,g,f,f,f,w,w,w].map((c, i) => ({ bg: c, ring: i === 5 ? '3px solid #f7c296' : 'none' }));
+    return {
+      tabs: names.map((n, i) => ({ name: n, bg: i + 1 === st ? '#4e3521' : 'transparent', fg: i + 1 === st ? '#f7c296' : '#f2efec', go: () => this.setState({ step: i + 1 }) })),
+      explain: ex[st - 1], showPicker: st < 3, showSheet: st === 2, showPage: st === 3, page,
+      ring: st === 1 ? '2px solid #f7c296' : 'none',
+      openCard: () => this.setState({ step: 2 }), goPocket: () => this.setState({ step: 3 }), back: () => this.setState({ step: 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>
