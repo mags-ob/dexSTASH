@@ -29,7 +29,7 @@
 <form method="post" action="/t/{{ token }}/item/{{ undo.id }}/undo" class="tg-undo"><span>{{ undo.text }}</span><button class="quiet">Undo</button></form>
 {% endif %}
 <div class="tg-mat">
-  <figure>{% if s.photo %}<img src="/t/{{ token }}/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="Your photo">{% else %}<div class="tg-ph">?</div>{% endif %}<figcaption>Your photo</figcaption></figure>
+  <figure>{% if s.photo %}<img src="/t/{{ token }}/photo/{{ s.id }}?size=small&amp;v={{ s.photo[:12] }}" alt="Your photo">{% else %}<div class="tg-ph">?</div>{% endif %}<figcaption>Your photo</figcaption></figure>
   <figure>
     {% if current %}{% set cp = pics(our_card_id(current.id, current.lang or "en"), current.image) %}
     {% if cp %}<img src="{{ cp[0][0] }}" alt="{{ en_name(current.name, current.lang or "en").en }}">{% else %}<div class="tg-ph">#{{ current.number }}</div>{% endif %}

@@ -1,7 +1,7 @@
 {# The review page (#62; it replaced the card view): a top bar with ✕ (leave the review), the pile and where you
    are in it; your photo next to the match; the card and its price; the prices and links; other matches with
    Search, then Not there?; how it will be added, and Remove photo. The footer is Back (the previous photo), then
-   Skip / Use match from To review, or Save from Matched or Added. Nothing is kept until Use match or Save: a match picked here is put back by Skip, back
+   Skip / Use match from To review, or Save and Save & next from Matched or Added. Nothing is kept until Use match or Save: a match picked here is put back by Skip, back
    and ✕. Search opens the Find this card sheet. #}
 {% from "_macros.html" import card_picture, enhanced_icon, x_close, printing_chips, qty_stepper %}
 {% set searching = s.status in ("picture_waiting", "picture_searching") %}
@@ -52,7 +52,7 @@
   {% if message %}<p class="error">{{ message }}</p>{% endif %}
   <div class="rv-mat">
     <figure>
-      {% if s.photo %}<button type="button" class="sd-zoom" data-lightbox="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" aria-label="Show your photo full screen"><img src="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" alt="Your photo" data-fail="retry"></button>{% else %}<div class="card-ph"><strong>?</strong></div>{% endif %}
+      {% if s.photo %}<button type="button" class="sd-zoom" data-lightbox="/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}" aria-label="Show your photo full screen"><img src="/scans/photo/{{ s.id }}?size=small&amp;v={{ s.photo[:12] }}" alt="Your photo" data-fail="retry"></button>{% else %}<div class="card-ph"><strong>?</strong></div>{% endif %}
       {% if s.language %}{# The photo's language, worked out as it was read; picking another reads it again. #}
       <form method="post" action="{{ item }}/language" class="rv-lang" data-lang-form>
         <select class="bt-lang{% if not s.language_sure %} unsure{% endif %}" name="lang" aria-label="Card language">
@@ -188,8 +188,9 @@
   {% if reviewing %}
   <form method="post" action="{{ item }}/pass" style="display:contents"><input type="hidden" name="pile" value="{{ pile }}"><button class="quiet rv-skip">Skip</button></form>
   <button type="submit" form="cv-save" name="next" value="1" class="rv-go"{% if not applied %} disabled{% endif %}>Use match</button>
-  {% else %}
-  <button type="submit" form="cv-save" name="next" value="" class="rv-go"{% if not applied %} disabled{% endif %}>Save</button>
+  {% else %}{# #184: Save goes back to the list; Save & next opens the next card in it #}
+  <button type="submit" form="cv-save" name="next" value="" class="quiet rv-skip"{% if not applied %} disabled{% endif %}>Save</button>
+  <button type="submit" form="cv-save" name="next" value="1" class="rv-go"{% if not applied %} disabled{% endif %}>Save &amp; next</button>
   {% endif %}
 </div>
 <script src="{{ asset("js/scan-details.js") }}" data-zero="{{ 0 | money }}"></script>

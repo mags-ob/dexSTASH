@@ -117,8 +117,10 @@ def scan_language(request: Request, scan_id: int, lang: str = Form(...), user=De
 
 
 @router.get("/scans/photo/{scan_id}")
-def scan_photo(scan_id: int, user=Depends(current_user)):
-    path = scans.photo_path(_scan_or_404(user, scan_id))
+def scan_photo(scan_id: int, size: str = "", user=Depends(current_user)):
+    """A scan's photo; size=small gives its small copy (#184), for the review page and lists."""
+    scan = _scan_or_404(user, scan_id)
+    path = scans.preview_path(scan) if size == "small" else scans.photo_path(scan)
     if path is None:
         raise HTTPException(404)
     return _picture_reply(path, {"Cache-Control": "private, max-age=3600"})
@@ -776,7 +778,8 @@ def scan_use_match(request: Request, scan_id: int, src: str = Form("guess"), pic
 def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition: str = Form("NM"),
               quantity: int = Form(1), paid: str = Form(""), in_binder: str = Form(""), in_binder_shown: str = Form(""),
               next: str = Form(""), pile: str = Form(""), from_line: str = Form(""), user=Depends(current_user)):
-    """Use match (next=1: on to the next photo in the pile, with Undo) or Save (back to the Matched list): how the
+    """Use match or Save & next (next=1: on to the next photo in the pile, with Undo; after a Matched list's last card,
+    back to the list) or Save (back to the Matched list): how the
     card will be added, and it's answered (checked). In the binder is only on the form when the batch has a binder;
     otherwise the card keeps its setting. On a trade, from_line is which of your copies a photo of your card
     trades away."""
@@ -794,8 +797,11 @@ def scan_save(request: Request, scan_id: int, variant: str = Form(""), condition
     g = scan["guesses"][0]
     request.session["scan_undo"] = {"id": scan_id, "before": before, "pile": pile,
                                     "text": f"{g.get('name', '')} #{g.get('number', '')} matched"}
-    if next:
-        return _review_next(scan, batch, pile, scans.step(conn, scan, batch, pile), undo=scan_id)
+    following = scans.step(conn, scan, batch, pile) if next else None
+    if following:
+        return _review_next(scan, batch, pile, following, undo=scan_id)
+    if next and pile not in ("matched", "added"):
+        return _review_next(scan, batch, pile, None, undo=scan_id)
     return RedirectResponse(f"/scans/{batch['id']}/pile/{pile}" + (f"?side={scans.side_of(scan)}"
                             if scans.is_trade(batch) else ""), status_code=303)
 
@@ -1153,7 +1159,12 @@ def _thumb(scan: dict, batch: dict) -> dict:
     if scan.get("card"):
         return {"pics": _card_pics(scan["card"]["id"], scan["card"]["image_url"]), "name": scan["card"]["name"],
                 "number": scan["card"]["number"]}
-    return {"photo": f"/scans/photo/{scan['id']}?v={scan['photo'][:12]}" if scan.get("photo") else None}
+    return {"photo": _small_photo(scan)}
+
+
+def _small_photo(scan: dict) -> str | None:
+    """The address of a scan's small photo (#184), or None with no photo."""
+    return f"/scans/photo/{scan['id']}?size=small&v={scan['photo'][:12]}" if scan.get("photo") else None
 
 
 def _piles(batch: dict, side: str | None) -> dict:
@@ -1268,7 +1279,8 @@ def scan_pile_list(request: Request, batch_id: int, pile: str, side: str = "", u
     total = sum(t["price"] * t["quantity"] for s in rows if (t := ctx["tiles"].get(s["id"])) and t["price"] is not None)
     return templates.TemplateResponse(request, "scan_pile.html", {
         **_scan_item_context(user, None, batch), **ctx, "pile": pile, "title": scans.PILE_TITLES[pile], "rows": rows,
-        "total": round(total, 2), "thumb": lambda s: _thumb(s, batch), "error": request.query_params.get("error")})
+        "total": round(total, 2), "thumb": lambda s: _thumb(s, batch), "small_photo": _small_photo,
+        "error": request.query_params.get("error")})
 
 
 def trade_price_from(text: str) -> float:

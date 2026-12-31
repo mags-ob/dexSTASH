@@ -4,6 +4,18 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### New
+- **Your photo on the Matched list** (#184): each matched card shows the photo you took beside the match, so you can check them side by side at a glance.
+- **Save & next** (#184): a matched card's review page can save and go straight to the next matched card, so you don't go back to the list each time.
+
+### Fixed
+- **Your photo shows at once on the review page** (#184) instead of drawing a strip at a time. The page now loads a small copy of the photo, and tapping it still opens the full one.
+
+### Technical
+- Scan photos get a small copy (at most 480 px) beside them, made when the photo is saved, or the first time it's shown for photos already there (#184).
+
 ## 1.2.0
 
 Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.

@@ -411,12 +411,14 @@ def _trade_scan(batch: dict, scan_id: int, side: str | None = GUEST_SIDE) -> dic
 
 
 @router.get("/t/{token}/photo/{scan_id}")
-def trade_guest_photo(request: Request, token: str, scan_id: int):
-    """A photo taken for this trade, either side (both people see every photo, for transparency)."""
+def trade_guest_photo(request: Request, token: str, scan_id: int, size: str = ""):
+    """A photo taken for this trade, either side (both people see every photo, for transparency); size=small gives
+    its small copy (#184)."""
     invite, batch, refusal = _guest(request, token)
     if refusal:
         raise HTTPException(404)
-    path = scans.photo_path(_trade_scan(batch, scan_id, side=None))
+    scan = _trade_scan(batch, scan_id, side=None)
+    path = scans.preview_path(scan) if size == "small" else scans.photo_path(scan)
     if path is None:
         raise HTTPException(404)
     return _picture_reply(path, {"Cache-Control": "private, max-age=3600"})

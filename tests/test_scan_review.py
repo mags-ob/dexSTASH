@@ -371,7 +371,7 @@ def _two_guesses(batch, sure=False):
 def test_review_page_order_and_footer(client, monkeypatch):
     """AC6 (amended 4 Dec): photo and match, the card and its price, prices and links, at most 4 other matches plus
     Search, Not there?, then printing, condition as text, quantity, paid, Remove photo (a button). ✕ at the top;
-    the footer is Back, then Skip / Use match from To review, or Save from Matched."""
+    the footer is Back, then Skip / Use match from To review, or Save and Save & next from Matched (#184)."""
     owner, batch = _batch(client)
     _prices(monkeypatch, {})
     scan_id = _two_guesses(batch)
@@ -395,7 +395,9 @@ def test_review_page_order_and_footer(client, monkeypatch):
     assert ">Skip</button>" in view and 'class="rv-go">Use match</button>' in view and 'class="rv-go">Save' not in view
     client.post(f"/scans/item/{scan_id}/save", data={"variant": "normal", "condition": "NM", "quantity": 1})
     view = client.get(f"/scans/item/{scan_id}/details?open=1&pile=matched").text
-    assert 'class="rv-go">Save</button>' in view and ">Skip</button>" not in view and "Back</button>" in view
+    foot = view[view.index('class="rv-foot"'):]
+    assert foot.index("Back</button>") < foot.index(">Save</button>") < foot.index('class="rv-go">Save &amp; next</button>')
+    assert ">Skip</button>" not in view
 
 
 def test_use_match_answers_moves_on_and_undo_puts_it_back(client, monkeypatch):
@@ -748,3 +750,120 @@ def test_a_chinese_match_is_kept_and_priced_before_add(client, monkeypatch):
     assert refreshed == [{"zh-cn:CBB4C"}]
     assert "zh-cn:CBB4C-005" in {r[0] for r in main.conn.execute(prices.KEPT_SQL)}
     assert main.conn.execute("SELECT rev FROM scans WHERE id = ?", (scan_id,)).fetchone()[0] > rev
+
+
+# --- #184: matched card review ----------------------------------------------------------------------------------
+
+import io  # noqa: E402
+
+from PIL import Image  # noqa: E402
+
+
+def _real_jpeg(w=1600, h=1200) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (w, h), (120, 80, 60)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def _with_photo(scan_id, data=None, preview=True) -> str:
+    """Gives scan_id a photo on disk (and its small copy unless preview=False); gives back the photo's name."""
+    scans.FOLDER.mkdir(parents=True, exist_ok=True)
+    name = f"t184-{scan_id}.jpg"
+    (scans.FOLDER / name).write_bytes(data or _real_jpeg())
+    if preview:
+        scans._preview_file(scans.FOLDER / name).write_bytes(scans._preview(data or _real_jpeg()))
+    main.conn.execute("UPDATE scans SET photo = ? WHERE id = ?", (name, scan_id))
+    main.conn.commit()
+    return name
+
+
+def test_a_new_photo_gets_a_small_copy_that_goes_with_it(client, monkeypatch):
+    """AC1: a photo saved to a batch gets a small copy beside it; size=small serves it, plain serves the photo;
+    deleting the batch takes both."""
+    owner, batch = _batch(client)
+    scan_id = scans.add_photo(main.conn, batch, owner, _real_jpeg())
+    full = scans.photo_path(scans.get_scan(main.conn, owner, scan_id))
+    small = scans._preview_file(full)
+    assert small.exists()
+    with Image.open(small) as im:
+        assert max(im.size) == scans.PREVIEW_SIDE
+    assert client.get(f"/scans/photo/{scan_id}?size=small").content == small.read_bytes()
+    assert client.get(f"/scans/photo/{scan_id}").content == full.read_bytes()
+    scans.delete_batch(main.conn, owner, batch["id"])
+    assert not full.exists() and not small.exists()
+
+
+def test_an_older_photo_gets_its_small_copy_when_first_shown(client, monkeypatch):
+    """AC2: a photo saved before small copies existed gets one the first time it's asked for."""
+    owner, batch = _batch(client)
+    scan_id = _row(batch, card="t1-1", checked=1)
+    name = _with_photo(scan_id, preview=False)
+    small = scans._preview_file(scans.FOLDER / name)
+    assert not small.exists()
+    r = client.get(f"/scans/photo/{scan_id}?size=small")
+    assert r.status_code == 200 and small.exists() and r.content == small.read_bytes()
+    assert not list(scans.FOLDER.glob("*.part"))  # written whole, then put in place
+
+
+def test_review_page_shows_the_small_photo_and_enlarges_the_full_one(client, monkeypatch):
+    """AC1: the review page's photo is the small copy; tapping it opens the full photo."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    scan_id = _row(batch, card="t1-1", checked=1)
+    name = _with_photo(scan_id)
+    view = client.get(f"/scans/item/{scan_id}/details?open=1&pile=matched").text
+    v = name[:12]
+    assert f'data-lightbox="/scans/photo/{scan_id}?v={v}"' in view
+    assert f'<img src="/scans/photo/{scan_id}?size=small&amp;v={v}" alt="Your photo"' in view
+
+
+def test_matched_list_shows_your_photo_before_the_match(client, monkeypatch):
+    """AC3: each Matched row shows your photo's small copy, then the card picture, then name and price."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {"t1-1": 2.0})
+    scan_id = _row(batch, card="t1-1", checked=1)
+    _with_photo(scan_id)
+    no_photo = _row(batch, card="t1-1", checked=1)
+    page = client.get(f"/scans/{batch['id']}/pile/matched").text
+    row = page[page.index(f'href="/scans/item/{scan_id}/details'):]
+    row = row[:row.index("</a>")]
+    assert row.index('class="pl-pic pl-photo"') < row.index(f"/scans/photo/{scan_id}?size=small") < row.index("Bulbasaur")
+    other = page[page.index(f'href="/scans/item/{no_photo}/details'):]
+    assert "/scans/photo/" not in other[:other.index("</a>")]  # no photo, no broken picture
+    assert "/scans/photo/" not in client.get(f"/scans/{batch['id']}/pile/removed").text
+
+
+def test_save_and_next_from_matched_opens_the_next_card_then_the_list(client, monkeypatch):
+    """AC4: Save goes back to the list; Save & next saves and opens the next matched card with Undo; after the
+    last card it goes back to the Matched list."""
+    owner, batch = _batch(client)
+    _prices(monkeypatch, {})
+    first = _row(batch, card="t1-1", checked=1)
+    second = _row(batch, card="t1-2", checked=1)
+    form = {"variant": "normal", "condition": "LP", "quantity": 2, "pile": "matched"}
+    client.get(f"/scans/item/{first}/details?open=1&pile=matched")
+    r = client.post(f"/scans/item/{first}/save", data={**form, "next": "1"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/item/{second}/details?open=1&pile=matched&undo={first}&via=step"
+    scan = scans.get_scan(main.conn, owner, first)
+    assert scan["condition"] == "LP" and scan["quantity"] == 2
+    view = client.get(r.headers["location"]).text
+    assert f"/scans/item/{first}/undo" in view and "Matched &middot; 2 of 2" in view
+    r = client.post(f"/scans/item/{second}/save", data={**form, "next": "1"}, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched"
+    r = client.post(f"/scans/item/{first}/save", data=form, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched"
+
+
+def test_save_and_next_on_a_trade_stays_on_that_side(client, monkeypatch):
+    """AC5: on a trade, Save & next steps through that side's Matched cards, then back to that side's list."""
+    owner, batch = _trade(client)
+    _prices(monkeypatch, {})
+    mine = _row(batch, card="t1-1", checked=1, side="mine")
+    _row(batch, card="t1-2", checked=1, side="theirs")
+    mine2 = _row(batch, card="t1-3", checked=1, side="mine")
+    form = {"variant": "normal", "condition": "NM", "quantity": 1, "pile": "matched", "next": "1"}
+    client.get(f"/scans/item/{mine}/details?open=1&pile=matched")
+    r = client.post(f"/scans/item/{mine}/save", data=form, follow_redirects=False)
+    assert r.headers["location"].startswith(f"/scans/item/{mine2}/details")
+    r = client.post(f"/scans/item/{mine2}/save", data=form, follow_redirects=False)
+    assert r.headers["location"] == f"/scans/{batch['id']}/pile/matched?side=mine"
