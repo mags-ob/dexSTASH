@@ -91,3 +91,54 @@ def test_the_replay_takes_other_bars_and_puts_them_back_after(capsys, monkeypatc
     monkeypatch.setattr(chase, "OTHER_LANGUAGE_THRESHOLD", chase.OTHER_LANGUAGE_THRESHOLD)
     art_report.main(["a-1", "--other-language", "0.95"])
     assert seen == {"a-1": 0.95} and "Why these are one art: a-1" in capsys.readouterr().out
+
+
+def test_the_shipped_snorlax_fixes_break_the_chain_and_keep_the_twins():
+    """#131 AC4, AC5: the keep-apart files in data-fixes/ stop Hop's Snorlax chaining into the 151 Snorlax, while
+    each art keeps its other-language twin."""
+    import json
+    from app import data_fixes
+    apart = set()
+    for name in json.loads((data_fixes.FOLDER / data_fixes.INDEX).read_text(encoding="utf-8")):
+        body = json.loads((data_fixes.FOLDER / name).read_text(encoding="utf-8"))
+        if body["type"] == "keep_arts_apart":
+            apart |= {frozenset((a, b)) for i, a in enumerate(body["cards"]) for b in body["cards"][i + 1:]}
+    cards = [{"card_id": c, "lang": lang, "illustrator": "GOSSAN", "rarity": "Rare", "release_date": "2025"}
+             for c, lang in (("sv09-117", "en"), ("ja:SV9-075", "ja"), ("ja:SV2a-181", "ja"), ("zh-tw:SV2a-181", "zh-tw"))]
+    art = {"sv09-117": _at(0), "ja:SV9-075": _at(15), "ja:SV2a-181": _at(35), "zh-tw:SV2a-181": _at(35)}
+    assert len(chase.group(cards, {}, [], art=art)) == 1  # without the fixes: one chained art
+    out = {frozenset(a["cards"]) for a in chase.group(cards, {}, [], art=art, rules=(apart, []))}
+    assert frozenset({"ja:SV2a-181", "zh-tw:SV2a-181"}) in out
+    assert not any({"sv09-117", "ja:SV2a-181"} <= a or {"sv09-117", "zh-tw:SV2a-181"} <= a for a in out)
+
+
+def test_an_art_fix_on_catalog_cards_counts_and_groups_that_pokemon_again(client, store):  # noqa: F811
+    """#131 AC4: a keep-apart fix naming Japanese and Taiwan catalog cards (ids with a language) is on, and turning
+    it on or off groups only that Pokémon's arts again, with no full rebuild."""
+    from test_data_fixes import _clear, _fix, _row
+    from test_app import _setup_with_set
+    _setup_with_set(client)
+    _clear()
+    v = _at(0)
+    pictures.index_for("en").put([{"card": "x09-117", "set": "x09", "key": "https://assets.tcgdex.net/en/a"}],
+                                 v.reshape(1, DIM), v.reshape(1, DIM))
+    pictures.index_for("ja").put([{"card": "ja:XV2a-181", "set": "ja:XV2a", "key": "https://assets.tcgdex.net/ja/b"}],
+                                 v.reshape(1, DIM), v.reshape(1, DIM))
+    pictures.index_for("en").save()
+    pictures.index_for("ja").save()
+    for lang, card in (("en", "x09-117"), ("ja", "XV2a-181")):
+        main.conn.execute("""INSERT INTO index_cards (lang, id, set_id, local_id, name, folded, rarity, illustrator, dex_ids)
+                             VALUES (?, ?, ?, ?, 'Snorlax', 'snorlax', 'Rare', 'GOSSAN', '[143]')""",
+                          (lang, card, card.split("-")[0], card.split("-")[1]))
+    main.conn.commit()
+    arts.rebuild(main.conn, names=None)
+    assert set(arts.members(main.conn, "x09-117")) == {"x09-117", "ja:XV2a-181"}
+
+    data_fixes_mod = __import__("app.data_fixes", fromlist=["x"])
+    data_fixes_mod.sync(main.conn, release={"snorlax": _fix("keep_arts_apart", cards=["x09-117", "ja:XV2a-181"])},
+                        github={})
+    data_fixes_mod.apply(main.conn)
+    assert _row("snorlax")["status"] == "on"  # found in the catalog by language and TCGdex id
+    assert arts.members(main.conn, "x09-117") == ["x09-117"]  # grouped again straight away
+    data_fixes_mod.choose(main.conn, {"snorlax": False})
+    assert set(arts.members(main.conn, "x09-117")) == {"x09-117", "ja:XV2a-181"}

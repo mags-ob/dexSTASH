@@ -4,12 +4,19 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### New
+- **Why these are one art** (#131): under a card's language chips, a sheet lists every card in its art, where each picture came from and the rule that joined it, with Copy report to paste into an issue.
+
+### Fixed
+- **Hop's Snorlax no longer shares an art with the 151 Snorlax** (#131): two data fixes keep them apart, so its Japanese and Chinese chips open the right cards after the next Check for updates.
+
 ## 1.2.0
 
 Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.
 
 ### New
-- **Why these are one art** (#131): under a card's language chips, a sheet lists every card in its art, where each picture came from and the rule that joined it, with Copy report to paste into an issue.
 - **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
 - **Not placed yet** (#59): cards in a binder without a pocket wait under the pages. Place all puts them in the empty pockets or after your last card. A card added to an arranged binder waits there, so no page changes by itself.
 - **Pages know their side of the binder** (#59): each page shows its number and a small left or right icon. Page 1 is on the right by default; change it in the binder's settings.

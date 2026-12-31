@@ -196,6 +196,7 @@ def apply(conn: sqlite3.Connection) -> dict:
     {'on': n, 'off': n, 'yours': n}. Commits."""
     from . import db
     counts = {"on": 0, "off": 0, "yours": 0}
+    art_cards: list[str] = []  # cards of art fixes that started or stopped counting: their Pokémon group again
     with db.transaction(conn):
         for row in [dict(r) for r in conn.execute("SELECT * FROM data_fixes ORDER BY id")]:
             body = json.loads(row["body"])
@@ -212,12 +213,21 @@ def apply(conn: sqlite3.Connection) -> dict:
                 conn.execute("UPDATE data_fixes SET before = ? WHERE id = ?",
                              (json.dumps(before) if before is not None else None, row["id"]))
             if status != row["status"]:
+                counting = {"on", "yours"}
+                if body.get("type") in ("keep_arts_apart", "join_arts") and (status in counting) != (row["status"] in counting):
+                    art_cards += body.get("cards") or []
                 if status in ("on", "yours", "off"):
                     log.info("data fix %s: %s", row["id"], STATUS[status].lower())
                 conn.execute("UPDATE data_fixes SET status = ?, applied_at = ? WHERE id = ?",
                              (status, clock.now(), row["id"]))
             if status in counts:
                 counts[status] += 1
+    if art_cards:
+        from . import arts
+        try:
+            arts.regroup_pokemon(conn, arts.dex_of(conn, art_cards))
+        except Exception:
+            log.exception("couldn't group the arts again after an art fix")
     return counts
 
 
@@ -406,8 +416,11 @@ def _arts_apply(conn, body, before):
                     cards + cards).fetchone():
         return "yours", before
     here = conn.execute(f"SELECT COUNT(*) FROM cards WHERE id IN ({marks})", cards).fetchone()[0]
-    try:
-        here += conn.execute(f"SELECT COUNT(*) FROM index_cards WHERE id IN ({marks})", cards).fetchone()[0]
+    try:  # the catalog keeps TCGdex's own id with its language ('ja:SV2a-181' is ja, 'SV2a-181')
+        for cid in cards:
+            lang, tcgdex_id = cid.split(":", 1) if ":" in cid else ("en", cid)
+            here += conn.execute("SELECT COUNT(*) FROM index_cards WHERE lang = ? AND id = ?",
+                                 (lang, tcgdex_id)).fetchone()[0]
     except sqlite3.Error:
         pass
     return ("on" if here else "missing"), before

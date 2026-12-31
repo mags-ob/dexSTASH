@@ -85,7 +85,6 @@ def _cards(conn: sqlite3.Connection, names=None, only: int | None = None) -> dic
 def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
     """Group every Pokémon's cards into arts again, and the followed Pokémon's pages with them. Returns how
     many cards share an art."""
-    from .display import rarity_groups
     art = _with_twins(_illustrations())
     by_dex = _cards(conn, names if names is not None else _names())
     from . import data_fixes
@@ -94,13 +93,7 @@ def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
     for n, (dex, cards) in enumerate(sorted(by_dex.items())):
         if job is not None and n % 50 == 0:
             job.progress(n, len(by_dex), "Grouping arts")
-        cards = [c for c in cards if c["card_id"] in art]
-        if len(cards) < 2:
-            continue
-        rarity = {c["card_id"]: c["rarity"] for c in cards}
-        for a in chase.group(cards, {}, chase.fixes_of(conn, dex), art=art, rules=rules):
-            if len(a["cards"]) > 1:
-                rows += [(cid, dex, a["cover"], int("secret" in rarity_groups(rarity.get(cid)))) for cid in a["cards"]]
+        rows += _rows(conn, dex, cards, art, rules)
     with db.transaction(conn):
         conn.execute("DELETE FROM card_arts")
         conn.executemany("INSERT OR REPLACE INTO card_arts (card_id, dex_id, art, secret) VALUES (?, ?, ?, ?)", rows)
@@ -111,6 +104,57 @@ def rebuild(conn: sqlite3.Connection, job=None, names=None) -> int:
         except Exception:
             log.exception("couldn't group #%s again", dex)
     return len(rows)
+
+
+def _rows(conn: sqlite3.Connection, dex: int, cards: list[dict], art: dict, rules) -> list[tuple]:
+    """card_arts rows for one Pokémon's cards that share an art with another card."""
+    from .display import rarity_groups
+    cards = [c for c in cards if c["card_id"] in art]
+    if len(cards) < 2:
+        return []
+    rarity = {c["card_id"]: c["rarity"] for c in cards}
+    rows = []
+    for a in chase.group(cards, {}, chase.fixes_of(conn, dex), art=art, rules=rules):
+        if len(a["cards"]) > 1:
+            rows += [(cid, dex, a["cover"], int("secret" in rarity_groups(rarity.get(cid)))) for cid in a["cards"]]
+    return rows
+
+
+def dex_of(conn: sqlite3.Connection, card_ids: list[str]) -> set[int]:
+    """The Pokémon these cards belong to (their art, a followed Pokémon's cards, else the card catalog)."""
+    out: set[int] = set()
+    for cid in card_ids:
+        found = [r[0] for r in conn.execute("SELECT dex_id FROM card_arts WHERE card_id = ? UNION "
+                                            "SELECT dex_id FROM pokemon_cards WHERE card_id = ?", (cid, cid))]
+        if not found:
+            lang = cid.split(":", 1)[0] if ":" in cid else "en"
+            r = conn.execute("SELECT dex_ids FROM index_cards WHERE lang = ? AND id = ?",
+                             (lang, catalog.tcgdex_set_id(cid))).fetchone()
+            found = json.loads(r[0] or "[]")[:1] if r else []
+        out |= {int(d) for d in found}
+    return out
+
+
+def regroup_pokemon(conn: sqlite3.Connection, dexes: set[int]) -> None:
+    """Group only these Pokémon's arts again (after an art data fix turns on or off), followed or not; the rest
+    stay as they are. Reads the fingerprints already made; no pictures."""
+    if not dexes:
+        return
+    from . import data_fixes
+    art = _with_twins(_illustrations())
+    rules = data_fixes.art_rules(conn)
+    names = _names()
+    followed = {r[0] for r in conn.execute("SELECT DISTINCT dex_id FROM followed_pokemon")}
+    for dex in sorted(dexes):
+        rows = _rows(conn, dex, _cards(conn, names, only=dex).get(dex, []), art, rules)
+        with db.transaction(conn):
+            conn.execute("DELETE FROM card_arts WHERE dex_id = ?", (dex,))
+            conn.executemany("INSERT OR REPLACE INTO card_arts (card_id, dex_id, art, secret) VALUES (?, ?, ?, ?)", rows)
+        if dex in followed:
+            try:
+                chase.regroup(conn, dex, chase.fingerprints(conn, dex, None, art=True))
+            except Exception:
+                log.exception("couldn't group #%s again", dex)
 
 
 def lookup(conn: sqlite3.Connection, card_ids: list[str]) -> dict[str, dict]:

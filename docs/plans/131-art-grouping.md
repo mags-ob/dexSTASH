@@ -106,6 +106,16 @@ Steps 1-2 need a go on this plan. Step 3's rule needs the maintainer's pick from
   [dark](../specs/wireframes/art-grouping/built-why-one-art-dark-320.png),
   [light](../specs/wireframes/art-grouping/built-why-one-art-light-320.png) (demo data with made-up fingerprints).
 
+- Added 31 Dec 2026: art corrections ship as data fixes (#169, `data-fixes/`). Two keep-apart files keep Hop's
+  Snorlax (sv09-117) away from the Japanese and Taiwan 151 Snorlax (SV2a-181), one file per pair, since a file's
+  cards are all kept apart from each other and the two SV2a-181 cards are twins. Found while adding them: an art
+  fix naming a Japanese or Taiwan catalog card showed as missing (the catalog keeps TCGdex's id without the
+  language), and an art fix only took effect at the next full rebuild. Now the catalog check uses the language,
+  and an art fix that starts or stops counting regroups just its Pokémon (`arts.regroup_pokemon`).
+- How #131 and #167 (data fix workbench) fit: #131 is the app side (explain, stricter rule, apply fixes); #167
+  builds clean data on the maintainer's computer and saves corrections as fix files. The report here is the
+  workbench's art review, and the rule is measured on its clean copy.
+
 ## Questions
 
 - Answered 5 Dec 2026: one store for followed and other arts; the report is visible to everyone.
