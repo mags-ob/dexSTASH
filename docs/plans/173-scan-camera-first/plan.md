@@ -98,10 +98,12 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 - Old batch still opens; Move all moves only waiting photos; a trade is never moved.
 - Wide view: grid and side panel at 1100 px; phone width unchanged (screenshot check).
 
-## Open questions (Maggie decides)
+## Choices (31 Dec)
 
-1. Decided 31 Dec: one running list instead of batches.
-2. Shared by the household (recommended, as batches are now), or one list per login?
-3. Added today empties at midnight (recommended), or after 24 hours, or stays until cleared?
-4. Old batches: keep them on the ⋯ page until done, with Move all (recommended), or move them all into the
-   list when the update lands?
+1. One running list instead of batches (Maggie's pick).
+2. Shared by the household, as batches are now.
+3. Added today empties at midnight; unreviewed scans never time out.
+4. Old batches stay on the ⋯ page until done, with Move all into my scan list.
+
+Choices 2 to 4 were the suggested answers; still easy to change before the go. The build starts after #184
+merges, since both change the Matched list.
