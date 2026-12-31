@@ -107,7 +107,7 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 - Old batch still opens; Move all moves only waiting photos; a trade is never moved.
 - Wide view: grid and side panel at 1100 px; phone width unchanged (screenshot check).
 
-## Choices (31 Dec)
+## Choices (31 Dec, go given 06:44Z)
 
 1. One running list instead of batches (Maggie's pick).
 2. Shared by the household, as batches are now.
