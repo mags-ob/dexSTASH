@@ -40,9 +40,20 @@ now.
 the same choices, starting on what was picked last time, and says what stays behind ("5 still to review and
 6 reading stay in the list"). Big runs still add in one tap.
 
-**Trades stay as they are.** A trade keeps two sides, the totals, the invite link and Agree, because all of
-that needs its own space. Start Trade moves to a "⇄ Trade" link on the scan list's top bar and to the ⋯ page
-"Trades and earlier batches", which also lists open trades.
+**Telling trades from your own scans** (Maggie, 31 Dec: the biggest issue). Wireframe:
+[trades.png](wireframes/trades.png).
+
+- The Scan tab has two tabs at the top: **My scans** (the running list) and **Trades** (Start Trade, open
+  trades with both totals, finished trades). Trades shows a count while one is open.
+- Tapping Scan in the footer always opens the camera for My scans, never a trade's. A trade's camera opens
+  only from inside that trade.
+- Each camera has a bar under its top row saying where photos go: teal "Adding to My scans", or purple
+  "⇄ Trade with Brock" with the Your cards / Brock's cards switch. The frame and shutter take that colour.
+- Trade pages keep a purple band and the trade's name, so they never look like My scans.
+- A photo in the wrong place can be moved: "Move to…" on its review page offers My scans and each open
+  trade's two sides. Its match, condition and quantity go with it; a trade price is dropped when it leaves
+  a trade.
+- Trades otherwise work as today (two sides, totals, invite link, Agree, Finish).
 
 **Old batches.** No new batches are made. Batches that still have something to review stay on "Trades and
 earlier batches" and open as today until they're finished or deleted. "Move all into my scan list" moves
@@ -73,7 +84,7 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 - `app/scans.py`: `scan_list(conn, collection_id)` (get or make), Added today filter, duplicates window,
   move photos from an old batch.
 - `app/routes/scans.py`: `/scans` shows the scan list (camera opens unless `?list=1`); Add takes From and
-  Binder; `/scans/earlier` page; move route. Batch routes stay for trades and old batches.
+  Binder; Trades tab (`/scans?tab=trades`); `/scans/earlier` page; move route; photo Move to route. Batch routes stay for trades and old batches.
 - Templates: `scans.html` (becomes the list), new `scans_earlier.html`, Add sheet in `scan_batch.html`'s
   macros, `_scan_camera.html` top bar chip, footer Scan link.
 - CSS/JS: `scans.css`, `scan-batch.js` (wide grid and side review), camera opening on load.
@@ -83,7 +94,7 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 1. Migration and `scan_list`, with tests.
 2. Scan list page reusing the batch page's piles; Added today; Add sheet with From and Binder.
 3. Camera opens on Scan; chip, Done, refused-camera and scanning-off paths.
-4. Trades and earlier batches page; move into list.
+4. Trades tab, camera destination bars, Move to; earlier batches page and move into list.
 5. Wide-screen grid and side review.
 6. Spec, concepts, product, CHANGELOG; full test suite.
 
@@ -95,6 +106,8 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 - Unreviewed scans stay after any amount of time.
 - Add with From and Binder puts every matched card in that binder and purchase; reading and to-review stay.
 - 1,000 photos in the list: piles page stays under today's batch page time.
+- Footer Scan never opens a trade's camera; a trade's camera bar names the trade and side.
+- Move to: My scans to a trade side and back keeps match and condition; drops a trade price.
 - Old batch still opens; Move all moves only waiting photos; a trade is never moved.
 - Wide view: grid and side panel at 1100 px; phone width unchanged (screenshot check).
 
@@ -103,7 +116,8 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 1. One running list instead of batches (Maggie's pick).
 2. Shared by the household, as batches are now.
 3. Added today empties at midnight; unreviewed scans never time out.
-4. Old batches stay on the ⋯ page until done, with Move all into my scan list.
+4. Old batches stay on the ⋯ page (Earlier batches) until done, with Move all into my scan list.
+5. Trades get their own tab, a purple camera bar and Move to for a photo in the wrong place.
 
 Choices 2 to 4 were the suggested answers; still easy to change before the go. The build starts after #184
 merges, since both change the Matched list.

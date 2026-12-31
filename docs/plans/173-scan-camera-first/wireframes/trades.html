@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#ecebe8;font:14px -apple-system,"Segoe UI",Inter,sans-serif;color:#1d2b2a;padding:24px;width:max-content}
+.rowx{display:flex;gap:26px;align-items:flex-start;margin-bottom:30px}
+.cap{font-weight:700;font-size:16px;margin:0 0 4px;width:360px}.capn{color:#555;font-weight:400;font-size:13px;display:block;margin-top:3px}
+.ph{width:360px;height:740px;background:#f4f3f0;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.top{height:64px;background:#fff;display:flex;align-items:center;padding:0 16px;gap:10px;font-size:19px;font-weight:600;border-bottom:1px solid #e3e1dc}
+.top .r{margin-left:auto;font-size:14px;font-weight:500;color:#2f8f8a;display:flex;gap:14px}
+.body{padding:12px 16px}
+.panel{background:#fff;border-radius:16px;border:1px solid #e3e1dc;margin-bottom:12px;overflow:hidden}
+.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr}.stats div{padding:10px 12px;border-right:1px solid #eee}.stats div:last-child{border:0}
+.stats small{display:block;color:#666;font-size:12px}.stats b{font-size:20px;font-weight:600}
+.pile{display:flex;align-items:center;gap:12px;padding:11px 12px;border-top:1px solid #eee}.pile:first-child{border:0}
+.stack{width:34px;height:44px;border-radius:5px;border:2px solid #e2c36a;background:#fbf5e1;box-shadow:3px 3px 0 #d77,6px 6px 0 #79c}
+.pile .n{color:#a07418;font-size:13px}.pile .end{margin-left:auto}
+.q{border:1px solid #d4d1cb;border-radius:10px;padding:7px 12px;background:#fff;font-size:13px}
+.foot{position:absolute;left:0;right:0;bottom:62px;padding:10px 16px;display:flex;gap:12px;align-items:center}
+.add{flex:1;background:#2f8f8a;color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600}
+.cam{width:52px;height:52px;border-radius:50%;background:#1f6b67;color:#fff;display:grid;place-items:center;font-size:20px}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:62px;background:#fff;border-top:1px solid #e3e1dc;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#666}
+.tabs .on{color:#2f8f8a;font-weight:700}.fab{width:46px;height:46px;border-radius:50%;background:#2f8f8a;color:#fff;display:grid;place-items:center;margin-top:-26px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.camv{position:absolute;inset:0;background:#111;color:#eee}
+.camtop{display:flex;justify-content:space-between;align-items:center;padding:16px;font-size:14px}
+.chip{background:rgba(255,255,255,.14);border-radius:18px;padding:6px 12px}
+.frame{position:absolute;left:70px;right:70px;top:120px;height:310px;border:2px dashed #9fd;border-radius:14px}
+.strip{position:absolute;left:0;right:0;bottom:120px;display:flex;gap:7px;padding:0 14px}.strip span{width:40px;height:56px;border-radius:5px;background:linear-gradient(160deg,#c96,#345);position:relative}
+.strip span i{position:absolute;top:-6px;right:-6px;background:#fff;color:#111;border-radius:50%;width:16px;height:16px;font-size:10px;display:grid;place-items:center;font-style:normal}
+.shut{position:absolute;bottom:30px;left:50%;margin-left:-34px;width:68px;height:68px;border-radius:50%;border:5px solid #fff;background:#ddd}
+.camb{position:absolute;bottom:48px;font-size:14px}.mut{color:#666;font-size:13px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.opts span{border:1px solid #d4d1cb;border-radius:10px;padding:8px 12px}.opts .on{background:#dff1ef;border-color:#2f8f8a}
+.line{display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid #eee}.line:first-child{border:0}
+.amber{color:#a07418;white-space:nowrap}
+.note{background:#fff7d6;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px;width:340px;color:#333}
+.wide{width:1100px;height:640px;background:#f4f3f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.18);position:relative}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:#fff;border:1px solid #e3e1dc;border-radius:12px;padding:8px;display:flex;gap:8px;font-size:12.5px}
+.tile .p{width:44px;height:60px;border-radius:5px;background:linear-gradient(160deg,#c96,#345)}.tile .m{width:44px;height:60px;border-radius:5px;background:linear-gradient(160deg,#fc6,#e83)}
+.tile.sel{border:2px solid #2f8f8a}
+.side{position:absolute;right:0;top:64px;bottom:0;width:380px;background:#fff;border-left:1px solid #e3e1dc;padding:16px}
+.big{display:flex;gap:10px}.big div{flex:1;height:200px;border-radius:10px}
+</style></head><body><style>.segx{display:flex;background:#e6e4df;border-radius:12px;padding:3px;margin-bottom:12px}.segx span{flex:1;text-align:center;padding:8px;border-radius:9px;font-weight:600;color:#555}.segx .on{background:#fff;color:#1d2b2a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.badge{background:#8a4fd1;color:#fff;border-radius:9px;padding:0 7px;font-size:12px;margin-left:4px}
+.dest{margin:0 14px;border-radius:14px;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.tr{background:#8a4fd1;color:#fff}.my{background:#2f8f8a;color:#fff}
+.sides{display:flex;margin:8px 14px 0;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}.sides span{flex:1;text-align:center;padding:6px;border-radius:8px;font-size:13px}.sides .on{background:#8a4fd1}
+.tband{height:6px;background:#8a4fd1}
+</style><div class="rowx">
+<div><p class="cap">A. Scan: camera for your own cards<span class="capn">A teal bar says where photos go: "My scans". It's always there, so you know this isn't a trade.</span></p>
+<div class="ph"><div class="camv">
+ <div class="camtop"><span class="chip">✕</span><span class="chip">⇧ Upload</span></div>
+ <div class="dest my">📷 Adding to My scans<span style="font-weight:400;font-size:13px">12 to review ›</span></div>
+ <div class="frame" style="top:150px;border-color:#9fd"></div>
+ <div class="strip"><span><i>↑</i></span><span><i>↑</i></span><span><i>◌</i></span></div>
+ <div style="position:absolute;bottom:96px;left:14px;font-size:13px">3 this time · 1 sending</div>
+ <div class="shut"></div><div class="camb" style="right:22px">Done</div>
+</div></div>
+<p class="note">Tapping Scan in the footer always opens this camera, never a trade's. A trade's camera opens only from inside that trade.</p></div>
+
+<div><p class="cap">B. Trade camera: purple, named, with sides<span class="capn">The bar names the trade and the side. The frame and shutter take that side's colour, as today.</span></p>
+<div class="ph"><div class="camv">
+ <div class="camtop"><span class="chip">✕</span><span class="chip">⇧ Upload</span></div>
+ <div class="dest tr">⇄ Trade with Brock<span style="font-weight:400;font-size:13px">4 to review ›</span></div>
+ <div class="sides"><span class="on">Your cards</span><span>Brock's cards</span></div>
+ <div class="frame" style="top:190px;border-color:#c9a6f5"></div>
+ <div class="strip"><span><i>↑</i></span><span><i>↑</i></span></div>
+ <div style="position:absolute;bottom:96px;left:14px;font-size:13px">2 this time</div>
+ <div class="shut" style="border-color:#c9a6f5;background:#8a4fd1"></div><div class="camb" style="right:22px">Done</div>
+</div></div></div>
+
+<div><p class="cap">C. Scan tab: My scans and Trades, side by side<span class="capn">Two tabs at the top instead of a hidden ⋯ page. Trades shows a count when one is open.</span></p>
+<div class="ph"><div class="top">Scan<span class="r"><span>⋯</span></span></div>
+<div class="body">
+<div class="segx"><span class="on">My scans</span><span>Trades<span class="badge">1</span></span></div>
+<div class="panel"><div class="stats"><div><small>Waiting value</small><b>$54.69</b></div><div><small>Matched</small><b>14</b></div><div><small>No price</small><b>1</b></div></div></div>
+<div class="panel">
+ <div class="pile"><span class="stack"></span><span>To review<br><span class="n">5</span></span><span class="end q">Review</span></div>
+ <div class="pile"><span class="stack"></span><span>Matched<br><span class="n">14</span></span><span class="end">$45.20 ›</span></div>
+ <div class="pile"><span class="stack" style="opacity:.5"></span><span>Added today<br><span class="n">40 · $121.30</span></span><span class="end">›</span></div>
+</div>
+<div class="mut">⋯ has Deleted scans and Earlier batches.</div>
+</div>
+<div class="foot"><span class="add">Add 14 to My Stash</span><span class="cam">📷</span></div>
+<div class="tabs"><span>Home</span><span>Find</span><span class="on"><span class="fab">📷</span></span><span>dexGRID</span><span>My Stash</span></div></div></div>
+
+<div><p class="cap">D. Trades tab<span class="capn">Every trade is its own page in purple, as today. Start Trade lives here.</span></p>
+<div class="ph"><div class="top">Scan<span class="r"><span>⋯</span></span></div>
+<div class="body">
+<div class="segx"><span>My scans</span><span class="on">Trades<span class="badge">1</span></span></div>
+<div class="q" style="text-align:center;margin-bottom:12px;padding:12px;border-color:#8a4fd1;color:#6a32b0;font-weight:600">⇄ Start Trade</div>
+<div class="mut" style="margin:4px 0 6px">Open</div>
+<div class="panel" style="border-left:5px solid #8a4fd1"><div class="line"><span>⇄ Trade with Brock<br><span class="mut">Today · 12 photos · You $18.40 · Brock $20.10</span></span><span class="amber">4 to review</span></div></div>
+<div class="mut" style="margin:4px 0 6px">Finished</div>
+<div class="panel"><div class="line"><span>⇄ Trade with Misty<br><span class="mut">Mon, Dec 29 · 8 photos</span></span><span class="mut">Done</span></div></div>
+</div>
+<div class="tabs"><span>Home</span><span>Find</span><span class="on"><span class="fab">📷</span></span><span>dexGRID</span><span>My Stash</span></div></div></div>
+
+<div><p class="cap">E. Wrong place? Move it<span class="capn">On any photo's review page: Move to… sends it between My scans and a trade's side.</span></p>
+<div class="ph"><div class="top">‹ Review · To review · 2 of 5</div><div class="body"><div class="panel" style="height:240px"></div></div><div class="dim"></div>
+<div class="sheet"><div style="display:flex;justify-content:space-between;font-size:17px;font-weight:600">Move this photo to<span>✕</span></div>
+<div class="panel" style="margin-top:12px">
+<div class="line"><span>📷 My scans</span><span class="mut">here now</span></div>
+<div class="line"><span>⇄ Trade with Brock · Your cards</span><span>›</span></div>
+<div class="line"><span>⇄ Trade with Brock · Brock's cards</span><span>›</span></div></div>
+<div class="mut">Only open trades are offered. Its match and condition go with it.</div></div></div></div>
+</div></body></html>
