@@ -4,7 +4,9 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
-## Unreleased
+## 1.2.0
+
+Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.
 
 ### New
 - **Arrange a binder the way it really is** (#59). Tap Arrange on a binder's pages, then tap a card to pick it up and tap the pocket it goes in. A full pocket asks whether to swap the two or push the rest along. Gaps stay, like a real binder, and Undo puts back the last change.
@@ -33,6 +35,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Chase any card** (#59): Save it for a chase now searches every card in the catalog, not only cards the app already keeps.
 - **Each page shows the section it's in** (#59). The Map says how full the binder is, and pocket by pocket says how many cards are still waiting.
 - **Download a binder's pictures and their credits** (#59) from the binder's settings.
+- **Data fixes** (#110). Data sources has a new Data fixes page for small corrections to downloaded card data, like a wrong set name or two pictures joined as one art. They come with each release, and you can also get newer ones from GitHub a day after they're merged (off until you turn it on; setup suggests it). Anything you set yourself always wins, and you can turn any fix off.
+- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes. Find a match searches any words in a set's name, asks you to confirm before saving, and every match you pick can be undone under Matched by you.
 
 ### Changed
 - **Sections are made on a map of the binder** (#177): open Sections from the binder's settings or the Map, tap a first and a last page, and name it. Tap a section to rename it, change its pages or remove it, and use the arrows to change the order. The settings sheet now has one Sections row instead of the old forms.
@@ -45,8 +49,6 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A shorter Prices page** (#110): Update prices is at the top, then your numbers, then anything that needs a look in one orange box, then how prices work, the nightly settings and the last run. The condition rules are in "How card prices are calculated", and Clear price history is under ⋯.
 - **Jobs has its own page** (#110). "Jobs" (it was Running now) is always the first row on Data sources and shows what's running and how many wait. Tap it to see the rest. The area pages no longer show it, so nothing moves around as jobs come and go.
 - **Update prices is at the top of Data sources** (#110), next to Check for updates.
-- **Data fixes** (#110). Data sources has a new Data fixes page for small corrections to downloaded card data, like a wrong set name or two pictures joined as one art. They come with each release, and you can also get newer ones from GitHub a day after they're merged (off until you turn it on; setup suggests it). Anything you set yourself always wins, and you can turn any fix off.
-- **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes. Find a match searches any words in a set's name, asks you to confirm before saving, and every match you pick can be undone under Matched by you.
 - **"Price sources and keys" is now "Price sources"** (#110).
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
 - **Home and the card page look calmer** (#186). Text on Home is lighter, titles line up with your cards, and Update prices no longer outshines your collection's value. On a card, the price has no extra box around it.
@@ -63,6 +65,10 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical
+**Before updating:** press Account › Backups › **Back up now** and **Download photos**, and keep both off the server. 1.1.x won't start on a database 1.2.0 has updated; to go back, restore the backup made before the update (`data/backups/…-upgrade.db`), as [Updating](docs/updating.md) explains.
+
+**After updating:** database steps 29 to 31 add data fixes, binder pockets and sections, the Binders list's order, page 1's side, binder covers, colors and picture pockets. Binders you never arranged stay in set and number order. `DEXSTASH_VERSION=1.2` in `.env` follows the newest 1.2.x.
+
 - The rules for contributors and AI assistants are rebuilt so each rule lives in one place: AGENTS.md is a short guide, `rules/work.md`, `rules/code.md` and `rules/writing.md` hold the rules, each file in `agents/` names what it reads and how its step is checked, and `docs/lifecycle.md` points to the new homes. New: a code map in `docs/map/` (what the code is made of and what a change touches), plan and spec templates, folder guides, and a link check in the scan.
 - The rules check only reads commits that aren't on main yet, so a co-author line GitHub adds to a merge no longer blocks every push (#171).
 - The push check ignores one Pillow alert (GHSA-rr9w-vmjp-9cg9, a crash in ImageMath, which dexSTASH doesn't use) until Pillow ships a fix (#171).
