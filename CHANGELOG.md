@@ -50,6 +50,8 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **Needs a fix** (#110): your sets not matched on TCGplayer or CardTrader, and sets with no price source, are now listed together on Data fixes. Find a match searches any words in a set's name, asks you to confirm before saving, and every match you pick can be undone under Matched by you.
 - **"Price sources and keys" is now "Price sources"** (#110).
 - **PokemonPriceTracker and PriceCharting are "Coming soon"** under Price sources, and the eBay sold prices row is gone (#110). The Search eBay sold link on card pages stays.
+- **Home and the card page look calmer** (#186). Text on Home is lighter, titles line up with your cards, and Update prices no longer outshines your collection's value. On a card, the price has no extra box around it.
+- **Home hides 1M, 3M, 1Y and All** until there are two days of prices to chart (#186).
 
 ### Fixed
 - **Admins can no longer change their own password under People** (#165). Your own password only changes under Change your password, which asks for the current one. Setting someone else's password now asks for your own password too.
@@ -58,6 +60,7 @@ Each version is its release notes, which the app shows on Account: a one-line su
 - **The round Scan button stays put when you tap it** (#172). On some iPhones it slid a little to the right and jumped back.
 - **Binder page arrows stay put when you tap them** (#176), and the selected Jump to section button shows a clean outline.
 - **The tab bar hides while you type on a phone**, instead of riding up on the keyboard with a gap under it.
+- **The message in an empty Today's movers has room around it** (#186).
 - **A section can start on page 1** (#176) when page 1 is a right page. Before, it quietly started on page 2.
 
 ### Technical

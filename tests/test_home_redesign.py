@@ -28,7 +28,7 @@ def test_colours_come_from_theme_roles_and_read_well():  # AC2
     rules = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)  # comments name issues (#153)
     hexes = set(re.findall(r"#[0-9a-fA-F]{3,6}\b", rules))
     assert hexes == {"#8ff0b5", "#ffb4ab"}  # only the header's up and down; everything else is a theme role or neutral
-    for role in ("--c-dark", "--on-dark", "--c-second", "--on-second", "--c-light"):
+    for role in ("--c-dark", "--on-dark", "--c-second", "--c-light"):
         assert f"var({role})" in CSS
     for mode in ("light", "dark"):
         r = themes.with_roles(themes.BULBASAUR, mode)
@@ -36,7 +36,7 @@ def test_colours_come_from_theme_roles_and_read_well():  # AC2
         on_dark = themes._rgb(r.get("on_dark") or "#ffffff")
         assert themes.contrast(on_dark, dark) >= 4.5
         assert themes.contrast(themes._mix(on_dark, dark, .8), dark) >= 4.5  # the header's softer text (--soft)
-        assert themes.contrast(r["on_second"], r["second_bg"]) >= 4.5  # Update prices
+        assert themes.contrast(r["on_second"], r["second_bg"]) >= 4.5  # the second colour with its text
         for up_down in ("#8ff0b5", "#ffb4ab"):
             assert themes.contrast(up_down, dark) >= 4.5
 
@@ -269,3 +269,48 @@ def test_scan_circle_stays_centred_when_pressed():
     assert ".tabs > a.scan-tab:active, .tabs > a.scan-tab.ds-pressed { transform:none; background:none; }" in css
     assert ".tabs > a.scan-tab.ds-pressed .scan-fab { transform:scale(.94);" in css
 
+
+# #186: Home and the card page polished.
+
+def _rule(css: str, selector: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S).split(selector + " {", 1)[1].split("}", 1)[0]
+
+
+def test_empty_movers_message_and_titles_line_up():  # #186 AC1, AC3
+    assert "display:flow-root" in _rule(CSS, "\n.rows")  # without it the message's margins fall outside the panel
+    assert "margin:24px 0 8px" in _rule(CSS, ".home-h")
+
+
+def test_range_buttons_show_with_the_chart(client, monkeypatch):  # #186 AC2
+    _moved(client, monkeypatch)
+    buttons = 'aria-label="Chart range"'
+    for key in web.worth.RANGE_LABELS:  # two days of history: every range has a chart and the buttons
+        page = client.get(f"/?range={key}").text
+        assert buttons in page and 'class="vchart"' in page, key
+    for days_ago, shown in ((0, False), (-1, True)):  # one day: neither; -1: saved after midnight UTC, still today here
+        main.conn.execute("DELETE FROM price_snapshots")
+        _history([("t1-1", 5.0, days_ago)])
+        page = client.get("/").text
+        assert (buttons in page) is ('class="vchart"' in page) is shown, days_ago
+
+
+def test_home_text_is_no_heavier_than_700():  # #186 AC4
+    assert max(int(w) for w in re.findall(r"font-weight:(\d+)", CSS)) <= 700
+
+
+def test_update_prices_is_quiet_and_reads_well():  # #186 AC5
+    rule = _rule(CSS, "\n.upd")
+    assert "color-mix(in srgb, var(--on-dark) 12%, var(--c-dark))" in rule and "color:var(--on-dark)" in rule
+    for accent in ("#399494", "#f8d030", "#ffffff", "#e61956", "#2f63c9", "#1d1d1f"):
+        for dark_mode in (False, True):
+            r = themes.roles({"accent": accent}, [], dark_mode)
+            dark, on_dark = themes._rgb(r["dark"]), themes._rgb(r["on_dark"])
+            assert themes.contrast(on_dark, themes._mix(on_dark, dark, .12)) >= 4.5, accent
+
+
+def test_card_price_has_no_box_and_its_buttons_match():  # #186 AC6
+    base = (Path(main.__file__).with_name("static") / "css" / "base.css").read_text()
+    box = _rule(base, ".cv-pricebox")
+    assert "border" not in box and "background" not in box
+    assert "justify-content:center" in _rule(base, ".cv-more > summary")
+    assert "font-weight:600" in _rule(base, ".cv-acts button")

@@ -131,7 +131,7 @@ def test_wrong_pick_says_why_and_costs_nothing(client, dexfiles):
     wrong = next(i for i in dexfiles.info if i not in dexfiles.answers(row, column))
     r = client.post("/grid/answer", data={"square": 0, "dex": wrong}, headers={"HX-Request": "true"})
     assert r.status_code == 200 and "Try again" in r.text
-    assert any(w in r.text for w in (" not ", "isn't", "evolve", "one type"))
+    assert any(w in r.text for w in (" not ", "isn't", "evolve", "evolution line", "one type"))
     board = grid.board(main.conn, user_id, today, dexfiles)
     assert board["filled"] == 0 and board["guesses"] == 1 and board["points"] == 0
 

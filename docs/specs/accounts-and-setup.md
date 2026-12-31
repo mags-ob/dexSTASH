@@ -49,7 +49,8 @@ place for their own settings, the collection's downloads and backups, and what c
 
 13. Home opens with a header in the theme Pokémon's dark colour: its sprite, number and fun fact (tapping goes
     to its set); the collection value with the estimated part; the change since the last update and the card
-    count; Update prices; the value chart with the Value page's ranges (1M, 3M default, 1Y, All); and when
+    count; Update prices, a quiet button in the header's own colours (#186); the value chart with the Value page's
+    ranges (1M, 3M default, 1Y, All), which show once there are two days of price history (#186); and when
     prices were last updated. The top bar takes the same colour on every page, rounded at the bottom on every page (#125 L9).
     At the top of Home it runs into the header with no seam; once you scroll past the header, its curve shows over
     the page. Bars that stick under it (Find's search, a set's filters) fill in behind its curve, so nothing scrolling
@@ -81,4 +82,4 @@ place for their own settings, the collection's downloads and backups, and what c
   `app/templates/account.html`, `_release_notes.html`.
 - Home: `GET /` (`?range=` picks the chart's range), `app/routes/home.py`, `app/home.py`, `app/templates/home.html`,
   `app/static/css/home.css`.
-- Wireframes: [release-notes/](wireframes/release-notes/), [home-redesign/](wireframes/home-redesign/).
+- Wireframes: [release-notes/](wireframes/release-notes/), [home-redesign/](wireframes/home-redesign/), [186-home-card-polish/](../plans/186-home-card-polish/wireframes/).
