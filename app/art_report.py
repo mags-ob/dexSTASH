@@ -1,5 +1,5 @@
 """Why these cards are one art (#131): every card in a card's art, where each picture came from, and the rule
-that joined it. The card page's sheet and tools/art_report.py both read it.
+that joined it. The card page's sheet, python -m app.art_report and the data fix workbench (#167, flagged) read it.
 
 It groups the card's Pokémon again with the same rule and inputs as the stored arts (a followed Pokémon's with
 your fixes, else card_arts), but keeps a note of each join. Reads the database and the fingerprints already made;
@@ -91,7 +91,6 @@ def explain(conn: sqlite3.Connection, card_id: str) -> dict:
     """Why the card's art holds the cards it does: {card_id, dex, store ('followed', 'all' or None), cover,
     cards: [{card_id, lang, name, set, number, artist, rarity, picture, cover_score, via, score, bar, rule,
     far}], changed: the stored art differs from today's grouping}. A card in no art comes back alone."""
-    import numpy as np
     inputs = _inputs(conn, card_id)
     if inputs is None:
         d = _details(conn, [card_id])[card_id]
@@ -101,8 +100,13 @@ def explain(conn: sqlite3.Connection, card_id: str) -> dict:
                                via=None, score=None, bar=None, rule="in no art", far=False)]}
     store, dex, cards, whole, art, sources = inputs
     trace: list = []
-    fixes = chase.fixes_of(conn, dex)
-    groups = chase.group(cards, whole, fixes, art=art, rules=data_fixes.art_rules(conn), trace=trace)
+    groups = chase.group(cards, whole, chase.fixes_of(conn, dex), art=art, rules=data_fixes.art_rules(conn), trace=trace)
+    return _report(conn, card_id, store, dex, cards, whole, art, sources, groups, trace)
+
+
+def _report(conn, card_id, store, dex, cards, whole, art, sources, groups, trace) -> dict:
+    """One art's report from a grouping already made with trace (explain, flagged)."""
+    import numpy as np
     mine = next((g for g in groups if card_id in g["cards"]), None)
     members = list(mine["cards"]) if mine else [card_id]
     cover = mine["cover"] if mine else card_id
@@ -137,6 +141,34 @@ def explain(conn: sqlite3.Connection, card_id: str) -> dict:
     stored = set(arts.members(conn, card_id))
     return {"card_id": card_id, "dex": dex, "store": store, "cover": cover, "cards": out,
             "changed": stored != set(members)}
+
+
+def flagged(conn: sqlite3.Connection, dexes=None, skip=lambda report: False) -> list[dict]:
+    """Every art that looks wrong, worst first (#167's review): an art with a card far from its cover, that came in
+    through another card. One grouping per Pokémon, as explain makes it. dexes: only these Pokémon (default: every
+    Pokémon in card_arts). skip(report): leave one out (the workbench's "Fine"). Each report also has worst: the
+    lowest likeness to the cover among its far cards."""
+    if dexes is None:
+        dexes = [r[0] for r in conn.execute("SELECT DISTINCT dex_id FROM card_arts ORDER BY dex_id")]
+    out = []
+    for dex in dexes:
+        first = conn.execute("SELECT card_id FROM card_arts WHERE dex_id = ? LIMIT 1", (dex,)).fetchone()
+        inputs = _inputs(conn, first[0]) if first else None
+        if inputs is None:
+            continue
+        store, dex, cards, whole, art, sources = inputs
+        trace: list = []
+        groups = chase.group(cards, whole, chase.fixes_of(conn, dex), art=art, rules=data_fixes.art_rules(conn),
+                             trace=trace)
+        for g in groups:
+            if len(g["cards"]) < 2:
+                continue
+            report = _report(conn, g["cover"], store, dex, cards, whole, art, sources, groups, trace)
+            far = [c["cover_score"] for c in report["cards"] if c["far"]]
+            if far and not skip(report):
+                report["worst"] = min(far)
+                out.append(report)
+    return sorted(out, key=lambda r: (r["worst"], r["dex"]))
 
 
 def pct(x) -> str:

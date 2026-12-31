@@ -8,3 +8,4 @@ export.csv
 .pytest_cache/
 rules/personal.md
 rules/private-words.txt
+workbench-data/

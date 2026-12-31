@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card"><div class="m">Turn a fix off to see the clean copy without it. This only changes the workbench's copy; the files stay.</div>
+  <div class="acts"><form method="post" action="/fixes"><input type="hidden" name="fix" value="*"><input type="hidden" name="on" value="0"><button>All off</button></form>
+  <form method="post" action="/fixes"><input type="hidden" name="fix" value="*"><input type="hidden" name="on" value="1"><button>All on</button></form></div></div>
+{% for f in fixes %}
+<div class="card"><h2>{{ f.label }} · {{ f.status_label }}</h2><div class="m"><code>{{ f.id }}</code> · {{ f.about }}</div><div class="why">{{ f.why }}</div>
+  <div class="acts"><form method="post" action="/fixes"><input type="hidden" name="fix" value="{{ f.id }}"><input type="hidden" name="on" value="{{ '0' if f.on else '1' }}"><button class="{{ '' if f.on else 'main' }}">{{ 'Turn off' if f.on else 'Turn on' }}</button></form>
+  {% if f.ids %}<a class="m" href="/?card={{ f.ids[0]|urlencode }}">See the art</a>{% endif %}</div></div>
+{% else %}<div class="card">No fix files yet.</div>{% endfor %}
+{% endblock %}

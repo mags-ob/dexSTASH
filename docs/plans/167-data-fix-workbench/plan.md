@@ -89,3 +89,15 @@ Steps 1 to 3 are the 1.3.0 target; 4 and 5 can follow.
   to fingerprint it (pictures aren't kept), so it takes a while; later runs fetch only what's new.
 - The review page: a desktop browser page is enough? (The wireframe is at phone width as the rules ask; it also
   works wider.)
+
+## Built (31 Dec 2026)
+
+Her go on 31 Dec ("let's do the build first"). Steps 1 to 3 are built: `build` (catalog for English, Japanese and
+Taiwan with card details, the Pokémon name list, mainland Chinese datasets, TCGplayer set lists, fingerprints, then
+the fixes and arts), `review` (Arts and Fixes tabs) and `report`. The build refuses a data folder with a collection,
+logins, followed Pokémon or hand fixes. `app/art_report.flagged` lists the arts that look wrong, one grouping per
+Pokémon. A keep-apart file per ticked card is applied straight away and groups only that Pokémon again.
+
+Not yet: CardTrader expansions, the Set matches and English names tabs, and the compare report (steps 4 and 5).
+
+Built pages: [arts](wireframes/built-arts-light-390.png), [fixes](wireframes/built-fixes-dark-390.png) (test data).

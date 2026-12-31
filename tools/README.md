@@ -13,4 +13,5 @@ The checks (`scan.sh`, `project-scan.sh`, `check_rules.py`, `check_links.py`, `h
 | `release_image.py` | Builds the release images for a tag |
 | `demo_data.py` | A demo collection to click around in |
 | `make_diagrams.py`, `make_logo.py` | Draw the architecture diagrams and the logo and icons |
+| `workbench/` | The data fix workbench (#167): a clean copy of the card data, a local review page, fix files (`python tools/workbench/run.py`) |
 | `setup-labels.sh` | Creates the GitHub labels from `.github/labels.yml` |
