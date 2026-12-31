@@ -65,9 +65,9 @@ A spec is written from the code the first time an issue touches that part, so so
 | Sharing | capability | [sharing.md](sharing.md) |
 | dexGRID, the daily Pokémon puzzle | capability | [dexgrid.md](dexgrid.md) |
 | Accounts and first start | capability | [accounts-and-setup.md](accounts-and-setup.md) |
-| Data model and database steps | technical | `data-model.md` (not written yet) |
+| Data model and database steps | technical | [data-model.md](data-model.md) |
 | Data sources and their terms | technical | [data-sources.md](data-sources.md) |
-| Design system | technical | `design-system.md` (not written yet) |
+| Design system | technical | [design-system.md](design-system.md) |
 | Deploy and configuration | technical | [deploy.md](deploy.md) |
 
 ## Interfaces
