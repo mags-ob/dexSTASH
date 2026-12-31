@@ -82,6 +82,14 @@
       {% else %}<span class="pr-chip lchip lchip-{{ l.key }} here{% if l.owned %} have{% endif %}" aria-current="page" aria-label="{{ l.label }}{{ ', you have it' if l.owned }}">{{ l.label }}</span>{% endif %}
       {% endfor %}
     </div>
+    {# Why the card's art holds these cards (#131): the sheet loads when opened. #}
+    {% set art_id = picture_id if picture_id is defined else card.id %}
+    <button type="button" class="linkish cv-why" hx-get="/cards/{{ art_id | urlencode }}/art-report" hx-target="#art-why-body"
+            data-show="art-why">{{ "Why these are one art" if card_languages | length > 1 else "Why this card is on its own" }}</button>
+    <dialog id="art-why" class="cv-add" aria-labelledby="art-why-h" data-backdrop-close="any">
+      <div class="cv-add-head"><h2 id="art-why-h">Why these are one art</h2>{{ x_close("this.closest('dialog').close()") }}</div>
+      <div id="art-why-body"><p class="muted">Loading…</p></div>
+    </dialog>
     {% endif %}
     {# One card's price: the first printing you own, else the printing picked for adding. #}
     {% macro source_text(label, src) -%}

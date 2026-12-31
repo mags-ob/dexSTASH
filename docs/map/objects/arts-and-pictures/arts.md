@@ -39,6 +39,7 @@ Citations: `app/schema.sql:413`, `app/chase.py:557` (`regroup`)
 
 | Surface | Role |
 |---|---|
+| `art_report.py` | reads (the card page's "Why these are one art" sheet, #131) |
 | `chase.py` | writes |
 | `arts.py`, `chase_pages.py` | read |
 

@@ -38,7 +38,10 @@ the stash.
    illustration isn't made yet falls back to the old rule (same illustrator, whole card at 0.92). Without
    Enhanced Search, the whole card is all there is. Every other Pokémon's cards are grouped the same way into
    `catalog.card_arts` after the illustrations change (for Find); a followed Pokémon's arts, with your fixes,
-   come first (`arts.lookup`, `arts.members`). Edit arts (Done to leave) turns the grid into a selection: tapping a tile ticks it, and a bar
+   come first (`arts.lookup`, `arts.members`). Pairs join closest first, and a card joins its art through any
+   one card over the bar, so a chain of same-artist pairs can join arts whose ends look unlike (#131; the card
+   page's "Why these are one art" shows each join, and `python -m app.art_report` replays it on a copy of a
+   database with other bars). Edit arts (Done to leave) turns the grid into a selection: tapping a tile ticks it, and a bar
    above the tab bar says how many arts are ticked, how many of them the filters hide, Clear and Merge arts
    (two or more). Sorts and filters keep edit mode and the ticks, and in edit mode they take the page's place,
    so they add no steps to Back. Merge arts joins every ticked art, hidden ones too, into one; the app picks
