@@ -127,8 +127,9 @@ Anything you set yourself always wins, and the fix shows **Your choice**. Each f
 turn it off; that puts back what the source had. **Turn all on** and **Turn all off** change every fix, after
 **Apply**. With **Turn on new fixes by themselves** off, new fixes arrive off and marked New.
 
-**Needs a fix** lists your sets that aren't matched on TCGplayer or CardTrader, where you can pick the match
-yourself, and sets with no price source.
+**Needs a fix** lists your sets that aren't matched on TCGplayer or CardTrader, and sets with no price source.
+Tap **Find a match**, type any words from the set's name, tap the right one, then **Save match**. Saved matches
+are listed under **Matched by you**, each with **Undo**.
 
 ## Activity log
 

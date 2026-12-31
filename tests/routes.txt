@@ -213,6 +213,7 @@ POST /account/data/vintage data_vintage
 POST /account/data/prices data_prices
 POST /account/data/prices-and-links data_prices_and_links
 POST /account/data/cardtrader/pick data_cardtrader_pick
+POST /account/data/cardtrader/unpick data_cardtrader_unpick
 POST /account/data/pokemon-missing data_pokemon_missing
 POST /account/data/pictures/score/reset data_pictures_score_reset
 POST /account/data/pictures/learned/forget data_pictures_learned_forget
@@ -239,6 +240,7 @@ POST /chases/stop chases_stop
 POST /collection/binders/{binder_id}/settings binder_settings
 POST /cards/{card_id}/copy card_copy
 POST /account/data/tcgcsv/pick data_tcgcsv_pick
+POST /account/data/tcgcsv/unpick data_tcgcsv_unpick
 POST /account/data/keys/{site} data_key_save
 POST /account/data/keys/{site}/test data_key_test
 POST /account/data/keys/{site}/remove data_key_remove
@@ -288,6 +290,7 @@ GET /collection/binders/{binder_id}/layout binder_layout_page
 POST /collection/binders/{binder_id}/layout binder_layout
 POST /collection/binders/{binder_id}/sections binder_section_add
 POST /collection/binders/{binder_id}/sections/{section_id}/{action} binder_section_change
+GET /collection/binders/{binder_id}/sections binder_sections_page
 POST /collection/binders/{binder_id}/pockets/chase binder_pocket_chase
 GET /collection/binders/{binder_id}/guide binder_guide
 POST /collection/binders/{binder_id}/guide binder_guide_place

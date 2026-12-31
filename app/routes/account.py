@@ -141,14 +141,27 @@ def _member(user, user_id: int) -> dict:
 
 
 @router.post("/account/users/{user_id}/password")
-def account_reset_password(request: Request, user_id: int, password: str = Form(...), user=Depends(admin_user)):
+def account_reset_password(
+    request: Request, user_id: int, password: str = Form(...), yours: str = Form(""), user=Depends(admin_user),
+):
+    # Your own password only changes under Change your password, which asks for the current one.
+    if user_id == user["id"]:
+        return _account_page(request, user, "Change your own password under Change your password.", error=True)
     member = _member(user, user_id)
+    # Your own password first, so a signed-in phone someone picks up can't take over other logins.
+    # Wrong tries count like wrong sign-ins.
+    address = request.client.host if request.client else ""
+    wait = web.lockout.locked_for(user["username"], address)
+    if wait:
+        return _account_page(request, user, _wait_text(wait), error=True)
+    if not auth.verify_password(yours, user["password_hash"]):
+        web.lockout.failed(user["username"], address)
+        return _account_page(request, user, "Your password isn't right.", error=True)
+    web.lockout.succeeded(user["username"], address)
     try:
-        key = auth.set_password(conn, user_id, password)
+        auth.set_password(conn, user_id, password)
     except ValueError as e:
         return _account_page(request, user, str(e), error=True)
-    if user_id == user["id"]:
-        request.session["key"] = key
     return _account_page(request, user, f"New password set for {member['username']}. They're signed out everywhere.")
 
 

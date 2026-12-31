@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from app import chase, clock, data_fixes, main, tcgcsv
-from test_app import _setup_with_set, client  # noqa: F401
+from test_app import _entry, _setup_with_set, client  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "data-fixes"
@@ -267,7 +267,23 @@ def test_needs_a_fix_holds_the_unmatched_sets(client, monkeypatch):
     keys = client.get("/account/data/keys").text
     assert 'action="/account/data/tcgcsv/pick"' not in keys and 'href="/account/data/fixes#needs-fix"' in keys
     r = client.post("/account/data/tcgcsv/pick", data={"set_id": "t1", "group": "x"}, follow_redirects=False)
-    assert r.headers["location"].startswith("/account/data/fixes?") and r.headers["location"].endswith("#needs-fix")
+    # What happened shows just above Needs a fix, so the page lands there
+    assert r.headers["location"].startswith("/account/data/fixes?") and r.headers["location"].endswith("#fix-said")
+    said = client.get(r.headers["location"]).text
+    assert said.count('class="ds-said"') == 1 and said.index('id="fix-said"') < said.index('id="needs-fix"')
+    assert "1 of your sets isn&#39;t matched on TCGplayer" in said or "1 of your sets isn't matched on TCGplayer" in said
+
+
+def test_find_a_match_years_only_for_english_sets(client):
+    """TCGplayer's date on a Japanese set is when it was listed, so those show no year and come in name order."""
+    from app.routes import data_sources
+    main.conn.executemany("INSERT OR REPLACE INTO tcgcsv_groups (category, group_id, name, abbreviation, published_on) VALUES (?, ?, ?, '', ?)",
+                    [(3, 9001, "Base Set", "1999-01-09T00:00:00"), (85, 9002, "Gym Challenge", "2026-05-01T00:00:00"),
+                     (85, 9003, "Battle Road", "2026-06-01T00:00:00")])
+    en = {c[0]: c for c in data_sources._match_choices("tcgcsv", "en")}
+    assert en[9001][2] == "1999"
+    ja = [c for c in data_sources._match_choices("tcgcsv", "ja") if c[0] in (9002, 9003)]
+    assert [c[1] for c in ja] == ["Battle Road", "Gym Challenge"] and all(c[2] == "" for c in ja)
 
 
 def test_setup_suggests_github_fixes_and_home_hints_until_on(client):
@@ -288,9 +304,15 @@ def test_setup_suggests_github_fixes_and_home_hints_until_on(client):
     data_fixes.set_github(main.conn, False)
 
 
-def test_the_set_pickers_can_be_searched(client, monkeypatch):
-    """Her ask 16 Dec: each pick-a-set list has a search box that narrows it by any part of the name."""
+def test_find_a_match_then_confirm_then_undo(client, monkeypatch):
+    """Her ask 16 Dec: no dropdown. Find a match searches a list you tap, a card confirms (only Save match saves,
+    Enter never does), and every pick stays under Matched by you with Undo, back to the automatic match."""
     _setup_with_set(client)
+    _clear()
+    main.conn.execute("INSERT OR REPLACE INTO tcgcsv_groups (category, group_id, name, published_on) "
+                      "VALUES (3, 900, 'SV9: Battle Partners', '2025-01-24')")
+    main.conn.execute("DELETE FROM tcgcsv_sets WHERE set_id = 't1'")
+    main.conn.commit()
     from app.routes import data_sources
     real = data_sources._data_context
 
@@ -300,8 +322,56 @@ def test_the_set_pickers_can_be_searched(client, monkeypatch):
                        tcgcsv={**context["tcgcsv"], "groups_at": "2026-12-01"})
         return context
     monkeypatch.setattr(data_sources, "_data_context", unmatched)
-    assert '<select name="group" style="max-width:220px" data-filter="Search TCGplayer sets">' in \
-        client.get("/account/data/fixes").text
+    page = client.get("/account/data/fixes").text
+    row = page[page.index('class="ds-match"'):]
+    assert "<select" not in row.split("</details>")[0] and "data-find>Find a match</button>" in row
+    assert 'type="search" data-search' in row and "Save match</button>" in row and 'data-change>Change' in row
+    assert '<script type="application/json" id="ds-sets-tcgcsv-en">' in page and '[900, "SV9: Battle Partners", "2025"]' in page
     script = (ROOT / "app/static/js/data-sources.js").read_text()
-    assert 'select[data-filter]' in script and "includes(w)" in script
-    assert 'data-filter="Search CardTrader sets"' in (ROOT / "app/templates/data_sources.html").read_text()
+    assert 'if (e.key === "Enter") e.preventDefault()' in script and "includes(w)" in script
+    r = client.post("/account/data/tcgcsv/pick", data={"set_id": "t1", "group": "900"}, follow_redirects=False)
+    assert "undo=tcgcsv%3At1" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert "Saved: Test Set → SV9: Battle Partners." in page and 'action="/account/data/tcgcsv/unpick"' in page
+    mine = page[page.index('id="matched-by-you"'):]
+    assert "TCGplayer: SV9: Battle Partners" in mine
+    r = client.post("/account/data/tcgcsv/unpick", data={"set_id": "t1"})
+    assert "Undone." in r.text and 'id="matched-by-you"' not in r.text
+    assert main.conn.execute("SELECT matched_by FROM tcgcsv_sets WHERE set_id = 't1' AND matched_by = 'you'").fetchone() is None
+
+
+def test_a_cardtrader_pick_can_be_undone(client):
+    _setup_with_set(client)
+    main.conn.execute("DELETE FROM ct_sets WHERE set_id = 't1'")
+    main.conn.commit()
+    r = client.post("/account/data/cardtrader/pick", data={"set_id": "t1", "expansion": ""}, follow_redirects=False)
+    assert "undo=cardtrader%3At1" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert "Saved: Test Set → not on CardTrader." in page and "CardTrader: not on CardTrader" in page
+    client.post("/account/data/cardtrader/unpick", data={"set_id": "t1"})
+    assert main.conn.execute("SELECT 1 FROM ct_sets WHERE set_id = 't1'").fetchone() is None
+
+
+def test_set_with_no_english_name_shows_what_is_known(client, monkeypatch):
+    """PR 181 test: an unmatched set with no English name shows its code, date, cards, series and a look-up link."""
+    _setup_with_set(client)
+    _entry(client, "t1", "1", "normal")
+    main.conn.execute("UPDATE sets SET name = '新たなる試練の向こう', series = 'Neo', release_date = '2001-03-01', "
+                      "english_name = NULL WHERE set_id = 't1'")
+    main.conn.commit()
+    from app.routes import data_sources
+    real = data_sources._data_context
+
+    def unmatched(*a, **k):
+        context = real(*a, **k)
+        context.update(tcgcsv_on=True, tcgcsv_unmatched=[{"set_id": "t1", "language": "ja", "name": "新たなる試練の向こう"}],
+                       tcgcsv={**context["tcgcsv"], "groups_at": "2026-12-01"})
+        return context
+    monkeypatch.setattr(data_sources, "_data_context", unmatched)
+    page = client.get("/account/data/fixes").text
+    facts = page.split('class="ds-facts"')[1].split("</div>\n")[0]
+    assert "no English name yet" in page and "<dd>t1</dd>" in facts and "<dd>2001-03</dd>" in facts and "<dd>Neo</dd>" in facts
+    assert "you have 1" in facts and "bulbapedia.bulbagarden.net/w/index.php?search=" in facts and 'href="/sets/t1"' in facts
+    main.conn.execute("UPDATE sets SET english_name = 'Beyond' WHERE set_id = 't1'")
+    main.conn.commit()
+    assert data_sources._set_facts("t1") is None  # a set with an English name needs none of it
