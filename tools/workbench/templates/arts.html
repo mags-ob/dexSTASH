@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% macro art(r) %}
+<div class="card" id="art-{{ r.dex }}-{{ r.cover }}">
+  <h2>{{ r.cards[0].name or ('Pokémon #' ~ r.dex) }} · {{ r.cards|length }} card{{ '' if r.cards|length == 1 else 's' }} in one art</h2>
+  {% set far = r.cards|selectattr('far')|list %}
+  {% if far %}<div class="flag">⚠ {{ far|length }} card{{ '' if far|length == 1 else 's' }} under {{ 'its' if far|length == 1 else 'their' }} bar against the cover</div>{% endif %}
+  {% if r.changed %}<div class="m">The stored art differs from today's grouping.</div>{% endif %}
+  {% for c in r.cards %}
+  <div class="row">
+    {% if urls.get(c.card_id) %}<img class="pic" loading="lazy" src="{{ urls[c.card_id] }}" alt="">{% else %}<div class="pic"></div>{% endif %}
+    <div><div class="t"><span class="lang">{{ (c.lang or '?')|upper }}</span>{{ c.card_id }} · {{ c.set or '?' }} #{{ c.number or '?' }}</div>
+      <div class="m">{{ c.artist or 'artist unknown' }} · {{ c.rarity or 'rarity ?' }} · picture: {{ c.picture or 'none' }}</div>
+      <div class="why">{{ c|line }}</div>
+      {% if c.card_id != r.cover %}<div class="why{{ ' bad' if c.far }}">{{ c.cover_score|pct }} like the cover</div>{% endif %}</div>
+  </div>
+  {% endfor %}
+  {% if r.dex is not none and r.cards|length > 1 %}
+  <div class="acts">
+    <details><summary class="btn main">Keep apart…</summary>
+      <form method="post" action="/keep-apart"><input type="hidden" name="cover" value="{{ r.cover }}">
+        <div class="m">Tick the cards that are a different art from the cover, {{ r.cover }}.</div>
+        {% for c in r.cards if c.card_id != r.cover %}<label><input type="checkbox" name="picked" value="{{ c.card_id }}"{{ ' checked' if c.far }}> {{ (c.lang or '')|upper }} {{ c.card_id }}</label>{% endfor %}
+        <label>Why (one sentence, goes in the file)</label><textarea name="why" rows="2" required></textarea>
+        <div class="m">Saves one file per ticked card in data-fixes/, then groups this Pokémon again.</div>
+        <div class="acts"><button class="main">Save fix files</button></div></form></details>
+    <details><summary class="btn">Join…</summary>
+      <form method="post" action="/join"><input type="hidden" name="cover" value="{{ r.cover }}">
+        <label>Card id that is this same art (as on its card page, such as ja:SV9-075)</label><input type="text" name="other" required>
+        <label>Why (one sentence, goes in the file)</label><textarea name="why" rows="2" required></textarea>
+        <div class="acts"><button class="main">Save fix file</button></div></form></details>
+    {% if far %}<form method="post" action="/fine"><input type="hidden" name="key" value="{{ key(r) }}"><input type="hidden" name="dex" value="{{ r.dex }}"><button>Fine</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block body %}
+<form class="card" method="get" action="/"><label>Look up a card's art</label><input type="text" name="card" value="{{ card }}" placeholder="sv09-117 or ja:SV2a-181"></form>
+{% if note %}<div class="note">{{ note }}</div>{% endif %}
+{% if found %}{{ art(found) }}{% endif %}
+<div class="m" style="padding:0 16px 8px">Arts that look wrong, worst first: a card that came in through another card and is far from the cover.</div>
+{% for r in flagged[:50] %}{{ art(r) }}{% else %}<div class="card">Nothing looks wrong. {% if not built %}Build the clean copy first.{% endif %}</div>{% endfor %}
+{% if flagged|length > 50 %}<div class="m" style="padding:0 16px 16px">{{ flagged|length - 50 }} more below these: mark these Fine or fix them to see the next ones.</div>{% endif %}
+{% endblock %}

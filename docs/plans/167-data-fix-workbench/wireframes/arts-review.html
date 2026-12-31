@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+:root{--bg:#f5f5f7;--surface:#fff;--fg:#1d1d1f;--muted:#5c5c61;--line:rgba(0,0,0,.1);--accent:#399494;--warn:#8a5a00;--bad:#d62d20;--en:#3f6fd8;--ja:#c43d55;--zh:#a07400}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px}
+h1{font-size:17px;margin:0}.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto}.tab{padding:6px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px;white-space:nowrap;background:var(--surface)}
+.tab.on{background:var(--accent);color:#fff;border-color:transparent}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:0 16px 8px;font-size:13px;color:var(--muted)}
+.card{background:var(--surface);margin:0 12px 12px;border-radius:14px;padding:12px;border:1px solid var(--line)}
+.card h2{font-size:15px;margin:0 0 2px}.flag{color:var(--warn);font-size:13px}
+.row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pic{width:40px;height:56px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:9px;color:#fff;text-align:center}
+.lang{font-size:11px;border:1px solid;border-radius:6px;padding:0 5px;margin-right:4px}
+.t{font-weight:600;font-size:14px}.m{color:var(--muted);font-size:12px}.why{font-size:12px}.bad{color:var(--bad)}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 14px system-ui}
+.acts .main{background:var(--accent);color:#fff;border-color:transparent}
+.sheet{background:var(--surface);margin:0 12px 12px;border-radius:14px;padding:12px;border:2px solid var(--accent)}
+.sheet label{font-size:13px;color:var(--muted)}.sheet textarea{width:100%;box-sizing:border-box;height:52px;border:1px solid var(--line);border-radius:8px;padding:6px;font:13px system-ui}
+code{font-size:12px;background:#eef3f3;padding:1px 4px;border-radius:4px}
+</style></head><body>
+<header><h1>Data fix workbench</h1><div class="sub">Clean copy built today 9:14 · 3 fix files on</div></header>
+<div class="tabs"><span class="tab on">Arts · 12</span><span class="tab">Set matches · 4</span><span class="tab">English names · 7</span><span class="tab">Fixes</span><span class="tab">Compare</span></div>
+<div class="bar"><span>Flagged arts, worst first</span><span>Show: all Pokémon ▾</span></div>
+<div class="card"><h2>Snorlax · 4 cards in one art</h2><div class="flag">⚠ Chain: 2 cards under their bar against the cover</div>
+<div class="row"><div class="pic" style="background:#8fa8c8">Hop's</div><div><div class="t"><span class="lang" style="color:var(--en)">EN</span>sv09-117 · Journey Together</div><div class="m">GOSSAN · cover</div></div></div>
+<div class="row"><div class="pic" style="background:#8fa8c8">Hop's</div><div><div class="t"><span class="lang" style="color:var(--ja)">JA</span>SV9-075 · Battle Partners</div><div class="why">96% like sv09-117 · same artist, other language</div></div></div>
+<div class="row"><div class="pic" style="background:#7fae6a">forest</div><div><div class="t"><span class="lang" style="color:var(--ja)">JA</span>SV2a-181 · 151</div><div class="why">94% like SV9-075 · same artist, same language</div><div class="why bad">61% like the cover</div></div></div>
+<div class="row"><div class="pic" style="background:#7fae6a">forest</div><div><div class="t"><span class="lang" style="color:var(--zh)">ZH</span>zh-tw SV2a-181</div><div class="why">Japanese twin</div></div></div>
+<div class="acts"><button class="main">Keep apart…</button><button>Join…</button><button>Fine</button></div></div>
+<div class="sheet"><b>Keep apart</b><div class="m" style="margin:4px 0 8px">Tick the cards that are a different art from the cover.</div>
+<div style="font-size:14px">☐ JA SV9-075 &nbsp; ☑ JA SV2a-181 &nbsp; ☑ ZH SV2a-181</div>
+<label>Why (one sentence, goes in the file)</label><textarea>Different pictures by the same artist, GOSSAN.</textarea>
+<div class="m" style="margin-top:6px">Saves <code>keep-apart-sv09-117-ja-sv2a-181.json</code> and <code>keep-apart-sv09-117-zh-tw-sv2a-181.json</code> in data-fixes/, then regroups.</div>
+<div class="acts"><button class="main">Save fix files</button><button>Cancel</button></div></div>
+</body></html>
