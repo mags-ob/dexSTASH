@@ -68,3 +68,19 @@
 .cv-spin { display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-1px; border:2px solid var(--line);
            border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cv-spin { animation:none; } }
+  /* "Why these are one art" (#131) */
+  .cv-why { display:block; margin:8px auto 0; font-size:14px; }
+  .aw-sub { font-size:13px; margin:0 0 8px; text-align:left; }
+  .aw-note { font-size:13px; color:var(--aw-warn); margin:0 0 8px; text-align:left; }
+  .aw-list { list-style:none; margin:0; padding:0; }
+  .aw-row { text-align:left; display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); align-items:flex-start; }
+  .aw-lang { font-size:11px; padding:0 6px; border:1px solid; border-radius:6px; flex:none; }
+  .aw-info { min-width:0; overflow-wrap:anywhere; }
+  .aw-t { font-weight:600; }
+  .aw-m { font-size:13px; }
+  .aw-why { font-size:13px; margin-top:2px; }
+  .aw-far { color:var(--aw-warn); }
+  #art-why { --aw-warn:#8a5a00; }
+  :root[data-mode=dark] #art-why { --aw-warn:#e8a33d; }
+  .aw-bad { color:var(--danger-text); }
+  .aw-copy { width:100%; margin-top:12px; }

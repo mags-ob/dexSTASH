@@ -4,6 +4,14 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### New
+- **Why these are one art** (#131): under a card's language chips, a sheet lists every card in its art, where each picture came from and the rule that joined it, with Copy report to paste into an issue.
+
+### Fixed
+- **Hop's Snorlax no longer shares an art with the 151 Snorlax** (#131): two data fixes keep them apart, so its Japanese and Chinese chips open the right cards after the next Check for updates.
+
 ## 1.2.0
 
 Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.

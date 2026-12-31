@@ -39,6 +39,7 @@ Citations: `app/catalog.sql:182`, `app/arts.py:1` (module docstring), `app/arts.
 
 | Surface | Role |
 |---|---|
+| `art_report.py` | reads (the card page's "Why these are one art" sheet, #131) |
 | `arts.py` | writes and reads |
 
 ## See
