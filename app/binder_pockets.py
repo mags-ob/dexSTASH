@@ -386,7 +386,10 @@ def _fit(queue: list[int], have: list[int]) -> list[int]:
 
 
 def spread_start(page: int, first_side: str) -> int:
-    """The first page from `page` on that is a left page, so a section starting there opens as one spread."""
+    """The first page from `page` on that is a left page, so a section starting there opens as one spread. Page 1
+    is kept as asked: it is the binder's first page whichever side it is, and nothing comes before it."""
+    if page == 1:
+        return page
     while side(page, page, first_side)["side"] != "left":
         page += 1
     return page
@@ -466,7 +469,7 @@ def _make_room(conn: sqlite3.Connection, binder_id: int, lo: int, n: int, layout
 def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, name: str, first_page: int, pages: int,
                 layout: int, first_side: str | None = None, reach: int | None = None, overlap: str = "") -> None:
     """A named run of pages, which may lie past the last card. Sections can't overlap. With first_side given (the
-    app always gives it), the section begins on the next left page, so it opens as one spread. reach: the last
+    app always gives it), the section begins on page 1 or the next left page, so it opens as one spread. reach: the last
     page it may start on (see _check_reach)."""
     _check(conn, collection_id, binder_id)
     if first_side and first_page >= 1:
@@ -488,7 +491,7 @@ def add_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, na
 def edit_section(conn: sqlite3.Connection, collection_id: int, binder_id: int, section_id: int, name: str,
                  first_page: int, pages: int, layout: int, first_side: str, reach: int | None = None,
                  overlap: str = "") -> None:
-    """Rename a section and set the pages it covers. It starts on the next left page, may cover pages with no
+    """Rename a section and set the pages it covers. It starts on page 1 or the next left page, may cover pages with no
     cards yet, and is refused when it would reach into another section or start past reach; nothing else moves."""
     _check(conn, collection_id, binder_id)
     name = " ".join((name or "").split())[:40]

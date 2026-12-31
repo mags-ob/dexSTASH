@@ -1,0 +1,56 @@
+/* #177 Sections: the binder as spreads; a tap picks pages, the sheet names, saves or removes them. */
+.bsx-hint { font-size:14px; margin:6px 0 10px; }
+.bsx-map { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--spread, 150px), 1fr)); gap:14px 10px; }
+/* Each pocket shows its card's picture; a card with none (or one that won't load) stays a block */
+.bsx-map .bmap-cell { position:relative; overflow:hidden; }
+.bsx-map .bmap-cell img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+/* − and +: how many spreads fit across, from three to one; the bigger the pages, the clearer the cards */
+.bsx-zoom { display:flex; justify-content:flex-end; gap:6px; margin:-4px 0 8px; }
+.bsx-zoom button { min-width:44px; min-height:40px; font-size:19px; padding:0; }
+.bsx-z0 { --spread:104px; }
+.bsx-z2 { --spread:100%; }
+.bsx-spread { display:grid; grid-template-columns:1fr 1fr; gap:4px; align-items:end; }
+.bsx-slot { position:relative; display:grid; padding-top:18px; min-width:0; }
+.bsx-page { position:relative; display:grid; gap:3px; align-content:start; padding:5px 5px 2px; border-radius:8px; min-height:64px;
+  border:2px solid var(--line); background:var(--surface); color:inherit; text-decoration:none; }
+.bsx-page.blank { margin-top:18px; border-style:dashed; background:transparent; }
+.bsx-page small { text-align:center; color:var(--muted); font-size:11px; line-height:1.2; }
+/* A page in a section wears its colour; picked pages are marked plainly, so either reads without the other */
+.bsx-page.in { border-color:var(--sec); }
+.bsx-page.on { border-color:var(--fg); background:color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.picking .bsx-page:not(.on):not(.blank) { opacity:.55; }
+.bsx-mark { position:absolute; top:-9px; right:-6px; z-index:1; padding:1px 6px; border-radius:9px; background:var(--fg); color:var(--bg, #111);
+  font-size:10px; font-weight:800; }
+/* A section's name sits on a tab over its first page; long names are cut, the list below has them whole */
+.bsx-tab { position:absolute; top:0; left:0; z-index:1; max-width:calc(200% + 4px); height:17px; padding:1px 7px; border-radius:6px 6px 0 0;
+  background:var(--sec); color:#141718; font-size:11px; font-weight:700; line-height:15px; text-decoration:none;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bsx-list { list-style:none; padding:0; margin:16px 0 0; display:grid; gap:8px; }
+.bsx-row { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.bsx-row.on { border-color:var(--accent); }
+.bsx-row-what { flex:1; min-width:0; display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; min-height:40px; }
+.bsx-row-what > span:last-child { display:grid; min-width:0; line-height:1.25; }
+.bsx-row-what b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bsx-row-what .muted { font-size:13px; }
+.bsx-swatch { flex:none; width:14px; height:14px; border-radius:4px; }
+.bsx-arrow { min-width:42px; min-height:42px; padding:4px; font-size:17px; }
+.bsx-note { font-size:13px; margin:8px 0 0; }
+.bsx-done { margin:18px 0 0; }
+.bsx-done .btn { width:100%; box-sizing:border-box; }
+/* The sheet stays in view over the tab bar while pages are tapped */
+.bsx-sheet { position:sticky; bottom:12px; z-index:5; margin:16px -4px 0; padding:12px 14px 12px;
+  border-radius:18px; background:var(--surface); border:1px solid var(--line); box-shadow:0 -6px 22px rgba(0,0,0,.28); }
+.bsx-sheet h2 { margin:0; font-size:18px; }
+.bsx-sheet > .muted { margin:2px 0 10px; font-size:14px; }
+.bsx-form { display:grid; gap:10px; }
+.bsx-form input[name=name] { width:100%; box-sizing:border-box; }
+.bsx-acts { display:flex; gap:10px; }
+.bsx-acts > * { min-height:46px; box-sizing:border-box; }
+.bsx-acts button { flex:2; font-weight:700; }
+.bsx-acts .btn { flex:1; }
+/* Remove reads as a remove: red words, no box, under the buttons */
+.bsx-remove { margin-top:6px; }
+.bsx-remove button.danger { min-height:40px; padding:0; color:var(--danger-text); border:0; background:transparent; font-weight:600; }
+@media (max-width: 819px) { body.has-tabs .bsx-sheet { bottom:calc(var(--tabbar) + 8px + env(safe-area-inset-bottom)); }
+  html.kb-up body.has-tabs .bsx-sheet { bottom:8px; } }
+@media (min-width: 820px) { .bsx-sheet { max-width:520px; } }

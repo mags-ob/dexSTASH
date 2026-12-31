@@ -864,7 +864,10 @@ def test_admin_resets_and_removes_users(client):
     sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
     me = main.conn.execute("SELECT id FROM users WHERE username = 'misty'").fetchone()[0]
     sam = _login("sam", "squirtle99")
-    client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123"})
+    assert "Your password isn&#39;t right" in client.post(f"/account/users/{sam_id}/password",
+                                        data={"password": "newpass123", "yours": "wrong-one"}).text
+    _login("sam", "squirtle99")                                             # not changed
+    client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "pikachu123"})
     assert sam.get("/", follow_redirects=False).headers["location"] == "/login"
     _login("sam", "newpass123")
     assert "already an account" in client.post("/account/users", data={"username": "SAM", "password": "longenough"}).text
@@ -872,6 +875,29 @@ def test_admin_resets_and_removes_users(client):
     assert "take away your own admin" in client.post(f"/account/users/{me}/admin", data={"is_admin": ""}).text
     client.post(f"/account/users/{sam_id}/remove")
     assert main.conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+
+
+def test_admin_cant_set_own_password_under_people(client):
+    """Your own password only changes with the current one (#165)."""
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    me = main.conn.execute("SELECT id FROM users WHERE username = 'misty'").fetchone()[0]
+    page = client.get("/account").text
+    assert f'action="/account/users/{me}/password"' not in page and 'href="#password"' in page
+    r = client.post(f"/account/users/{me}/password", data={"password": "taken-over1", "yours": "pikachu123"})
+    assert "under Change your password" in r.text
+    _login("misty", "pikachu123")                                           # still the old password
+
+
+def test_reset_needs_your_password_and_counts_wrong_tries(client):
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
+    assert f'action="/account/users/{sam_id}/password"' in client.get("/account").text
+    for _ in range(5):
+        client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "wrong-one"})
+    r = client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "pikachu123"})
+    assert "Too many wrong passwords" in r.text
+    _login("sam", "squirtle99")                                             # not changed
 
 
 def test_login_lockout(client):

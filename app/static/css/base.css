@@ -124,6 +124,8 @@
                   color:var(--muted); text-decoration:none; font-size:12px; font-weight:500; }
       .tabs svg { width:24px; height:24px; }
       .tabs .on { color:var(--ink); background:var(--accent-tint); }
+      /* Hidden while typing (base-2.js), so it doesn't ride up on the keyboard. */
+      html.kb-up .tabs { display:none; }
       /* Scan is a raised circle that sticks up above the bar's straight top line. */
       .tabs > a.scan-tab { position:relative; justify-content:flex-end; padding-bottom:4px; background:none; overflow:visible; }
       /* #172: centred without a transform, so the press styles (which set transform) can never move it sideways. */
