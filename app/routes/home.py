@@ -20,11 +20,9 @@ def home(request: Request, range: str = worth.DEFAULT_RANGE, user=Depends(curren
     theme = _theme_for(user)
     stats = home_page.stats(conn, collection_id)
     chart_data = _chart_data(collection_id, range) if stats["cards"] else {"points": [], "range": worth.DEFAULT_RANGE}
-    first_day = chart_data.get("first")
     return templates.TemplateResponse(request, "home.html", {
         "user": user, "languages": LANGUAGES, "cheaper": worth.cheaper_chases(conn, collection_id), "stats": stats,
         "chart_data": chart_data, "chart": web._chart(chart_data["points"], 640, 140) if chart_data["points"] else None,
-        "has_history": bool(first_day) and first_day < display.today().isoformat(),  # two days or more to draw
         "ranges": worth.RANGE_LABELS, "wide": True, "dexgrid": _dexgrid_tile(user),
         "movers": home_page.movers(conn, collection_id),
         "recent": home_page.recently_added(conn, collection_id), "review": home_page.to_review(conn, collection_id),

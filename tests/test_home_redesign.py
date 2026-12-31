@@ -281,14 +281,17 @@ def test_empty_movers_message_and_titles_line_up():  # #186 AC1, AC3
     assert "margin:24px 0 8px" in _rule(CSS, ".home-h")
 
 
-def test_range_buttons_wait_for_two_days_of_history(client, monkeypatch):  # #186 AC2
+def test_range_buttons_show_with_the_chart(client, monkeypatch):  # #186 AC2
     _moved(client, monkeypatch)
-    today = web.display.today().isoformat()
-    data = {"points": [], "start": today, "first": None, "range": "1m"}
-    monkeypatch.setattr(web.worth, "series", lambda *a, **k: dict(data))
-    for first, shown in ((None, False), (today, False), ("2020-01-01", True)):  # old history, but none in this range: a way out
-        data["first"] = first
-        assert ('aria-label="Chart range"' in client.get("/?range=1m").text) is shown, first
+    buttons = 'aria-label="Chart range"'
+    for key in web.worth.RANGE_LABELS:  # two days of history: every range has a chart and the buttons
+        page = client.get(f"/?range={key}").text
+        assert buttons in page and 'class="vchart"' in page, key
+    for days_ago, shown in ((0, False), (-1, True)):  # one day: neither; -1: saved after midnight UTC, still today here
+        main.conn.execute("DELETE FROM price_snapshots")
+        _history([("t1-1", 5.0, days_ago)])
+        page = client.get("/").text
+        assert (buttons in page) is ('class="vchart"' in page) is shown, days_ago
 
 
 def test_home_text_is_no_heavier_than_700():  # #186 AC4
