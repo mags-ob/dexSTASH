@@ -60,7 +60,7 @@
         {% if chart_data.points | length > 1 %}
         {% with chart = chart, label = "Collection value from " ~ (chart_data.start | short_date) %}{% include "_chart_svg.html" %}{% endwith %}
         {% endif %}
-        <nav class="rng" aria-label="Chart range">{% for key, label in ranges.items() %}<a href="/?range={{ key }}"{% if key == chart_data.range %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+        {% if has_history %}<nav class="rng" aria-label="Chart range">{% for key, label in ranges.items() %}<a href="/?range={{ key }}"{% if key == chart_data.range %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}{# every range, so a short one with no chart can be left #}
       </div>
       {% else %}
       <div class="solo"><form method="post" action="/prices/refresh" class="phone-only">

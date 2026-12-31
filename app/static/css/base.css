@@ -403,9 +403,9 @@
     .cv-price { font-size:30px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
     .cv-price.none { font-size:16px; font-weight:400; color:var(--muted); }  /* No price yet: quiet, not a headline */
     .cv-price.is-range { font-size:24px; }  /* A range across sources */
-    .cv-pricebox { margin-top:12px; padding:12px 20px; border-radius:16px; background:var(--surface); border:1px solid var(--line); min-width:200px; }
+    .cv-pricebox { margin-top:12px; min-width:200px; }
     .cv-more { margin-top:8px; font-size:13px; }
-    .cv-more > summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+    .cv-more > summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; justify-content:center; min-height:24px; }
     .cv-more > summary::-webkit-details-marker { display:none; }
     .cv-more[open] .cv-more-ic { transform:rotate(90deg); }
     .cv-more .cv-more-ic { display:inline-block; transition:transform .15s; font-size:16px; }
@@ -486,7 +486,7 @@
       html body.has-tabs main:has(> .cv-bar) { padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom)); } }
     /* The card's Add and Chase, side by side under the price (round 25: they used to float in the corners). */
     .cv-acts { display:flex; gap:8px; justify-content:center; margin-top:12px; width:100%; max-width:340px; }
-    .cv-acts button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; }
+    .cv-acts button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; font-weight:600; }
     .cv-act.chase { background:var(--surface); color:var(--fg); border:1px solid var(--line); }
     .cv-act.chase.on { color:var(--chase); border-color:var(--chase); }
     .cv-kind { font-size:14px; margin-top:2px; }
