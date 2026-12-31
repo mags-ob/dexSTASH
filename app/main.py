@@ -1,5 +1,6 @@
 """The FastAPI app: sign-in cookies, the checks every request gets, and the pages from app/routes/."""
 import html
+import ipaddress
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -25,6 +26,7 @@ async def _lifespan(_app):
     if not startup.start(conn, web.BACKUPS):
         yield
         return
+    log.info("Forwarded addresses are trusted from: %s", PROXY_IPS)  # in the Activity log, for setting up a proxy
     nightly.start()  # the scheduler: the approved nightly price update and its chores, as jobs
     if web.scanner_child:  # DEXSTASH_SCANNER=inside: the photo reader as a low-priority child
         web.scanner_child.start()
@@ -158,10 +160,35 @@ class _SecureCookiesOverHttps:
 
 
 app.add_middleware(_SecureCookiesOverHttps)
-# Who may pass on the visitor's address and https (Caddy, PikaPods' proxy): private addresses, or DEXSTASH_PROXY_IPS.
+
+
+def own_networks(route_file: Path = Path("/proc/net/route")) -> list[str]:
+    """The networks this container is on (its Docker networks), read from the kernel's route table, like
+    '172.18.0.0/16'. None off Linux, or when the table can't be read."""
+    try:
+        rows = route_file.read_text().splitlines()[1:]
+    except OSError:
+        return []
+    found = []
+    for row in rows:
+        cols = row.split()
+        if len(cols) < 8 or cols[0] == "lo" or int(cols[1], 16) == 0:  # the default route leads everywhere
+            continue
+        try:
+            address = ipaddress.IPv4Address(int(cols[1], 16).to_bytes(4, "little"))
+            mask = ipaddress.IPv4Address(int(cols[7], 16).to_bytes(4, "little"))
+            found.append(str(ipaddress.IPv4Network(f"{address}/{mask}")))
+        except ValueError:
+            continue
+    return list(dict.fromkeys(found))
+
+
+# Who may pass on the visitor's address and https (Caddy, PikaPods' proxy): this computer and the networks the
+# container is on, or DEXSTASH_PROXY_IPS. Not every private address, so a computer elsewhere on the home network
+# can't claim to be someone else if port 8000 is ever opened (#125 P3).
 # Here rather than on uvicorn's command line, so a plain `docker run` of the image (what PikaPods does) gets it too,
 # the sign-in lockout counts each visitor rather than the proxy, and the same-site form check sees the real host.
-PROXY_IPS = settings.get("PROXY_IPS") or "127.0.0.1,172.16.0.0/12,192.168.0.0/16,10.0.0.0/8"
+PROXY_IPS = settings.get("PROXY_IPS") or ",".join(["127.0.0.1", *own_networks()])
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=[h.strip() for h in PROXY_IPS.split(",") if h.strip()])
 
 

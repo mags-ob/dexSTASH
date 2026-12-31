@@ -41,6 +41,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 # One worker only: the login lockout and the job box live in one process. Scan photos are read in the
 # scanner container (docker-compose.yml runs this image with: python -m app.scan_worker).
-# The app itself reads the proxy's forwarded headers (app/main.py: private addresses, or DEXSTASH_PROXY_IPS),
+# The app itself reads the proxy's forwarded headers (app/main.py: the container's own networks, or DEXSTASH_PROXY_IPS),
 # so uvicorn doesn't.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers"]
