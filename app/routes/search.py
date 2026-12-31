@@ -1,5 +1,6 @@
 """Search pages."""
 import json
+from dataclasses import dataclass, field
 from html import escape
 import re
 import secrets
@@ -23,12 +24,98 @@ from ..web import (_Route, _artist_matches, _build_describe, _card_pokemon, _car
 router = APIRouter(route_class=_Route)
 
 
+@dataclass
+class _Ask:
+    """One Find search as the address asks for it: what was typed, the filters, and the languages it covers."""
+    q: str
+    lang: str
+    set: str
+    rarity: str
+    kind: str
+    owned: str
+    sort: str
+    fix: str
+    scan: str
+    tag: str
+    deeper: int
+    loading: list  # languages left out until their card catalog is here
+    langs: list  # the languages whose cards are listed
+    many: bool  # set filter values carry their language: 'zh-tw:SV8a'
+    set_lang: str
+    set_code: str
+    by: str  # "artist" when searching by artist
+    picked_by: str  # the Artist chip sticks to the next search; an artist found by name doesn't
+    artist_q: str
+    reading: "smart.Reading"
+    query: str
+    number: str | None
+    total: str | None
+    name: str | None
+    wanted_tags: list
+
+    def searched(self) -> list[str]:
+        """Every language this search asks, including ones whose cards aren't listed (for their sets)."""
+        return [x for x in _expand(self.lang) if x not in self.loading]
+
+
+@dataclass
+class _Have:
+    """What the collection already has, for marking results."""
+    owned_ids: set
+    stored_sets: set
+    owned_sets: set
+    vintage: object
+
+
+@dataclass
+class _Found:
+    """What a Find search found, gathered language by language."""
+    results: list = field(default_factory=list)
+    hand: list = field(default_factory=list)  # cards added by hand
+    sets: list = field(default_factory=list)  # the set filter's choices
+    set_matches: list = field(default_factory=list)
+    close_sets: list = field(default_factory=list)
+    set_rank: dict = field(default_factory=dict)  # (language, TCGdex set id) -> 0 (oldest) .. 1 (newest)
+    capped: list = field(default_factory=list)
+    error: str | None = None
+    translation: object = None
+    translate_error: str | None = None
+
+    def newest(self, r: dict) -> float:
+        return self.set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0)
+
+
 @router.get("/search")
 def search_view(
     request: Request, q: str = "", lang: str = "", set: str = "", rarity: str = "", kind: str = "", owned: str = "",
     sort: str = "", fix: str = "", scan: str = "", tag: str = "", by: str = "", deeper: int = 1,
     user=Depends(current_user),
 ):
+    ask = _read_search(request, q, lang, set, rarity, kind, owned, sort, fix, scan, tag, by, deeper)
+    have = _Have(
+        owned_ids={r[0] for r in conn.execute("SELECT DISTINCT card_id FROM inventory WHERE user_id = ?", (user["collection_id"],))},
+        stored_sets={r[0] for r in conn.execute("SELECT set_id FROM sets")},
+        owned_sets={r[0] for r in conn.execute("SELECT DISTINCT c.set_id FROM inventory i JOIN cards c ON c.id = i.card_id "
+                                               "WHERE i.user_id = ?", (user["collection_id"],))},
+        vintage=smart.vintage_years(conn))
+    found = _Found()
+    for one in ask.searched():
+        one_query, one_translation = _translate(ask, found, one)
+        if one == chinese.LANG:
+            sets_for_match = _search_mainland(ask, found, have, one, one_translation)
+        else:
+            sets_for_match = _search_tcgdex(ask, found, have, one, one_query)
+            _search_hand_added(ask, found, have, one, one_translation)
+        _match_sets(ask, found, have, one, sets_for_match)
+    close, filtered = _narrow(ask, found, have, user)
+    if ask.q.strip() or ask.set:
+        request.session["find_url"] = str(request.url.path) + ("?" + request.url.query if request.url.query else "")
+    return _find_page(request, user, ask, found, have, close, filtered)
+
+
+def _read_search(request: Request, q: str, lang: str, set: str, rarity: str, kind: str, owned: str, sort: str,
+                 fix: str, scan: str, tag: str, by: str, deeper: int) -> _Ask:
+    """What a Find search asks for: its languages, whether it's by artist, and the words read from what was typed."""
     # No language picked: every language, one tile per art (#95). A language picked under Filters sticks between
     # searches, like variant and condition. "Chinese" searches TCGdex's Taiwan and Hong Kong sets and the
     # mainland sets stored here.
@@ -36,18 +123,17 @@ def search_view(
     lang = ALL if lang == ALL else tcgdex.choice_of(lang) if tcgdex.choice_of(lang) in tcgdex.CHOICES else ALL
     request.session["find_lang"] = lang
     langs = _expand(lang)
-    loading = _loading(lang)  # languages left out until their card catalog is here
+    loading = _loading(lang)
     langs = [x for x in langs if x not in loading]
-    many = len(langs) > 1  # set filter values carry their language: 'zh-tw:SV8a'
+    many = len(langs) > 1
     set_lang, _, set_code = set.partition(":") if many and ":" in set else (langs[0], "", set)
     if many and ":" in set:
         langs = [set_lang] if set_lang in langs else langs
 
-    translation, translate_error = None, None
     # Search by artist. The Artist chip (by=artist), or a name that is an artist and not a Pokémon. Only a whole
     # artist name counts, so a name with a digit can be one ("5ban Graphics") without catching "pikachu 25".
     by = by if by == "artist" else ""
-    picked_by = by  # the Artist chip sticks to the next search; an artist found by name doesn't
+    picked_by = by
     artist_q = " ".join(q.split())
     if not by and len(artist_q) >= 3 and any(ch.isalpha() for ch in artist_q):
         try:
@@ -64,160 +150,173 @@ def search_view(
     query = reading.rest if reading.any else q
     number, total, name = search.parse_query(query)
     tag = tags.clean(tag)
-    wanted_tags = list(dict.fromkeys(reading.tags + ([tag] if tag else [])))
-    results, error, sets, set_matches, close_sets = [], None, [], [], []
-    deeper = min(max(deeper, 1), 4)  # each step asks TCGdex about at most search.MAX_DETAILS more cards
-    capped: list = []
-    vintage = smart.vintage_years(conn)
-    owned_ids = {r[0] for r in conn.execute("SELECT DISTINCT card_id FROM inventory WHERE user_id = ?", (user["collection_id"],))}
-    stored: dict = {}  # round 27: every tile's price comes from _price_results (tile_prices), as on the card page
-    stored_sets = {r[0] for r in conn.execute("SELECT set_id FROM sets")}
-    owned_sets = {r[0] for r in conn.execute("SELECT DISTINCT c.set_id FROM inventory i JOIN cards c ON c.id = i.card_id "
-                                             "WHERE i.user_id = ?", (user["collection_id"],))}
-    kind = kind if kind in search.KINDS else ""
-    sort = sort if sort in search.SORTS else ""
-    set_rank: dict = {}  # (language, TCGdex set id) -> 0 (oldest) .. 1 (newest)
-    hand = []
-    for one in [x for x in _expand(lang) if x not in loading]:
-        # An English Pokémon name searches for that Pokémon's name in the chosen language.
-        one_query, one_translation = query, None
-        if one != "en" and name and not by:
-            try:
-                one_translation = web.names.translate(name, one)
-            except Exception as e:  # name list couldn't be downloaded
-                log.warning("Find couldn't load the Pokémon name list: %s", e)
-                translate_error = "Couldn't load the Pokémon name list, so names are searched as typed."
-            if one_translation:
-                one_query = one_translation.name + (f" {number}" if number else "") + (f"/{total}" if total else "")
-                translation = translation or one_translation
-        one_set = set_code if one == set_lang else ""
+    return _Ask(
+        q=q, lang=lang, set=set, rarity=rarity, kind=kind if kind in search.KINDS else "", owned=owned,
+        sort=sort if sort in search.SORTS else "", fix=fix, scan=scan, tag=tag,
+        deeper=min(max(deeper, 1), 4),  # each step asks TCGdex about at most search.MAX_DETAILS more cards
+        loading=loading, langs=langs, many=many, set_lang=set_lang, set_code=set_code, by=by, picked_by=picked_by,
+        artist_q=artist_q, reading=reading, query=query, number=number, total=total, name=name,
+        wanted_tags=list(dict.fromkeys(reading.tags + ([tag] if tag else []))))
 
-        if one == chinese.LANG:
-            # Mainland sets: TCGdex lists them without cards, so they're searched here.
-            one_sets = [{"id": catalog.tcgdex_set_id(r["set_id"]), "name": f"{r['name']} ({catalog.tcgdex_set_id(r['set_id'])})",
-                         "plain_name": r["name"], "logo": r["logo_url"]}
-                        for r in conn.execute("SELECT set_id, name, logo_url FROM sets WHERE language = ? "
-                                              "ORDER BY release_date DESC, set_id DESC", (one,))]
-            set_rank.update({(one, x["id"]): 1 - i / max(len(one_sets), 1) for i, x in enumerate(one_sets)})
-            sets += [dict(x, id=f"{one}:{x['id']}") for x in one_sets] if many else one_sets
-            codes = {x["id"].upper() for x in one_sets}
-            if one_set and one_set.upper() not in codes:
-                one_set = ""
-            code, card_name, card_number = one_set or None, name, number
-            if name and name.split()[0].upper() in codes:  # 'CSV7C 141'
-                code, card_name = name.split()[0].upper(), " ".join(name.split()[1:]) or None
-            elif number and not name and number.upper() in codes:  # 'CSV7C' alone reads like a number
-                code, card_number = number.upper(), None
-            if one in langs and (query.strip() or one_set) and not wanted_tags and not by:  # (no artists in these)
-                found = chinese.search_local(conn, card_number, total, card_name,
-                                             chinese_name=one_translation.name if one_translation and card_name else None,
-                                             code=code, limit=search.MAX_SET_RESULTS if code and not (card_number or card_name)
-                                             else search.MAX_RESULTS)
-                for r in found:
-                    if rarity and (r["rarity"] or "").casefold() != rarity.casefold():
-                        continue
-                    if reading.any and not (smart.name_ok(reading, r["name"]) and smart.rarity_ok(reading, r["rarity"])
-                                            and ("vintage" not in reading.flags)):
-                        continue
-                    results.append({
-                        "id": r["id"], "local": True, "lang": one, "number": r["number"], "name": r["name"],
-                        "image_url": r["image_url"], "set_id": r["set_id"], "set_name": r["set_name"],
-                        "printed_total": r["printed_total"], "rarity": r["rarity"], "owned": r["id"] in owned_ids,
-                        "price": stored.get(r["id"]), "english": r.get("twin_name"),
-                    })
-            one_sets_for_match = [dict(x, lang=one, set_id=f"{one}:{x['id']}") for x in one_sets]
-        else:
-            client = web.api_for(one)
-            one_sets_for_match = []
-            try:
-                tcg_sets = client.list_sets()
-                set_rank.update({(one, x["id"]): i / max(len(tcg_sets), 1) for i, x in enumerate(tcg_sets)})
-                one_sets = search.set_choices(client)
-                sets += [dict(x, id=f"{one}:{x['id']}") for x in one_sets] if many else one_sets
-                one_sets_for_match = [{"id": s["id"], "plain_name": s["name"], "lang": one,
-                                       "logo": f"{s['logo']}.webp" if s.get("logo") else None,
-                                       "set_id": catalog.local_id(one, s["id"])} for s in reversed(tcg_sets)]
-                if one_set and one_set not in {x["id"] for x in one_sets}:
-                    one_set = ""  # a set from another language; drop it rather than show nothing
-                if one in langs and (query.strip() or one_set) and not wanted_tags:
-                    found, seen_ids = [], {}  # (the set filter is called set here)
-                    # "pokemon" also asks TCGdex for "pokémon", which it matches only as written.
-                    for form in _accent_queries(one_query, name if one == "en" else None) if not by else [""]:
-                        for r in search.find_cards(client, form, set_id=one_set or None, rarity=rarity or None,
-                                                   kind=kind or None, smart=reading if reading.any else None,
-                                                   release=getattr(client, "release_date", None), vintage_years=vintage,
-                                                   stored=_stored_detail(one), artist=artist_q if by else None,
-                                                   longer=_longer_names, deeper=deeper, capped=capped):
-                            if r["id"] not in seen_ids:
-                                seen_ids[r["id"]] = True
-                                found.append(r)
-                    for r in found:
-                        r["lang"] = one
-                        r["owned"] = catalog.local_id(one, r["id"]) in owned_ids
-                        # Prices: stored ones for cards you have; the rest are looked up as they come on screen.
-                        r["price"] = stored.get(catalog.local_id(one, r["id"]))
-                    results += found
-            except Exception as e:  # network error from TCGdex: the detail goes to the Activity log
-                log.warning("Find couldn't search TCGdex: %s", e)
-                error = tcgdex.UNREACHABLE
 
-            # Cards added by hand never come back from TCGdex, so they're looked up here.
-            if query.strip() and not set and not reading.any and one in langs and not by:
-                hand_name = (one_translation.name if one_translation else name) or None
-                found_hand = handmade.for_language(conn, one, number, hand_name)
-                if not found_hand and one_translation:
-                    found_hand = handmade.for_language(conn, one, number, name)
-                for h in found_hand:
-                    h["owned"] = h["id"] in owned_ids
-                    h["price"], h["local"] = None, True  # priced below with the rest
-                hand += found_hand
+def _translate(ask: _Ask, found: _Found, one: str) -> tuple[str, object]:
+    """An English Pokémon name searches for that Pokémon's name in the chosen language: the words to search in
+    that language, and the translation used (None when there's none)."""
+    one_query, one_translation = ask.query, None
+    if one != "en" and ask.name and not ask.by:
+        try:
+            one_translation = web.names.translate(ask.name, one)
+        except Exception as e:  # name list couldn't be downloaded
+            log.warning("Find couldn't load the Pokémon name list: %s", e)
+            found.translate_error = "Couldn't load the Pokémon name list, so names are searched as typed."
+        if one_translation:
+            one_query = one_translation.name + (f" {ask.number}" if ask.number else "") + (f"/{ask.total}" if ask.total else "")
+            found.translation = found.translation or one_translation
+    return one_query, one_translation
 
-        # Sets whose name or code matches what was typed show at the top.
-        wanted = display.fold(q.strip())
-        if one in langs and len(wanted) >= 3 and not set and not reading.any and not by:
-            english_names = english.labels(conn)["names"]  # round 27: a Japanese or Chinese set by its English name too
-            for x in one_sets_for_match:
-                if wanted in display.fold(x["plain_name"]) or wanted == display.fold(x["id"]) or \
-                        wanted in display.fold(english_names.get(x["set_id"]) or ""):
-                    set_matches.append({**x, "stored": x["set_id"] in stored_sets, "owned": x["set_id"] in owned_sets})
-                else:
-                    close_sets.append((x, english_names.get(x["set_id"])))
 
+def _search_mainland(ask: _Ask, found: _Found, have: _Have, one: str, one_translation) -> list[dict]:
+    """Mainland sets: TCGdex lists them without cards, so they're searched here. Gives the sets a set name
+    typed is matched against."""
+    one_set = ask.set_code if one == ask.set_lang else ""
+    one_sets = [{"id": catalog.tcgdex_set_id(r["set_id"]), "name": f"{r['name']} ({catalog.tcgdex_set_id(r['set_id'])})",
+                 "plain_name": r["name"], "logo": r["logo_url"]}
+                for r in conn.execute("SELECT set_id, name, logo_url FROM sets WHERE language = ? "
+                                      "ORDER BY release_date DESC, set_id DESC", (one,))]
+    found.set_rank.update({(one, x["id"]): 1 - i / max(len(one_sets), 1) for i, x in enumerate(one_sets)})
+    found.sets += [dict(x, id=f"{one}:{x['id']}") for x in one_sets] if ask.many else one_sets
+    codes = {x["id"].upper() for x in one_sets}
+    if one_set and one_set.upper() not in codes:
+        one_set = ""
+    name, number, reading = ask.name, ask.number, ask.reading
+    code, card_name, card_number = one_set or None, name, number
+    if name and name.split()[0].upper() in codes:  # 'CSV7C 141'
+        code, card_name = name.split()[0].upper(), " ".join(name.split()[1:]) or None
+    elif number and not name and number.upper() in codes:  # 'CSV7C' alone reads like a number
+        code, card_number = number.upper(), None
+    if one in ask.langs and (ask.query.strip() or one_set) and not ask.wanted_tags and not ask.by:  # (no artists in these)
+        rows = chinese.search_local(conn, card_number, ask.total, card_name,
+                                    chinese_name=one_translation.name if one_translation and card_name else None,
+                                    code=code, limit=search.MAX_SET_RESULTS if code and not (card_number or card_name)
+                                    else search.MAX_RESULTS)
+        for r in rows:
+            if ask.rarity and (r["rarity"] or "").casefold() != ask.rarity.casefold():
+                continue
+            if reading.any and not (smart.name_ok(reading, r["name"]) and smart.rarity_ok(reading, r["rarity"])
+                                    and ("vintage" not in reading.flags)):
+                continue
+            found.results.append({
+                "id": r["id"], "local": True, "lang": one, "number": r["number"], "name": r["name"],
+                "image_url": r["image_url"], "set_id": r["set_id"], "set_name": r["set_name"],
+                "printed_total": r["printed_total"], "rarity": r["rarity"], "owned": r["id"] in have.owned_ids,
+                "price": None, "english": r.get("twin_name"),
+            })
+    return [dict(x, lang=one, set_id=f"{one}:{x['id']}") for x in one_sets]
+
+
+def _search_tcgdex(ask: _Ask, found: _Found, have: _Have, one: str, one_query: str) -> list[dict]:
+    """One TCGdex language: its sets for the set filter, and its cards. Gives the sets a set name typed is
+    matched against."""
+    client = web.api_for(one)
+    one_set = ask.set_code if one == ask.set_lang else ""
+    sets_for_match = []
+    try:
+        tcg_sets = client.list_sets()
+        found.set_rank.update({(one, x["id"]): i / max(len(tcg_sets), 1) for i, x in enumerate(tcg_sets)})
+        one_sets = search.set_choices(client)
+        found.sets += [dict(x, id=f"{one}:{x['id']}") for x in one_sets] if ask.many else one_sets
+        sets_for_match = [{"id": s["id"], "plain_name": s["name"], "lang": one,
+                           "logo": f"{s['logo']}.webp" if s.get("logo") else None,
+                           "set_id": catalog.local_id(one, s["id"])} for s in reversed(tcg_sets)]
+        if one_set and one_set not in {x["id"] for x in one_sets}:
+            one_set = ""  # a set from another language; drop it rather than show nothing
+        if one in ask.langs and (ask.query.strip() or one_set) and not ask.wanted_tags:
+            cards, seen_ids = [], {}
+            # "pokemon" also asks TCGdex for "pokémon", which it matches only as written.
+            for form in _accent_queries(one_query, ask.name if one == "en" else None) if not ask.by else [""]:
+                for r in search.find_cards(client, form, set_id=one_set or None, rarity=ask.rarity or None,
+                                           kind=ask.kind or None, smart=ask.reading if ask.reading.any else None,
+                                           release=getattr(client, "release_date", None), vintage_years=have.vintage,
+                                           stored=_stored_detail(one), artist=ask.artist_q if ask.by else None,
+                                           longer=_longer_names, deeper=ask.deeper, capped=found.capped):
+                    if r["id"] not in seen_ids:
+                        seen_ids[r["id"]] = True
+                        cards.append(r)
+            for r in cards:
+                r["lang"] = one
+                r["owned"] = catalog.local_id(one, r["id"]) in have.owned_ids
+                r["price"] = None  # priced as they come on screen
+            found.results += cards
+    except Exception as e:  # network error from TCGdex: the detail goes to the Activity log
+        log.warning("Find couldn't search TCGdex: %s", e)
+        found.error = tcgdex.UNREACHABLE
+    return sets_for_match
+
+
+def _search_hand_added(ask: _Ask, found: _Found, have: _Have, one: str, one_translation) -> None:
+    """Cards added by hand never come back from TCGdex, so they're looked up here."""
+    if not (ask.query.strip() and not ask.set and not ask.reading.any and one in ask.langs and not ask.by):
+        return
+    hand_name = (one_translation.name if one_translation else ask.name) or None
+    cards = handmade.for_language(conn, one, ask.number, hand_name)
+    if not cards and one_translation:
+        cards = handmade.for_language(conn, one, ask.number, ask.name)
+    for h in cards:
+        h["owned"] = h["id"] in have.owned_ids
+        h["price"], h["local"] = None, True  # priced below with the rest
+    found.hand += cards
+
+
+def _match_sets(ask: _Ask, found: _Found, have: _Have, one: str, sets_for_match: list[dict]) -> None:
+    """Sets whose name or code matches what was typed show at the top; the rest are kept for close spellings."""
+    wanted = display.fold(ask.q.strip())
+    if one in ask.langs and len(wanted) >= 3 and not ask.set and not ask.reading.any and not ask.by:
+        english_names = english.labels(conn)["names"]  # round 27: a Japanese or Chinese set by its English name too
+        for x in sets_for_match:
+            if wanted in display.fold(x["plain_name"]) or wanted == display.fold(x["id"]) or \
+                    wanted in display.fold(english_names.get(x["set_id"]) or ""):
+                found.set_matches.append({**x, "stored": x["set_id"] in have.stored_sets, "owned": x["set_id"] in have.owned_sets})
+            else:
+                found.close_sets.append((x, english_names.get(x["set_id"])))
+
+
+def _narrow(ask: _Ask, found: _Found, have: _Have, user) -> tuple[dict | None, bool]:
+    """Filters and sorts the results, and finds close matches when nothing was found. Gives the close matches
+    and whether a filter was on."""
     # No set's name has what was typed: a set it's a close spelling of, words in any order (#120).
-    if not set_matches and close_sets and len(display.fold(q.strip())) >= 4 and not number and not _is_pokemon(q):
-        for x in _close_sets(q, close_sets):
-            set_matches.append({**x, "stored": x["set_id"] in stored_sets, "owned": x["set_id"] in owned_sets, "close": True})
+    q, number, name = ask.q, ask.number, ask.name
+    if not found.set_matches and found.close_sets and len(display.fold(q.strip())) >= 4 and not number and not _is_pokemon(q):
+        for x in _close_sets(q, found.close_sets):
+            found.set_matches.append({**x, "stored": x["set_id"] in have.stored_sets, "owned": x["set_id"] in have.owned_sets,
+                                      "close": True})
 
-    if set and set not in {x["id"] for x in sets}:
-        set = ""
-    if wanted_tags:  # tags live on stored cards, so a tag search lists those
-        results = _tagged_results(wanted_tags, langs, number, name, translation, set_code if set else "",
-                                  owned_ids, stored)
-    if owned == "yes":
-        results = [r for r in results if r["owned"]]
-    elif owned == "no":
-        results = [r for r in results if not r["owned"]]
-    if sort in ("price_desc", "price_asc"):
-        _price_results(results, user)  # sorting by price needs them all first
-    results = search.sort_results(results, sort, lambda r: set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0))
+    if ask.set and ask.set not in {x["id"] for x in found.sets}:
+        ask.set = ""
+    if ask.wanted_tags:  # tags live on stored cards, so a tag search lists those
+        found.results = _tagged_results(ask.wanted_tags, ask.langs, number, name, found.translation,
+                                        ask.set_code if ask.set else "", have.owned_ids)
+    if ask.owned == "yes":
+        found.results = [r for r in found.results if r["owned"]]
+    elif ask.owned == "no":
+        found.results = [r for r in found.results if not r["owned"]]
+    if ask.sort in ("price_desc", "price_asc"):
+        _price_results(found.results, user)  # sorting by price needs them all first
+    found.results = search.sort_results(found.results, ask.sort, found.newest)
     # Close matches: nothing for the name and number together, so the number alone and the name alone.
     # Also for a number on its own, and whenever a filter left nothing (worked out without the filter).
-    filtered = bool(set or rarity or kind or owned or wanted_tags) and not by
+    filtered = bool(ask.set or ask.rarity or ask.kind or ask.owned or ask.wanted_tags) and not ask.by
     close = None
-    if not results and not hand and not by and (number or (name and filtered)) and not reading.any:
-        newest = lambda r: -set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0)
-        close = _close_matches(langs, name, number, owned_ids, stored, newest, user)
-    if q.strip() or set:
-        request.session["find_url"] = str(request.url.path) + ("?" + request.url.query if request.url.query else "")
+    if not found.results and not found.hand and not ask.by and (number or (name and filtered)) and not ask.reading.any:
+        close = _close_matches(ask.langs, name, number, have.owned_ids, lambda r: -found.newest(r), user)
+    return close, filtered
 
-    # Spelling help: "Did you mean …?" when the name isn't a Pokémon and little was found.
-    # #120: a close set or artist name too, not only a Pokémon's.
-    did_you_mean = None
-    if name and not number and len(results) + len(hand) < 3 and not by:
-        did_you_mean = _did_you_mean(q, name, lang, [] if set_matches else close_sets)
-    # One Pokémon searched: its evolution line above the results, tapping one searches it, and its tags.
+
+def _pokemon_box(ask: _Ask, found: _Found, user) -> tuple[dict | None, dict | None]:
+    """One Pokémon searched: its evolution line above the results (tapping one searches it), and the box with
+    its sprite, ★ and tags."""
     evo, poke = None, None
-    if name and web.names.available() and not by:
+    name, translation = ask.name, found.translation
+    if name and web.names.available() and not ask.by:
         try:
             dex = web.names.species_id(name)
             if dex and _plain_name(web.names.english_name(dex)) in (_plain_name(name), _plain_name(translation.english if translation else "")):
@@ -229,59 +328,83 @@ def search_view(
                         "tags": pokemon_words.for_pokemon(conn, web.describer, dex) if web.describer.ready() else None}
         except Exception as e:
             log.info("no evolution strip for %r: %s", name, e)
+    return evo, poke
+
+
+def _filter_chips(ask: _Ask, user, set_names: dict) -> tuple[dict, dict, list, dict]:
+    """The filters a search carries to the next one (keep), the scan or import fix it's for (carry), the chips
+    of the filters that are on (active), and each chip's link with that filter off (clear)."""
+    carry = {k: v for k, v in (("fix", ask.fix if _fix_row(user, ask.fix) else ""),
+                               ("scan", ask.scan if _scan_fix(user, ask.scan) else "")) if v}
+    keep = {k: v for k, v in (("by", ask.picked_by), ("set", ask.set), ("rarity", ask.rarity), ("kind", ask.kind),
+                              ("owned", ask.owned), ("sort", ask.sort), ("tag", ask.tag)) if v}
+    active = ([(tcgdex.CHOICES[ask.lang], "lang")] if ask.lang != ALL else []) + [
+        (label, key) for key, label in (("by", "Artist" if ask.by else None), ("set", set_names.get(ask.set)), ("rarity", ask.rarity),
+                                        ("kind", search.KINDS.get(ask.kind)),
+                                        ("owned", {"yes": "Owned", "no": "Not owned"}.get(ask.owned)),
+                                        ("sort", search.SORTS.get(ask.sort)), ("tag", f"#{ask.tag}")) if key in keep and label]
+    every = {"q": ask.q, "lang": ask.lang, **keep, **carry}
+    clear = {key: "/search?" + urlencode({k: v for k, v in every.items() if v and k != key and not (key == "lang" and k == "set")}
+                                         | ({"lang": ALL} if key == "lang" else {})) for _, key in active}
+    return keep, carry, active, clear
+
+
+def _find_page(request: Request, user, ask: _Ask, found: _Found, have: _Have, close: dict | None, filtered: bool):
+    """Find's page for a search: the first 24 results priced, the rest kept for scrolling; or, for a deeper
+    step, only the cards it added."""
+    q, lang, set, name, number, by, reading = ask.q, ask.lang, ask.set, ask.name, ask.number, ask.by, ask.reading
+    results, hand = found.results, found.hand
+    # Spelling help: "Did you mean …?" when the name isn't a Pokémon and little was found.
+    # #120: a close set or artist name too, not only a Pokémon's.
+    did_you_mean = None
+    if name and not number and len(results) + len(hand) < 3 and not by:
+        did_you_mean = _did_you_mean(q, name, lang, [] if found.set_matches else found.close_sets)
+    evo, poke = _pokemon_box(ask, found, user)
     known_rarities = [r[0] for r in conn.execute(
         "SELECT DISTINCT c.rarity FROM cards c JOIN sets s ON s.set_id = c.set_id "
         f"WHERE s.language IN ({','.join('?' * len(_expand(lang)))}) AND c.rarity IS NOT NULL",
         _expand(lang))]
-    carry = {k: v for k, v in (("fix", fix if _fix_row(user, fix) else ""), ("scan", scan if _scan_fix(user, scan) else "")) if v}
-    keep = {k: v for k, v in (("by", picked_by), ("set", set), ("rarity", rarity), ("kind", kind), ("owned", owned), ("sort", sort), ("tag", tag)) if v}
+    set_names = {x["id"]: x["name"] for x in found.sets}
+    keep, carry, active, clear = _filter_chips(ask, user, set_names)
     # Artists whose name has what was typed, offered above the results.
     artist_hits = [] if by or evo or number or not name else [
         n for n in _artist_matches(q, 3) if chase.artist_norm(n) != chase.artist_norm(q)]
-    artist_here = chase.artist(conn, artist_q) if by else None
-    set_names = {x["id"]: x["name"] for x in sets}
-    active = ([(tcgdex.CHOICES[lang], "lang")] if lang != ALL else []) + [
-        (label, key) for key, label in (("by", "Artist" if by else None), ("set", set_names.get(set)), ("rarity", rarity), ("kind", search.KINDS.get(kind)),
-                                        ("owned", {"yes": "Owned", "no": "Not owned"}.get(owned)),
-                                        ("sort", search.SORTS.get(sort)), ("tag", f"#{tag}")) if key in keep and label]
-    every = {"q": q, "lang": lang, **keep, **carry}
-    clear = {key: "/search?" + urlencode({k: v for k, v in every.items() if v and k != key and not (key == "lang" and k == "set")}
-                                         | ({"lang": ALL} if key == "lang" else {})) for _, key in active}
+    artist_here = chase.artist(conn, ask.artist_q) if by else None
     found_cards = len(results)
     # Kept only when it found something; never a search made to fix a scan or import, nor a deeper step of one shown.
-    if (q.strip() or set or tag) and not (fix or scan) and deeper == 1 and (results or hand or set_matches):
-        _keep_recent(user, q, lang, reading, keep, set_matches, set_names.get(set), bool(results or hand), by)
+    if (q.strip() or set or ask.tag) and not (ask.fix or ask.scan) and ask.deeper == 1 and (results or hand or found.set_matches):
+        _keep_recent(user, q, lang, reading, keep, found.set_matches, set_names.get(set), bool(results or hand), by)
     by_art = lang in BY_ART
     if by_art:  # one tile per art; the covers' prices are worked out as they come on screen
-        if lang == ALL and not sort:  # every language: newest sets first across them, not English then the rest
-            results = sorted(results, key=lambda r: -set_rank.get((r.get("lang"), catalog.tcgdex_set_id(r.get("set_id") or "")), 0))
-        results = find_arts.tiles(conn, results, owned_ids, _our_id)
+        if lang == ALL and not ask.sort:  # every language: newest sets first across them, not English then the rest
+            results = sorted(results, key=lambda r: -found.newest(r))
+        results = find_arts.tiles(conn, results, have.owned_ids, _our_id)
     # A capped search checks the next cards when you scroll past the last tile (deeper=2, 3, 4).
     further = "/search?" + urlencode({**{k: v for k, v in request.query_params.items() if k not in ("deeper", "after")},
-                                      "deeper": deeper + 1}) if capped and deeper < 4 else None
+                                      "deeper": ask.deeper + 1}) if found.capped and ask.deeper < 4 else None
     if request.query_params.get("after"):  # only the new cards are priced, in _deeper_page
-        return _deeper_page(request, user, _find_pages.get(user, request.query_params["after"]), results, error,
+        return _deeper_page(request, user, _find_pages.get(user, request.query_params["after"]), results, found.error,
                             further, lang, carry)
     # Load as you scroll: 24 now, priced; the rest 24 at a time as they come on screen.
     _price_results(results[:search.PAGE] + hand, user)
     token = _find_pages.keep(user, results, ("?" + urlencode(carry)) if carry else "", lang, further) \
         if len(results) > search.PAGE or further else None
-    empty_find = not q.strip() and not set and not wanted_tags and not by and not request.query_params.get("describe")
+    empty_find = not q.strip() and not set and not ask.wanted_tags and not by and not request.query_params.get("describe")
     return templates.TemplateResponse(request, "search.html", {
-        "user": user, "q": q, "lang": lang, "set": set, "results": results, "error": error, "hand": hand,
-        "number": number, "total": total, "name": name, "set_matches": set_matches[:8],
-        "rarity": rarity, "kind": kind, "owned": owned, "kinds": search.KINDS, "sort": sort, "sorts": search.SORTS,
+        "user": user, "q": q, "lang": lang, "set": set, "results": results, "error": found.error, "hand": hand,
+        "number": number, "total": ask.total, "name": name, "set_matches": found.set_matches[:8],
+        "rarity": ask.rarity, "kind": ask.kind, "owned": ask.owned, "kinds": search.KINDS, "sort": ask.sort, "sorts": search.SORTS,
         "rarities": search.rarity_choices(known_rarities, _expand(lang)[0]),
-        "translation": translation, "translate_error": translate_error,
-        "languages": tcgdex.CHOICES, "sets": sets,
-        "filter_count": sum(1 for v in (lang != ALL, by, set, rarity, kind, owned, sort, tag) if v),
-        "by_art": by_art, "found_cards": found_cards, "loading": [LANGUAGES[x] for x in loading],
-        "by": by, "by_chip": picked_by, "artist_hits": artist_hits,
-        "artist_link": "/artists/" + quote(chase.artist_norm(artist_q)) if by and artist_q and (
-            artist_here or chase.artist_norm(artist_q) in web._artist_norms(web.api)) else None,
+        "translation": found.translation, "translate_error": found.translate_error,
+        "languages": tcgdex.CHOICES, "sets": found.sets,
+        "filter_count": sum(1 for v in (lang != ALL, by, set, ask.rarity, ask.kind, ask.owned, ask.sort, ask.tag) if v),
+        "by_art": by_art, "found_cards": found_cards, "loading": [LANGUAGES[x] for x in ask.loading],
+        "by": by, "by_chip": ask.picked_by, "artist_hits": artist_hits,
+        "artist_link": "/artists/" + quote(chase.artist_norm(ask.artist_q)) if by and ask.artist_q and (
+            artist_here or chase.artist_norm(ask.artist_q) in web._artist_norms(web.api)) else None,
         "artist_name": (artist_here or {}).get("name") or next(
-            (n for n in tcgdex.artist_names(web.api) if chase.artist_norm(n) == chase.artist_norm(artist_q)), artist_q) if by else "",
-        "tag": tag, "my_tags": tags.mine(conn),
+            (n for n in tcgdex.artist_names(web.api) if chase.artist_norm(n) == chase.artist_norm(ask.artist_q)), ask.artist_q) if by else "",
+        "tag": ask.tag, "my_tags": tags.mine(conn),
         "variants": inventory.VARIANTS, "conditions": inventory.CONDITIONS,
         "variant": request.session.get("entry_variant", "normal"),
         "condition": request.session.get("entry_condition", "NM"),
@@ -291,8 +414,8 @@ def search_view(
         "further": further,
         "unfiltered": "/search?" + urlencode({k: v for k, v in {"q": q, "lang": lang, **carry}.items() if v}),
         "filter_names": [label for label, key in active if key not in ("sort", "lang")],
-        "fix": carry.get("fix", ""), "fix_row": _fix_row(user, fix),
-        "scan": carry.get("scan", ""), "scan_fix": _scan_fix(user, scan),
+        "fix": carry.get("fix", ""), "fix_row": _fix_row(user, ask.fix),
+        "scan": carry.get("scan", ""), "scan_fix": _scan_fix(user, ask.scan),
         "carry": ("?" + urlencode(carry)) if carry else "", "keep": {**keep, **carry}, "active": active, "clear": clear,
         "from_find": True, "reading": reading, "did_you_mean": did_you_mean, "evo": evo, "poke": poke,
         "describe_word": request.query_params.get("describe", ""), "here_url": str(request.url.path) + "?" + str(request.url.query),
@@ -300,7 +423,7 @@ def search_view(
         "saved": saved_searches.all_for(conn, user["id"]), "this_query": saved_searches.clean_query(request.url.query),
         "recent_views": recent.latest(conn, user["id"]) if empty_find else [],  # round 27: a tag search shows only its cards
         "recent_searches": recent_searches.latest(conn, user["id"]) if empty_find and not carry else [],
-        "words_only": reading.any and not (query.strip() or set or reading.set or wanted_tags),
+        "words_only": reading.any and not (ask.query.strip() or set or reading.set or ask.wanted_tags),
     })
 
 
@@ -572,7 +695,7 @@ def search_prices(k: list[str] = Query([]), user=Depends(current_user)):
     return JSONResponse(out)
 
 
-def _close_matches(langs: list[str], name: str | None, number: str | None, owned_ids: set, stored: dict,
+def _close_matches(langs: list[str], name: str | None, number: str | None, owned_ids: set,
                    newest=None, user=None) -> dict | None:
     """Nothing was found: cards with the number in other sets whose names are close (any name when only a number
     was typed, newest sets first), and cards with the name in other sets (12 of each). No filters apply."""
@@ -597,7 +720,7 @@ def _close_matches(langs: list[str], name: str | None, number: str | None, owned
     rows = (by_number[:12], by_name[:12])
     for r in rows[0] + rows[1]:
         r["owned"] = catalog.local_id(r["lang"], r["id"]) in owned_ids
-        r["price"] = stored.get(catalog.local_id(r["lang"], r["id"]))
+        r["price"] = None
     _price_results(rows[0] + rows[1], user)
     return {"number": rows[0], "name": rows[1]} if rows[0] or rows[1] else None
 
@@ -645,7 +768,7 @@ def search_more(request: Request, t: str = "", offset: int = 0, user=Depends(cur
 
 
 def _tagged_results(wanted: list[str], langs: list[str], number, name, translation, set_code: str,
-                    owned_ids: set, stored: dict) -> list[dict]:
+                    owned_ids: set) -> list[dict]:
     """Find with a tag: the stored cards with every tag, narrowed by the name, number and set typed."""
     ids = tags.cards_with(conn, wanted)
     if not ids:
@@ -666,7 +789,7 @@ def _tagged_results(wanted: list[str], langs: list[str], number, name, translati
         out.append({"id": r["id"], "local": True, "lang": r["language"], "number": r["number"], "name": r["name"],
                     "image_url": r["image_url"], "set_id": r["set_id"], "set_name": r["set_name"],
                     "printed_total": r["printed_total"], "rarity": r["rarity"], "owned": r["id"] in owned_ids,
-                    "price": stored.get(r["id"]), "english": r["twin_name"]})
+                    "price": None, "english": r["twin_name"]})
     return out[:search.MAX_SET_RESULTS]
 
 

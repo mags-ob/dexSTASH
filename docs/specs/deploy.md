@@ -90,8 +90,8 @@ guide; this spec holds the statements a change must keep true.
 ### Reverse proxy
 
 20. The app trusts the forwarded visitor address and https only from `DEXSTASH_PROXY_IPS` (a comma list of
-    addresses or ranges). Unset, that is `127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`,
-    which only containers can use because the app isn't published.
+    addresses or ranges). Unset, that is `127.0.0.1` and the networks the container is on, read from
+    `/proc/net/route` at start and written to the log; never the rest of the home network.
 21. The proxy must pass the browser's `Host` header on; a form whose Origin doesn't match is refused.
 22. The proxy must allow request bodies of 25 MB, so scan photos upload.
 23. The Home Screen app needs https (or `localhost`).

@@ -34,11 +34,13 @@ def test_a_reused_scan_number_gets_a_new_photo_address(client, monkeypatch):
 
 # --- Behind PikaPods' HTTPS proxy --------------------------------------------------------------------------
 
-def test_behind_a_proxy_on_another_domain(client):
-    # A plain `docker run` (no compose file) behind a proxy at a private address, on the host's own domain.
+def test_behind_a_proxy_on_another_domain(client, monkeypatch):
+    # A plain `docker run` (no compose file) behind a proxy on the pod's network, on the host's own domain.
     from fastapi.testclient import TestClient
     from app import web
     from test_app import _setup_with_set
+    from test_proxy_default import trust_proxies
+    trust_proxies(monkeypatch, ["127.0.0.1", "10.0.4.0/24"])  # the default on a pod whose network is 10.0.4.0/24
     _setup_with_set(client)
     client.get("/logout")
     pod = TestClient(main.app, base_url="http://10.0.4.7:8000", client=("10.0.4.2", 40000))

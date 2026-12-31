@@ -4,6 +4,12 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+### Technical
+- **Before updating, if your proxy isn't in Docker beside dexSTASH** (#125): the app now trusts a visitor's forwarded address and https only from itself and the Docker networks its container is on, no longer from every private address. If Caddy (or another proxy) runs on the server outside Docker or on another computer, set `DEXSTASH_PROXY_IPS` to its address. The Activity log names the trusted networks at each start.
+- Find's search is split into steps, with no change in what it finds or shows (#125).
+
 ## 1.2.0
 
 Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.
