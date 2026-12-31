@@ -14,7 +14,7 @@
   {% set mine_to_review = side == "theirs" and r.pile in ("review", "matched") and invite.can_add %}
   {% set viewable = side == "mine" and r.pile in ("review", "matched", "added") %}
   <div class="tg-row">
-    {% if s.photo %}<a class="tg-photo" href="/t/{{ token }}/photo/{{ s.id }}" aria-label="Photo"><img src="/t/{{ token }}/photo/{{ s.id }}" alt="Photo" loading="lazy"></a>{% else %}<span class="tg-photo"></span>{% endif %}
+    {% if s.photo %}<a class="tg-photo" href="/t/{{ token }}/photo/{{ s.id }}" aria-label="Photo"><img src="/t/{{ token }}/photo/{{ s.id }}?size=small" alt="Photo" loading="lazy"></a>{% else %}<span class="tg-photo"></span>{% endif %}
     {% if mine_to_review %}<a class="tg-main" href="/t/{{ token }}/item/{{ s.id }}?open=1&amp;pile={{ r.pile }}">{% elif viewable %}<a class="tg-main" href="/t/{{ token }}/view/{{ s.id }}?pile={{ r.pile }}">{% else %}<div class="tg-main">{% endif %}
       {% if r.pile == "reading" %}<b>Reading&hellip;</b>
       {% elif not g %}<b>No match yet</b><span class="muted">{{ "Tap to find it" if mine_to_review else "Waiting for " ~ (guest if side == "theirs" else owner) }}</span>

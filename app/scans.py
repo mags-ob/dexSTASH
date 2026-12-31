@@ -25,6 +25,7 @@ GUESSES = 5  # guesses kept per photo, best first
 MAX_BYTES = 20_000_000
 MAX_PHOTOS = 50  # photos in one request, not in a batch: the app sends each photo on its own, so batches have no limit
 MAX_SIDE = 1600       # photos are shrunk to this; plenty for the small print at the bottom
+PREVIEW_SIDE = 480    # #184: the small copy the review page and lists show, so a phone isn't drawing a 1600 px photo
 PICTURE = ("picture_waiting", "picture_searching", "picture_ready")  # in the Picture search queue
 PENDING = ("waiting", "reading", "ready", "nomatch", "failed") + PICTURE
 OPEN = ("ready", "nomatch", "failed", "picture_ready")  # a card can be picked for these
@@ -105,6 +106,24 @@ class Repeat(Exception):
     """The phone sent a photo the batch already has (the same client id, twice at once). args[0]: its scan id."""
 
 
+def _preview(data: bytes) -> bytes | None:
+    """The photo's small copy (at most PREVIEW_SIDE, as JPEG), or None if Pillow can't make one."""
+    try:
+        from PIL import Image
+        image = Image.open(io.BytesIO(data))
+        image.thumbnail((PREVIEW_SIDE, PREVIEW_SIDE))
+        out = io.BytesIO()
+        image.convert("RGB").save(out, "JPEG", quality=80)
+        return out.getvalue()
+    except Exception:
+        return None
+
+
+def _preview_file(path: Path) -> Path:
+    """Where a photo's small copy is kept: beside it."""
+    return path.with_name(path.stem + ".small.jpg")
+
+
 def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, folder: Path | None = None,
               client_id: str | None = None, side: str | None = None, by_guest: bool = False) -> int:
     """Save a photo to the batch, waiting to be read. On a trade it goes on side (yours unless "theirs").
@@ -121,6 +140,8 @@ def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, 
     if by_guest and shrunk is data:
         raise ValueError("That photo couldn't be opened. Take it again with the camera.")
     (folder / name).write_bytes(shrunk)
+    if (small := _preview(shrunk)) is not None:
+        _preview_file(folder / name).write_bytes(small)
     try:
         scan_id = conn.execute(
             "INSERT INTO scans (batch_id, collection_id, created_by, photo, status, client_id, side, by_guest) "
@@ -129,10 +150,12 @@ def add_photo(conn: sqlite3.Connection, batch: dict, user_id: int, data: bytes, 
              side_of({"side": side}) if is_trade(batch) else None, int(by_guest))).lastrowid
     except sqlite3.IntegrityError:  # the same photo arrived twice at once
         (folder / name).unlink(missing_ok=True)
+        _preview_file(folder / name).unlink(missing_ok=True)
         conn.commit()  # The failed insert's transaction mustn't stay open
         raise Repeat(sent_before(conn, batch["id"], client_id))
     except sqlite3.OperationalError:  # busy too long: the phone sends it again later
         (folder / name).unlink(missing_ok=True)
+        _preview_file(folder / name).unlink(missing_ok=True)
         raise
     conn.commit()
     return scan_id
@@ -145,10 +168,29 @@ def photo_path(scan: dict, folder: Path | None = None) -> Path | None:
     return path if path.exists() else None
 
 
+def preview_path(scan: dict, folder: Path | None = None) -> Path | None:
+    """The photo's small copy, made now for a photo saved before there were any; the photo itself if no copy can
+    be made; None with no photo."""
+    path = photo_path(scan, folder)
+    if path is None:
+        return None
+    small = _preview_file(path)
+    if small.exists():
+        return small
+    data = _preview(path.read_bytes())
+    if data is None:
+        return path
+    part = small.with_name(f"{small.name}.{uuid.uuid4().hex}.part")  # two requests at once never serve half a file
+    part.write_bytes(data)
+    part.replace(small)
+    return small
+
+
 def _drop_photo(conn: sqlite3.Connection, scan: dict, folder: Path | None = None) -> None:
     path = photo_path(scan, folder)
     if path:
         path.unlink(missing_ok=True)
+        _preview_file(path).unlink(missing_ok=True)
     conn.execute("UPDATE scans SET photo = NULL, read_json = NULL, guesses_json = NULL, picture_json = NULL, "
                  "picture_vector = NULL WHERE id = ?",
                  (scan["id"],))

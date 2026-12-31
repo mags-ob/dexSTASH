@@ -80,14 +80,16 @@ for a person to check and add them, all on the household's own server with no cl
 15. The batch screen (#62) shows one panel with Batch value (every matched card's price times quantity, added
     ones too), Matched and No price, with From · Binder as its last row. Under it the photos as piles, each a
     row with a small stack, its name and count: **To review** (no match, or an unsure match not yet answered;
-    Review), **Matched** (sure or answered matches; its value; opens the list), **Added** (count and value;
+    Review), **Matched** (sure or answered matches; its value; opens the list, where each row shows your
+    photo's small copy, then the match's picture, name and price), **Added** (count and value;
     opens the list, each card opening its card page), **Duplicates** (Compare) and on a trade **No price**
     (Add price). **Reading** is its own panel with "N of M read" and a bar while photos are read. A
     **Removed** row with Put back shows when something was removed. Empty piles hide. The page asks every few
     seconds and draws the piles again only when a photo changed. The footer has Add N to My Stash and a round
     camera button. There's no banner at the top.
 16. Review opens the review page on a pile's first photo: ✕ on the left, "Review · To review · 3 of 5" and a
-    progress bar; the photo beside the match (with its likeness word, and the photo's language tag); the
+    progress bar; the photo beside the match (with its likeness word, and the photo's language tag; the page
+    shows the photo's small copy, at most 480 px, and tapping it opens the full photo); the
     card's name, set, number, printing, condition and price; each source's price and the TCGplayer,
     PriceCharting, CardTrader and eBay sold links; right under them "Not this card? Other matches" (at most
     four, then Search) and "Not there?" (Enhanced Search, Read again, Add by hand); then printing, condition
@@ -96,7 +98,8 @@ for a person to check and add them, all on the household's own server with no cl
     without answering. The footer starts with Back (the photo you were on before, even one Use match has moved
     on; from the first, where review was opened). From To review it then has Skip (unchanged; on to the next)
     and Use match (answers it and opens the next, with an Undo bar for 5 seconds); from Matched it's Save
-    (back to the list, whose back arrow then goes to the batch). Buttons and links press in when tapped. Back and ✕ throw away changes since it opened; ✕ goes to the batch, or to the Matched or Added list it
+    (back to the list, whose back arrow then goes to the batch) and Save & next (saves and opens the next
+    matched card, with the Undo bar; after the last one, back to the list). Buttons and links press in when tapped. Back and ✕ throw away changes since it opened; ✕ goes to the batch, or to the Matched or Added list it
     was opened from. On a
     trade, the next photo and the count keep to that side. Search opens the Find this card sheet: Name,
     Number and Set (typing in Set suggests sets by name or code), one results list (all three boxes first,

@@ -4,7 +4,7 @@
 {% set q = ("?side=" ~ side) if trade else "" %}
 {% block back %}{% from "_macros.html" import back_to %}{{ back_to("/scans/" ~ batch.id ~ q, "the batch", up=True) }}{% endblock %}
 {% block content %}
-{# #62: a pile opened from the batch screen. Matched: each card opens its review page. Added: each opens its card
+{# #62: a pile opened from the batch screen. Matched: your photo and the match, and each card opens its review page. Added: each opens its card
    page. Removed: Put back. No price (a trade): a price box for each card, which counts in the total. #}
 {% from "_macros.html" import card_picture %}
 <link rel="stylesheet" href="{{ asset("css/scan-pile.css") }}">
@@ -19,6 +19,8 @@
   {% set name = (s.card.name if s.card else (g.name if g else "No match")) %}
   {% set number = (s.card.number if s.card else (g.number if g else "")) %}
   {% macro body() %}
+    {% if pile == "matched" %}{% set ph = small_photo(s) %}{# #184: your photo beside the match, to check them side by side #}
+    <span class="pl-pic pl-photo">{% if ph %}<img src="{{ ph }}" alt="Your photo" loading="lazy" data-fail="hide">{% endif %}</span>{% endif %}
     <span class="pl-pic">{% if th.pics %}{{ card_picture(th.pics, th.name, th.number, small=True, caption=False) }}{% elif th.photo %}<img src="{{ th.photo }}" alt="">{% endif %}</span>
     <span class="pl-main"><b class="one">{{ en_name(name, (g.lang if g else None) or slang).en if name else "No match" }}</b>
       <span class="muted one">{% if number %}#{{ number }}{% endif %}{% if t and t.label %} &middot; {{ t.label }}{% endif %}{% if t %} &middot; {{ t.condition }}{% if t.quantity > 1 %} &middot; &times;{{ t.quantity }}{% endif %}{% endif %}</span></span>

@@ -116,7 +116,9 @@ def test_unsure_photos_also_try_the_usual_language_and_english(client):
 def test_scan_rows_draw_the_photo_eagerly_with_one_address():
     # #62: the photo is on the review page now (the batch screen has piles, not tiles)
     text = (ROOT / "app/templates/_scan_details.html").read_text()
-    assert 'loading="lazy"' not in text and text.count('/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}') >= 2
+    # #184: the small copy on the page and the full photo to enlarge, each with the photo's own version
+    assert 'loading="lazy"' not in text and text.count('/scans/photo/{{ s.id }}?v={{ s.photo[:12] }}') >= 1
+    assert '/scans/photo/{{ s.id }}?size=small&amp;v={{ s.photo[:12] }}' in text
 
 
 # --- 6. a tapped picture gets bigger ----------------------------------------------------------------------

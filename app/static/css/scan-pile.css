@@ -5,6 +5,9 @@
 .pl-row:first-child { border-top:0; }
 .pl-pic { width:60px; flex:none; }
 .pl-pic img, .pl-pic .card-ph:not([hidden]) { width:100%; border-radius:5px; display:block; }
+.pl-row:has(.pl-photo) { gap:8px; }
+.pl-row:has(.pl-photo) .pl-main { margin-left:4px; }
+.pl-photo img { aspect-ratio:5 / 7; object-fit:cover; }  /* #184: the photo, cut to a card's shape beside the match */
 .pl-main { flex:1; min-width:0; display:grid; line-height:1.3; }
 .pl-main .muted { font-size:13px; }
 .pl-price { flex:none; font-variant-numeric:tabular-nums; font-weight:600; }
