@@ -100,7 +100,7 @@ of batches the issue wants gone); a time limit on unreviewed scans (risky for bi
 
 ## Open questions (Maggie decides)
 
-1. One running list instead of batches (recommended), or keep batches and only skip Start Scan?
+1. Decided 31 Dec: one running list instead of batches.
 2. Shared by the household (recommended, as batches are now), or one list per login?
 3. Added today empties at midnight (recommended), or after 24 hours, or stays until cleared?
 4. Old batches: keep them on the ⋯ page until done, with Move all (recommended), or move them all into the
