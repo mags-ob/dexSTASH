@@ -13,4 +13,5 @@ server's log (<code>docker logs dexstash</code>) and in the file <code>setup-cod
          autocomplete="{{ 'new-password' if setup else 'current-password' }}" {% if setup %}minlength="8"{% endif %}></label>
   <button>{{ "Create account" if setup else "Log in" }}</button>
 </form>
+{% if not setup %}<p style="margin-top:20px"><a href="/login/code">First time here, or forgot your password?</a></p>{% endif %}
 {% endblock %}

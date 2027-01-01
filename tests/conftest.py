@@ -89,6 +89,19 @@ def _tcgdex_forgets_refused_fields():
     yield
 
 
+def add_login(admin, username: str, password: str):
+    """Add someone in Account as the admin, then choose their password with the code it shows. Returns the admin's page."""
+    import re
+
+    from fastapi.testclient import TestClient
+    page = admin.post("/account/users", data={"username": username})
+    code = re.search(r"code is (\w{8})\.", page.text)[1]
+    r = TestClient(_main.app).post("/login/code", data={"username": username, "code": code, "new": password, "again": password},
+                                   follow_redirects=False)
+    assert r.status_code == 303, r.text
+    return page
+
+
 DATA_AREAS = ("cards", "prices", "keys", "pictures", "scanning", "settings", "fixes", "running")  # running: its own page
 
 

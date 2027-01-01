@@ -6,7 +6,7 @@ import pytest
 
 from app import cardtrader, keys, main, sync, upgrades
 from test_app import _login, _setup_with_set, client  # noqa: F401
-from conftest import data_pages  # noqa: E402
+from conftest import add_login, data_pages  # noqa: E402
 
 # A CardTrader token is a signed JWT: header, payload and an RS256 signature, well over 500 characters.
 LONG_TOKEN = "eyJhbGciOiJSUzI1NiJ9." + "a" * 220 + "." + "b" * 342 + "Xk9Q"
@@ -129,7 +129,7 @@ def test_older_price_updates_with_none(client):
 
 def test_older_price_updates_only_for_the_owner(client):
     _setup_with_set(client)
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     assert _login("sam", "squirtle99").get("/account/data/price-updates").status_code == 403
 
 

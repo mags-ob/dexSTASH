@@ -51,7 +51,7 @@ def test_step_31_adds_pictures_to_a_step_30_database(tmp_path):
     conn.execute("PRAGMA user_version = 30")
     conn.commit()
     db.init(conn)
-    assert db.version(conn) == db.LATEST == 31
+    assert db.version(conn) == db.LATEST == 32
     assert {"picture_id", "cols", "rows"} <= {r[1] for r in conn.execute("PRAGMA table_info(binder_pockets)")}
     assert {"cover_picture", "colour"} <= {r[1] for r in conn.execute("PRAGMA table_info(binders)")}
     assert conn.execute("SELECT COUNT(*) FROM binder_pictures").fetchone()[0] == 0

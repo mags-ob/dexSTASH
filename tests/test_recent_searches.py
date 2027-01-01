@@ -1,6 +1,7 @@
 """#120: recent searches on an empty Find, Recently viewed per login, and spelling help for sets and artists."""
 import sqlite3
 
+from conftest import add_login
 from app import db, main, recent, recent_searches, spelling, tcgdex, web
 from app.routes import search as search_pages
 from test_app import SAMPLE_NAMES, FakeSearchAPI, _login, _setup_with_set, client  # noqa: F401  (the client fixture)
@@ -42,7 +43,7 @@ def test_recent_searches_are_kept_per_login(client, monkeypatch):
     """AC 1: each login has its own."""
     uid = _find(monkeypatch, client)
     client.get("/search", params={"q": "Bulbasaur"})
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     assert "Recent searches" not in sam.get("/search").text
     sam.get("/search", params={"q": "Venusaur"})
@@ -103,7 +104,7 @@ def test_recently_viewed_is_per_login(client, monkeypatch):
     """AC 7."""
     uid = _find(monkeypatch, client)
     client.get("/cards/t1-1")
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     assert "Recently viewed" not in sam.get("/search").text
     sam.get("/cards/t1-2")
@@ -115,7 +116,7 @@ def test_recently_viewed_is_per_login(client, monkeypatch):
 def test_removing_a_login_removes_its_recent_lists(client, monkeypatch):
     """A new account given the same id must not see the old one's searches and views."""
     _find(monkeypatch, client)
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     sam.get("/cards/t1-2")
     sam.get("/search", params={"q": "Venusaur"})

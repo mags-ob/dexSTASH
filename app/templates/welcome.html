@@ -19,6 +19,7 @@
 <section class="panel wz">
   <h2>Getting your stash ready</h2>
   <p class="muted">The basics download one at a time: exchange rates and TCGplayer's set list, Pokémon names and sprites, Find's card catalog, then mainland Chinese sets if you picked them. After Continue, the first price update, Bulbapedia descriptions and Enhanced Search (if picked) carry on in the background.</p>
+  {% if partner_code %}<p role="status">{{ partner_code }} You can get another one later in Account.</p>{% endif %}
   {% include "_welcome_ready.html" %}
 </section>
 
@@ -108,7 +109,7 @@
   <h2>Collect with someone?</h2>
   <p class="muted">Optional. Make a login for someone who shares this collection. Leave it empty to skip; you can add logins later in Account.</p>
   <input name="username" placeholder="Their username" autocomplete="off" value="{{ partner or '' }}">
-  <input name="password" type="password" placeholder="Their password" autocomplete="new-password">
+  <p class="muted wz-small">After Finish you get a code to pass on, and they choose their own password with it.</p>
   <label class="ds-site"><input type="checkbox" name="is_admin" value="1"><span><b>Admin</b><span class="muted">Can add and remove logins.</span></span></label>
   <div class="wz-acts"><a class="btn quiet" href="/welcome?step=5">Back</a><button>Finish</button></div>
 </form>

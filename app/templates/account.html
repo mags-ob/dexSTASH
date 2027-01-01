@@ -73,10 +73,10 @@
           {% if u.id == user.id %}
           <p class="muted" style="font-size:13px;margin:0;max-width:200px;text-align:right;white-space:normal">To change your own password, use <a href="#password">Change your password</a> above.</p>
           {% else %}
-          <form method="post" action="/account/users/{{ u.id }}/password" style="display:grid;gap:6px;justify-items:end">
-            <input name="password" type="password" placeholder="New password" aria-label="New password for {{ u.username }}" autocomplete="new-password" minlength="{{ min_password }}" required style="width:170px;padding:6px 8px">
+          <form method="post" action="/account/users/{{ u.id }}/code" style="display:grid;gap:6px;justify-items:end">
+            <p class="muted" style="font-size:13px;margin:0;max-width:200px;text-align:right;white-space:normal">Forgot their password? A code lets them choose a new one.</p>
             <input name="yours" type="password" placeholder="Your password" aria-label="Your password" autocomplete="current-password" required style="width:170px;padding:6px 8px">
-            <button class="quiet" style="padding:6px 10px">Set</button>
+            <button class="quiet" style="padding:6px 10px" aria-label="Get a code for {{ u.username }}">Get a code</button>
           </form>
           {% endif %}
           {% if u.id != user.id %}
@@ -98,10 +98,10 @@
 </table>
 <form method="post" action="/account/users" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <input name="username" placeholder="Username" aria-label="Username" autocomplete="off" required style="flex:1 1 140px;min-width:0">
-  <input name="password" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password" minlength="{{ min_password }}" required style="flex:1 1 140px;min-width:0">
   <label class="muted" style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" name="is_admin" value="1" style="padding:0"> Admin</label>
   <button>Add person</button>
 </form>
+<p class="muted" style="font-size:12px">You get a code to pass on, and they choose their own password with it.</p>
 <p class="muted" style="font-size:12px">Locked out? On the computer running the app: <code>python -m app.auth reset-password &lt;username&gt;</code>. After 5 wrong passwords, a username has to wait 10 minutes.</p>
 
 <section class="a2hs">

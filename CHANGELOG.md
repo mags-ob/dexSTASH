@@ -4,6 +4,22 @@ Versions follow `MAJOR.MINOR.PATCH`: from 1.0.0, a release with new features rai
 
 Each version is its release notes, which the app shows on Account: a one-line summary, then New, Fixed and Changed in plain words for collectors, then Technical for the people running dexSTASH and contributors (from 1.1.0 on).
 
+## Unreleased
+
+Everyone now chooses their own password, and only they know it.
+
+### New
+- **Choose your own password.** When an admin adds someone in Account, they get a code to pass on instead of making up a password. The new person taps First time here, or forgot your password? on the Log in page and picks their own. A code works once, for 7 days.
+
+### Changed
+- **Forgotten passwords use a code too.** Under People, an admin gets a code for someone instead of setting a new password for them. Their current password works until they use it.
+
+### Technical
+**Before updating:** press Account › Backups › **Back up now**. An older version won't start on a database this one has updated.
+
+- Saved passwords are hashed with stronger settings. Each login's is replaced the next time they log in, and nobody is signed out.
+- Database step 32 adds the one-time codes.
+
 ## 1.2.0
 
 Arrange your binders pocket by pocket like the real thing, with sections, covers and pictures, plus a simpler Data sources page with data fixes, and a calmer Home.

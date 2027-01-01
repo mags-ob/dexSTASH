@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from conftest import add_login
 from app import backup, chase, db, extras, jobs, main, prices, scans, search, tcgdex, upgrades, web
 from app.routes import scans as scan_routes
 from app.routes import shared as shared_pages
@@ -214,7 +215,7 @@ def test_clearing_the_collection_makes_a_backup_first(client, monkeypatch, tmp_p
 def test_only_an_admin_removes_missing_cards_on_import_and_a_backup_comes_first(client, monkeypatch, tmp_path):
     monkeypatch.setattr(web, "BACKUPS", tmp_path / "backups")
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     batch = main.conn.execute("INSERT INTO import_batches (collection_id, created_by, status) VALUES (?, ?, 'ready')",
                               (owner, owner)).lastrowid
     main.conn.commit()

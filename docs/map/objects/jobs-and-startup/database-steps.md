@@ -18,9 +18,9 @@ A step is never changed or undone once released, and the database records the la
 
 ## Shape
 
-- `_step_1` to `_step_31` in `STEPS`; `LATEST = 31`; `init()` runs them; `_add_columns` adds a column only when missing; `UNUSED_COLUMNS` lists columns no longer used.
+- `_step_1` to `_step_32` in `STEPS`; `LATEST = 32`; `init()` runs them; `_add_columns` adds a column only when missing; `UNUSED_COLUMNS` lists columns no longer used.
 
-Citations: `app/db.py:861` (`LATEST`), `app/db.py:864` (`init`), `app/db.py:907` (`UNUSED_COLUMNS`)
+Citations: `app/db.py:873` (`LATEST`), `app/db.py:876` (`init`), `app/db.py:919` (`UNUSED_COLUMNS`)
 
 ## Connected to
 
@@ -31,7 +31,7 @@ Citations: `app/db.py:861` (`LATEST`), `app/db.py:864` (`init`), `app/db.py:907`
 
 ## If you change this
 
-- **Hits:** every table. A new step raises `LATEST`, needs a `Host:` line in the pull request, and means a backup before updating. Tests pin the number: `tests/test_binder_pictures.py:54` asserts `LATEST == 31`.
+- **Hits:** every table. A new step raises `LATEST`, needs a `Host:` line in the pull request, and means a backup before updating. Tests pin the number: `tests/test_binder_pictures.py:54` asserts `LATEST == 32`.
 - **Does not hit:** [Upgrade tasks](upgrade-tasks.md).
 
 ## Surfaces

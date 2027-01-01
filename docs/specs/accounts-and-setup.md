@@ -12,8 +12,12 @@ place for their own settings, the collection's downloads and backups, and what c
 1. With no accounts yet, every page goes to Setup. Setup needs the setup code from the server's log (and
    `setup-code.txt` in the data folder); the first account made there is an admin. Setup works only once.
 2. Wrong passwords and wrong setup codes count towards a lockout: after 5, that username (or address) waits
-   10 minutes. A forgotten password is reset on the server with `python -m app.auth reset-password <username>`.
-3. Sign-ins last 14 days. Sign out everywhere ends every sign-in of that login, this one too.
+   10 minutes. Wrong one-time codes count too.
+3. Log in links to First time here, or forgot your password? There, a username and an admin's one-time code let
+   someone choose their own password, which signs them in and signs out their other devices. A code works once,
+   for 7 days; a new one replaces it, and changing the password cancels it. With no admin to ask, a password is
+   reset on the server with `python -m app.auth reset-password <username>`.
+   Sign-ins last 14 days. Sign out everywhere ends every sign-in of that login, this one too.
 
 ### Account
 
@@ -21,10 +25,10 @@ place for their own settings, the collection's downloads and backups, and what c
    (Light or Dark, and the Pokémon whose colours the app takes); People (admins only); Add to your Home Screen;
    Download your stash; Data sources, Backups and Clear collection (admins of the first collection only);
    Release notes; About.
-5. **People:** an admin adds a login (with or without admin rights), resets its password, makes it admin or
-   member, or removes it. Everyone shares the one collection. An admin can't remove their own account, take
-   away their own admin rights, or remove the account the collection belongs to. Resetting someone's password
-   asks for the admin's own password too, and wrong tries count towards the sign-in lockout. An admin's own row
+5. **People:** an admin adds a login (with or without admin rights), gets a code for it, makes it admin or
+   member, or removes it. Adding one shows its first code. An admin never sets or sees anyone else's password. Everyone shares the one collection. An admin can't remove their own account, take
+   away their own admin rights, or remove the account the collection belongs to. Getting a code for
+   someone already there asks for the admin's own password too, and wrong tries count towards the sign-in lockout. An admin's own row
    has no password box: your own password only changes under Change your password (#165).
 6. **Backups and Clear collection:** see [deploy.md](deploy.md) and [my-stash.md](my-stash.md). A backup is
    made before Clear collection.
@@ -68,6 +72,8 @@ place for their own settings, the collection's downloads and backups, and what c
 
 ## Rules and limits
 
+- Passwords have at least 8 characters and are kept as scrypt hashes with the settings in them (N 2^14, r 8, p 5,
+  one of OWASP's recommended sets). A hash with older settings still works, and is replaced at the next log in.
 - The changelog is read once on start, from the file copied into the image; nothing is fetched from another
   site, so release notes work offline.
 - Each login's last-seen version is kept in `app_meta` as `notes_seen_<user id>`: no database step. Removing
@@ -76,10 +82,10 @@ place for their own settings, the collection's downloads and backups, and what c
 
 ## Interfaces
 
-- Pages: `GET /setup`, `/login`, `/account`; `POST /logout`,
+- Pages: `GET /setup`, `/login`, `/account`; `GET` and `POST /login/code`; `POST /logout`,
   `/logout/everywhere`, `/account/password`, `/account/users…`, `/release-notes/seen` (`to=notes` goes on to Account's Release notes).
 - Code: `app/auth.py` (logins, lockout), `app/routes/account.py`, `app/release_notes.py`,
-  `app/templates/account.html`, `_release_notes.html`.
+  `app/templates/account.html`, `login_code.html`, `_release_notes.html`.
 - Home: `GET /` (`?range=` picks the chart's range), `app/routes/home.py`, `app/home.py`, `app/templates/home.html`,
   `app/static/css/home.css`.
 - Wireframes: [release-notes/](wireframes/release-notes/), [home-redesign/](wireframes/home-redesign/), [186-home-card-polish/](../plans/186-home-card-polish/wireframes/).

@@ -1,9 +1,10 @@
+import hashlib
 import io
 import json
 import re
 import sqlite3
 import time
-from conftest import data_pages, template_with_assets, with_assets# noqa: E402
+from conftest import add_login, data_pages, template_with_assets, with_assets# noqa: E402
 
 import pytest
 from fastapi.testclient import TestClient
@@ -81,7 +82,7 @@ def client(monkeypatch):
                             "DELETE FROM grid_answers; DELETE FROM grid_plays; "  # dexGRID answers don't leak into the next test (#125)
                             "DELETE FROM pulls; DELETE FROM purchases; DELETE FROM wants; DELETE FROM inventory; "
                             "DELETE FROM prices; DELETE FROM price_snapshots; "
-                            "DELETE FROM cards; DELETE FROM sets; DELETE FROM users; "
+                            "DELETE FROM cards; DELETE FROM sets; DELETE FROM users; DELETE FROM login_codes; "
                             "DELETE FROM pokemon_palette; DELETE FROM user_theme; DELETE FROM daily_pokemon; DELETE FROM theme_settings; DELETE FROM user_prefs; "
                             "DELETE FROM card_extras; DELETE FROM typed_prices; DELETE FROM opened_cards; DELETE FROM app_meta WHERE key LIKE 'nightly%'; "
                             "DELETE FROM followed_pokemon; DELETE FROM pokemon_cards; DELETE FROM art_cards; DELETE FROM arts; "
@@ -813,9 +814,64 @@ def _login(username, password="pikachu123"):
     return c
 
 
+def _code(page):
+    return re.search(r"code is (\w{8})\.", page)[1]
+
+
+def _choose(username, code, password, again=None):
+    return TestClient(main.app).post("/login/code", data={"username": username, "code": code, "new": password,
+                                                          "again": again or password}, follow_redirects=False)
+
+
+def test_someone_new_chooses_their_own_password_with_a_code(client):
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    code = _code(client.post("/account/users", data={"username": "sam"}).text)
+    visitor = TestClient(main.app)
+    for password in ("", "anything1"):                                      # no way in before they choose one
+        assert visitor.post("/login", data={"username": "sam", "password": password}).status_code in (401, 422)
+    assert 'href="/login/code"' in visitor.get("/login").text and "Choose your password" in visitor.get("/login/code").text
+    assert "match" in _choose("sam", code, "squirtle99", "squirtle98").text
+    assert "at least 8" in _choose("sam", code, "short").text
+    assert _choose("misty", code, "squirtle99").status_code == 401          # only for the person it was made for
+    assert _choose("Sam", f" {code.lower()} ", "squirtle99").headers["location"] == "/"
+    assert _choose("sam", code, "squirtle98").status_code == 401            # once
+    _login("sam", "squirtle99")
+
+
+def test_a_code_runs_out_is_replaced_and_cant_be_guessed_at_forever(client):
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    add_login(client, "sam", "squirtle99")
+    sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
+    first, second = auth.new_login_code(main.conn, sam_id), auth.new_login_code(main.conn, sam_id)
+    assert auth.use_login_code(main.conn, "sam", first, "newpass123") is None
+    main.conn.execute("UPDATE login_codes SET expires_at = '2020-01-01T00:00:00Z'")
+    assert auth.use_login_code(main.conn, "sam", second, "newpass123") is None
+    third = auth.new_login_code(main.conn, sam_id)
+    assert third not in str([tuple(r) for r in main.conn.execute("SELECT * FROM login_codes")])  # only a hash is kept
+    for _ in range(5):
+        assert _choose("sam", "WRONG", "newpass123").status_code == 401
+    assert _choose("sam", third, "newpass123").status_code == 429
+    auth.set_password(main.conn, sam_id, "changed-it1")                     # a changed password cancels the code
+    assert auth.use_login_code(main.conn, "sam", third, "newpass123") is None
+
+
+def test_an_older_password_hash_still_works_and_is_made_stronger(client):
+    client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
+    salt = b"s" * 16
+    old = hashlib.scrypt(b"pikachu123", salt=salt, n=2**14, r=8, p=1).hex()
+    main.conn.execute("UPDATE users SET password_hash = ?", (f"scrypt${salt.hex()}${old}",))
+    main.conn.commit()
+    assert TestClient(main.app).post("/login", data={"username": "misty", "password": "wrong-one"}).status_code == 401
+    assert main.conn.execute("SELECT password_hash FROM users").fetchone()[0].endswith(old)
+    _login("misty")
+    assert main.conn.execute("SELECT password_hash FROM users").fetchone()[0].startswith("scrypt$16384$8$5$")
+    _login("misty")
+    assert client.get("/", follow_redirects=False).status_code == 200       # nobody is signed out by it
+
+
 def test_partner_shares_collection_with_attribution(client):
     owner = _setup_with_set(client)
-    r = client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    r = add_login(client, "sam", "squirtle99")
     assert "Added sam" in r.text
     sam = _login("sam", "squirtle99")
     sam.post("/cards/t1-2/adjust", data={"variant": "normal", "condition": "NM", "delta": 1, "note": "trade with Jo"})
@@ -840,7 +896,7 @@ def test_partner_shares_collection_with_attribution(client):
     assert [n["text"] for n in notes.for_card(main.conn, owner, "t1-2")] == ["binder 2"]
 
     # Members can't manage people.
-    assert sam.post("/account/users", data={"username": "x", "password": "longenough"}).status_code == 403
+    assert sam.post("/account/users", data={"username": "x"}).status_code == 403
     assert "Clear collection" not in sam.get("/account").text
 
 
@@ -860,17 +916,17 @@ def test_password_change_signs_out_other_devices(client):
 
 def test_admin_resets_and_removes_users(client):
     client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
     me = main.conn.execute("SELECT id FROM users WHERE username = 'misty'").fetchone()[0]
     sam = _login("sam", "squirtle99")
-    assert "Your password isn&#39;t right" in client.post(f"/account/users/{sam_id}/password",
-                                        data={"password": "newpass123", "yours": "wrong-one"}).text
-    _login("sam", "squirtle99")                                             # not changed
-    client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "pikachu123"})
+    assert "Your password isn&#39;t right" in client.post(f"/account/users/{sam_id}/code", data={"yours": "wrong-one"}).text
+    page = client.post(f"/account/users/{sam_id}/code", data={"yours": "pikachu123"}).text
+    _login("sam", "squirtle99")                                             # works until the code is used
+    _choose("sam", _code(page), "newpass123")
     assert sam.get("/", follow_redirects=False).headers["location"] == "/login"
     _login("sam", "newpass123")
-    assert "already an account" in client.post("/account/users", data={"username": "SAM", "password": "longenough"}).text
+    assert "already an account" in client.post("/account/users", data={"username": "SAM"}).text
     assert "remove your own account" in client.post(f"/account/users/{me}/remove").text
     assert "take away your own admin" in client.post(f"/account/users/{me}/admin", data={"is_admin": ""}).text
     client.post(f"/account/users/{sam_id}/remove")
@@ -882,21 +938,21 @@ def test_admin_cant_set_own_password_under_people(client):
     client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
     me = main.conn.execute("SELECT id FROM users WHERE username = 'misty'").fetchone()[0]
     page = client.get("/account").text
-    assert f'action="/account/users/{me}/password"' not in page and 'href="#password"' in page
-    r = client.post(f"/account/users/{me}/password", data={"password": "taken-over1", "yours": "pikachu123"})
+    assert f'action="/account/users/{me}/code"' not in page and 'href="#password"' in page
+    r = client.post(f"/account/users/{me}/code", data={"yours": "pikachu123"})
     assert "under Change your password" in r.text
     _login("misty", "pikachu123")                                           # still the old password
 
 
 def test_reset_needs_your_password_and_counts_wrong_tries(client):
     client.post("/setup", data={"code": web.setup_code(), "username": "misty", "password": "pikachu123"})
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
-    assert f'action="/account/users/{sam_id}/password"' in client.get("/account").text
+    assert f'action="/account/users/{sam_id}/code"' in client.get("/account").text
     for _ in range(5):
-        client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "wrong-one"})
-    r = client.post(f"/account/users/{sam_id}/password", data={"password": "newpass123", "yours": "pikachu123"})
-    assert "Too many wrong passwords" in r.text
+        client.post(f"/account/users/{sam_id}/code", data={"yours": "wrong-one"})
+    r = client.post(f"/account/users/{sam_id}/code", data={"yours": "pikachu123"})
+    assert "Too many wrong passwords" in r.text and "sam&#39;s code is" not in r.text
     _login("sam", "squirtle99")                                             # not changed
 
 
@@ -1098,7 +1154,7 @@ def test_import_ignore_is_remembered(client, monkeypatch):
 
 def test_method_and_origin(client):
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     sam_id = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
     client.post("/cards/t1-1/adjust", data={"variant": "normal", "condition": "NM", "delta": 1, "origin": "trade"})
@@ -1639,7 +1695,7 @@ def test_backup_restore_from_account_page(client, monkeypatch, tmp_path):
     assert client.get(f"/account/backups/{b['name']}").content.startswith(b"SQLite format 3")
     assert client.get("/account/backups/..%2Ftest.db").status_code == 404
 
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     assert sam.post("/account/backups").status_code == 403
     assert "Backups</h2>" not in sam.get("/account").text
@@ -1984,7 +2040,7 @@ def test_chinese_scan_matches_a_loaded_set(client, chs, monkeypatch):
 
 def test_data_sources_only_for_the_owner(client, chs):
     _setup_with_set(client)
-    client.post("/account/users", data={"username": "sam", "password": "squirtle99"})
+    add_login(client, "sam", "squirtle99")
     sam = _login("sam", "squirtle99")
     assert sam.get("/account/data").status_code == 403
     assert sam.post("/account/data/chs/all").status_code == 403
@@ -2593,7 +2649,7 @@ def test_daily_pick_is_shared_and_never_repeats(client, sprites):
     import datetime as dt
     import random
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "sam", "password": "pikachu123"})
+    add_login(client, "sam", "pikachu123")
     sam = main.conn.execute("SELECT id FROM users WHERE username = 'sam'").fetchone()[0]
     sprites.download(main.conn, get=_fake_get, ids=[1, 25, 94])
     for user_id in (owner, sam):

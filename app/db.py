@@ -852,13 +852,25 @@ def _step_31(conn) -> None:
         conn.execute(statement)
 
 
+LOGIN_CODES = """CREATE TABLE IF NOT EXISTS login_codes (
+    user_id    INTEGER PRIMARY KEY,          -- one code per login: a new one replaces the last
+    code_hash  TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+)"""
+
+
+def _step_32(conn) -> None:
+    """One-time codes an admin gives out, so people choose their own password."""
+    conn.execute(LOGIN_CODES)
+
+
 STEPS: list = [(1, _step_1), (2, _step_2), (3, _step_3), (4, _step_4), (5, _step_5), (6, _step_6), (7, _step_7),
                (8, _step_8), (9, _step_9), (10, _step_10), (11, _step_11), (12, _step_12), (13, _step_13),
                (14, _step_14), (15, _step_15), (16, _step_16), (17, _step_17), (18, _step_18), (19, _step_19),
                (20, _step_20), (21, _step_21), (22, _step_22), (23, _step_23),
                (24, _step_24), (25, _step_25), (26, _step_26), (27, _step_27),
-               (28, _step_28), (29, _step_29), (30, _step_30), (31, _step_31)]
-LATEST = 31
+               (28, _step_28), (29, _step_29), (30, _step_30), (31, _step_31), (32, _step_32)]
+LATEST = 32
 
 
 def init(conn: sqlite3.Connection) -> None:
