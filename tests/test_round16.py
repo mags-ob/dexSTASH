@@ -1,4 +1,6 @@
 """Round 16 (0.16.0): the first-run wizard."""
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -163,18 +165,20 @@ def test_each_step_saves_and_finish_starts_the_downloads(fresh, started, monkeyp
     assert "Card catalog for Find: Chinese (mainland)" not in page  # those come from the datasets
     fresh.post("/welcome/4", data={"pokemon": "1", "descriptions": "1"})
     fresh.post("/welcome/5", data={"first": "search"})
-    r = fresh.post("/welcome/6", data={"username": "brock", "password": "onix-rocks1"}, follow_redirects=False)
+    r = fresh.post("/welcome/6", data={"username": "brock"}, follow_redirects=False)
     assert r.headers["location"] == "/welcome?step=7" and not welcome.done(main.conn)
     # The basics, one after another in this order; Bulbapedia's descriptions wait for Continue.
     started[:] = [c for c in started if c != ("currency",)]  # step 2's prices in your currency
     assert started == [("first-basics",), ("pokemon", False), ("catalog", "en"), ("catalog", "ja"), ("chs",)]
     page = fresh.get("/welcome").text
+    code = re.search(r"brock&#39;s code is (\w{8})\.", fresh.get("/welcome").text)[1]  # still there after a reload
     assert "Getting your stash ready" in page and "Continue" in page and "Downloading card-index:ja" in page
     assert fresh.get("/search", follow_redirects=False).headers["location"] == "/welcome"  # no leaving meanwhile
     r = fresh.post("/welcome/7", follow_redirects=False)
     assert r.headers["location"] == "/"  # round 26: step 5 offers only Collectr
     assert started[5:] == [("prices",), ("pokemon", True)] and ("enhanced",) not in started  # left unticked
-    assert welcome.done(main.conn) and auth.authenticate(main.conn, "brock", "onix-rocks1")
+    assert welcome.done(main.conn) and auth.use_login_code(main.conn, "brock", code, "onix-rocks1")
+    assert auth.authenticate(main.conn, "brock", "onix-rocks1")
     assert fresh.get("/", follow_redirects=False).status_code == 200
     assert fresh.get("/welcome", follow_redirects=False).headers["location"] == "/"
 
@@ -182,8 +186,8 @@ def test_each_step_saves_and_finish_starts_the_downloads(fresh, started, monkeyp
 def test_a_partner_login_with_a_problem_stays_on_the_last_step(fresh, started):
     _admin(fresh)
     _through(fresh)
-    r = fresh.post("/welcome/6", data={"username": "brock", "password": "short"})
-    assert r.status_code == 400 and "at least" in r.text and 'value="brock"' in r.text
+    r = fresh.post("/welcome/6", data={"username": "Misty"})
+    assert r.status_code == 400 and "already an account" in r.text and 'value="Misty"' in r.text
     assert not welcome.done(main.conn) and started == [("currency",)]
     assert _finish(fresh).headers["location"] == "/"
     assert auth.user_count(main.conn) == 1

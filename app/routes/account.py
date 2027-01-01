@@ -78,6 +78,37 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
     return RedirectResponse("/", status_code=303)
 
 
+@router.get("/login/code")
+def login_code_form(request: Request):
+    if auth.user_count(conn) == 0:
+        return RedirectResponse("/setup", status_code=303)
+    return templates.TemplateResponse(request, "login_code.html", {"min_password": auth.MIN_PASSWORD})
+
+
+@router.post("/login/code")
+def login_code(request: Request, username: str = Form(...), code: str = Form(...), new: str = Form(...), again: str = Form(...)):
+    """Choose a password with an admin's code. Wrong codes count like wrong passwords."""
+    def problem(text: str, status_code: int = 400):
+        return templates.TemplateResponse(request, "login_code.html", {"min_password": auth.MIN_PASSWORD, "error": text,
+                                                                       "username": username, "code": code}, status_code=status_code)
+    address = request.client.host if request.client else ""
+    wait = web.lockout.locked_for(username, address)
+    if wait:
+        return problem(_wait_text(wait, "tries"), 429)
+    if new != again:
+        return problem("The new passwords don't match.")
+    try:
+        user_id = auth.use_login_code(conn, username, code, new)
+    except ValueError as e:
+        return problem(str(e))
+    if user_id is None:
+        web.lockout.failed(username, address)
+        return problem("That username and code don't go together, or the code has run out. Ask an admin for a new one.", 401)
+    web.lockout.succeeded(username, address)
+    _sign_in(request, user_id)
+    return RedirectResponse("/", status_code=303)
+
+
 @router.post("/logout")
 def logout(request: Request):
     request.session.clear()
@@ -122,14 +153,14 @@ def account_password(
 
 @router.post("/account/users")
 def account_add_user(
-    request: Request, username: str = Form(...), password: str = Form(...), is_admin: str = Form(""),
-    user=Depends(admin_user),
+    request: Request, username: str = Form(...), is_admin: str = Form(""), user=Depends(admin_user),
 ):
     try:
-        auth.create_user(conn, username, password, is_admin=bool(is_admin), collection_id=user["collection_id"])
+        user_id = auth.create_user(conn, username, None, is_admin=bool(is_admin), collection_id=user["collection_id"])
     except ValueError as e:
         return _account_page(request, user, str(e), error=True)
-    return _account_page(request, user, f"Added {username.strip()}. They share this collection.")
+    return _account_page(request, user, f"Added {username.strip()}. They share this collection. "
+                         + auth.code_text(username.strip(), auth.new_login_code(conn, user_id)))
 
 
 def _member(user, user_id: int) -> dict:
@@ -140,10 +171,9 @@ def _member(user, user_id: int) -> dict:
     return dict(row)
 
 
-@router.post("/account/users/{user_id}/password")
-def account_reset_password(
-    request: Request, user_id: int, password: str = Form(...), yours: str = Form(""), user=Depends(admin_user),
-):
+@router.post("/account/users/{user_id}/code")
+def account_login_code(request: Request, user_id: int, yours: str = Form(""), user=Depends(admin_user)):
+    """A code for someone to choose a new password with, so the admin never knows it."""
     # Your own password only changes under Change your password, which asks for the current one.
     if user_id == user["id"]:
         return _account_page(request, user, "Change your own password under Change your password.", error=True)
@@ -158,11 +188,7 @@ def account_reset_password(
         web.lockout.failed(user["username"], address)
         return _account_page(request, user, "Your password isn't right.", error=True)
     web.lockout.succeeded(user["username"], address)
-    try:
-        auth.set_password(conn, user_id, password)
-    except ValueError as e:
-        return _account_page(request, user, str(e), error=True)
-    return _account_page(request, user, f"New password set for {member['username']}. They're signed out everywhere.")
+    return _account_page(request, user, auth.code_text(member["username"], auth.new_login_code(conn, user_id)))
 
 
 @router.post("/account/users/{user_id}/admin")

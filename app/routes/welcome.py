@@ -81,7 +81,8 @@ def welcome_page(request: Request, step: int = 0, user=Depends(_wizard_user)):
         return templates.TemplateResponse(request, "welcome.html", {"user": None, "me": user, "waiting": True})
     if welcome.preparing(conn) is not None:  # Finish was pressed: Getting your stash ready
         return templates.TemplateResponse(request, "welcome.html", {"user": None, "me": user, "step": 7,
-                                                                    "steps": welcome.STEPS, **_ready_context()})
+                                                                    "steps": welcome.STEPS, **_ready_context(),
+                                                                    "partner_code": request.session.get("partner_code")})
     furthest = welcome.step(conn)
     # Back goes as far as step 2: the password step is only ever the first.
     number = step if 2 <= step <= furthest else furthest
@@ -236,17 +237,18 @@ def _ready_context() -> dict:
 
 
 @router.post("/welcome/6")
-def welcome_finish(request: Request, username: str = Form(""), password: str = Form(""), is_admin: str = Form(""),
-                   user=Depends(_wizard_user)):
+def welcome_finish(request: Request, username: str = Form(""), is_admin: str = Form(""), user=Depends(_wizard_user)):
     """The last step: maybe a login for someone you collect with, then Finish starts the basics (W2): the wizard
     shows them downloading, one at a time, and opens the app once they're done (Continue)."""
     _owner(user)
     _check_step(6)
     if username.strip():
         try:
-            auth.create_user(conn, username, password, is_admin=bool(is_admin), collection_id=user["collection_id"])
+            partner = auth.create_user(conn, username, None, is_admin=bool(is_admin), collection_id=user["collection_id"])
         except ValueError as e:
             return _page(request, user, 6, str(e), 400, partner=username.strip())
+        # Kept in this browser's sign-in cookie until Continue, so a reload still shows it.
+        request.session["partner_code"] = auth.code_text(username.strip(), auth.new_login_code(conn, partner))
     if welcome.preparing(conn) is None:
         keys = start_basics()
         welcome.start_preparing(conn, keys)
@@ -273,7 +275,7 @@ def welcome_try_again(user=Depends(_wizard_user)):
 
 
 @router.post("/welcome/7")
-def welcome_continue(user=Depends(_wizard_user)):
+def welcome_continue(request: Request, user=Depends(_wizard_user)):
     """Continue: the wizard is finished. The first price update, Bulbapedia's descriptions and Enhanced Search carry on
     in the background."""
     _owner(user)
@@ -281,6 +283,7 @@ def welcome_continue(user=Depends(_wizard_user)):
         raise HTTPException(409, "That step isn't open.")
     if not _ready_context()["ready"]:
         return RedirectResponse("/welcome?step=7", status_code=303)
+    request.session.pop("partner_code", None)
     choices = welcome.choices(conn)
     started = []
     if web.updater.start():

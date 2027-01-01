@@ -14,24 +14,30 @@ import secrets
 import sqlite3
 import threading
 import time
+from datetime import timedelta
 
-from . import release_notes
+from . import clock, release_notes
 
-_N, _R, _P = 2**14, 8, 1
+# One of the settings OWASP recommends for scrypt. It needs 16 MB at a time, which suits a small server.
+_N, _R, _P = 2**14, 8, 5
+_SETTINGS = f"scrypt${_N}${_R}${_P}$"
 
 
 def hash_password(password: str) -> str:
+    """What's kept instead of the password. The settings are in it, so they can be raised later."""
     salt = os.urandom(16)
     digest = hashlib.scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P)
-    return f"scrypt${salt.hex()}${digest.hex()}"
+    return f"{_SETTINGS}{salt.hex()}${digest.hex()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
-    try:
-        _, salt_hex, digest_hex = stored.split("$")
-    except ValueError:
+    parts = stored.split("$")
+    if len(parts) == 3:  # from before the settings were kept: p was 1
+        parts[1:1] = [str(2**14), "8", "1"]
+    if len(parts) != 6:
         return False
-    digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt_hex), n=_N, r=_R, p=_P)
+    _, n, r, p, salt_hex, digest_hex = parts
+    digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt_hex), n=int(n), r=int(r), p=int(p))
     return hmac.compare_digest(digest.hex(), digest_hex)
 
 
@@ -47,19 +53,24 @@ def _check_password(password: str) -> None:
         raise ValueError(f"Password must be at least {MIN_PASSWORD} characters.")
 
 
-def create_user(conn: sqlite3.Connection, username: str, password: str, is_admin: bool = False,
+NO_PASSWORD = ""  # a login whose person hasn't chosen one yet: nothing matches it
+
+
+def create_user(conn: sqlite3.Connection, username: str, password: str | None, is_admin: bool = False,
                 collection_id: int | None = None) -> int:
     """A new account. Without collection_id it gets a collection of its own
-    (the first account); otherwise it shares that collection."""
+    (the first account); otherwise it shares that collection. Without a password, nobody can sign in to it
+    until they choose one with a code (new_login_code)."""
     username = username.strip()
     if not username:
         raise ValueError("Pick a username.")
-    _check_password(password)
+    if password is not None:
+        _check_password(password)
     if conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
         raise ValueError(f"There's already an account called {username}.")
     cur = conn.execute(
         "INSERT INTO users (username, password_hash, is_admin, collection_id, session_key) VALUES (?, ?, ?, ?, ?)",
-        (username, hash_password(password), int(is_admin), collection_id, secrets.token_hex(16)),
+        (username, NO_PASSWORD if password is None else hash_password(password), int(is_admin), collection_id, secrets.token_hex(16)),
     )
     if collection_id is None:
         conn.execute("UPDATE users SET collection_id = id WHERE id = ?", (cur.lastrowid,))
@@ -73,9 +84,17 @@ _DUMMY_HASH = hash_password(secrets.token_hex(16))
 
 def authenticate(conn: sqlite3.Connection, username: str, password: str) -> sqlite3.Row | None:
     row = conn.execute("SELECT * FROM users WHERE username = ?", (username.strip(),)).fetchone()
-    # An unknown username is checked against a made-up password, so it takes as long as a real one.
-    ok = verify_password(password, row["password_hash"] if row else _DUMMY_HASH)
-    return row if row and ok else None
+    # An unknown username, or one with no password yet, is checked against a made-up password, so it takes as
+    # long as a real one.
+    stored = row["password_hash"] if row else NO_PASSWORD
+    ok = verify_password(password, stored or _DUMMY_HASH)
+    if not row or not stored or not ok:
+        return None
+    if not stored.startswith(_SETTINGS):  # hashed with older settings: kept with today's from now on
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                     (hash_password(password), row["id"], stored))
+        conn.commit()
+    return row
 
 
 def set_password(conn: sqlite3.Connection, user_id: int, password: str) -> str:
@@ -85,8 +104,47 @@ def set_password(conn: sqlite3.Connection, user_id: int, password: str) -> str:
     key = secrets.token_hex(16)
     conn.execute("UPDATE users SET password_hash = ?, session_key = ? WHERE id = ?",
                  (hash_password(password), key, user_id))
+    conn.execute("DELETE FROM login_codes WHERE user_id = ?", (user_id,))  # a code still out there stops working
     conn.commit()
     return key
+
+
+CODE_DAYS = 7
+
+
+def _code_hash(code: str) -> str:
+    return hashlib.sha256("".join(code.split()).upper().encode()).hexdigest()
+
+
+def new_login_code(conn: sqlite3.Connection, user_id: int) -> str:
+    """A code to choose a password with, the first time or when it's forgotten. It works once, for CODE_DAYS
+    days, and replaces any earlier one. Until it's used, the password they have still works."""
+    code = new_setup_code()
+    conn.execute("INSERT INTO login_codes (user_id, code_hash, expires_at) VALUES (?, ?, ?) "
+                 "ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at",
+                 (user_id, _code_hash(code), clock.since(timedelta(days=-CODE_DAYS))))
+    conn.commit()
+    return code
+
+
+def code_text(username: str, code: str) -> str:
+    """What an admin is shown, to pass on."""
+    return (f"{username}'s code is {code}. It works once, for {CODE_DAYS} days: on the Log in page they tap "
+            "First time here, or forgot your password, and choose their own.")
+
+
+def use_login_code(conn: sqlite3.Connection, username: str, code: str, password: str) -> int | None:
+    """Choose a password with a code. Returns the account's id, or None if the code isn't right or has run out."""
+    _check_password(password)
+    row = conn.execute("SELECT u.id, c.code_hash FROM users u JOIN login_codes c ON c.user_id = u.id "
+                       "WHERE u.username = ? AND c.expires_at > ?", (username.strip(), clock.now())).fetchone()
+    if row is None or not hmac.compare_digest(row["code_hash"], _code_hash(code)):
+        return None
+    # Deleted first, so the same code sent twice at once only works once.
+    if not conn.execute("DELETE FROM login_codes WHERE user_id = ? AND code_hash = ?", (row["id"], row["code_hash"])).rowcount:
+        return None
+    set_password(conn, row["id"], password)
+    return row["id"]
 
 
 def session_key(conn: sqlite3.Connection, user_id: int) -> str:
@@ -130,6 +188,7 @@ def remove_user(conn: sqlite3.Connection, admin, user_id: int) -> None:
     # account made, which would otherwise see them.
     conn.execute("DELETE FROM user_prefs WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM card_views WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM login_codes WHERE user_id = ?", (user_id,))
     release_notes.forget(conn, user_id)
     conn.commit()
 

@@ -6,7 +6,7 @@ status: verified
 verified: 2026-12-24 74afc43
 description: A login, its password and role, and the collection it shares
 entity: app/schema.sql:3
-tables: [users]
+tables: [users, login_codes]
 ---
 
 # Logins
@@ -15,11 +15,12 @@ A person's login. Product word: login, account; table `users`.
 
 ## Why this shape
 
-`collection_id` lets several logins share one household collection: the first account's id is the collection, and other logins point at it. `session_key` changes with the password, which signs out other devices.
+`collection_id` lets several logins share one household collection: the first account's id is the collection, and other logins point at it. `session_key` changes with the password, which signs out other devices. An admin never knows anyone's password: a one-time code in `login_codes` lets the person choose it.
 
 ## Shape
 
-- `id`, `username` (unique, any case), `password_hash`, `is_admin`, `collection_id`, `session_key`, `mode` (`dark` or `light`), `created_at`.
+- `id`, `username` (unique, any case), `password_hash`, `is_admin`, `collection_id`, `session_key`, `mode` (`dark` or `light`), `created_at`. An empty `password_hash` means the person hasn't chosen one yet, so nothing signs in to it.
+- `login_codes`: one row per login with a code still out: `user_id`, `code_hash`, `expires_at`.
 
 Citations: `app/schema.sql:3`, `app/auth.py:61`, `app/db.py:997`
 

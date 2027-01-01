@@ -3,6 +3,8 @@ GET /setup setup_form
 POST /setup setup
 GET /login login_form
 POST /login login
+GET /login/code login_code_form
+POST /login/code login_code
 POST /logout logout
 POST /logout/everywhere logout_everywhere
 GET / home
@@ -118,7 +120,7 @@ POST /purchases/{purchase_id}/delete purchase_delete
 GET /account account_view
 POST /account/password account_password
 POST /account/users account_add_user
-POST /account/users/{user_id}/password account_reset_password
+POST /account/users/{user_id}/code account_login_code
 POST /account/users/{user_id}/admin account_set_admin
 POST /account/users/{user_id}/remove account_remove_user
 POST /account/clear account_clear

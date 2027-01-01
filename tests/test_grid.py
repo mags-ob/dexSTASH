@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from markupsafe import escape
 
+from conftest import add_login
 from app import display, grid, main, pokeapi
 from test_app import _login, _setup_with_set, client  # noqa: F401
 
@@ -170,7 +171,7 @@ def _solve(user_id, day, d):
 def test_streak_best_played_and_who_finished(client, dexfiles):
     """AC8 and AC9."""
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    add_login(client, "brock", "onix-rocks1")
     brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
     today = display.today()
     for back in (5, 4, 2, 1):
@@ -197,7 +198,7 @@ def test_streak_best_played_and_who_finished(client, dexfiles):
 def test_same_grid_for_every_login(client, dexfiles):
     """AC1 and AC2: two logins see the same rules on the same day."""
     _setup_with_set(client)
-    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    add_login(client, "brock", "onix-rocks1")
     mine = client.get("/grid").text
     brocks = _login("brock", "onix-rocks1").get("/grid").text
     rules = json.loads(main.conn.execute("SELECT rules FROM grid_days").fetchone()[0])
@@ -316,7 +317,7 @@ def test_same_pick_on_the_same_square_scores_for_both(client, dexfiles):
     """#125 L11: two logins answer a square with the same Pokémon: both get SHARED more and the square shows the mark.
     It follows removals."""
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    add_login(client, "brock", "onix-rocks1")
     brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
     today = display.today()
     _fill(owner, today, dexfiles, [0])
@@ -359,7 +360,7 @@ def test_average_takes_the_same_few_queries_however_many_days(client, dexfiles):
     """The average on the dexGRID page is worked out in a fixed number of queries, not two per solved day, and
     still counts the same-wavelength bonus."""
     owner = _setup_with_set(client)
-    client.post("/account/users", data={"username": "brock", "password": "onix-rocks1"})
+    add_login(client, "brock", "onix-rocks1")
     brock = main.conn.execute("SELECT id FROM users WHERE username = 'brock'").fetchone()[0]
     today = display.today()
 
